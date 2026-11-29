@@ -315,6 +315,7 @@ object PreferencesScreen : Screen {
               }
             }
           }
+          }
         }
       }
     }
