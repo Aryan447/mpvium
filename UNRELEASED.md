@@ -6,6 +6,8 @@
 
 ### Added
 
+- Show poster ratings toggle in Settings → Appearance (off by default) to display TMDb ratings at the top right of posters in the Titles, Shows, and Movies tabs.
+
 - Top-left pill beside Close and PiP in the Modern player layout can now be customized with additional shortcuts in Settings → Player controls.
 
 - YouTube links can now be played from Network → Stream Link and shared directly from the YouTube app.
