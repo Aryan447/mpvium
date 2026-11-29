@@ -213,7 +213,7 @@ private fun DesktopPlayerScreen(
       ) {
         SwingPanel(
           modifier = Modifier.fillMaxSize(),
-          background = java.awt.Color.BLACK,
+          background = Color.Black,
           factory = {
             Canvas().apply {
               background = java.awt.Color.BLACK
