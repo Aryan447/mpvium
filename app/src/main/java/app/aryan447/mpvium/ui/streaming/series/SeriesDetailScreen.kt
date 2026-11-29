@@ -109,11 +109,14 @@ import app.aryan447.mpvium.domain.streaming.LibraryIndexRepository
 import app.aryan447.mpvium.domain.streaming.StreamingArtworkStore
 import app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository
 import app.aryan447.mpvium.preferences.AppearancePreferences
+import app.aryan447.mpvium.preferences.BrowserPreferences
+import app.aryan447.mpvium.preferences.MediaLayoutMode
 import app.aryan447.mpvium.repository.intro.IntroSkipRepository
 import app.aryan447.mpvium.domain.streaming.model.LocalEpisode
 import app.aryan447.mpvium.domain.streaming.model.LocalSeries
 import app.aryan447.mpvium.domain.media.model.Video
 import app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult
+import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
 import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
 import app.aryan447.mpvium.ui.browser.dialogs.MarkAsDialog
 import app.aryan447.mpvium.presentation.Screen
@@ -150,7 +153,10 @@ data class SeriesDetailScreen(
     val artworkStore = koinInject<StreamingArtworkStore>()
     val introSkipRepository = koinInject<IntroSkipRepository>()
     val appearancePreferences = koinInject<AppearancePreferences>()
+    val browserPreferences = koinInject<BrowserPreferences>()
     val showDetailPoster by appearancePreferences.showDetailPoster.collectAsState()
+    val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
+    val layoutEpisodes by browserPreferences.layoutEpisodes.collectAsState()
     val coroutineScope = rememberCoroutineScope()
 
     val isCustomSeries = remember(seriesId) { seriesId.startsWith("custom:") }
@@ -678,13 +684,31 @@ data class SeriesDetailScreen(
 
               Spacer(modifier = Modifier.height(24.dp))
 
-              // Season Selector Tabs
-              if (currentSeries.seasons.size > 1) {
+              // Season Selector Tabs & Layout Toggle
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
                 Text(
-                  text = "Seasons",
+                  text = if (currentSeries.seasons.size > 1) "Seasons" else "Episodes",
                   style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                  modifier = Modifier.padding(bottom = 8.dp),
                 )
+                MediaLayoutToggle(
+                  mode = layoutEpisodes,
+                  onToggle = {
+                    val next = if (layoutEpisodes == MediaLayoutMode.GRID) {
+                      MediaLayoutMode.LIST
+                    } else {
+                      MediaLayoutMode.GRID
+                    }
+                    browserPreferences.layoutEpisodes.set(next)
+                  },
+                )
+              }
+              if (currentSeries.seasons.size > 1) {
                 LazyRow(
                   horizontalArrangement = Arrangement.spacedBy(8.dp),
                   modifier = Modifier.padding(bottom = 12.dp),
@@ -703,25 +727,56 @@ data class SeriesDetailScreen(
                     )
                   }
                 }
-              } else {
-                Text(
-                  text = "Episodes",
-                  style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                  modifier = Modifier.padding(bottom = 8.dp),
-                )
               }
             }
           }
 
-          // Episodes List
-          items(episodesForSeason, key = { "ep_${it.video.id}_${it.seasonNumber}_${it.episodeNumber}" }) { episode ->
-            EpisodeItemCard(
-              episode = episode,
-              onClick = { MediaUtils.playFile(episode.video, context, "series_episode_click") },
-              onDelete = { pendingDeletion = episode.displayTitle to listOf(episode.video) },
-              onLongClick = { markAsEpisode = episode },
-              modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            )
+          // Episodes List or Grid
+          if (layoutEpisodes == MediaLayoutMode.GRID) {
+            val configuration = LocalConfiguration.current
+            val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            val isTablet = configuration.smallestScreenWidthDp >= 600
+            val gridColumns = when {
+              isTablet -> if (isLandscape) 4 else 3
+              isLandscape -> 3
+              else -> 2
+            }
+            val episodeRows = episodesForSeason.chunked(gridColumns)
+            items(
+              items = episodeRows,
+              key = { row -> "ep_row_${row.first().video.id}_${row.size}" },
+            ) { rowEpisodes ->
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+              ) {
+                rowEpisodes.forEach { episode ->
+                  EpisodeGridCard(
+                    episode = episode,
+                    onClick = { MediaUtils.playFile(episode.video, context, "series_episode_click") },
+                    onLongClick = { markAsEpisode = episode },
+                    showRating = showPosterRatings,
+                    modifier = Modifier.weight(1f),
+                  )
+                }
+                repeat(gridColumns - rowEpisodes.size) {
+                  Spacer(modifier = Modifier.weight(1f))
+                }
+              }
+            }
+          } else {
+            items(episodesForSeason, key = { "ep_${it.video.id}_${it.seasonNumber}_${it.episodeNumber}" }) { episode ->
+              EpisodeItemCard(
+                episode = episode,
+                onClick = { MediaUtils.playFile(episode.video, context, "series_episode_click") },
+                onDelete = { pendingDeletion = episode.displayTitle to listOf(episode.video) },
+                onLongClick = { markAsEpisode = episode },
+                showRating = showPosterRatings,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+              )
+            }
           }
         }
       }
@@ -1112,6 +1167,158 @@ private fun MatchOptionRow(
   }
 }
 
+@Composable
+private fun EpisodeThumbnail(
+  episode: LocalEpisode,
+  showRating: Boolean,
+  modifier: Modifier = Modifier,
+) {
+  Box(
+    modifier = modifier
+      .aspectRatio(16f / 9f)
+      .clip(RoundedCornerShape(10.dp))
+      .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    contentAlignment = Alignment.Center,
+  ) {
+    StreamingImage(
+      url = episode.stillUrl,
+      fallbackVideo = episode.video,
+      isSeries = true,
+      contentScale = ContentScale.Crop,
+      modifier = Modifier.fillMaxSize(),
+    )
+
+    // Center Play Icon
+    Box(
+      modifier = Modifier
+        .size(30.dp)
+        .clip(CircleShape)
+        .background(Color.Black.copy(alpha = 0.50f)),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        Icons.Filled.PlayArrow,
+        contentDescription = null,
+        tint = Color.White,
+        modifier = Modifier.size(18.dp),
+      )
+    }
+
+    // Top-End badges: Rating and Watched
+    if ((showRating && episode.rating != null && episode.rating > 0f) || episode.isWatched) {
+      Row(
+        modifier = Modifier
+          .align(Alignment.TopEnd)
+          .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        if (showRating && episode.rating != null && episode.rating > 0f) {
+          Surface(
+            color = Color(0xFFE5A00D).copy(alpha = 0.95f),
+            shape = RoundedCornerShape(6.dp),
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Icon(
+                Icons.Filled.Star,
+                contentDescription = null,
+                tint = Color.Black,
+                modifier = Modifier.size(9.dp),
+              )
+              Spacer(modifier = Modifier.width(2.dp))
+              Text(
+                text = String.format(java.util.Locale.US, "%.1f", episode.rating),
+                style = MaterialTheme.typography.labelSmall.copy(
+                  fontWeight = FontWeight.Bold,
+                  fontSize = 9.sp,
+                ),
+                color = Color.Black,
+              )
+            }
+          }
+        }
+        if (episode.isWatched) {
+          Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+          ) {
+            Icon(
+              Icons.Filled.CheckCircle,
+              contentDescription = "Watched",
+              tint = MaterialTheme.colorScheme.onPrimary,
+              modifier = Modifier.padding(2.dp),
+            )
+          }
+        }
+      }
+    }
+
+    // Progress bar at bottom of thumbnail
+    if (episode.progressPercentage > 0f && !episode.isWatched) {
+      LinearProgressIndicator(
+        progress = { episode.progressPercentage },
+        modifier = Modifier
+          .align(Alignment.BottomCenter)
+          .fillMaxWidth()
+          .height(3.dp),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = Color.Black.copy(alpha = 0.45f),
+      )
+    }
+  }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun EpisodeGridCard(
+  episode: LocalEpisode,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  onLongClick: (() -> Unit)? = null,
+  showRating: Boolean = false,
+) {
+  Card(
+    modifier = modifier
+      .clip(RoundedCornerShape(14.dp))
+      .combinedClickable(
+        onClick = onClick,
+        onLongClick = onLongClick,
+      ),
+    shape = RoundedCornerShape(14.dp),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    border = if (LocalGlass.current) BorderStroke(1.dp, glassRimColor(isSystemInDarkTheme())) else null,
+  ) {
+    Column(modifier = Modifier.padding(8.dp)) {
+      EpisodeThumbnail(
+        episode = episode,
+        showRating = showRating,
+        modifier = Modifier.fillMaxWidth(),
+      )
+      Spacer(modifier = Modifier.height(6.dp))
+      Text(
+        text = "${episode.formattedEpisodeTag} • ${episode.displayTitle}",
+        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+      )
+      if (episode.video.durationFormatted.isNotBlank() && episode.video.durationFormatted != "0s") {
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+          text = episode.video.durationFormatted,
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          maxLines = 1,
+        )
+      }
+    }
+  }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EpisodeItemCard(
@@ -1120,6 +1327,7 @@ fun EpisodeItemCard(
   onDelete: () -> Unit,
   modifier: Modifier = Modifier,
   onLongClick: (() -> Unit)? = null,
+  showRating: Boolean = false,
 ) {
   Card(
     modifier = modifier
@@ -1139,71 +1347,11 @@ fun EpisodeItemCard(
         .padding(10.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      // Episode Thumbnail
-      Box(
-        modifier = Modifier
-          .width(120.dp)
-          .aspectRatio(16f / 9f)
-          .clip(RoundedCornerShape(10.dp))
-          .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        contentAlignment = Alignment.Center,
-      ) {
-        StreamingImage(
-          url = episode.stillUrl,
-          fallbackVideo = episode.video,
-          isSeries = true,
-          contentScale = ContentScale.Crop,
-          modifier = Modifier.fillMaxSize(),
-        )
-
-        // Center Play Icon
-        Box(
-          modifier = Modifier
-            .size(30.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.50f)),
-          contentAlignment = Alignment.Center,
-        ) {
-          Icon(
-            Icons.Filled.PlayArrow,
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(18.dp),
-          )
-        }
-
-        // Watched badge on thumbnail
-        if (episode.isWatched) {
-          Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-              .align(Alignment.TopEnd)
-              .padding(4.dp)
-              .size(18.dp),
-          ) {
-            Icon(
-              Icons.Filled.CheckCircle,
-              contentDescription = "Watched",
-              tint = MaterialTheme.colorScheme.onPrimary,
-              modifier = Modifier.padding(2.dp),
-            )
-          }
-        }
-
-        // Progress bar at bottom of thumbnail
-        if (episode.progressPercentage > 0f && !episode.isWatched) {
-          LinearProgressIndicator(
-            progress = { episode.progressPercentage },
-            modifier = Modifier
-              .align(Alignment.BottomCenter)
-              .fillMaxWidth()
-              .height(3.dp),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = Color.Black.copy(alpha = 0.45f),
-          )
-        }
-      }
+      EpisodeThumbnail(
+        episode = episode,
+        showRating = showRating,
+        modifier = Modifier.width(120.dp),
+      )
 
       Spacer(modifier = Modifier.width(12.dp))
 

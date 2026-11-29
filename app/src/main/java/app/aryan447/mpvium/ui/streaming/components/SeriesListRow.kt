@@ -55,6 +55,7 @@ fun SeriesListRow(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   thumbWidth: Dp = 80.dp,
+  showRating: Boolean = false,
 ) {
   val appearancePreferences = koinInject<AppearancePreferences>()
   val unlimitedNameLines by appearancePreferences.unlimitedNameLines.collectAsState()
@@ -117,7 +118,7 @@ fun SeriesListRow(
       }
 
       // Rating Badge (Top-End)
-      if (series.rating != null && series.rating > 0f) {
+      if (showRating && series.rating != null && series.rating > 0f) {
         Surface(
           color = Color(0xFFE5A00D).copy(alpha = 0.95f),
           shape = RoundedCornerShape(6.dp),

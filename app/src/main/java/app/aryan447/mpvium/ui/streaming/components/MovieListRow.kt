@@ -58,6 +58,7 @@ fun MovieListRow(
   onLongClick: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
   thumbWidth: Dp = 80.dp,
+  showRating: Boolean = false,
 ) {
   val appearancePreferences = koinInject<AppearancePreferences>()
   val unlimitedNameLines by appearancePreferences.unlimitedNameLines.collectAsState()
@@ -120,7 +121,7 @@ fun MovieListRow(
       }
 
       // Rating Badge (Top-End)
-      if (movie.rating != null && movie.rating > 0f) {
+      if (showRating && movie.rating != null && movie.rating > 0f) {
         Surface(
           color = Color(0xFFE5A00D).copy(alpha = 0.95f),
           shape = RoundedCornerShape(6.dp),

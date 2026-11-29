@@ -73,6 +73,7 @@ import app.aryan447.mpvium.domain.streaming.MovieLibraryClassifier
 import app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository
 import app.aryan447.mpvium.domain.streaming.model.LocalMovie
 import app.aryan447.mpvium.domain.streaming.model.LocalSeries
+import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.BrowserPreferences
 import app.aryan447.mpvium.preferences.FoldersPreferences
 import app.aryan447.mpvium.preferences.MediaLayoutMode
@@ -791,6 +792,8 @@ private fun TitlesGridContent(
         .fillMaxSize()
         .padding(innerPadding),
     ) {
+      val appearancePreferences = koinInject<AppearancePreferences>()
+      val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
       if (layoutMode == MediaLayoutMode.GRID) {
         LazyVerticalGrid(
           columns = GridCells.Fixed(columns),
@@ -825,11 +828,13 @@ private fun TitlesGridContent(
               is TitleItem.Show -> SeriesPosterCard(
                 series = item.series,
                 onClick = { onItemClick(item) },
+                showRating = showPosterRatings,
               )
               is TitleItem.Movie -> MoviePosterCard(
                 movie = item.movie,
                 onClick = { onItemClick(item) },
                 onLongClick = { onMovieLongClick(item.movie) },
+                showRating = showPosterRatings,
               )
             }
           }
@@ -866,11 +871,13 @@ private fun TitlesGridContent(
               is TitleItem.Show -> SeriesListRow(
                 series = item.series,
                 onClick = { onItemClick(item) },
+                showRating = showPosterRatings,
               )
               is TitleItem.Movie -> MovieListRow(
                 movie = item.movie,
                 onClick = { onItemClick(item) },
                 onLongClick = { onMovieLongClick(item.movie) },
+                showRating = showPosterRatings,
               )
             }
           }

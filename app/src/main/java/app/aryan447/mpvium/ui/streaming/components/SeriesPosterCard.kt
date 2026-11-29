@@ -52,6 +52,7 @@ fun SeriesPosterCard(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   cardWidth: Dp = 140.dp,
+  showRating: Boolean = false,
 ) {
   val fallbackVideo = series.seasons.values.firstOrNull()?.firstOrNull()?.video
 
@@ -69,6 +70,7 @@ fun SeriesPosterCard(
     onClick = onClick,
     modifier = modifier,
     cardWidth = cardWidth,
+    showRating = showRating,
   )
 }
 
@@ -79,6 +81,7 @@ private fun SeriesPosterCard(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   cardWidth: Dp = 140.dp,
+  showRating: Boolean = false,
 ) {
   val isCinema = LocalAppTheme.current == AppTheme.Cinema
   val haptic = LocalHapticFeedback.current
@@ -127,7 +130,7 @@ private fun SeriesPosterCard(
       }
 
       // Rating Badge (Top-End)
-      if (series.rating != null && series.rating > 0f) {
+      if (showRating && series.rating != null && series.rating > 0f) {
         Surface(
           color = Color(0xFFE5A00D).copy(alpha = 0.95f),
           shape = RoundedCornerShape(6.dp),

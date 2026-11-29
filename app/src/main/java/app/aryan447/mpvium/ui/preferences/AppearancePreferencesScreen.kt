@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.Audiotrack
 import androidx.compose.material.icons.outlined.Bookmarks
@@ -139,6 +140,7 @@ object AppearancePreferencesScreen : Screen {
                 "appearance.auto_scroll" to 5,
                 "appearance.tap_thumbnail_to_select" to 5,
                 "appearance.show_network_thumbnails" to 5,
+                "appearance.show_poster_ratings" to 5,
                 "appearance.show_featured_hero" to 7,
                 "appearance.home_sections" to 7,
             ),
@@ -539,6 +541,27 @@ object AppearancePreferencesScreen : Screen {
                                     )
                                 },
                                 modifier = Modifier.settingsHighlightTarget(highlightState, "appearance.show_detail_poster"),
+                            )
+
+                            PreferenceDivider()
+
+                            val showPosterRatings by preferences.showPosterRatings.collectAsState()
+                            HapticSwitchPreference(
+                                value = showPosterRatings,
+                                onValueChange = { preferences.showPosterRatings.set(it) },
+                                icon = { PreferenceRowIcon(icon = Icons.Filled.Star) },
+                                title = {
+                                    Text(
+                                        text = stringResource(id = R.string.pref_appearance_show_poster_ratings_title),
+                                    )
+                                },
+                                summary = {
+                                    Text(
+                                        text = stringResource(id = R.string.pref_appearance_show_poster_ratings_summary),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                                modifier = Modifier.settingsHighlightTarget(highlightState, "appearance.show_poster_ratings"),
                             )
                         }
                     }
