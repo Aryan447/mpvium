@@ -102,6 +102,12 @@ class AppearancePreferences(
       "SUBTITLES,AUDIO_TRACK,EXPLAIN,MORE_OPTIONS",
     )
 
+  val modernTopLeftControls =
+    preferenceStore.getString(
+      "modern_top_left_controls",
+      "BACK_ARROW,PICTURE_IN_PICTURE",
+    )
+
   fun selectTheme(theme: AppTheme) {
     selectedCustomThemeId.set("")
     appTheme.set(theme)

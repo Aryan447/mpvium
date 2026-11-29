@@ -88,6 +88,7 @@ import app.aryan447.mpvium.ui.player.PlayerActivity
 import app.aryan447.mpvium.ui.player.PlayerViewModel
 import app.aryan447.mpvium.ui.player.Sheets
 import app.aryan447.mpvium.ui.player.VideoAspect
+import app.aryan447.mpvium.ui.player.controls.ModernChrome
 import app.aryan447.mpvium.ui.player.controls.components.ControlsButton
 import app.aryan447.mpvium.ui.player.controls.components.CurrentChapter
 import app.aryan447.mpvium.ui.player.controls.components.PlayerPillButton
@@ -117,12 +118,13 @@ fun RenderPlayerButton(
   val clickEvent = LocalPlayerButtonsClickEvent.current
   val colors = LocalPlayerColors.current
   val isModern = LocalPlayerLayout.current == PlayerLayout.MODERN
+  val iconButtonSize = if (isModern) 20.dp else buttonSize
   when (button) {
     PlayerButton.BACK_ARROW -> {
       ControlsButton(
         icon = Icons.AutoMirrored.Default.ArrowBack,
         onClick = onBackPress,
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
@@ -205,7 +207,7 @@ fun RenderPlayerButton(
         ControlsButton(
           Icons.Default.Bookmarks,
           onClick = { onOpenSheet(Sheets.Chapters) },
-          modifier = Modifier.size(buttonSize),
+          modifier = Modifier.size(iconButtonSize),
         )
       }
     }
@@ -222,22 +224,22 @@ fun RenderPlayerButton(
         ) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (isModern) 2.dp else MaterialTheme.spacing.extraSmall),
+            horizontalArrangement = Arrangement.spacedBy(if (isModern) 4.dp else MaterialTheme.spacing.extraSmall),
             modifier = Modifier.padding(
               horizontal = if (isModern) MaterialTheme.spacing.smaller else MaterialTheme.spacing.small,
-              vertical = if (isModern) 2.dp else MaterialTheme.spacing.small,
+              vertical = if (isModern) 0.dp else MaterialTheme.spacing.small,
             ),
           ) {
             Icon(
               imageVector = Icons.Default.Speed,
               contentDescription = "Playback Speed",
-              tint = if (hideBackground) colors.onVideoContent else colors.accent,
+              tint = if (isModern) colors.accent else if (hideBackground) colors.onVideoContent else colors.accent,
               modifier = Modifier.size(if (isModern) 18.dp else 20.dp),
             )
             Text(
               text = String.format("%.2fx", playbackSpeed),
               maxLines = 1,
-              style = if (isModern) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyMedium,
+              style = if (isModern) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium,
               fontFamily = FontFamily.Monospace,
             )
           }
@@ -246,7 +248,7 @@ fun RenderPlayerButton(
         ControlsButton(
           icon = Icons.Default.Speed,
           onClick = { onOpenSheet(Sheets.PlaybackSpeed) },
-          modifier = Modifier.size(buttonSize),
+          modifier = Modifier.size(iconButtonSize),
         )
       }
     }
@@ -266,14 +268,14 @@ fun RenderPlayerButton(
             Modifier
               .padding(
                 horizontal = if (isModern) MaterialTheme.spacing.smaller else MaterialTheme.spacing.medium,
-                vertical = if (isModern) 2.dp else MaterialTheme.spacing.small,
+                vertical = if (isModern) 0.dp else MaterialTheme.spacing.small,
               ),
         ) {
           Text(
             text = decoder.title,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = if (isModern) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyMedium,
+            style = if (isModern) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium,
             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
           )
         }
@@ -284,7 +286,7 @@ fun RenderPlayerButton(
       ControlsButton(
         icon = Icons.Default.ScreenRotation,
         onClick = viewModel::cycleScreenRotations,
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
@@ -409,7 +411,7 @@ fun RenderPlayerButton(
             icon = Icons.Default.Camera,
             onClick = viewModel::toggleFrameNavigationExpanded,
             onLongClick = { onOpenSheet(Sheets.FrameNavigation) },
-            modifier = Modifier.size(buttonSize),
+            modifier = Modifier.size(iconButtonSize),
           )
         }
       }
@@ -431,10 +433,10 @@ fun RenderPlayerButton(
         ) {
           Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (isModern) 2.dp else MaterialTheme.spacing.extraSmall),
+            horizontalArrangement = Arrangement.spacedBy(if (isModern) 4.dp else MaterialTheme.spacing.extraSmall),
             modifier = Modifier.padding(
               horizontal = if (isModern) MaterialTheme.spacing.smaller else MaterialTheme.spacing.small,
-              vertical = if (isModern) 2.dp else MaterialTheme.spacing.small,
+              vertical = if (isModern) 0.dp else MaterialTheme.spacing.small,
             ),
           ) {
             Icon(
@@ -446,7 +448,7 @@ fun RenderPlayerButton(
             Text(
               text = String.format("%.0f%%", currentZoom * 100),
               maxLines = 1,
-              style = if (isModern) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyMedium,
+              style = if (isModern) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium,
               fontFamily = FontFamily.Monospace,
             )
           }
@@ -459,7 +461,7 @@ fun RenderPlayerButton(
             onOpenSheet(Sheets.VideoZoom)
           },
           onLongClick = { viewModel.resetVideoZoom() },
-          modifier = Modifier.size(buttonSize),
+          modifier = Modifier.size(iconButtonSize),
         )
       }
     }
@@ -468,7 +470,7 @@ fun RenderPlayerButton(
       ControlsButton(
         Icons.Default.PictureInPictureAlt,
         onClick = { activity.enterPipModeHidingOverlay() },
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
@@ -488,7 +490,7 @@ fun RenderPlayerButton(
           }
         },
         onLongClick = { onOpenSheet(Sheets.AspectRatios) },
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
@@ -496,7 +498,7 @@ fun RenderPlayerButton(
       ControlsButton(
         Icons.Default.LockOpen,
         onClick = viewModel::lockControls,
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
@@ -505,7 +507,7 @@ fun RenderPlayerButton(
         Icons.Default.Audiotrack,
         onClick = { onOpenSheet(Sheets.AudioTracks) },
         onLongClick = { onOpenPanel(Panels.AudioDelay) },
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
@@ -514,7 +516,7 @@ fun RenderPlayerButton(
         Icons.Default.Subtitles,
         onClick = { onOpenSheet(Sheets.SubtitleTracks) },
         onLongClick = { onOpenPanel(Panels.SubtitleDelay) },
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
@@ -523,7 +525,7 @@ fun RenderPlayerButton(
         Icons.Default.MoreVert,
         onClick = { onOpenSheet(Sheets.More) },
         onLongClick = { onOpenPanel(Panels.VideoFilters) },
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
@@ -531,7 +533,7 @@ fun RenderPlayerButton(
       ControlsButton(
         Icons.Default.MenuBook,
         onClick = { onOpenSheet(Sheets.Explain) },
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
@@ -545,6 +547,8 @@ fun RenderPlayerButton(
           CurrentChapter(
             chapter = chapter,
             onClick = { onOpenSheet(Sheets.Chapters) },
+            height = buttonSize,
+            hideBackground = hideBackground,
           )
         }
       }
@@ -561,7 +565,7 @@ fun RenderPlayerButton(
         icon = icon,
         onClick = viewModel::cycleRepeatMode,
         active = repeatMode != app.aryan447.mpvium.ui.player.RepeatMode.OFF,
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
@@ -570,7 +574,7 @@ fun RenderPlayerButton(
       ControlsButton(
         icon = Icons.Default.FastForward,
         onClick = { viewModel.seekBy(playerPreferences.customSkipDuration.get()) },
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
@@ -585,7 +589,7 @@ fun RenderPlayerButton(
       ControlsButton(
         icon = Icons.Default.FastForward,
         onClick = { viewModel.seekBy(skipDuration) },
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
@@ -597,7 +601,7 @@ fun RenderPlayerButton(
           icon = if (shuffleEnabled) Icons.Default.ShuffleOn else Icons.Default.Shuffle,
           onClick = viewModel::toggleShuffle,
           active = shuffleEnabled,
-          modifier = Modifier.size(buttonSize),
+          modifier = Modifier.size(iconButtonSize),
         )
       }
     }
@@ -608,7 +612,7 @@ fun RenderPlayerButton(
         icon = Icons.Default.Flip,
         onClick = viewModel::toggleMirroring,
         active = isMirrored,
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
@@ -616,6 +620,8 @@ fun RenderPlayerButton(
       val isVerticalFlipped by viewModel.isVerticalFlipped.collectAsState()
       val vFlipColor =
         when {
+          isModern && isVerticalFlipped -> colors.accent
+          isModern -> ModernChrome.glyph
           isVerticalFlipped && hideBackground -> colors.activeOnVideoContent
           isVerticalFlipped -> colors.activeContent
           hideBackground -> colors.onVideoIconContent
@@ -625,14 +631,14 @@ fun RenderPlayerButton(
         shape = CircleShape,
         color =
           when {
-            hideBackground -> Color.Transparent
+            isModern || hideBackground -> Color.Transparent
             isVerticalFlipped -> colors.activeFill
             else -> colors.controlFill
           },
         contentColor = vFlipColor,
-        border = if (hideBackground) null else BorderStroke(1.dp, colors.controlBorder),
+        border = if (isModern || hideBackground) null else BorderStroke(1.dp, colors.controlBorder),
         modifier = Modifier
-          .size(buttonSize)
+          .size(iconButtonSize)
           .clip(CircleShape)
           .clickable(onClick = viewModel::toggleVerticalFlip),
       ) {
@@ -642,7 +648,6 @@ fun RenderPlayerButton(
             contentDescription = "Vertical Flip",
             tint = vFlipColor,
             modifier = Modifier
-              .padding(MaterialTheme.spacing.small)
               .size(20.dp)
               .rotate(90f),
           )
@@ -665,10 +670,16 @@ fun RenderPlayerButton(
         label = "ABLoopExpandCollapse",
       ) { expanded ->
         if (expanded) {
+          val abTextStyle = if (isModern) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
+          val abDefaultTextColor = when {
+            isModern -> ModernChrome.glyph
+            hideBackground -> colors.onVideoContent
+            else -> colors.controlContent
+          }
           Surface(
             shape = MaterialTheme.shapes.extraLarge,
-            color = if (hideBackground) Color.Transparent else colors.controlFill,
-            border = if (hideBackground) null else BorderStroke(1.dp, colors.controlBorder),
+            color = if (isModern || hideBackground) Color.Transparent else colors.controlFill,
+            border = if (isModern || hideBackground) null else BorderStroke(1.dp, colors.controlBorder),
             modifier = Modifier.height(buttonSize),
           ) {
             Row(
@@ -689,23 +700,19 @@ fun RenderPlayerButton(
                 Box(contentAlignment = Alignment.Center) {
                   Text(
                     text = if (loopA != null) viewModel.formatTimestamp(loopA!!) else "A",
-                    style = MaterialTheme.typography.labelLarge,
+                    style = abTextStyle,
                     fontFamily = FontFamily.Monospace,
-                    color = if (loopA != null) {
-                      colors.activeContent
-                    } else {
-                      if (hideBackground) colors.onVideoContent else colors.controlContent
-                    },
+                    color = if (loopA != null) colors.activeContent else abDefaultTextColor,
                     modifier = Modifier.padding(horizontal = if (loopA != null) 8.dp else 0.dp),
                   )
                 }
               }
 
-              // Clear/Close Button - always has background
+              // Clear/Close Button - always has background in Classic mode
               Surface(
                 shape = CircleShape,
-                color = colors.controlFill,
-                border = BorderStroke(1.dp, colors.controlBorder),
+                color = if (isModern) Color.Transparent else colors.controlFill,
+                border = if (isModern) null else BorderStroke(1.dp, colors.controlBorder),
                 modifier = Modifier
                   .size(buttonSize - 4.dp)
                   .clip(CircleShape)
@@ -718,7 +725,7 @@ fun RenderPlayerButton(
                   Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Clear Loop",
-                    tint = colors.controlIconContent,
+                    tint = if (isModern) ModernChrome.glyph else colors.controlIconContent,
                     modifier = Modifier.size(16.dp),
                   )
                 }
@@ -737,13 +744,9 @@ fun RenderPlayerButton(
                 Box(contentAlignment = Alignment.Center) {
                   Text(
                     text = if (loopB != null) viewModel.formatTimestamp(loopB!!) else "B",
-                    style = MaterialTheme.typography.labelLarge,
+                    style = abTextStyle,
                     fontFamily = FontFamily.Monospace,
-                    color = if (loopB != null) {
-                      colors.activeContent
-                    } else {
-                      if (hideBackground) colors.onVideoContent else colors.controlContent
-                    },
+                    color = if (loopB != null) colors.activeContent else abDefaultTextColor,
                     modifier = Modifier.padding(horizontal = if (loopB != null) 8.dp else 0.dp),
                   )
                 }
@@ -752,28 +755,13 @@ fun RenderPlayerButton(
           }
         } else {
           // Collapsed: Show Autorenew icon
-          Surface(
-            shape = CircleShape,
-            color = if (hideBackground) Color.Transparent else colors.controlFill,
-            border = if (hideBackground) null else BorderStroke(1.dp, colors.controlBorder),
-            modifier = Modifier
-              .size(buttonSize)
-              .clip(CircleShape)
-              .clickable(onClick = viewModel::toggleABLoopExpanded),
-          ) {
-            Box(contentAlignment = Alignment.Center) {
-              Icon(
-                imageVector = Icons.Outlined.Autorenew,
-                contentDescription = "AB Loop",
-                tint = if (loopA != null && loopB != null) {
-                  if (hideBackground) colors.activeOnVideoContent else colors.activeContent
-                } else {
-                  if (hideBackground) colors.onVideoIconContent else colors.controlIconContent
-                },
-                modifier = Modifier.size(24.dp),
-              )
-            }
-          }
+          ControlsButton(
+            icon = Icons.Outlined.Autorenew,
+            onClick = viewModel::toggleABLoopExpanded,
+            title = "AB Loop",
+            active = loopA != null && loopB != null,
+            modifier = Modifier.size(iconButtonSize),
+          )
         }
       }
     }
@@ -782,7 +770,7 @@ fun RenderPlayerButton(
       ControlsButton(
         icon = Icons.Default.Headset,
         onClick = { activity.triggerBackgroundPlayback() },
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
@@ -803,7 +791,7 @@ fun RenderPlayerButton(
         },
         title = if (isSpeedBoost) "Hold for speed boost" else "Hold for brightness / volume",
         active = isSpeedBoost,
-        modifier = Modifier.size(buttonSize),
+        modifier = Modifier.size(iconButtonSize),
       )
     }
 
