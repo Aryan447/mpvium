@@ -35,6 +35,7 @@ class DesktopMpvController : MpvController {
       return false
     }
 
+    DesktopMpvLibrary.ensureCLocale()
     val ctx = loaded.mpv_create() ?: run {
       _state.update {
         it.copy(isAvailable = false, errorMessage = "mpv_create() returned null")

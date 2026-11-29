@@ -56,6 +56,20 @@ interface DesktopMpvLibrary : Library {
     const val MPV_FORMAT_DOUBLE = 5
 
     /**
+     * Ensures `LC_NUMERIC` is `"C"` on POSIX systems as required by `libmpv`.
+     */
+    fun ensureCLocale() {
+      val lcNumeric = when (Platform.os) {
+        HostOs.LINUX -> 1
+        HostOs.MACOS -> 4
+        else -> return
+      }
+      runCatching {
+        Native.load("c", PosixLibC::class.java).setlocale(lcNumeric, "C")
+      }
+    }
+
+    /**
      * Attempts to load `libmpv` from bundled or system library paths.
      */
     fun loadOrNull(): Result<DesktopMpvLibrary> = runCatching {
@@ -93,5 +107,9 @@ interface DesktopMpvLibrary : Library {
       }
       return names + explicitPaths
     }
+  }
+
+  private interface PosixLibC : Library {
+    fun setlocale(category: Int, locale: String): String?
   }
 }
