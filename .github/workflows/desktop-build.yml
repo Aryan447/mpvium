@@ -1,0 +1,69 @@
+name: Desktop CI Build
+
+on:
+  pull_request:
+    paths:
+      - 'shared/**'
+      - 'desktopApp/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - '.github/workflows/desktop-build.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'shared/**'
+      - 'desktopApp/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - '.github/workflows/desktop-build.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop-build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux
+            package-task: :desktopApp:packageDeb
+            artifact-path: desktopApp/build/compose/binaries/main/deb/*.deb
+          - os: windows-latest
+            name: windows
+            package-task: :desktopApp:packageMsi
+            artifact-path: desktopApp/build/compose/binaries/main/msi/*.msi
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: 17
+          cache: 'gradle'
+
+      - name: Make gradlew executable (Linux)
+        if: runner.os == 'Linux'
+        run: chmod +x ./gradlew
+
+      - name: Build desktop JVM & shared module
+        run: ./gradlew :shared:desktopJar :desktopApp:compileKotlin --parallel
+
+      - name: Package desktop distribution
+        run: ./gradlew ${{ matrix.package-task }} --parallel
+
+      - name: Upload desktop package
+        uses: actions/upload-artifact@v7
+        with:
+          name: mpvium-desktop-${{ matrix.name }}
+          path: ${{ matrix.artifact-path }}
+          if-no-files-found: warn

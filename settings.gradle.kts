@@ -35,3 +35,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "mpvium"
 include(":app")
+include(":shared")
+include(":desktopApp")
