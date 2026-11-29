@@ -136,6 +136,7 @@ fun ZenPlayerControls(
   actionButtons: List<PlayerButton> = emptyList(),
   amoledMode: Boolean = false,
   playerFullColors: Boolean = false,
+  showUiBackground: Boolean = true,
   showSystemStatusBar: Boolean = false,
   tabletBottomOffset: Dp = 0.dp,
   isSpeedNonOne: Boolean = false,
@@ -177,8 +178,12 @@ fun ZenPlayerControls(
   val startSafeInset = maxOf(navBarLeft, if (isPortrait) 16.dp else 24.dp)
   val endSafeInset = maxOf(navBarRight, if (isPortrait) 16.dp else 24.dp)
 
-  val surfaceColor = if (amoledMode) Color(0xCC0A0B0E) else Color(0x9916181D)
-  val borderStroke = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
+  val surfaceColor = when {
+    !showUiBackground -> Color.Transparent
+    amoledMode -> Color(0xCC0A0B0E)
+    else -> Color(0x9916181D)
+  }
+  val borderStroke = if (showUiBackground) BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)) else null
 
   // Title starts hidden and resets to hidden whenever controls disappear.
   var isTitleVisible by remember { mutableStateOf(false) }
@@ -262,8 +267,8 @@ fun ZenPlayerControls(
                   }
                 },
               shape = RoundedCornerShape(21.dp),
-              color = if (isTitleVisible) surfaceColor else Color.Transparent,
-              border = if (isTitleVisible) borderStroke else null,
+              color = if (isTitleVisible && showUiBackground) surfaceColor else Color.Transparent,
+              border = if (isTitleVisible && showUiBackground) borderStroke else null,
             ) {
               Box(
                 modifier = Modifier.padding(horizontal = if (isTitleVisible) 14.dp else 8.dp),
@@ -577,7 +582,7 @@ fun ZenPlayerControls(
 @Composable
 private fun ZenCircleButton(
   surfaceColor: Color,
-  borderStroke: BorderStroke,
+  borderStroke: BorderStroke?,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   size: Dp = 42.dp,
@@ -609,7 +614,7 @@ private fun ZenTransportPill(
   onPlayPause: () -> Unit,
   onForward: () -> Unit,
   surfaceColor: Color,
-  borderStroke: BorderStroke,
+  borderStroke: BorderStroke?,
   modifier: Modifier = Modifier,
 ) {
   Surface(
@@ -682,7 +687,7 @@ private fun ZenSeekbarPill(
   invertDuration: Boolean,
   onToggleInvertDuration: () -> Unit,
   surfaceColor: Color,
-  borderStroke: BorderStroke,
+  borderStroke: BorderStroke?,
   modifier: Modifier = Modifier,
 ) {
   var isDragging by remember { mutableStateOf(false) }
@@ -769,7 +774,7 @@ private fun ZenBottomActionsPill(
   chapters: List<Segment>,
   currentChapter: Int?,
   surfaceColor: Color,
-  borderStroke: BorderStroke,
+  borderStroke: BorderStroke?,
   resetControlsTimestamp: () -> Unit,
   isSpeedNonOne: Boolean,
   playbackSpeed: Float,

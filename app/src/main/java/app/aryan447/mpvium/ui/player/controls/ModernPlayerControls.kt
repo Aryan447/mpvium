@@ -177,6 +177,7 @@ fun ModernPlayerControls(
   actionButtons: List<PlayerButton> = emptyList(),
   amoledMode: Boolean = false,
   showButtonsBackground: Boolean = false,
+  showUiBackground: Boolean = true,
   showSystemStatusBar: Boolean = false,
   showSystemNavigationBar: Boolean = false,
   tabletBottomOffset: Dp = 0.dp,
@@ -212,8 +213,12 @@ fun ModernPlayerControls(
   val startSafeInset = maxOf(navBarLeft, if (isPortrait) 16.dp else 24.dp)
   val endSafeInset = maxOf(navBarRight, if (isPortrait) 16.dp else 24.dp)
 
-  val surfaceColor = if (amoledMode) Color(0xCC0A0B0E) else Color(0x9916181D)
-  val borderStroke = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
+  val surfaceColor = when {
+    !showUiBackground -> Color.Transparent
+    amoledMode -> Color(0xCC0A0B0E)
+    else -> Color(0x9916181D)
+  }
+  val borderStroke = if (showUiBackground) BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)) else null
 
   // Clean titles & title formatting for Modern player
   val cleanTitle = remember(mediaTitle, tmdbEpisodeTitle, showEpisodeHeader) {
@@ -348,7 +353,7 @@ fun ModernPlayerControls(
         },
         surfaceColor = surfaceColor,
         borderStroke = borderStroke,
-        showBackground = showButtonsBackground,
+        showBackground = showButtonsBackground && showUiBackground,
       )
     }
 
@@ -589,7 +594,7 @@ fun ModernTopRightControls(
   viewModel: PlayerViewModel,
   resetControlsTimestamp: () -> Unit,
   surfaceColor: Color,
-  borderStroke: BorderStroke,
+  borderStroke: BorderStroke?,
   modifier: Modifier = Modifier,
 ) {
   val haptic = LocalHapticFeedback.current
@@ -1042,7 +1047,7 @@ fun ModernVolumePill(
   viewModel: PlayerViewModel,
   resetControlsTimestamp: () -> Unit,
   surfaceColor: Color,
-  borderStroke: BorderStroke,
+  borderStroke: BorderStroke?,
   modifier: Modifier = Modifier,
 ) = ModernTopRightControls(
   viewModel = viewModel,
@@ -1063,7 +1068,7 @@ fun ModernCenterTransportControls(
   onRewind: () -> Unit,
   onForward: () -> Unit,
   surfaceColor: Color,
-  borderStroke: BorderStroke,
+  borderStroke: BorderStroke?,
   showBackground: Boolean = false,
   modifier: Modifier = Modifier,
 ) {
@@ -1197,7 +1202,7 @@ fun ModernBottomActionsPill(
   chapters: List<Segment> = emptyList(),
   currentChapter: Int? = null,
   surfaceColor: Color,
-  borderStroke: BorderStroke,
+  borderStroke: BorderStroke?,
   resetControlsTimestamp: () -> Unit = {},
   isSpeedNonOne: Boolean = false,
   playbackSpeed: Float = 1f,

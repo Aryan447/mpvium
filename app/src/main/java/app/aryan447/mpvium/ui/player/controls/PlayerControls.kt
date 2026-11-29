@@ -176,7 +176,8 @@ fun PlayerControls(
   val isZen = playerLayout == PlayerLayout.ZEN
   val isOverlayLayout = isModern || isZen
   val showButtonsBackground by appearancePreferences.playerButtonsBackground.collectAsState()
-  val hideBackground = !showButtonsBackground
+  val showUiBackground by appearancePreferences.playerUiBackground.collectAsState()
+  val hideBackground = !showButtonsBackground || !showUiBackground
   val amoledMode by appearancePreferences.amoledMode.collectAsState()
   val playerFullColors by appearancePreferences.playerFullColors.collectAsState()
   val playerPreferences = koinInject<PlayerPreferences>()
@@ -872,6 +873,7 @@ fun PlayerControls(
             actionButtons = modernActionButtons,
             amoledMode = amoledMode,
             showButtonsBackground = showButtonsBackground,
+            showUiBackground = showUiBackground,
             showSystemStatusBar = showSystemStatusBar,
             showSystemNavigationBar = showSystemNavigationBar,
             tabletBottomOffset = tabletBottomOffset,
@@ -916,6 +918,7 @@ fun PlayerControls(
             actionButtons = zenActionButtons,
             amoledMode = amoledMode,
             playerFullColors = playerFullColors,
+            showUiBackground = showUiBackground,
             showSystemStatusBar = showSystemStatusBar,
             tabletBottomOffset = tabletBottomOffset,
             isSpeedNonOne = isSpeedNonOne,

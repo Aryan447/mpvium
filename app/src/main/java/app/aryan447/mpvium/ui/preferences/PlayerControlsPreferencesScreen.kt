@@ -436,12 +436,13 @@ object PlayerControlsPreferencesScreen : Screen {
 
           // Appearance Section
           item {
-            PreferenceSectionHeader(title = "Appearance", count = 3)
+            PreferenceSectionHeader(title = "Appearance", count = 4)
           }
 
           item {
             val playerFullColors by appearancePrefs.playerFullColors.collectAsState()
             val playerButtonsBackground by appearancePrefs.playerButtonsBackground.collectAsState()
+            val playerUiBackground by appearancePrefs.playerUiBackground.collectAsState()
             val playerTimeToDisappear by playerPrefs.playerTimeToDisappear.collectAsState()
             val predefinedTimeValues = listOf(500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000)
             val isCustomTimeValue = !predefinedTimeValues.contains(playerTimeToDisappear)
@@ -490,6 +491,25 @@ object PlayerControlsPreferencesScreen : Screen {
                   )
                 },
                 modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.buttons_background"),
+              )
+
+              PreferenceDivider()
+
+              HapticSwitchPreference(
+                value = playerUiBackground,
+                onValueChange = { appearancePrefs.playerUiBackground.set(it) },
+                icon = { PreferenceRowIcon(icon = Icons.Outlined.Layers) },
+                title = {
+                  Text(
+                    text = stringResource(id = R.string.pref_appearance_player_ui_background_title),
+                  )
+                },
+                summary = {
+                  Text(
+                    text = stringResource(id = R.string.pref_appearance_player_ui_background_summary),
+                  )
+                },
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.ui_background"),
               )
 
               PreferenceDivider()
