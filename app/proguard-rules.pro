@@ -78,3 +78,10 @@
 -keep class org.mozilla.javascript.** { *; }
 -keep class org.mozilla.classfile.ClassFileWriter
 -dontwarn org.mozilla.javascript.tools.**
+# Rhino also ships desktop-only integrations that do not exist on Android:
+# its javax.script engine, the JDK dynalink optimizer and java.beans
+# introspection. NewPipeExtractor only drives the interpreted runtime, so
+# these references are unreachable and safe to ignore at minify time.
+-dontwarn java.beans.**
+-dontwarn javax.script.**
+-dontwarn jdk.dynalink.**
