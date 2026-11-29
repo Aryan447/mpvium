@@ -45,3 +45,4 @@
 - Network connections entered with URLs or embedded paths (such as `offcloud.com/webdav` in the Host field) are automatically sanitized and split into clean host and directory path.
 - Folders preferences whitelist and blacklist dialogs now list parent directories containing videos.
 - Media control buttons and keys now follow their configured action in Preferences → Gestures.
+- Audio bottom navigation tab no longer disappears after navigating back to Home or opening audio files on Android 11 and newer.
