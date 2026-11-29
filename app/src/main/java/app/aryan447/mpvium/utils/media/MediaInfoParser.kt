@@ -666,7 +666,7 @@ object MediaInfoParser {
         var title = raw
             // Remove Telegram links and @channel handles
             .replace(Regex("""(?:https?://)?\bt\.me/[A-Za-z0-9_/+]+""", RegexOption.IGNORE_CASE), " ")
-            .replace(Regex("""@[A-Za-z0-9_]{2,}"""), " ")
+            .replace(Regex("""@[A-Za-z0-9]{2,}"""), " ")
             // Remove brackets and their content
             .replace(Regex("""%5B.*?%5D""", RegexOption.IGNORE_CASE), " ")
             .replace(Regex("""\[.*?]"""), " ")
