@@ -6,7 +6,8 @@
 
 ### Added
 
-- Show poster ratings toggle in Settings → Appearance (off by default) to display TMDb ratings at the top right of posters in the Titles, Shows, and Movies tabs.
+- Grid/List layout toggle inside TV series detail screens to switch episode appearance between list rows and grid cards.
+- Show poster ratings toggle in Settings → Appearance (off by default) to display TMDb ratings at the top right of posters in the Titles, Shows, and Movies tabs, as well as individual episodes.
 
 - Top-left pill beside Close and PiP in the Modern player layout can now be customized with additional shortcuts in Settings → Player controls.
 
