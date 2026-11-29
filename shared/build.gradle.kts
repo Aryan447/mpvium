@@ -35,7 +35,7 @@ kotlin {
       implementation(libs.kotlinx.coroutines.core)
       implementation(libs.kotlinx.serialization.json)
       implementation(libs.kotlinx.immutable.collections)
-      implementation(platform(libs.koin.bom))
+      implementation(project.dependencies.platform(libs.koin.bom))
       implementation(libs.koin.core)
     }
 
