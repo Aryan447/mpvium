@@ -61,7 +61,7 @@ interface DesktopMpvLibrary : Library {
     fun loadOrNull(): Result<DesktopMpvLibrary> = runCatching {
       val candidates = when (Platform.os) {
         HostOs.WINDOWS -> listOf("libmpv-2", "mpv-2", "mpv-1", "mpv")
-        HostOs.LINUX -> listOf("mpv", "libmpv.so.2", "libmpv.so")
+        HostOs.LINUX -> buildLinuxLibraryCandidates()
         HostOs.MACOS -> listOf("mpv", "libmpv.2.dylib", "libmpv.dylib")
         else -> listOf("mpv")
       }
@@ -74,6 +74,24 @@ interface DesktopMpvLibrary : Library {
         }
       }
       throw lastError ?: UnsatisfiedLinkError("Unable to locate libmpv")
+    }
+
+    private fun buildLinuxLibraryCandidates(): List<String> {
+      val names = listOf("mpv", "libmpv.so.2", "libmpv.so.1", "libmpv.so")
+      val explicitDirs = listOf(
+        "/usr/lib",
+        "/usr/lib64",
+        "/usr/local/lib",
+        "/usr/lib/x86_64-linux-gnu",
+        "/usr/lib/aarch64-linux-gnu",
+      )
+      val explicitPaths = explicitDirs.flatMap { dir ->
+        listOf("libmpv.so.2", "libmpv.so.1", "libmpv.so")
+          .map { file -> java.io.File(dir, file) }
+          .filter { it.exists() }
+          .map { it.absolutePath }
+      }
+      return names + explicitPaths
     }
   }
 }

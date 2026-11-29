@@ -48,6 +48,7 @@ class DesktopMpvController : MpvController {
     loaded.mpv_set_option_string(ctx, "osc", "no")
     loaded.mpv_set_option_string(ctx, "input-default-bindings", "no")
     loaded.mpv_set_option_string(ctx, "keep-open", "yes")
+    loaded.mpv_set_option_string(ctx, "hwdec", "auto-safe")
     if (windowId != null && windowId > 0L) {
       loaded.mpv_set_option_string(ctx, "wid", windowId.toString())
     }
