@@ -82,6 +82,7 @@ enum class ControlRegion {
   PORTRAIT_BOTTOM,
   MODERN_ACTIONS,
   ZEN_ACTIONS,
+  MODERN_TOP_LEFT,
 }
 
 @Serializable
@@ -134,6 +135,10 @@ object PlayerControlsPreferencesScreen : Screen {
     val zenAlternateTrigger by appearancePrefs.zenAlternateActionTrigger.collectAsState()
     var editingZenSecondaryFor by remember { mutableStateOf<app.aryan447.mpvium.preferences.PlayerButton?>(null) }
 
+    val modernTopLeftState by appearancePrefs.modernTopLeftControls.collectAsState()
+    val modernTopLeftButtons = remember(modernTopLeftState) {
+      appearancePrefs.parseButtons(modernTopLeftState, mutableSetOf())
+    }
     val listState = rememberLazyListState()
     val highlightState = rememberSettingsHighlightState(
       screen = PlayerControlsPreferencesScreen,
@@ -212,7 +217,7 @@ object PlayerControlsPreferencesScreen : Screen {
                 else -> "Landscape Controls"
               },
               count = when {
-                isModernLayout -> 1
+                isModernLayout -> 2
                 isZenLayout -> 2
                 else -> 3
               },
@@ -228,6 +233,18 @@ object PlayerControlsPreferencesScreen : Screen {
               ),
             ) {
               if (isModernLayout || isZenLayout) {
+                if (isModernLayout) {
+                  PreferenceCategoryWithEditButton(
+                    title = "Top Left Shortcuts",
+                    onClick = {
+                      backstack.add(ControlLayoutEditorScreen(ControlRegion.MODERN_TOP_LEFT))
+                    },
+                  )
+                  PreferenceIconSummary(buttons = modernTopLeftButtons)
+
+                  PreferenceDivider()
+                }
+
                 PreferenceCategoryWithEditButton(
                   title = "Action Shortcuts (Bottom Right)",
                   onClick = {

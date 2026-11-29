@@ -99,6 +99,10 @@ data class ControlLayoutEditorScreen(
             listOf(
               preferences.zenActionControls,
             )
+          ControlRegion.MODERN_TOP_LEFT ->
+            listOf(
+              preferences.modernTopLeftControls,
+            )
         }
       }
 
@@ -107,7 +111,7 @@ data class ControlLayoutEditorScreen(
     // State for buttons used in *other* regions
     val disabledButtons by remember {
       mutableStateOf(
-        if (region == ControlRegion.PORTRAIT_BOTTOM || region == ControlRegion.MODERN_ACTIONS || region == ControlRegion.ZEN_ACTIONS) {
+        if (region == ControlRegion.PORTRAIT_BOTTOM || region == ControlRegion.MODERN_ACTIONS || region == ControlRegion.ZEN_ACTIONS || region == ControlRegion.MODERN_TOP_LEFT) {
           emptySet()
         } else {
           val otherPref1: Preference<String> = prefs[1]
@@ -157,6 +161,7 @@ data class ControlLayoutEditorScreen(
           ControlRegion.PORTRAIT_BOTTOM -> "Edit Portrait Bottom"
           ControlRegion.MODERN_ACTIONS -> "Edit Action Shortcuts"
           ControlRegion.ZEN_ACTIONS -> "Edit Action Shortcuts"
+          ControlRegion.MODERN_TOP_LEFT -> "Edit Top Left Shortcuts"
         }
       }
 

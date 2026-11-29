@@ -8,6 +8,8 @@
 
 - Player UI background toggle in Settings → Player controls → Appearance to remove frosted-glass and button backgrounds across Modern, Zen, and Classic layouts.
 - Zen player layout in Settings → Player controls → Layout Style (Modern, Zen, Classic) with floating frosted-glass pills, an expandable `...` single-line clean title pill, customizable action shortcuts with swipe/long-press alternate actions, seekbar style, and custom script buttons.
+- Top-left pill beside Close and PiP in the Modern player layout can now be customized with additional shortcuts in Settings → Player controls.
+- YouTube links can now be played from Network → Stream Link and shared directly from the YouTube app.
 - App language selector in top-level Settings with System default and 17 translations (Spanish, French, German, Portuguese, Italian, Russian, Ukrainian, Polish, Turkish, Arabic, Hindi, Indonesian, Vietnamese, Simplified Chinese, Traditional Chinese, Japanese, and Korean).
 - Built-in custom button presets and installable example scripts in Settings → Player controls → Custom buttons and Manage scripts.
 - Create custom series action in the unified Titles tab top bar and empty states.
@@ -31,6 +33,9 @@
 
 ### Fixed
 
+- Added buttons in the Modern player bottom pill (including Chapter, Decoder, A-B Loop, and Vertical Flip) now match the pill's size, alignment, and shadow-free aesthetic.
+
+- Series playback from Speed Binge and show details now queues all detected episodes across folders, episode filenames with channel handles or separated markers (`@channel`, `Ep 02`, `Episode.02`, `E02`) combine into the same show, and externally downloaded videos automatically refresh the library.
 - Custom script buttons resolve case-insensitive script bindings and import text-formatted script files directly into Manage scripts.
 - Unified Titles tab keeps filter chips accessible, provides Show all and Back navigation, and allows creating custom series when filtering with zero matching TV shows or movies.
 - Series and movie poster cards and detail backdrops now display in high-definition on tablets and phones without blurriness or downsampling.
@@ -46,3 +51,4 @@
 - Network connections entered with URLs or embedded paths (such as `offcloud.com/webdav` in the Host field) are automatically sanitized and split into clean host and directory path.
 - Folders preferences whitelist and blacklist dialogs now list parent directories containing videos.
 - Media control buttons and keys now follow their configured action in Preferences → Gestures.
+- Audio bottom navigation tab no longer disappears after navigating back to Home or opening audio files on Android 11 and newer.
