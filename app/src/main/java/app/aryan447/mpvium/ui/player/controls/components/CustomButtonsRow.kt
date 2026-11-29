@@ -44,7 +44,7 @@ fun CustomButtonsRow(
   resetControlsTimestamp: () -> Unit,
   modifier: Modifier = Modifier,
   surfaceColor: Color = Color(0x9916181D),
-  borderStroke: BorderStroke = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+  borderStroke: BorderStroke? = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
 ) {
   if (buttons.isEmpty()) return
 

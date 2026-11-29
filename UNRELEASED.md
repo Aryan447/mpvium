@@ -6,11 +6,12 @@
 
 ### Added
 
+- Player UI background toggle in Settings → Player controls → Appearance to remove frosted-glass and button backgrounds across Modern, Zen, and Classic layouts.
+- Zen player layout in Settings → Player controls → Layout Style (Modern, Zen, Classic) with floating frosted-glass pills, an expandable `...` single-line clean title pill, customizable action shortcuts with swipe/long-press alternate actions, seekbar style, and custom script buttons.
 - Grid/List layout toggle inside TV series detail screens to switch episode appearance between list rows and grid cards.
 - Show poster ratings toggle in Settings → Appearance (off by default) to display TMDb ratings at the top right of posters in the Titles, Shows, and Movies tabs, as well as individual episodes.
 
 - Top-left pill beside Close and PiP in the Modern player layout can now be customized with additional shortcuts in Settings → Player controls.
-
 - YouTube links can now be played from Network → Stream Link and shared directly from the YouTube app.
 - App language selector in top-level Settings with System default and 17 translations (Spanish, French, German, Portuguese, Italian, Russian, Ukrainian, Polish, Turkish, Arabic, Hindi, Indonesian, Vietnamese, Simplified Chinese, Traditional Chinese, Japanese, and Korean).
 - Built-in custom button presets and installable example scripts in Settings → Player controls → Custom buttons and Manage scripts.
