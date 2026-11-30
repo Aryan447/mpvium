@@ -399,9 +399,11 @@ data class MovieDetailScreen(
             // Backdrop Header
             item {
               val configuration = LocalConfiguration.current
+              val isTv = app.aryan447.mpvium.ui.utils.LocalIsTv.current
               val isTablet = configuration.smallestScreenWidthDp >= 600
               val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
               val headerHeight = when {
+                isTv -> 200.dp
                 isTablet && isLandscape -> 240.dp
                 isTablet -> 280.dp
                 else -> 320.dp
