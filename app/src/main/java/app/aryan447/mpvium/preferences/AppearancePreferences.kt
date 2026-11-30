@@ -57,7 +57,7 @@ class AppearancePreferences(
   val showUpNext = preferenceStore.getBoolean("show_up_next", false)
   val showRecentlyAdded = preferenceStore.getBoolean("show_recently_added", false)
   val showShowsSection = preferenceStore.getBoolean("show_shows_section", true)
-  val showMoviesSection = preferenceStore.getBoolean("show_movies_section", true)
+  val showMoviesSection = preferenceStore.getBoolean("show_movies_section", false)
   val showFoldersSection = preferenceStore.getBoolean("show_folders_section", true)
   val seekbarStyle = preferenceStore.getEnum("seekbar_style", SeekbarStyle.Wavy)
   val modernSeekbarStyle = preferenceStore.getEnum("modern_seekbar_style", SeekbarStyle.Standard)

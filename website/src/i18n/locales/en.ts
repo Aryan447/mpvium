@@ -4,7 +4,7 @@ export const en: SiteTranslations = {
   meta: {
     title: "mpvium — Sane defaults, pro-level control",
     description:
-      "mpvium — sane defaults, pro-level control. Opinionated for everyday watching, fully customizable for pros. Android video player powered by mpv.",
+      "mpvium — sane defaults, pro-level control. Opinionated for everyday watching, fully customizable for pros. Video player for Android phones, tablets, and TVs powered by mpv.",
     featuresTitle: "Features — mpvium",
     featuresDescription:
       "Everything mpvium does: mpv-powered playback, Material 3 UI, PiP, background audio, network streaming, subtitles, and pro-level config.",
@@ -37,7 +37,7 @@ export const en: SiteTranslations = {
     badge: "Free & open source · GPL-3.0-or-later · powered by mpv",
     tagline: "Sane defaults, pro-level control.",
     subtitle:
-      "Opinionated for everyday watching, fully customizable for pros — mpv power without the config-file homework. Material 3 interface, background playback, picture-in-picture.",
+      "Opinionated for everyday watching, fully customizable for pros — mpv power without the config-file homework. Built for phones, tablets, and Android TV with Material 3, background playback, and picture-in-picture.",
     downloadStable: "Download Stable (arm64-v8a)",
     checkingPreview: "Checking preview…",
     resolvingVersions: "Resolving latest versions…",
@@ -54,7 +54,7 @@ export const en: SiteTranslations = {
     introPrefix: "Most mpv frontends stop at the engine. Most video players stop at the library.",
     introHighlight: "mpvium is the overlap",
     introSuffix:
-      "— libmpv playback, a real Shows & Movies library, and touch-first controls, without giving up the pro settings.",
+      "— libmpv playback, a real Shows & Movies library, and controls built for touch and TV remotes, without giving up the pro settings.",
     col1Eyebrow: "Many mpv forks",
     col1Title: "Engine first",
     col1Body: "Playback power and config freedom, but the library and touch flow are left to you.",
@@ -65,9 +65,10 @@ export const en: SiteTranslations = {
     ],
     col2Eyebrow: "mpvium",
     col2Title: "Both, by default",
-    col2Body: "The same libmpv engine, wrapped in a complete library and a player designed for touch.",
+    col2Body: "The same libmpv engine, wrapped in a complete library and a player built for touch and TV remotes.",
     col2Bullets: [
       "Automatic Shows & Movies library",
+      "Android TV & D-Pad remote support",
       "Material 3 Expressive, 16 themes",
       "mpv.conf, Lua and decoder modes",
       "Intro skip, Explain, online subtitles",

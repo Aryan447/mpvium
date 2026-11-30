@@ -443,6 +443,15 @@ data class SeriesDetailScreen(
           }
         }
 
+        val episodeGridConfiguration = LocalConfiguration.current
+        val episodeGridIsLandscape = episodeGridConfiguration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val episodeGridIsTablet = episodeGridConfiguration.smallestScreenWidthDp >= 600
+        val episodeGridColumns = when {
+          episodeGridIsTablet -> if (episodeGridIsLandscape) 4 else 3
+          episodeGridIsLandscape -> 3
+          else -> 2
+        }
+
         LazyColumn(
           modifier = Modifier
             .fillMaxSize()
@@ -452,9 +461,11 @@ data class SeriesDetailScreen(
             // Backdrop Header
             item {
               val configuration = LocalConfiguration.current
+              val isTv = app.aryan447.mpvium.ui.utils.LocalIsTv.current
               val isTablet = configuration.smallestScreenWidthDp >= 600
               val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
               val headerHeight = when {
+                isTv -> 250.dp
                 isTablet && isLandscape -> 240.dp
                 isTablet -> 280.dp
                 else -> 320.dp
@@ -733,14 +744,7 @@ data class SeriesDetailScreen(
 
           // Episodes List or Grid
           if (layoutEpisodes == MediaLayoutMode.GRID) {
-            val configuration = LocalConfiguration.current
-            val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            val isTablet = configuration.smallestScreenWidthDp >= 600
-            val gridColumns = when {
-              isTablet -> if (isLandscape) 4 else 3
-              isLandscape -> 3
-              else -> 2
-            }
+            val gridColumns = episodeGridColumns
             val episodeRows = episodesForSeason.chunked(gridColumns)
             items(
               items = episodeRows,
@@ -1215,29 +1219,18 @@ private fun EpisodeThumbnail(
       ) {
         if (showRating && episode.rating != null && episode.rating > 0f) {
           Surface(
-            color = Color(0xFFE5A00D).copy(alpha = 0.95f),
-            shape = RoundedCornerShape(6.dp),
+            color = Color.Black.copy(alpha = 0.65f),
+            shape = RoundedCornerShape(4.dp),
           ) {
-            Row(
+            Text(
+              text = String.format(java.util.Locale.US, "%.1f", episode.rating),
+              style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Medium,
+                fontSize = 9.sp,
+              ),
+              color = Color.White,
               modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-              verticalAlignment = Alignment.CenterVertically,
-            ) {
-              Icon(
-                Icons.Filled.Star,
-                contentDescription = null,
-                tint = Color.Black,
-                modifier = Modifier.size(9.dp),
-              )
-              Spacer(modifier = Modifier.width(2.dp))
-              Text(
-                text = String.format(java.util.Locale.US, "%.1f", episode.rating),
-                style = MaterialTheme.typography.labelSmall.copy(
-                  fontWeight = FontWeight.Bold,
-                  fontSize = 9.sp,
-                ),
-                color = Color.Black,
-              )
-            }
+            )
           }
         }
         if (episode.isWatched) {
