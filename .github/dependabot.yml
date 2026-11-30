@@ -5,11 +5,20 @@
 
 version: 2
 updates:
+  # Android app
   - package-ecosystem: "gradle"
-    directory: "/" # Location of package manifests
+    directory: "/"
     schedule:
       interval: "weekly"
+
+  # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
+    schedule:
+      interval: "weekly"
+
+  # Website (Astro + Bun)
+  - package-ecosystem: "bun"
+    directory: "/website"
     schedule:
       interval: "weekly"
