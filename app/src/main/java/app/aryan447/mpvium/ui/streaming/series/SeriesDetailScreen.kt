@@ -443,6 +443,15 @@ data class SeriesDetailScreen(
           }
         }
 
+        val episodeGridConfiguration = LocalConfiguration.current
+        val episodeGridIsLandscape = episodeGridConfiguration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val episodeGridIsTablet = episodeGridConfiguration.smallestScreenWidthDp >= 600
+        val episodeGridColumns = when {
+          episodeGridIsTablet -> if (episodeGridIsLandscape) 4 else 3
+          episodeGridIsLandscape -> 3
+          else -> 2
+        }
+
         LazyColumn(
           modifier = Modifier
             .fillMaxSize()
@@ -733,14 +742,7 @@ data class SeriesDetailScreen(
 
           // Episodes List or Grid
           if (layoutEpisodes == MediaLayoutMode.GRID) {
-            val configuration = LocalConfiguration.current
-            val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            val isTablet = configuration.smallestScreenWidthDp >= 600
-            val gridColumns = when {
-              isTablet -> if (isLandscape) 4 else 3
-              isLandscape -> 3
-              else -> 2
-            }
+            val gridColumns = episodeGridColumns
             val episodeRows = episodesForSeason.chunked(gridColumns)
             items(
               items = episodeRows,
