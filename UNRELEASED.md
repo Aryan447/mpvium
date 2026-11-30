@@ -29,6 +29,7 @@
 
 ### Changed
 
+- Movies & Videos home section in Settings → Appearance is now off by default.
 - Modern player layout places custom buttons directly between the title and bottom-right controls or between Close/PiP and volume controls without extra rows.
 - Custom script buttons render as individual floating glass pill chips matching the Modern Player aesthetic.
 - Movie and TV series detail screens redesigned with Material 3 styling, compact backdrop sizing optimized for tablets, consolidating top actions into an overflow menu and removing the dark poster gradient overlay for pure artwork clarity.
