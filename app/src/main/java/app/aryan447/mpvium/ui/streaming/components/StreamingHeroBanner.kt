@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -145,36 +144,6 @@ fun StreamingHeroBanner(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
       ) {
-        // Rating Badge (TV only)
-        val isTv = app.aryan447.mpvium.ui.utils.LocalIsTv.current
-        if (isTv && series.rating != null && series.rating > 0f) {
-          Surface(
-            color = Color(0xFFE5A00D).copy(alpha = 0.95f),
-            shape = RoundedCornerShape(6.dp)
-          ) {
-            Row(
-              modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-              verticalAlignment = Alignment.CenterVertically,
-            ) {
-              Icon(
-                Icons.Filled.Star,
-                contentDescription = null,
-                tint = Color.Black,
-                modifier = Modifier.size(12.dp),
-              )
-              Spacer(modifier = Modifier.width(3.dp))
-              Text(
-                text = String.format(java.util.Locale.US, "%.1f", series.rating),
-                style = MaterialTheme.typography.labelSmall.copy(
-                  fontWeight = FontWeight.Bold,
-                  fontSize = 11.sp,
-                ),
-                color = Color.Black,
-              )
-            }
-          }
-        }
-
         // Season count pill
         Surface(
           color = if (isGlass) chipFrost else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),

@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -480,32 +479,6 @@ data class MovieDetailScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
               ) {
-                if (currentMovie.rating != null && currentMovie.rating > 0f) {
-                  Surface(
-                    color = Color(0xFFF5A623).copy(alpha = 0.18f),
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, Color(0xFFF5A623).copy(alpha = 0.40f)),
-                  ) {
-                    Row(
-                      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                      verticalAlignment = Alignment.CenterVertically,
-                      horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                      Icon(
-                        Icons.Filled.Star,
-                        contentDescription = null,
-                        tint = Color(0xFFF5A623),
-                        modifier = Modifier.size(13.dp),
-                      )
-                      Text(
-                        text = String.format(java.util.Locale.US, "%.1f", currentMovie.rating),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFFF5A623),
-                      )
-                    }
-                  }
-                }
-
                 if (!currentMovie.year.isNullOrBlank()) {
                   Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
