@@ -16,15 +16,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.io.File
 import java.net.URLEncoder
 import java.nio.file.Files
@@ -162,6 +158,7 @@ class StreamingMetadataRepository(
 
   private val cacheFile = File(context.filesDir, CACHE_FILE_NAME)
   private val memoryCache = ConcurrentHashMap<String, CachedMediaMetadata>()
+  private val attemptedRatingBackfills = ConcurrentHashMap.newKeySet<String>()
   private val cacheMutex = Mutex()
   private val persistMutex = Mutex()
   private var isCacheLoaded = false
@@ -327,7 +324,11 @@ class StreamingMetadataRepository(
       // open). Only forceRefresh, a manual match pick, or deletion evicts.
 
       if (cached != null && preferred == null && !forceRefresh) {
-        return@withContext applyMetadataToSeries(series, cached)
+        val needsRatingBackfill = cached.tmdbId != null &&
+          (cached.rating == null || (series.seasons.isNotEmpty() && cached.episodeRatings.isEmpty())) &&
+          attemptedRatingBackfills.add(cacheKey)
+        val resolved = if (needsRatingBackfill) backfillSeriesRatings(series, cacheKey, cached) else cached
+        return@withContext applyMetadataToSeries(series, resolved)
       }
 
       // Fetch from TMDb / Wyzie
@@ -351,7 +352,7 @@ class StreamingMetadataRepository(
         var backdrop = match.backdrop?.let { formatImageUrl(it, backdropBase) }
         var overview = match.overview
         var year = match.releaseYear ?: series.year
-        var rating: Float? = if (manualOverride) null else extractRatingFromTmdb(match.id, isTv = true)
+        var rating: Float? = wyzieRepository.getTmdbRating(match.id, isTv = true) ?: match.voteAverage?.takeIf { it > 0f }
 
         // Try getting full TV show details
         val showDetails = runCatching { wyzieRepository.getTvShowDetails(match.id).getOrNull() }.getOrNull()
@@ -380,6 +381,10 @@ class StreamingMetadataRepository(
               ep.overview?.takeIf { it.isNotBlank() }?.let {
                 episodeOverviews[epKeyStandard] = it
                 episodeOverviews[epKeyPadded] = it
+              }
+              ep.vote_average?.takeIf { it > 0f }?.let {
+                episodeRatings[epKeyStandard] = it
+                episodeRatings[epKeyPadded] = it
               }
             }
           }
@@ -608,7 +613,11 @@ class StreamingMetadataRepository(
       // open). Only forceRefresh, a manual match pick, or deletion evicts.
 
       if (cached != null && preferred == null && !forceRefresh) {
-        return@withContext applyMetadataToMovie(movie, cached)
+        val needsRatingBackfill = cached.tmdbId != null &&
+          cached.rating == null &&
+          attemptedRatingBackfills.add(cacheKey)
+        val resolved = if (needsRatingBackfill) backfillMovieRating(cacheKey, cached) else cached
+        return@withContext applyMetadataToMovie(movie, resolved)
       }
 
       try {
@@ -628,7 +637,7 @@ class StreamingMetadataRepository(
           val backdrop = match.backdrop?.let { formatImageUrl(it, backdropBase) }
           val overview = match.overview
           val year = match.releaseYear ?: rawMovieYear
-          val rating = if (manualOverride) null else extractRatingFromTmdb(match.id, isTv = false)
+          val rating = wyzieRepository.getTmdbRating(match.id, isTv = false) ?: match.voteAverage?.takeIf { it > 0f }
 
           val cachedMetadata = CachedMediaMetadata(
             tmdbId = match.id,
@@ -876,21 +885,54 @@ class StreamingMetadataRepository(
     )
   }
 
-  private fun extractRatingFromTmdb(id: Int, isTv: Boolean): Float? {
-    return try {
-      val type = if (isTv) "tv" else "movie"
-      val url = "https://sub.wyzie.ru/api/tmdb/$type/$id"
-      val request = Request.Builder().url(url).build()
-      client.newCall(request).execute().use { response ->
-        if (!response.isSuccessful) return null
-        val body = response.body.string()
-        val jsonElement = json.decodeFromString<JsonObject>(body)
-        jsonElement["vote_average"]?.jsonPrimitive?.floatOrNull
-          ?: jsonElement["rating"]?.jsonPrimitive?.floatOrNull
+  private suspend fun backfillSeriesRatings(
+    series: LocalSeries,
+    cacheKey: String,
+    cached: CachedMediaMetadata,
+  ): CachedMediaMetadata {
+    val tmdbId = cached.tmdbId ?: return cached
+    val newRating = cached.rating ?: wyzieRepository.getTmdbRating(tmdbId, isTv = true)
+    val newEpisodeRatings = if (series.seasons.isNotEmpty() && cached.episodeRatings.isEmpty()) {
+      val fetched = mutableMapOf<String, Float>()
+      series.seasons.keys.forEach { seasonNum ->
+        runCatching {
+          val episodes = wyzieRepository.getSeasonEpisodes(tmdbId, seasonNum).getOrNull() ?: emptyList()
+          episodes.forEach { ep ->
+            ep.vote_average?.takeIf { it > 0f }?.let { score ->
+              fetched["S${seasonNum}E${ep.episode_number}"] = score
+              fetched["S${seasonNum.toString().padStart(2, '0')}E${ep.episode_number.toString().padStart(2, '0')}"] = score
+            }
+          }
+        }
       }
-    } catch (e: Exception) {
-      null
+      fetched
+    } else {
+      cached.episodeRatings
     }
+
+    if (newRating == cached.rating && newEpisodeRatings == cached.episodeRatings) {
+      return cached
+    }
+
+    val updated = cached.copy(
+      rating = newRating,
+      episodeRatings = newEpisodeRatings,
+    )
+    memoryCache[cacheKey] = updated
+    persistCache()
+    return updated
+  }
+
+  private suspend fun backfillMovieRating(
+    cacheKey: String,
+    cached: CachedMediaMetadata,
+  ): CachedMediaMetadata {
+    val tmdbId = cached.tmdbId ?: return cached
+    val newRating = wyzieRepository.getTmdbRating(tmdbId, isTv = false) ?: return cached
+    val updated = cached.copy(rating = newRating)
+    memoryCache[cacheKey] = updated
+    persistCache()
+    return updated
   }
 
   internal fun formatImageUrl(pathOrUrl: String, baseUrl: String): String =
