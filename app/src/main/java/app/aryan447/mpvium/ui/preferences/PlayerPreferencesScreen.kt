@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.Gesture
 import androidx.compose.material.icons.outlined.GpsFixed
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.PictureInPicture
 import androidx.compose.material.icons.outlined.PlaylistPlay
@@ -627,6 +628,23 @@ object PlayerPreferencesScreen : Screen {
                     )
                   },
                   modifier = Modifier.settingsHighlightTarget(highlightState, "player.gestures.dynamic_speed_overlay"),
+                )
+
+                PreferenceDivider()
+
+                val holdSpeedWhenLocked by preferences.holdSpeedWhenLocked.collectAsState()
+                HapticSwitchPreference(
+                  value = holdSpeedWhenLocked,
+                  onValueChange = preferences.holdSpeedWhenLocked::set,
+                  icon = { PreferenceRowIcon(icon = Icons.Outlined.Lock) },
+                  title = { Text("Hold-to-Speed While Locked") },
+                  summary = {
+                    Text(
+                      "Allow long-pressing to speed up playback even when player controls are locked",
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  },
+                  modifier = Modifier.settingsHighlightTarget(highlightState, "player.gestures.hold_speed_when_locked"),
                 )
               } else {
                 PreferenceDivider()

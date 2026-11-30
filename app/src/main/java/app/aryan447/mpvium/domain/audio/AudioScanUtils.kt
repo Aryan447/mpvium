@@ -1,8 +1,11 @@
 package app.aryan447.mpvium.domain.audio
 
+import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.provider.MediaStore
 import android.util.Log
 import app.aryan447.mpvium.domain.media.model.LocalAlbum
@@ -32,15 +35,21 @@ object AudioScanUtils {
     return try {
       val projection = arrayOf(MediaStore.Audio.Media._ID)
       val uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-      context.contentResolver.query(
-        uri,
-        projection,
-        null,
-        null,
-        "${MediaStore.Audio.Media._ID} ASC LIMIT 1",
-      )?.use { cursor ->
-        cursor.moveToFirst()
-      } ?: false
+      val cursor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val queryArgs = Bundle().apply {
+          putInt(ContentResolver.QUERY_ARG_LIMIT, 1)
+        }
+        context.contentResolver.query(uri, projection, queryArgs, null)
+      } else {
+        context.contentResolver.query(
+          uri,
+          projection,
+          null,
+          null,
+          "${MediaStore.Audio.Media._ID} ASC LIMIT 1",
+        )
+      }
+      cursor?.use { it.moveToFirst() } ?: false
     } catch (e: Exception) {
       Log.w(TAG, "Failed to check for audio presence", e)
       false

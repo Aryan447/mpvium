@@ -86,7 +86,7 @@ fun ControlsButton(
   Surface(
     modifier =
       modifier
-        .sizeIn(minWidth = if (isModern) 28.dp else 40.dp, minHeight = if (isModern) 28.dp else 40.dp)
+        .sizeIn(minWidth = if (isModern) 20.dp else 40.dp, minHeight = if (isModern) 20.dp else 40.dp)
         .tvFocusHighlight(
           shape = CircleShape,
           interactionSource = interactionSource,
@@ -104,7 +104,7 @@ fun ControlsButton(
           indication = ripple(bounded = isModern, radius = if (isModern) 18.dp else 24.dp),
         )
         .then(
-          if (effectiveHideBackground || isModern) {
+          if (effectiveHideBackground && !isModern) {
             Modifier.background(brush = modernGlyphShadow, shape = CircleShape)
           } else {
             Modifier
@@ -139,14 +139,14 @@ fun ControlsButton(
         tint = contentColor,
         modifier = Modifier.size(20.dp),
       )
-      if (active && effectiveHideBackground) {
+      if (active && effectiveHideBackground && !isModern) {
         Box(
           modifier = Modifier
             .align(Alignment.BottomCenter)
-            .padding(bottom = if (isModern) 2.dp else 3.dp)
-            .size(if (isModern) 5.dp else 4.dp)
+            .padding(bottom = 3.dp)
+            .size(4.dp)
             .background(
-              if (isModern) MaterialTheme.colorScheme.primary else contentColor,
+              contentColor,
               CircleShape,
             )
         )

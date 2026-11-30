@@ -76,6 +76,7 @@ import app.aryan447.mpvium.R
 import app.aryan447.mpvium.domain.streaming.LibraryIndexRepository
 import app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository
 import app.aryan447.mpvium.domain.streaming.model.LocalSeries
+import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.BrowserPreferences
 import app.aryan447.mpvium.preferences.FoldersPreferences
 import app.aryan447.mpvium.preferences.MediaLayoutMode
@@ -487,6 +488,8 @@ private fun SeriesGridContent(
         .fillMaxSize()
         .padding(innerPadding),
     ) {
+      val appearancePreferences = koinInject<AppearancePreferences>()
+      val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
       if (layoutMode == MediaLayoutMode.GRID) {
         LazyVerticalGrid(
           columns = GridCells.Fixed(columns),
@@ -524,6 +527,7 @@ private fun SeriesGridContent(
               series = series,
               onClick = { onSeriesClick(series) },
               cardWidth = 180.dp,
+              showRating = showPosterRatings,
             )
           }
         }
@@ -561,6 +565,7 @@ private fun SeriesGridContent(
             SeriesListRow(
               series = series,
               onClick = { onSeriesClick(series) },
+              showRating = showPosterRatings,
             )
           }
         }

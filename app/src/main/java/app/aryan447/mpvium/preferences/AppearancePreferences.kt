@@ -48,6 +48,7 @@ class AppearancePreferences(
   val unplayedOldVideoDays = preferenceStore.getInt("unplayed_old_video_days", 7)
   val showNetworkThumbnails = preferenceStore.getBoolean("show_network_thumbnails", false)
   val showDetailPoster = preferenceStore.getBoolean("show_detail_poster", true)
+  val showPosterRatings = preferenceStore.getBoolean("show_poster_ratings", false)
   val showSpeedBinge = preferenceStore.getBoolean("show_speed_binge", true)
   val showFeaturedHero = preferenceStore.getBoolean("show_featured_hero", false)
   val homeSectionOrder = preferenceStore.getString("home_section_order", HomeSection.defaultOrderCsv)
@@ -100,6 +101,12 @@ class AppearancePreferences(
     preferenceStore.getString(
       "modern_action_controls",
       "SUBTITLES,AUDIO_TRACK,EXPLAIN,MORE_OPTIONS",
+    )
+
+  val modernTopLeftControls =
+    preferenceStore.getString(
+      "modern_top_left_controls",
+      "BACK_ARROW,PICTURE_IN_PICTURE",
     )
 
   fun selectTheme(theme: AppTheme) {

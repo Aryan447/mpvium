@@ -81,6 +81,7 @@ enum class ControlRegion {
   BOTTOM_LEFT,
   PORTRAIT_BOTTOM,
   MODERN_ACTIONS,
+  MODERN_TOP_LEFT,
 }
 
 @Serializable
@@ -120,6 +121,11 @@ object PlayerControlsPreferencesScreen : Screen {
     val modernActionState by appearancePrefs.modernActionControls.collectAsState()
     val modernActionButtons = remember(modernActionState) {
       appearancePrefs.parseButtons(modernActionState, mutableSetOf())
+    }
+
+    val modernTopLeftState by appearancePrefs.modernTopLeftControls.collectAsState()
+    val modernTopLeftButtons = remember(modernTopLeftState) {
+      appearancePrefs.parseButtons(modernTopLeftState, mutableSetOf())
     }
 
     val listState = rememberLazyListState()
@@ -206,6 +212,16 @@ object PlayerControlsPreferencesScreen : Screen {
               ),
             ) {
               if (isModernLayout) {
+                PreferenceCategoryWithEditButton(
+                  title = "Top Left Shortcuts",
+                  onClick = {
+                    backstack.add(ControlLayoutEditorScreen(ControlRegion.MODERN_TOP_LEFT))
+                  },
+                )
+                PreferenceIconSummary(buttons = modernTopLeftButtons)
+
+                PreferenceDivider()
+
                 PreferenceCategoryWithEditButton(
                   title = "Action Shortcuts (Bottom Right)",
                   onClick = {

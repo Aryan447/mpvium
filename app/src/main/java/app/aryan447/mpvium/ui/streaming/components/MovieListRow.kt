@@ -61,6 +61,7 @@ fun MovieListRow(
   onLongClick: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
   thumbWidth: Dp = 80.dp,
+  showRating: Boolean = false,
 ) {
   val appearancePreferences = koinInject<AppearancePreferences>()
   val unlimitedNameLines by appearancePreferences.unlimitedNameLines.collectAsState()
@@ -130,9 +131,9 @@ fun MovieListRow(
         )
       }
 
-      // Rating Badge (Top-End, TV only)
+      // Rating Badge (Top-End)
       val isTv = app.aryan447.mpvium.ui.utils.LocalIsTv.current
-      if (isTv && movie.rating != null && movie.rating > 0f) {
+      if ((isTv || showRating) && movie.rating != null && movie.rating > 0f) {
         Surface(
           color = Color(0xFFE5A00D).copy(alpha = 0.95f),
           shape = RoundedCornerShape(6.dp),

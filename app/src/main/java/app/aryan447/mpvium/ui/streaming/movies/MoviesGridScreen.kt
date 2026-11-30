@@ -76,6 +76,7 @@ import app.aryan447.mpvium.domain.streaming.LibraryIndexRepository
 import app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository
 import app.aryan447.mpvium.repository.intro.IntroSkipRepository
 import app.aryan447.mpvium.domain.streaming.model.LocalMovie
+import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.BrowserPreferences
 import app.aryan447.mpvium.preferences.FoldersPreferences
 import app.aryan447.mpvium.preferences.MediaLayoutMode
@@ -536,6 +537,8 @@ private fun MoviesGridContent(
         .fillMaxSize()
         .padding(innerPadding),
     ) {
+      val appearancePreferences = koinInject<AppearancePreferences>()
+      val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
       if (layoutMode == MediaLayoutMode.GRID) {
         LazyVerticalGrid(
           columns = GridCells.Fixed(columns),
@@ -579,6 +582,7 @@ private fun MoviesGridContent(
               onClick = { onMovieClick(movie) },
               onLongClick = { onMovieLongClick(movie) },
               cardWidth = 180.dp,
+              showRating = showPosterRatings,
             )
           }
         }
@@ -622,6 +626,7 @@ private fun MoviesGridContent(
               movie = movie,
               onClick = { onMovieClick(movie) },
               onLongClick = { onMovieLongClick(movie) },
+              showRating = showPosterRatings,
             )
           }
         }

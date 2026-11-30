@@ -188,6 +188,7 @@ fun ModernPlayerControls(
   topRightButtons: List<PlayerButton> = emptyList(),
   bottomRightButtons: List<PlayerButton> = emptyList(),
   actionButtons: List<PlayerButton> = emptyList(),
+  topLeftButtons: List<PlayerButton> = emptyList(),
   amoledMode: Boolean = false,
   showButtonsBackground: Boolean = false,
   showSystemStatusBar: Boolean = false,
@@ -260,7 +261,12 @@ fun ModernPlayerControls(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        // Top-left Glass Pill: [ Close (✕) | PiP ]
+        // Top-left Glass Pill: [ Close (✕) | PiP | ... ]
+        val displayTopLeftButtons = if (topLeftButtons.isNotEmpty()) {
+          topLeftButtons
+        } else {
+          listOf(PlayerButton.BACK_ARROW, PlayerButton.PICTURE_IN_PICTURE)
+        }
         Surface(
           modifier = Modifier.height(42.dp),
           shape = RoundedCornerShape(21.dp),
@@ -268,29 +274,65 @@ fun ModernPlayerControls(
           border = borderStroke,
         ) {
           Row(
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
           ) {
-            // Close Button (✕)
-            ModernActionIconButton(
-              icon = Icons.Default.Close,
-              contentDescription = "Close",
-              onClick = {
-                resetControlsTimestamp()
-                onBackPress()
-              },
-            )
+            displayTopLeftButtons.forEach { button ->
+              when (button) {
+                PlayerButton.BACK_ARROW -> {
+                  ModernActionIconButton(
+                    icon = Icons.Default.Close,
+                    contentDescription = "Close",
+                    onClick = {
+                      resetControlsTimestamp()
+                      onBackPress()
+                    },
+                  )
+                }
 
-            // PiP Button
-            ModernActionIconButton(
-              icon = Icons.Default.PictureInPictureAlt,
-              contentDescription = "Picture in Picture",
-              onClick = {
-                resetControlsTimestamp()
-                activity.enterPipModeHidingOverlay()
-              },
-            )
+                PlayerButton.PICTURE_IN_PICTURE -> {
+                  ModernActionIconButton(
+                    icon = Icons.Default.PictureInPictureAlt,
+                    contentDescription = "Picture in Picture",
+                    onClick = {
+                      resetControlsTimestamp()
+                      activity.enterPipModeHidingOverlay()
+                    },
+                  )
+                }
+
+                else -> {
+                  RenderPlayerButton(
+                    button = button,
+                    chapters = chapters,
+                    currentChapter = currentChapter,
+                    isPortrait = false,
+                    isSpeedNonOne = isSpeedNonOne,
+                    currentZoom = currentZoom,
+                    aspect = aspect,
+                    mediaTitle = null,
+                    hideBackground = true,
+                    decoder = decoder,
+                    playbackSpeed = playbackSpeed,
+                    onBackPress = onBackPress,
+                    onOpenSheet = { sheet ->
+                      haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                      resetControlsTimestamp()
+                      onOpenSheet(sheet)
+                    },
+                    onOpenPanel = { panel ->
+                      haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                      resetControlsTimestamp()
+                      onOpenPanel(panel)
+                    },
+                    viewModel = viewModel,
+                    activity = activity,
+                    buttonSize = 30.dp,
+                  )
+                }
+              }
+            }
           }
         }
 
