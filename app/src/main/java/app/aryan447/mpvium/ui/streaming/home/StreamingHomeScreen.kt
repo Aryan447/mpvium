@@ -483,6 +483,7 @@ object StreamingHomeScreen : Screen {
             val screenWidthDp = configuration.screenWidthDp
 
             val speedBingeColumns = when {
+              isTv -> 7
               isTablet && isLandscape -> if (screenWidthDp >= 900) 6 else 5
               isTablet && !isLandscape -> if (screenWidthDp >= 720) 5 else 4
               isLandscape -> 5
