@@ -403,7 +403,7 @@ data class MovieDetailScreen(
               val isTablet = configuration.smallestScreenWidthDp >= 600
               val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
               val headerHeight = when {
-                isTv -> 200.dp
+                isTv -> 250.dp
                 isTablet && isLandscape -> 240.dp
                 isTablet -> 280.dp
                 else -> 320.dp
