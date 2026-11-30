@@ -313,6 +313,7 @@ fun GestureHandler(
   val multipleSpeedGesture by playerPreferences.holdForMultipleSpeed.collectAsState()
   val holdGestureMode by playerPreferences.holdGestureMode.collectAsState()
   val showDynamicSpeedOverlay by playerPreferences.showDynamicSpeedOverlay.collectAsState()
+  val holdSpeedWhenLocked by playerPreferences.holdSpeedWhenLocked.collectAsState()
   val brightnessGesture by playerPreferences.brightnessGesture.collectAsState()
   val volumeGesture by playerPreferences.volumeGesture.collectAsState()
   val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
@@ -598,8 +599,9 @@ fun GestureHandler(
           } while (event.changes.any { it.pressed })
         }
       }
-      .pointerInput(areControlsLocked, multipleSpeedGesture, holdGestureMode, brightnessGesture, volumeGesture, swapVolumeAndBrightness, verticalSwipeSensitivity, volumeBoostingCap) {
-        if (areControlsLocked) return@pointerInput
+      .pointerInput(areControlsLocked, holdSpeedWhenLocked, multipleSpeedGesture, holdGestureMode, brightnessGesture, volumeGesture, swapVolumeAndBrightness, verticalSwipeSensitivity, volumeBoostingCap) {
+        val speedHoldAllowedWhileLocked = holdSpeedWhenLocked && holdGestureMode == HoldGestureMode.SpeedBoost && multipleSpeedGesture > 0f
+        if (areControlsLocked && !speedHoldAllowedWhileLocked) return@pointerInput
 
         awaitEachGesture {
           val down = awaitFirstDown(requireUnconsumed = false)
@@ -666,7 +668,7 @@ fun GestureHandler(
             )
             val currentSubPos = MPVLib.getPropertyInt("sub-pos") ?: subtitlesPreferences.subPos.get()
             // Hold without moving in the subtitle band starts subtitle drag mode
-            if (distance < 10f && isSubtitleTouch(startPosition.y, gestureAreaWidth, gestureAreaHeight, gestureVideoAspect, currentSubPos)) {
+            if (!areControlsLocked && distance < 10f && isSubtitleTouch(startPosition.y, gestureAreaWidth, gestureAreaHeight, gestureVideoAspect, currentSubPos)) {
               longPressTriggered = true
               isLongPressing = true
               longPressTriggeredDuringTouch = true
@@ -704,7 +706,7 @@ fun GestureHandler(
                 } else {
                   viewModel.playerUpdate.update { PlayerUpdates.MultipleSpeed }
                 }
-            } else if (distance < 10f && (brightnessGesture || volumeGesture) && holdGestureMode == HoldGestureMode.BrightnessVolume) {
+            } else if (!areControlsLocked && distance < 10f && (brightnessGesture || volumeGesture) && holdGestureMode == HoldGestureMode.BrightnessVolume) {
                 longPressTriggered = true
                 holdControlsActive = true
                 isLongPressing = true
@@ -892,7 +894,7 @@ fun GestureHandler(
                     // Check if we're in long press mode with dynamic speed control
                     if (isLongPressing && isDynamicSpeedControlActive && showDynamicSpeedOverlay && abs(deltaX) > 10f) {
                       gestureType = "speed_control"
-                    } else {
+                    } else if (!areControlsLocked) {
                       gestureType = if (abs(deltaX) > abs(deltaY) * 1.5f) {
                         "horizontal"
                       } else if (abs(deltaY) > abs(deltaX) * 1.5f) {

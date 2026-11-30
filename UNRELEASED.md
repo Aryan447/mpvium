@@ -6,6 +6,7 @@
 
 ### Added
 
+- Hold-to-speed gesture can now stay active while player controls are locked, configurable in Settings → Player → Gestures (enabled by default).
 - Grid/List layout toggle inside TV series detail screens to switch episode appearance between list rows and grid cards.
 - Show poster ratings toggle in Settings → Appearance (off by default) to display TMDb ratings at the top right of posters in the Titles, Shows, and Movies tabs, as well as individual episodes.
 
@@ -35,6 +36,7 @@
 
 ### Fixed
 
+- TMDb ratings now load and backfill properly for movies, shows, and individual episodes when Show poster ratings is enabled.
 - Added buttons in the Modern player bottom pill (including Chapter, Decoder, A-B Loop, and Vertical Flip) now match the pill's size, alignment, and shadow-free aesthetic.
 
 - Series playback from Speed Binge and show details now queues all detected episodes across folders, episode filenames with channel handles or separated markers (`@channel`, `Ep 02`, `Episode.02`, `E02`) combine into the same show, and externally downloaded videos automatically refresh the library.
