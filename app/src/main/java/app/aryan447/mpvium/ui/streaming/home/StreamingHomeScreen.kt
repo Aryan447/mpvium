@@ -461,17 +461,20 @@ object StreamingHomeScreen : Screen {
             val recentlyAdded = remember(state.series, state.movies) {
               buildRecentlyAdded(state.series, state.movies)
             }
+            val isTv = app.aryan447.mpvium.ui.utils.LocalIsTv.current
             val speedBingeItems = remember(
               state.continueWatching,
               state.series,
               state.movies,
               state.selectedCategory,
+              isTv,
             ) {
               buildSpeedBingeItems(
                 continueWatching = state.continueWatching,
                 seriesList = state.series,
                 movieList = state.movies,
                 category = state.selectedCategory,
+                isTv = isTv,
               )
             }
             val configuration = LocalConfiguration.current
@@ -1161,9 +1164,10 @@ private fun buildSpeedBingeItems(
   seriesList: List<LocalSeries>,
   movieList: List<LocalMovie>,
   category: StreamingCategory,
+  isTv: Boolean = false,
 ): List<SpeedBingeItem> {
   // Only actual movies (matching Titles tab filter, excludes short clips/recordings)
-  val libraryMovies = movieList.filter { MovieLibraryClassifier.isMovieLibraryItem(it) }
+  val libraryMovies = movieList.filter { MovieLibraryClassifier.isMovieLibraryItem(it, isTv = isTv) }
 
   // Only valid continue watching (series or actual movie)
   val validContinueWatching = continueWatching.filter { item ->
@@ -1173,6 +1177,7 @@ private fun buildSpeedBingeItems(
       durationMs = item.video.duration,
       width = item.video.width,
       height = item.video.height,
+      isTv = isTv,
     ) == MovieLibraryKind.MOVIE
   }
   val lastPlayed = validContinueWatching.firstOrNull()
