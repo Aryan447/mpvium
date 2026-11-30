@@ -47,8 +47,13 @@ features or bugs.
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/mpvium-tv-home.jpg" width="380" alt="Android TV Home" />
-  <img src="docs/screenshots/mpvium-tv-player.jpg" width="380" alt="Android TV Player" />
+  <img src="docs/screenshots/mpvium-tv-home.png" width="380" alt="Android TV Home" />
+  <img src="docs/screenshots/mpvium-tv-titles.png" width="380" alt="Android TV Library" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/mpvium-tv-movie-showcase.png" width="380" alt="Android TV Movie Details" />
+  <img src="docs/screenshots/mpvium-tv-player.png" width="380" alt="Android TV Player" />
 </p>
 
 <p align="center">
