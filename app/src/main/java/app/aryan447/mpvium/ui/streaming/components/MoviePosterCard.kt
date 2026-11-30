@@ -122,8 +122,7 @@ fun MoviePosterCard(
       }
 
       // Rating Badge (Top-End)
-      val isTv = app.aryan447.mpvium.ui.utils.LocalIsTv.current
-      if ((isTv || showRating) && movie.rating != null && movie.rating > 0f) {
+      if (showRating && movie.rating != null && movie.rating > 0f) {
         Surface(
           color = Color(0xFFE5A00D).copy(alpha = 0.95f),
           shape = RoundedCornerShape(6.dp),

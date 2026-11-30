@@ -143,8 +143,7 @@ private fun SeriesPosterCard(
       }
 
       // Rating Badge (Top-End)
-      val isTv = app.aryan447.mpvium.ui.utils.LocalIsTv.current
-      if ((isTv || showRating) && series.rating != null && series.rating > 0f) {
+      if (showRating && series.rating != null && series.rating > 0f) {
         Surface(
           color = Color(0xFFE5A00D).copy(alpha = 0.95f),
           shape = RoundedCornerShape(6.dp),
