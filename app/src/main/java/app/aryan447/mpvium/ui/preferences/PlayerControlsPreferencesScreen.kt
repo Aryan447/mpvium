@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,6 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.R
+import app.aryan447.mpvium.domain.player.ControlsDisappearTimeout
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.PlayerButton
 import app.aryan447.mpvium.preferences.PlayerLayout
@@ -82,6 +82,12 @@ enum class ControlRegion {
   PORTRAIT_BOTTOM,
   MODERN_ACTIONS,
   MODERN_TOP_LEFT,
+}
+
+private enum class AutoHideOption {
+  Default,
+  Never,
+  Custom,
 }
 
 @Serializable
@@ -350,8 +356,6 @@ object PlayerControlsPreferencesScreen : Screen {
             val playerFullColors by appearancePrefs.playerFullColors.collectAsState()
             val playerButtonsBackground by appearancePrefs.playerButtonsBackground.collectAsState()
             val playerTimeToDisappear by playerPrefs.playerTimeToDisappear.collectAsState()
-            val predefinedTimeValues = listOf(500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000)
-            val isCustomTimeValue = !predefinedTimeValues.contains(playerTimeToDisappear)
 
             var showCustomTimeDialog by remember { mutableStateOf(false) }
             var customTimeValue by remember { mutableStateOf("") }
@@ -401,32 +405,49 @@ object PlayerControlsPreferencesScreen : Screen {
 
               PreferenceDivider()
 
+              val currentOption = when (playerTimeToDisappear) {
+                ControlsDisappearTimeout.DEFAULT -> AutoHideOption.Default
+                ControlsDisappearTimeout.NEVER -> AutoHideOption.Never
+                else -> AutoHideOption.Custom
+              }
+
               ExpressiveListPreference(
-                value = if (isCustomTimeValue) -1 else playerTimeToDisappear,
-                onValueChange = { newValue ->
-                  if (newValue == -1) {
-                    customTimeValue = playerTimeToDisappear.toString()
-                    showCustomTimeDialog = true
-                  } else {
-                    playerPrefs.playerTimeToDisappear.set(newValue)
+                value = currentOption,
+                onValueChange = { option ->
+                  when (option) {
+                    AutoHideOption.Default -> playerPrefs.playerTimeToDisappear.set(ControlsDisappearTimeout.DEFAULT)
+                    AutoHideOption.Never -> playerPrefs.playerTimeToDisappear.set(ControlsDisappearTimeout.NEVER)
+                    AutoHideOption.Custom -> {
+                      if (playerTimeToDisappear >= ControlsDisappearTimeout.Constraints.MIN) {
+                        playerTimeToDisappear.toString()
+                      } else {
+                        ControlsDisappearTimeout.Defaults.CLASSIC
+                      }
+                      showCustomTimeDialog = true
+                    }
                   }
                 },
-                values = predefinedTimeValues + listOf(-1),
-                valueToText = { value ->
-                  if (value == -1) {
-                    AnnotatedString("Custom")
-                  } else {
-                    AnnotatedString("$value ms")
-                  }
+                values = AutoHideOption.entries,
+                valueToText = { option ->
+                  AnnotatedString(
+                    when (option) {
+                      AutoHideOption.Default -> stringResource(R.string.pref_appearance_player_hide_controls_default)
+                      AutoHideOption.Never -> stringResource(R.string.pref_appearance_player_hide_controls_never)
+                      AutoHideOption.Custom -> stringResource(R.string.pref_appearance_player_hide_controls_custom)
+                    }
+                  )
                 },
                 icon = { PreferenceRowIcon(icon = Icons.Outlined.Timer) },
                 title = { Text(text = stringResource(R.string.pref_player_display_hide_player_control_time)) },
                 summary = {
                   Text(
-                    text = if (isCustomTimeValue) {
-                      "Custom ($playerTimeToDisappear ms)"
-                    } else {
-                      "$playerTimeToDisappear ms"
+                    text = when (currentOption) {
+                      AutoHideOption.Default -> stringResource(R.string.pref_appearance_player_hide_controls_default)
+                      AutoHideOption.Never -> stringResource(R.string.pref_appearance_player_hide_controls_never)
+                      AutoHideOption.Custom -> stringResource(
+                        R.string.generic_ms_value,
+                        playerTimeToDisappear,
+                      )
                     },
                   )
                 },
@@ -446,13 +467,13 @@ object PlayerControlsPreferencesScreen : Screen {
                       .verticalScroll(rememberScrollState()),
                   ) {
                     Text(
-                      text = "Enter custom hide time in milliseconds",
+                      text = stringResource(R.string.pref_appearance_player_enter_custom_hide_delay),
                       modifier = Modifier.padding(bottom = 8.dp),
                     )
                     OutlinedTextField(
                       value = customTimeValue,
                       onValueChange = { customTimeValue = it },
-                      label = { Text("Milliseconds") },
+                      label = { Text(stringResource(R.string.milliseconds)) },
                       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                       modifier = Modifier.fillMaxWidth(),
                       singleLine = true,
@@ -463,7 +484,7 @@ object PlayerControlsPreferencesScreen : Screen {
                   TextButton(
                     onClick = {
                       val value = customTimeValue.toIntOrNull()
-                      if (value != null && value in 100..1000000000000) {
+                      if (value != null && value in ControlsDisappearTimeout.Constraints.MIN..ControlsDisappearTimeout.Constraints.MAX) {
                         playerPrefs.playerTimeToDisappear.set(value)
                         showCustomTimeDialog = false
                       }

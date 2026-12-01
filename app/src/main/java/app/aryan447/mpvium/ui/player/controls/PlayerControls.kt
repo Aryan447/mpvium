@@ -91,6 +91,7 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import kotlin.math.roundToInt
 import app.aryan447.mpvium.R
+import app.aryan447.mpvium.domain.player.ControlsDisappearTimeout
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.AudioPreferences
 import app.aryan447.mpvium.preferences.CustomScriptButton
@@ -137,6 +138,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import org.koin.compose.koinInject
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 
 @Suppress("CompositionLocalAllowlist")
 val LocalPlayerButtonsClickEvent = staticCompositionLocalOf { {} }
@@ -314,15 +316,22 @@ fun PlayerControls(
     isTv,
   ) {
     if (controlsShown && paused == false && !isSeeking && !isUnlockSliderDragging) {
-      // Use 5s on TV for remote accessibility, 2s when locked, 2.5s in Modern, otherwise user pref
+      // Defaults: use 5s on TV for remote accessibility, 2s when locked, 2.5s in Modern, 4s in Classic
       val delayTime = when {
-        areControlsLocked -> 2000L
-        isTv -> 5000L
-        isModern -> 2500L
-        else -> playerTimeToDisappear.toLong()
+        areControlsLocked -> ControlsDisappearTimeout.Defaults.LOCKED
+        playerTimeToDisappear == ControlsDisappearTimeout.NEVER -> 0
+        playerTimeToDisappear == ControlsDisappearTimeout.DEFAULT -> when {
+          isTv -> ControlsDisappearTimeout.Defaults.TV
+          isModern -> ControlsDisappearTimeout.Defaults.MODERN
+          else -> ControlsDisappearTimeout.Defaults.CLASSIC
+        }
+        else -> playerTimeToDisappear // or user pref
       }
-      delay(delayTime)
-      viewModel.hideControls()
+
+      if (delayTime >= ControlsDisappearTimeout.Constraints.MIN) {
+        delay(delayTime.milliseconds)
+        viewModel.hideControls()
+      }
     }
   }
 

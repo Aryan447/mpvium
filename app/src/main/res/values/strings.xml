@@ -6,6 +6,7 @@
   <string name="generic_cancel">Cancel</string>
   <string name="generic_ok">OK</string>
   <string name="generic_unit_ms">ms</string>
+  <string name="generic_ms_value">%1$d ms</string>
   <string name="generic_disabled">Disabled</string>
   <string name="pref_preferences">Preferences</string>
   <string name="pref_preferences_subtitle">Sane defaults, pro-level control</string>
@@ -128,6 +129,10 @@
   <string name="pref_appearance_unlimited_name_lines_summary">Show full folder and video names without truncation</string>
   <string name="pref_appearance_player_buttons_background_title">Player buttons background</string>
   <string name="pref_appearance_player_buttons_background_summary">Show a background behind player control buttons</string>
+  <string name="pref_appearance_player_hide_controls_never">Never hide</string>
+  <string name="pref_appearance_player_hide_controls_default">Default</string>
+  <string name="pref_appearance_player_hide_controls_custom">Custom</string>
+  <string name="pref_appearance_player_enter_custom_hide_delay">Enter custom delay in milliseconds</string>
   <string name="pref_player_colors_title">Full player colors</string>
   <string name="pref_player_colors_summary_on">Player icons use the theme accent on neutral controls; the seekbar and sliders match too</string>
   <string name="pref_player_colors_summary_off">Icons stay neutral; only the seekbar, volume and brightness sliders use the theme accent</string>
@@ -627,7 +632,7 @@
   <string name="reddit_url" translatable="false">https://www.reddit.com/r/mpvium/</string>
   <string name="swap_the_volume_and_brightness_slider">Swap volume and brightness slider</string>
   <string name="pref_player_display_reduce_player_animation">Reduce player animation</string>
-  <string name="pref_player_display_hide_player_control_time">Hide player control time</string>
+  <string name="pref_player_display_hide_player_control_time">Controls auto-hide delay</string>
   <string name="show_splash_ovals_on_double_tap_to_seek">Show ripple when double tap seeking</string>
   <string name="show_time_on_double_tap_to_seek">Show seek time</string>
   <string name="player_sheets_frame_navigation_title">Frame Navigation</string>
