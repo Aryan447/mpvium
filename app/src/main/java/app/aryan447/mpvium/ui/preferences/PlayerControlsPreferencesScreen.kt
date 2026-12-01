@@ -418,10 +418,10 @@ object PlayerControlsPreferencesScreen : Screen {
                     AutoHideOption.Default -> playerPrefs.playerTimeToDisappear.set(ControlsDisappearTimeout.DEFAULT)
                     AutoHideOption.Never -> playerPrefs.playerTimeToDisappear.set(ControlsDisappearTimeout.NEVER)
                     AutoHideOption.Custom -> {
-                      if (playerTimeToDisappear >= ControlsDisappearTimeout.Constraints.MIN) {
+                      customTimeValue = if (playerTimeToDisappear in ControlsDisappearTimeout.Constraints.MIN..ControlsDisappearTimeout.Constraints.MAX) {
                         playerTimeToDisappear.toString()
                       } else {
-                        ControlsDisappearTimeout.Defaults.CLASSIC
+                        ControlsDisappearTimeout.Defaults.CLASSIC.toString()
                       }
                       showCustomTimeDialog = true
                     }

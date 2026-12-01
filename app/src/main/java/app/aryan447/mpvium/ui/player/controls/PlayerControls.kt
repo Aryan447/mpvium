@@ -305,6 +305,7 @@ fun PlayerControls(
   }
 
   LaunchedEffect(
+    playerTimeToDisappear,
     controlsShown,
     paused,
     isSeeking,
@@ -328,7 +329,7 @@ fun PlayerControls(
         else -> playerTimeToDisappear // or user pref
       }
 
-      if (delayTime >= ControlsDisappearTimeout.Constraints.MIN) {
+      if (delayTime > 0) {
         delay(delayTime.milliseconds)
         viewModel.hideControls()
       }

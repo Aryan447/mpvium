@@ -6,7 +6,7 @@ object ControlsDisappearTimeout {
 
   object Constraints {
     const val MIN = 500
-    const val MAX = 1000000000000
+    const val MAX = Int.MAX_VALUE
   }
 
   object Defaults {
