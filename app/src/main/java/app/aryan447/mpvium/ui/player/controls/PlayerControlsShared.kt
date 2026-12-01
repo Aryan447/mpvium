@@ -795,6 +795,18 @@ fun RenderPlayerButton(
       )
     }
 
+    PlayerButton.STREAM_QUALITY -> {
+      ControlsButton(
+        icon = button.icon,
+        onClick = {
+          clickEvent()
+          onOpenSheet(Sheets.StreamQuality)
+        },
+        title = stringResource(R.string.player_quality_title),
+        modifier = Modifier.size(iconButtonSize),
+      )
+    }
+
     PlayerButton.NONE -> { /* Do nothing */
     }
   }

@@ -9,6 +9,7 @@ import app.aryan447.mpvium.ui.player.PlayerOrientation
 import app.aryan447.mpvium.ui.player.PlayerTitleMode
 import app.aryan447.mpvium.ui.player.RepeatMode
 import app.aryan447.mpvium.ui.player.SavePositionInterval
+import app.aryan447.mpvium.ui.player.StreamQuality
 import app.aryan447.mpvium.ui.player.VideoAspect
 
 class PlayerPreferences(
@@ -97,5 +98,7 @@ class PlayerPreferences(
     serializer = { it.toString() },
     deserializer = { it.toDoubleOrNull() ?: -1.0 }
   )
+
+  val defaultStreamQuality = preferenceStore.getEnum("default_stream_quality", StreamQuality.Auto)
 
 }

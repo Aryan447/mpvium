@@ -221,6 +221,8 @@ class PlayerActivity :
 
   private var pendingYouTubeAudioUrl: String? = null
   private var isCurrentStreamYouTube: Boolean = false
+  private var currentYouTubeUrl: String? = null
+  private var pendingYouTubeResumePaused: Boolean? = null
   private var youtubeResolveJob: kotlinx.coroutines.Job? = null
 
   /**
@@ -499,8 +501,20 @@ class PlayerActivity :
         youtubeResolveJob?.cancel()
         pendingYouTubeAudioUrl = null
         isCurrentStreamYouTube = false
+        currentYouTubeUrl = null
+        pendingYouTubeResumePaused = null
+        viewModel.updateStreamSourceState(
+          isYouTube = false,
+          isNetwork = HttpUtils.isNetworkStream(Uri.parse(uri)),
+        )
         applySeekCacheOptionsBeforeLoadfile(uri)
         player.playFile(uri)
+      }
+    }
+
+    lifecycleScope.launch {
+      viewModel.youtubeQualitySwitchRequest.collect { quality ->
+        switchYouTubeQuality(quality)
       }
     }
 
@@ -1977,11 +1991,26 @@ class PlayerActivity :
     val videoCodec = MPVLib.getPropertyString("video-codec")
     Log.i(TAG, "Playback started - Decoder Diagnostics: configured=${configuredDecoder.name}, hwdec=$activeHwdec, hwdec-current=$hwdecCurrent, video-codec=$videoCodec")
 
+    if (isReady) {
+      MPVLib.setPropertyString("start", "none")
+    }
+    pendingYouTubeResumePaused?.let { paused ->
+      pendingYouTubeResumePaused = null
+      if (isReady) {
+        MPVLib.setPropertyBoolean("pause", paused)
+      }
+    }
     val ytAudioUrl = pendingYouTubeAudioUrl
     pendingYouTubeAudioUrl = null
     if (!ytAudioUrl.isNullOrBlank()) {
       lifecycleScope.launch(Dispatchers.Default) {
         MPVLib.command("audio-add", ytAudioUrl, "select")
+      }
+    }
+    if (!isCurrentStreamYouTube) {
+      val preferredQuality = playerPreferences.defaultStreamQuality.get()
+      if (preferredQuality != StreamQuality.Auto) {
+        viewModel.applyVideoTrackQuality(preferredQuality)
       }
     }
     if (isCurrentStreamYouTube && fileName.isNotBlank()) {
@@ -2834,6 +2863,12 @@ class PlayerActivity :
         youtubeResolveJob?.cancel()
         pendingYouTubeAudioUrl = null
         isCurrentStreamYouTube = false
+        currentYouTubeUrl = null
+        pendingYouTubeResumePaused = null
+        viewModel.updateStreamSourceState(
+          isYouTube = false,
+          isNetwork = HttpUtils.isNetworkStream(Uri.parse(uri)),
+        )
         applySeekCacheOptionsBeforeLoadfile(uri)
         // Avoid blocking UI thread while mpv opens network streams (e.g., HLS).
         lifecycleScope.launch(Dispatchers.Default) {
@@ -2843,12 +2878,40 @@ class PlayerActivity :
     }
   }
 
-  private fun resolveAndPlayYouTube(youtubeUrl: String, isInitialPlay: Boolean) {
+  private fun switchYouTubeQuality(quality: StreamQuality) {
+    val url = currentYouTubeUrl ?: return
+    val resumePos = runCatching { MPVLib.getPropertyDouble("time-pos") }.getOrNull()
+    val wasPaused = runCatching { MPVLib.getPropertyBoolean("pause") }.getOrNull()
+    resolveAndPlayYouTube(
+      youtubeUrl = url,
+      isInitialPlay = false,
+      qualityOverride = quality,
+      useCache = true,
+      resumePositionSeconds = resumePos,
+      resumePaused = wasPaused,
+    )
+  }
+
+  private fun resolveAndPlayYouTube(
+    youtubeUrl: String,
+    isInitialPlay: Boolean,
+    qualityOverride: StreamQuality? = null,
+    useCache: Boolean = false,
+    resumePositionSeconds: Double? = null,
+    resumePaused: Boolean? = null,
+  ) {
     youtubeResolveJob?.cancel()
     isCurrentStreamYouTube = true
+    currentYouTubeUrl = youtubeUrl
     pendingYouTubeAudioUrl = null
+    pendingYouTubeResumePaused = resumePaused
+    val targetQuality = qualityOverride ?: playerPreferences.defaultStreamQuality.get()
     youtubeResolveJob = lifecycleScope.launch {
-      val result = YouTubeExtractor.resolve(youtubeUrl)
+      val result = YouTubeExtractor.resolve(
+        url = youtubeUrl,
+        quality = targetQuality,
+        useCache = useCache,
+      )
       result.onSuccess { resolved ->
         resolved.title?.let { title ->
           fileName = title
@@ -2857,8 +2920,21 @@ class PlayerActivity :
             MPVLib.setPropertyString("force-media-title", title)
           }
         }
+        viewModel.updateStreamSourceState(
+          isYouTube = true,
+          isNetwork = true,
+          availableHeights = resolved.availableHeights,
+          activeHeight = resolved.selectedHeight,
+        )
         pendingYouTubeAudioUrl = resolved.audioUrl
         applySeekCacheOptionsBeforeLoadfile(resolved.videoUrl)
+        if (isReady) {
+          if (resumePositionSeconds != null && resumePositionSeconds > 0.0) {
+            MPVLib.setPropertyString("start", resumePositionSeconds.toString())
+          } else {
+            MPVLib.setPropertyString("start", "none")
+          }
+        }
         if (isInitialPlay && !player.isSurfaceReady) {
           player.playFile(resolved.videoUrl)
         } else {
@@ -2867,6 +2943,7 @@ class PlayerActivity :
           }
         }
       }.onFailure {
+        pendingYouTubeResumePaused = null
         Toast.makeText(
           this@PlayerActivity,
           R.string.youtube_playback_failed,

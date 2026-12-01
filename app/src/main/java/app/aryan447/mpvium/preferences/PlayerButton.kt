@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.Title
 import androidx.compose.material.icons.outlined.Flip
+import androidx.compose.material.icons.outlined.HighQuality
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.outlined.Segment
@@ -62,6 +63,7 @@ enum class PlayerButton(
   BACKGROUND_PLAYBACK(Icons.Outlined.Headset),
   EXPLAIN(Icons.Outlined.Translate),
   HOLD_GESTURE_TOGGLE(Icons.Outlined.SwapVert),
+  STREAM_QUALITY(Icons.Outlined.HighQuality),
   NONE(Icons.Outlined.Bookmarks),
 }
 
@@ -109,5 +111,6 @@ fun getPlayerButtonLabel(button: PlayerButton): String =
     PlayerButton.BACKGROUND_PLAYBACK -> "Background Playback"
     PlayerButton.EXPLAIN -> "Explain"
     PlayerButton.HOLD_GESTURE_TOGGLE -> "Hold Gesture Mode"
+    PlayerButton.STREAM_QUALITY -> "Stream Quality"
     PlayerButton.NONE -> "None"
   }

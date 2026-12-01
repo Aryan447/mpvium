@@ -23,6 +23,7 @@ import app.aryan447.mpvium.ui.player.controls.components.sheets.PlaybackSpeedShe
 import app.aryan447.mpvium.ui.player.controls.components.sheets.PlaylistSheet
 import app.aryan447.mpvium.ui.player.controls.components.sheets.SubtitlesSheet
 import app.aryan447.mpvium.ui.player.controls.components.sheets.OnlineSubtitleSearchSheet
+import app.aryan447.mpvium.ui.player.controls.components.sheets.StreamQualitySheet
 import app.aryan447.mpvium.ui.player.controls.components.sheets.VideoZoomSheet
 import app.aryan447.mpvium.utils.media.MediaInfoParser
 import dev.vivvvek.seeker.Segment
@@ -272,6 +273,11 @@ fun PlayerSheets(
     }
 
     Sheets.More -> {
+      val isYouTube by viewModel.isYouTubeStream.composeCollectAsState()
+      val isNetwork by viewModel.isNetworkStream.composeCollectAsState()
+      val videoTracks by viewModel.videoTracks.composeCollectAsState()
+      val currentQuality by viewModel.currentStreamQuality.composeCollectAsState()
+      val showStreamQuality = isYouTube || isNetwork || videoTracks.size > 1
       MoreSheet(
         remainingTime = sleepTimerTimeRemaining,
         onStartTimer = onStartSleepTimer,
@@ -279,6 +285,32 @@ fun PlayerSheets(
         onEnterFiltersPanel = { onOpenPanel(Panels.VideoFilters) },
         onAnime4KChanged = { },
         onOpenSheet = onShowSheet,
+        showStreamQuality = showStreamQuality,
+        currentQualityLabel = if (showStreamQuality) {
+          androidx.compose.ui.res.stringResource(currentQuality.titleRes)
+        } else {
+          null
+        },
+      )
+    }
+
+    Sheets.StreamQuality -> {
+      val currentQuality by viewModel.currentStreamQuality.composeCollectAsState()
+      val availableHeights by viewModel.availableYouTubeHeights.composeCollectAsState()
+      val activeHeight by viewModel.activeYouTubeHeight.composeCollectAsState()
+      val isYouTube by viewModel.isYouTubeStream.composeCollectAsState()
+      val videoTracks by viewModel.videoTracks.composeCollectAsState()
+      val trackHeights = remember(videoTracks) {
+        videoTracks.mapNotNull { it.demuxH?.toInt()?.takeIf { h -> h > 0 } }.distinct().sortedDescending()
+      }
+      val effectiveHeights = if (isYouTube) availableHeights else trackHeights
+      StreamQualitySheet(
+        selectedQuality = currentQuality,
+        onSelectQuality = viewModel::selectStreamQuality,
+        onDismissRequest = onDismissRequest,
+        availableHeights = effectiveHeights,
+        activeHeight = activeHeight,
+        hasMultipleQualities = isYouTube || videoTracks.size > 1,
       )
     }
 
