@@ -191,7 +191,7 @@ object StremioMapper {
 
     val playability = when {
       rawInfoHash != null || (rawUrl != null && rawUrl.startsWith("magnet:", ignoreCase = true)) ->
-        StreamPlayability.UNSUPPORTED_TORRENT
+        StreamPlayability.TORRENT
       validatedHttpUrl != null ->
         StreamPlayability.DIRECT_URL
       rawExternal != null || rawYtId != null ->
@@ -219,6 +219,8 @@ object StremioMapper {
       description = (dto.description ?: dto.title)?.trim().orEmpty(),
       url = validatedHttpUrl ?: rawUrl,
       infoHash = rawInfoHash,
+      fileIdx = dto.fileIdx,
+      sources = dto.sources.map { it.trim() }.filter { it.isNotEmpty() },
       externalUrl = rawExternal,
       ytId = rawYtId,
       headers = headers,

@@ -316,10 +316,12 @@ data class ExtensionMediaDetailScreen(
 
           items(
             items = state.streams,
-            key = { "${it.extensionId}:${it.url ?: it.infoHash ?: it.externalUrl ?: it.ytId}:${it.name}:${it.description}" },
+            key = { vm.streamKey(it) },
           ) { stream ->
+            val key = vm.streamKey(stream)
             StreamOptionCard(
               stream = stream,
+              isResolving = state.resolvingStreamKey == key,
               onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 vm.resolveAndPlay(stream) { playable ->
@@ -388,11 +390,13 @@ private fun EpisodeCard(
 @Composable
 private fun StreamOptionCard(
   stream: ExtensionStream,
+  isResolving: Boolean,
   onClick: () -> Unit,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val shape = RoundedCornerShape(20.dp)
-  val isPlayable = stream.playability == StreamPlayability.DIRECT_URL
+  val isPlayable = stream.playability == StreamPlayability.DIRECT_URL ||
+    stream.playability == StreamPlayability.TORRENT
 
   Surface(
     modifier = Modifier
@@ -430,19 +434,26 @@ private fun StreamOptionCard(
         },
       ) {
         Box(contentAlignment = Alignment.Center) {
-          Icon(
-            imageVector = when (stream.playability) {
-              StreamPlayability.DIRECT_URL -> Icons.Filled.PlayArrow
-              StreamPlayability.UNSUPPORTED_EXTERNAL -> Icons.Filled.Link
-              else -> Icons.Filled.Warning
-            },
-            contentDescription = null,
-            tint = if (isPlayable) {
-              MaterialTheme.colorScheme.onPrimaryContainer
-            } else {
-              MaterialTheme.colorScheme.onSurfaceVariant
-            },
-          )
+          if (isResolving) {
+            CircularProgressIndicator(
+              modifier = Modifier.size(20.dp),
+              strokeWidth = 2.dp,
+            )
+          } else {
+            Icon(
+              imageVector = when (stream.playability) {
+                StreamPlayability.DIRECT_URL, StreamPlayability.TORRENT -> Icons.Filled.PlayArrow
+                StreamPlayability.UNSUPPORTED_EXTERNAL -> Icons.Filled.Link
+                else -> Icons.Filled.Warning
+              },
+              contentDescription = null,
+              tint = if (isPlayable) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+              } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+              },
+            )
+          }
         }
       }
 
@@ -473,7 +484,7 @@ private fun StreamOptionCard(
             Text(
               text = when (stream.playability) {
                 StreamPlayability.DIRECT_URL -> stringResource(R.string.extensions_stream_playable)
-                StreamPlayability.UNSUPPORTED_TORRENT -> stringResource(R.string.extensions_stream_torrent_unsupported)
+                StreamPlayability.TORRENT -> stringResource(R.string.extensions_stream_torrent)
                 StreamPlayability.UNSUPPORTED_EXTERNAL -> stringResource(R.string.extensions_stream_external_unsupported)
                 StreamPlayability.INVALID -> stringResource(R.string.extensions_stream_invalid)
               },

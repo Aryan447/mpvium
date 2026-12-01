@@ -161,8 +161,8 @@ enum class StreamPlayability {
   /** Direct HTTP/HTTPS media or playlist URL playable by libmpv. */
   DIRECT_URL,
 
-  /** Torrent infoHash or magnet stream; not directly playable without a torrent/debrid resolver. */
-  UNSUPPORTED_TORRENT,
+  /** Torrent infoHash or magnet stream resolvable via local torrent stream engine. */
+  TORRENT,
 
   /** External browser/app URL or YouTube ID; not a direct media stream. */
   UNSUPPORTED_EXTERNAL,
@@ -181,6 +181,8 @@ data class ExtensionStream(
   val description: String,
   val url: String? = null,
   val infoHash: String? = null,
+  val fileIdx: Int? = null,
+  val sources: List<String> = emptyList(),
   val externalUrl: String? = null,
   val ytId: String? = null,
   val headers: Map<String, String> = emptyMap(),

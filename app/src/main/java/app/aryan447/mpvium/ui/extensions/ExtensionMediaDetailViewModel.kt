@@ -29,6 +29,7 @@ data class ExtensionMediaDetailUiState(
   val selectedEpisode: ExtensionEpisode? = null,
   val streams: List<ExtensionStream> = emptyList(),
   val isLoadingStreams: Boolean = false,
+  val resolvingStreamKey: String? = null,
   val streamErrors: List<String> = emptyList(),
   val feedbackMessage: String? = null,
 )
@@ -53,6 +54,7 @@ class ExtensionMediaDetailViewModel(
   val state: StateFlow<ExtensionMediaDetailUiState> = _state.asStateFlow()
 
   private var streamsJob: Job? = null
+  private var resolveJob: Job? = null
 
   init {
     loadMetaAndInitialStreams()
@@ -160,11 +162,17 @@ class ExtensionMediaDetailViewModel(
     }
   }
 
+  fun streamKey(stream: ExtensionStream): String =
+    "${stream.extensionId}:${stream.url ?: stream.infoHash ?: stream.externalUrl ?: stream.ytId}:${stream.fileIdx}:${stream.name}:${stream.description}"
+
   fun resolveAndPlay(
     stream: ExtensionStream,
     onPlayable: (StreamResolutionResult.Playable) -> Unit,
   ) {
-    viewModelScope.launch {
+    val key = streamKey(stream)
+    resolveJob?.cancel()
+    resolveJob = viewModelScope.launch {
+      _state.update { it.copy(resolvingStreamKey = key) }
       val episode = _state.value.selectedEpisode
       val displayTitle = if (episode != null) {
         val code = buildString {
@@ -178,9 +186,12 @@ class ExtensionMediaDetailViewModel(
       }
 
       when (val result = repository.resolveStream(stream, displayTitle)) {
-        is StreamResolutionResult.Playable -> onPlayable(result)
+        is StreamResolutionResult.Playable -> {
+          _state.update { it.copy(resolvingStreamKey = null) }
+          onPlayable(result)
+        }
         is StreamResolutionResult.Unsupported -> {
-          _state.update { it.copy(feedbackMessage = result.reason) }
+          _state.update { it.copy(resolvingStreamKey = null, feedbackMessage = result.reason) }
         }
       }
     }

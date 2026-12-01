@@ -87,6 +87,8 @@ data class StremioStreamDto(
   val description: String? = null,
   val url: String? = null,
   val infoHash: String? = null,
+  val fileIdx: Int? = null,
+  val sources: List<String> = emptyList(),
   val externalUrl: String? = null,
   val ytId: String? = null,
   val subtitles: List<StremioSubtitleDto> = emptyList(),

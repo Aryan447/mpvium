@@ -1000,7 +1000,7 @@
   <string name="extensions_season_label">Season %1$d</string>
   <string name="extensions_episode_label">E%1$d</string>
   <string name="extensions_stream_playable">Playable</string>
-  <string name="extensions_stream_torrent_unsupported">Torrent (unsupported)</string>
+  <string name="extensions_stream_torrent">Torrent</string>
   <string name="extensions_stream_external_unsupported">External link</string>
   <string name="extensions_stream_invalid">Unavailable</string>
   <string name="extensions_subtitles_count">%1$d external subtitles</string>

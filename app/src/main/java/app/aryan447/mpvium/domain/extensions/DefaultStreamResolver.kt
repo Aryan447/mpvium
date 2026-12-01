@@ -6,7 +6,8 @@ package app.aryan447.mpvium.domain.extensions
  */
 class DirectUrlStreamResolver : StreamResolver {
 
-  override fun canResolve(stream: ExtensionStream): Boolean = true
+  override fun canResolve(stream: ExtensionStream): Boolean =
+    stream.playability != StreamPlayability.TORRENT
 
   override suspend fun resolve(
     stream: ExtensionStream,
@@ -33,9 +34,9 @@ class DirectUrlStreamResolver : StreamResolver {
         }
       }
 
-      StreamPlayability.UNSUPPORTED_TORRENT -> StreamResolutionResult.Unsupported(
-        playability = StreamPlayability.UNSUPPORTED_TORRENT,
-        reason = "Torrent streams (infoHash / magnet) are not directly playable without a stream resolver.",
+      StreamPlayability.TORRENT -> StreamResolutionResult.Unsupported(
+        playability = StreamPlayability.TORRENT,
+        reason = "Torrent streams (infoHash / magnet) are not directly playable without a torrent resolver.",
       )
 
       StreamPlayability.UNSUPPORTED_EXTERNAL -> StreamResolutionResult.Unsupported(

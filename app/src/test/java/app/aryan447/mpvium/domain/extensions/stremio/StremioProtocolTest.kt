@@ -225,7 +225,9 @@ class StremioProtocolTest {
             {
               "name": "Torrent Source",
               "title": "4K Bluray",
-              "infoHash": "0123456789abcdef0123456789abcdef01234567"
+              "infoHash": "0123456789abcdef0123456789abcdef01234567",
+              "fileIdx": 2,
+              "sources": ["tracker:udp://tracker.opentrackr.org:1337/announce"]
             },
             {
               "name": "External Page",
@@ -248,7 +250,9 @@ class StremioProtocolTest {
     val streams = provider.fetchStreams(ext, "movie", "tt001").getOrThrow()
     assertEquals(4, streams.size)
     assertEquals(StreamPlayability.DIRECT_URL, streams[0].playability)
-    assertEquals(StreamPlayability.UNSUPPORTED_TORRENT, streams[1].playability)
+    assertEquals(StreamPlayability.TORRENT, streams[1].playability)
+    assertEquals(2, streams[1].fileIdx)
+    assertEquals(1, streams[1].sources.size)
     assertEquals(StreamPlayability.UNSUPPORTED_EXTERNAL, streams[2].playability)
     assertEquals(StreamPlayability.INVALID, streams[3].playability)
 
@@ -263,7 +267,7 @@ class StremioProtocolTest {
     val torrentResolved = resolver.resolve(streams[1], "Fallback")
     assertTrue(torrentResolved is StreamResolutionResult.Unsupported)
     assertEquals(
-      StreamPlayability.UNSUPPORTED_TORRENT,
+      StreamPlayability.TORRENT,
       (torrentResolved as StreamResolutionResult.Unsupported).playability,
     )
   }
