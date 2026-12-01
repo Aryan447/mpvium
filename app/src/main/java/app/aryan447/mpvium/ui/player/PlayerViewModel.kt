@@ -484,8 +484,18 @@ class PlayerViewModel(
       return
     }
 
-    val maxHeight = quality.maxHeight ?: return
     val tracksWithHeight = tracks.filter { (it.demuxH ?: 0L) > 0L }
+    if (quality == StreamQuality.Highest) {
+      val highest = if (tracksWithHeight.isNotEmpty()) {
+        tracksWithHeight.maxWithOrNull(compareBy<TrackNode> { it.demuxH ?: 0L }.thenBy { it.hlsBitrate ?: 0L })
+      } else {
+        tracks.maxByOrNull { it.hlsBitrate ?: 0L }
+      }
+      highest?.let { MPVLib.setPropertyInt("vid", it.id) }
+      return
+    }
+
+    val maxHeight = quality.maxHeight ?: return
     val chosen = if (tracksWithHeight.isNotEmpty()) {
       val withinCap = tracksWithHeight.filter { (it.demuxH ?: 0L) <= maxHeight }
       if (withinCap.isNotEmpty()) {

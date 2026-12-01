@@ -450,10 +450,13 @@ enum class StreamQuality(
   val maxHeight: Int?,
 ) {
   Auto(R.string.player_quality_auto, null),
+  Highest(R.string.player_quality_highest, null),
   DataSaver(R.string.player_quality_data_saver, 360),
   Q2160p(R.string.player_quality_4k, 2160),
   Q1440p(R.string.player_quality_2k, 1440),
   Q1080p(R.string.player_quality_1080p, 1080),
   Q720p(R.string.player_quality_720p, 720),
   Q480p(R.string.player_quality_480p, 480),
+  Q240p(R.string.player_quality_240p, 240),
+  Q144p(R.string.player_quality_144p, 144),
 }

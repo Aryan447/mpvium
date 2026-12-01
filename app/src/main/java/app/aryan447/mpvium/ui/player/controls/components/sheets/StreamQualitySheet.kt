@@ -91,7 +91,7 @@ fun StreamQualitySheet(
     },
     track = { quality ->
       val isAvailable = when {
-        quality == StreamQuality.Auto || quality == StreamQuality.DataSaver -> true
+        quality == StreamQuality.Auto || quality == StreamQuality.Highest || quality == StreamQuality.DataSaver -> true
         maxAvailableHeight == null -> true
         else -> (quality.maxHeight ?: 0) <= maxAvailableHeight
       }
@@ -102,6 +102,10 @@ fun StreamQualitySheet(
           stringResource(R.string.player_quality_auto_playing, activeHeight)
         quality == StreamQuality.Auto ->
           stringResource(R.string.player_quality_auto_summary)
+        quality == StreamQuality.Highest && maxAvailableHeight != null ->
+          stringResource(R.string.player_quality_highest_playing, maxAvailableHeight)
+        quality == StreamQuality.Highest ->
+          stringResource(R.string.player_quality_highest_summary)
         quality == StreamQuality.DataSaver ->
           stringResource(R.string.player_quality_data_saver_summary)
         else -> null
