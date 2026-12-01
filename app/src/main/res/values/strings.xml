@@ -953,6 +953,26 @@
   <string name="discourse_chapters_subtitle">%1$d chapters in this part</string>
   <string name="chapters_per_part_action">View chapters</string>
   <string name="no_chapters_found">No embedded chapters found for this part</string>
+  <!-- Network stream quality -->
+  <string name="player_quality_title">Stream Quality</string>
+  <string name="player_quality_auto">Auto</string>
+  <string name="player_quality_highest">Highest</string>
+  <string name="player_quality_data_saver">Data Saver</string>
+  <string name="player_quality_4k">4K</string>
+  <string name="player_quality_2k">2K</string>
+  <string name="player_quality_1080p">1080p</string>
+  <string name="player_quality_720p">720p</string>
+  <string name="player_quality_480p">480p</string>
+  <string name="player_quality_240p">240p</string>
+  <string name="player_quality_144p">144p</string>
+  <string name="player_quality_auto_summary">Best available quality</string>
+  <string name="player_quality_auto_playing">Best available (%1$dp)</string>
+  <string name="player_quality_highest_summary">Maximum available quality</string>
+  <string name="player_quality_highest_playing">Maximum available (%1$dp)</string>
+  <string name="player_quality_data_saver_summary">360p · Lower data usage</string>
+  <string name="player_quality_unavailable">Not available for this video</string>
+  <string name="player_quality_changed">Quality: %1$s</string>
+  <string name="player_quality_single_stream_note">Only one stream quality is available from this source</string>
   <string name="mediainfo_title">Media Info</string>
   <string name="mediainfo_default_filename">Media File</string>
   <string name="mediainfo_analyzing">Analyzing media file…</string>

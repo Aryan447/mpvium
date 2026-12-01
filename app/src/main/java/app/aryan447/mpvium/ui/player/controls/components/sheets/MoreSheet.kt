@@ -77,6 +77,8 @@ fun MoreSheet(
   onEnterFiltersPanel: () -> Unit,
   onAnime4KChanged: () -> Unit = {},
   onOpenSheet: (Sheets) -> Unit = {},
+  showStreamQuality: Boolean = false,
+  currentQualityLabel: String? = null,
   modifier: Modifier = Modifier,
 ) {
   val advancedPreferences = koinInject<AdvancedPreferences>()
@@ -325,6 +327,49 @@ val scope = rememberCoroutineScope()
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.primary,
       )
+      if (showStreamQuality) {
+        val qualityInteraction = remember { MutableInteractionSource() }
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .tvFocusHighlight(
+              shape = RoundedCornerShape(10.dp),
+              interactionSource = qualityInteraction,
+              scale = 1.02f,
+            )
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(
+              interactionSource = qualityInteraction,
+              indication = ripple(),
+              onClick = { onOpenSheet(Sheets.StreamQuality) },
+            )
+            .padding(vertical = 10.dp, horizontal = 8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Icon(
+              imageVector = PlayerButton.STREAM_QUALITY.icon,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.width(MaterialTheme.spacing.small))
+            Text(
+              text = stringResource(R.string.player_quality_title),
+              style = MaterialTheme.typography.bodyLarge,
+            )
+          }
+          if (!currentQualityLabel.isNullOrBlank()) {
+            Text(
+              text = currentQualityLabel,
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.primary,
+            )
+          }
+        }
+      }
       proControlRows.forEach { (button, sheet) ->
         val rowInteraction = remember(button) { MutableInteractionSource() }
         Row(

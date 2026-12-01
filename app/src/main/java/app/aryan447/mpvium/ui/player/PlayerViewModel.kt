@@ -36,9 +36,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
@@ -327,6 +330,13 @@ class PlayerViewModel(
           ?: persistentListOf()
       }.stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
 
+  val videoTracks: StateFlow<List<TrackNode>> =
+    MPVLib.propNode["track-list"]
+      .map { node ->
+        node?.toObject<List<TrackNode>>(json)?.filter { it.isVideo }?.toImmutableList()
+          ?: persistentListOf()
+      }.stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
+
   val chapters: StateFlow<List<dev.vivvvek.seeker.Segment>> =
     MPVLib.propNode["chapter-list"]
       .map { node ->
@@ -417,6 +427,96 @@ class PlayerViewModel(
   // Current aspect ratio value (for custom ratios and tracking)
   private val _currentAspectRatio = MutableStateFlow(playerPreferences.defaultCustomAspectRatio.get())
   val currentAspectRatio: StateFlow<Double> = _currentAspectRatio.asStateFlow()
+
+  // Network stream quality
+  private val _currentStreamQuality = MutableStateFlow(playerPreferences.defaultStreamQuality.get())
+  val currentStreamQuality: StateFlow<StreamQuality> = _currentStreamQuality.asStateFlow()
+
+  private val _isYouTubeStream = MutableStateFlow(false)
+  val isYouTubeStream: StateFlow<Boolean> = _isYouTubeStream.asStateFlow()
+
+  private val _isNetworkStream = MutableStateFlow(false)
+  val isNetworkStream: StateFlow<Boolean> = _isNetworkStream.asStateFlow()
+
+  private val _availableYouTubeHeights = MutableStateFlow<List<Int>>(emptyList())
+  val availableYouTubeHeights: StateFlow<List<Int>> = _availableYouTubeHeights.asStateFlow()
+
+  private val _activeYouTubeHeight = MutableStateFlow<Int?>(null)
+  val activeYouTubeHeight: StateFlow<Int?> = _activeYouTubeHeight.asStateFlow()
+
+  private val _youtubeQualitySwitchRequest = MutableSharedFlow<StreamQuality>(extraBufferCapacity = 1)
+  val youtubeQualitySwitchRequest: SharedFlow<StreamQuality> = _youtubeQualitySwitchRequest.asSharedFlow()
+
+  fun updateStreamSourceState(
+    isYouTube: Boolean,
+    isNetwork: Boolean,
+    availableHeights: List<Int> = emptyList(),
+    activeHeight: Int? = null,
+  ) {
+    _isYouTubeStream.value = isYouTube
+    _isNetworkStream.value = isNetwork
+    _availableYouTubeHeights.value = availableHeights
+    _activeYouTubeHeight.value = activeHeight
+  }
+
+  fun selectStreamQuality(quality: StreamQuality) {
+    playerPreferences.defaultStreamQuality.set(quality)
+    _currentStreamQuality.value = quality
+
+    if (_isYouTubeStream.value) {
+      _youtubeQualitySwitchRequest.tryEmit(quality)
+    } else {
+      applyVideoTrackQuality(quality)
+    }
+
+    val qualityLabel = host.context.getString(quality.titleRes)
+    playerUpdate.update {
+      PlayerUpdates.ShowText(host.context.getString(R.string.player_quality_changed, qualityLabel))
+    }
+  }
+
+  fun applyVideoTrackQuality(quality: StreamQuality) {
+    val tracks = videoTracks.value
+    if (tracks.size <= 1) return
+
+    if (quality == StreamQuality.Auto) {
+      MPVLib.setPropertyString("vid", "auto")
+      return
+    }
+
+    val tracksWithHeight = tracks.filter { (it.demuxH ?: 0L) > 0L }
+    if (quality == StreamQuality.Highest) {
+      val highest = if (tracksWithHeight.isNotEmpty()) {
+        tracksWithHeight.maxWithOrNull(compareBy<TrackNode> { it.demuxH ?: 0L }.thenBy { it.hlsBitrate ?: 0L })
+      } else {
+        tracks.maxByOrNull { it.hlsBitrate ?: 0L }
+      }
+      highest?.let { MPVLib.setPropertyInt("vid", it.id) }
+      return
+    }
+
+    val maxHeight = quality.maxHeight ?: return
+    val chosen = if (tracksWithHeight.isNotEmpty()) {
+      val withinCap = tracksWithHeight.filter { (it.demuxH ?: 0L) <= maxHeight }
+      if (withinCap.isNotEmpty()) {
+        if (quality == StreamQuality.DataSaver) {
+          withinCap.maxWithOrNull(compareBy<TrackNode> { it.demuxH ?: 0L }.thenBy { -(it.hlsBitrate ?: 0L) })
+        } else {
+          withinCap.maxWithOrNull(compareBy<TrackNode> { it.demuxH ?: 0L }.thenBy { it.hlsBitrate ?: 0L })
+        }
+      } else {
+        tracksWithHeight.minWithOrNull(compareBy<TrackNode> { it.demuxH ?: Long.MAX_VALUE }.thenBy { it.hlsBitrate ?: 0L })
+      }
+    } else {
+      if (quality == StreamQuality.DataSaver) {
+        tracks.minByOrNull { it.hlsBitrate ?: Long.MAX_VALUE }
+      } else {
+        tracks.maxByOrNull { it.hlsBitrate ?: 0L }
+      }
+    }
+
+    chosen?.let { MPVLib.setPropertyInt("vid", it.id) }
+  }
 
   // Timer
   private var timerJob: Job? = null
