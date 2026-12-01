@@ -1,5 +1,6 @@
 package app.aryan447.mpvium.ui.player.controls.components.sheets
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,11 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,23 +56,28 @@ fun ChaptersSheet(
   }
 
   GenericTracksSheet(
-    chapters,
+    tracks = chapters,
     lazyListState = listState,
+    header = {
+      PlayerSheetHeader(title = stringResource(R.string.audiobook_chapters_header))
+    },
     track = {
+      val index = chapters.indexOf(it)
       ChapterTrack(
-        it,
-        index = chapters.indexOf(it),
+        chapter = it,
+        index = index,
         selected = currentChapter == it,
+        isFirst = index == 0,
+        isLast = index == chapters.lastIndex,
         onClick = { onClick(it) },
       )
     },
     onDismissRequest = onDismissRequest,
-    modifier =
-      modifier
-        .padding(vertical = MaterialTheme.spacing.medium),
+    modifier = modifier,
   )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ChapterTrack(
   chapter: Segment,
@@ -78,46 +85,86 @@ fun ChapterTrack(
   selected: Boolean,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
+  isFirst: Boolean = false,
+  isLast: Boolean = false,
 ) {
   val haptic = LocalHapticFeedback.current
+  val scheme = MaterialTheme.colorScheme
   var isFocused by remember { mutableStateOf(false) }
-  val primary = MaterialTheme.colorScheme.primary
+
+  val shape = RoundedCornerShape(
+    topStart = if (isFirst) 24.dp else 8.dp,
+    topEnd = if (isFirst) 24.dp else 8.dp,
+    bottomStart = if (isLast) 24.dp else 8.dp,
+    bottomEnd = if (isLast) 24.dp else 8.dp,
+  )
+
+  val containerColor by animateColorAsState(
+    targetValue = when {
+      isFocused -> scheme.primaryContainer
+      selected -> scheme.secondaryContainer
+      else -> scheme.surfaceContainerHigh
+    },
+    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+    label = "chapterRowContainer",
+  )
+  val contentColor by animateColorAsState(
+    targetValue = when {
+      isFocused -> scheme.onPrimaryContainer
+      selected -> scheme.onSecondaryContainer
+      else -> scheme.onSurface
+    },
+    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+    label = "chapterRowContent",
+  )
+
   Row(
-    modifier =
-      modifier
-        .fillMaxWidth()
-        .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
-        .clip(RoundedCornerShape(12.dp))
-        .background(if (isFocused) primary.copy(alpha = 0.15f) else Color.Transparent)
-        .then(
-          if (isFocused) {
-            Modifier.border(BorderStroke(2.dp, primary), RoundedCornerShape(12.dp))
-          } else {
-            Modifier
-          }
-        )
-        .clickable(onClick = {
-          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-          onClick()
-        })
-        .padding(vertical = MaterialTheme.spacing.smaller, horizontal = MaterialTheme.spacing.medium),
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(horizontal = MaterialTheme.spacing.medium, vertical = 1.dp)
+      .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
+      .clip(shape)
+      .background(containerColor)
+      .then(
+        if (isFocused) {
+          Modifier.border(BorderStroke(2.dp, scheme.primary), shape)
+        } else {
+          Modifier
+        },
+      )
+      .clickable(onClick = {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        onClick()
+      })
+      .padding(horizontal = 20.dp, vertical = 14.dp),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.SpaceBetween,
+    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
   ) {
     Text(
-      stringResource(R.string.player_sheets_track_title_wo_lang, index + 1, chapter.name),
-      fontStyle = if (selected) FontStyle.Italic else FontStyle.Normal,
-      fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal,
-      color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+      text = stringResource(R.string.player_sheets_track_title_wo_lang, index + 1, chapter.name),
+      style = MaterialTheme.typography.bodyLarge,
+      fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+      color = contentColor,
       maxLines = 1,
-      modifier = Modifier.weight(1f),
       overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.weight(1f),
     )
-    Text(
-      Utils.prettyTime(chapter.start.toInt()),
-      fontStyle = if (selected) FontStyle.Italic else FontStyle.Normal,
-      fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal,
-      color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-    )
+    Surface(
+      shape = RoundedCornerShape(8.dp),
+      color = if (selected || isFocused) {
+        contentColor.copy(alpha = 0.14f)
+      } else {
+        scheme.surfaceContainerHighest
+      },
+    ) {
+      Text(
+        text = Utils.prettyTime(chapter.start.toInt()),
+        style = MaterialTheme.typography.labelMedium,
+        fontFamily = FontFamily.Monospace,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+        color = if (selected || isFocused) contentColor else scheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+      )
+    }
   }
 }

@@ -7,7 +7,6 @@ import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,13 +25,13 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.ZeroCornerSize
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -62,9 +61,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import app.aryan447.mpvium.ui.theme.GlassKind
-import app.aryan447.mpvium.ui.theme.LocalGlass
-import app.aryan447.mpvium.ui.theme.glassFrostColor
+import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -72,8 +69,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val sheetAnimationSpec = tween<Float>(350)
-
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
 fun PlayerSheet(
@@ -103,19 +99,22 @@ fun PlayerSheet(
     else -> LocalConfiguration.current.screenHeightDp.dp
   }
 
+  val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+  val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+
   var backgroundAlpha by remember { mutableFloatStateOf(0f) }
   val alpha by animateFloatAsState(
     backgroundAlpha,
-    animationSpec = sheetAnimationSpec,
+    animationSpec = effectsSpec,
     label = "alpha",
   )
 
   val decayAnimationSpec = rememberSplineBasedDecay<Float>()
   val anchoredDraggableState =
-    remember {
+    remember(spatialSpec) {
       AnchoredDraggableState(
         initialValue = 1,
-        snapAnimationSpec = sheetAnimationSpec,
+        snapAnimationSpec = spatialSpec,
         decayAnimationSpec = decayAnimationSpec,
         positionalThreshold = { with(density) { 56.dp.toPx() } },
         velocityThreshold = { with(density) { 125.dp.toPx() } },
@@ -181,14 +180,7 @@ fun PlayerSheet(
               .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
           ).imePadding(),
       shape = MaterialTheme.shapes.extraLarge.copy(bottomEnd = ZeroCornerSize, bottomStart = ZeroCornerSize),
-      color = surfaceColor ?: run {
-        val isGlass = LocalGlass.current
-        if (!isGlass) return@run MaterialTheme.colorScheme.surface
-        val dark = androidx.compose.foundation.isSystemInDarkTheme()
-        // Clear frost over video; sheets float above playback so the
-        // translucency shows real content behind.
-        glassFrostColor(isDark = dark, kind = GlassKind.Sheet).copy(alpha = 0.5f)
-      },
+      color = surfaceColor ?: glassSheetContainerColor(MaterialTheme.colorScheme.surfaceContainerLow),
       tonalElevation = tonalElevation,
       content = {
         val sheetFocusRequester = remember { FocusRequester() }
@@ -208,16 +200,8 @@ fun PlayerSheet(
             .focusGroup(),
         ) {
           if (!isTv) {
-            Box(
-              modifier =
-                Modifier
-                  .align(Alignment.CenterHorizontally)
-                  .padding(top = 12.dp, bottom = 4.dp)
-                  .size(width = 32.dp, height = 4.dp)
-                  .background(
-                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                    RoundedCornerShape(50),
-                  ),
+            BottomSheetDefaults.DragHandle(
+              modifier = Modifier.align(Alignment.CenterHorizontally),
             )
           }
           content()

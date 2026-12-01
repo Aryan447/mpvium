@@ -509,6 +509,10 @@
   <string name="pref_about_oss_libraries">Libraries</string>
   <string name="player_sheets_add_ext_sub">Add external subtitles</string>
   <string name="player_sheets_add_ext_audio">Add external audio tracks</string>
+  <string name="player_sheets_embedded_subtitles">Embedded subtitles</string>
+  <string name="player_sheets_local_subtitles">Local subtitles</string>
+  <string name="player_sheets_external_subtitles">External subtitles</string>
+  <string name="player_sheets_remove_subtitle">Remove subtitle</string>
   <string name="player_sheets_tracks_off">Off</string>
   <string name="player_sheets_track_title_w_lang" translatable="false">#%d: %s (%s)</string>
   <string name="player_sheets_track_title_wo_lang" translatable="false">#%d: %s</string>

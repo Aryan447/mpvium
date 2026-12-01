@@ -2,36 +2,45 @@ package app.aryan447.mpvium.ui.player.controls.components.sheets
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
 import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,8 +49,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -55,14 +67,11 @@ import app.aryan447.mpvium.preferences.getPlayerButtonLabel
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.components.PlayerSheet
 import app.aryan447.mpvium.ui.player.Sheets
+import app.aryan447.mpvium.ui.preferences.SettingsCardShape
 import app.aryan447.mpvium.ui.theme.glassFilterChipColors
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ripple
-import androidx.compose.ui.draw.clip
 import `is`.xyz.mpv.MPVLib
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -91,8 +100,9 @@ fun MoreSheet(
   val gpuNext by decoderPreferences.gpuNext.collectAsState()
   val useVulkan by decoderPreferences.useVulkan.collectAsState()
 
-  val context = LocalContext.current
-val scope = rememberCoroutineScope()
+  val haptic = LocalHapticFeedback.current
+  val scheme = MaterialTheme.colorScheme
+  val scope = rememberCoroutineScope()
 
   PlayerSheet(
     onDismissRequest,
@@ -102,258 +112,343 @@ val scope = rememberCoroutineScope()
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(MaterialTheme.spacing.medium)
-          .verticalScroll(rememberScrollState()),
-      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+          .verticalScroll(rememberScrollState())
+          .padding(bottom = MaterialTheme.spacing.medium),
+      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
       Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(
+            horizontal = MaterialTheme.spacing.medium,
+            vertical = MaterialTheme.spacing.extraSmall,
+          ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Text(
           text = stringResource(id = R.string.player_sheets_more_title),
-          style = MaterialTheme.typography.headlineMedium,
+          style = MaterialTheme.typography.headlineSmall,
+          fontWeight = FontWeight.SemiBold,
+          color = scheme.onSurface,
         )
         Row(
           verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
         ) {
           var isSleepTimerDialogShown by remember { mutableStateOf(false) }
           val timerInteraction = remember { MutableInteractionSource() }
-          TextButton(
-            onClick = { isSleepTimerDialogShown = true },
+          FilledTonalButton(
+            onClick = {
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              isSleepTimerDialogShown = true
+            },
             interactionSource = timerInteraction,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            colors = if (remainingTime > 0) {
+              ButtonDefaults.filledTonalButtonColors(
+                containerColor = scheme.secondaryContainer,
+                contentColor = scheme.onSecondaryContainer,
+              )
+            } else {
+              ButtonDefaults.filledTonalButtonColors(
+                containerColor = scheme.surfaceContainerHigh,
+                contentColor = scheme.onSurfaceVariant,
+              )
+            },
             modifier = Modifier.tvFocusHighlight(
-              shape = RoundedCornerShape(10.dp),
+              shape = CircleShape,
               interactionSource = timerInteraction,
               scale = 1.04f,
             ),
           ) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-            ) {
-              Icon(imageVector = Icons.Outlined.Timer, contentDescription = null)
-              Text(
-                text =
-                  if (remainingTime == 0) {
-                    stringResource(R.string.timer_title)
-                  } else {
-                    stringResource(
-                      R.string.timer_remaining,
-                      DateUtils.formatElapsedTime(remainingTime.toLong()),
-                    )
-                  },
+            Icon(
+              imageVector = Icons.Outlined.Timer,
+              contentDescription = null,
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+              text =
+                if (remainingTime == 0) {
+                  stringResource(R.string.timer_title)
+                } else {
+                  stringResource(
+                    R.string.timer_remaining,
+                    DateUtils.formatElapsedTime(remainingTime.toLong()),
+                  )
+                },
+              style = MaterialTheme.typography.labelLarge,
+            )
+            if (isSleepTimerDialogShown) {
+              TimePickerDialog(
+                remainingTime = remainingTime,
+                onDismissRequest = { isSleepTimerDialogShown = false },
+                onTimeSelect = onStartTimer,
               )
-              if (isSleepTimerDialogShown) {
-                TimePickerDialog(
-                  remainingTime = remainingTime,
-                  onDismissRequest = { isSleepTimerDialogShown = false },
-                  onTimeSelect = onStartTimer,
-                )
-              }
             }
           }
           val filtersInteraction = remember { MutableInteractionSource() }
-          TextButton(
-            onClick = onEnterFiltersPanel,
+          FilledTonalButton(
+            onClick = {
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              onEnterFiltersPanel()
+            },
             interactionSource = filtersInteraction,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(
+              containerColor = scheme.surfaceContainerHigh,
+              contentColor = scheme.onSurfaceVariant,
+            ),
             modifier = Modifier.tvFocusHighlight(
-              shape = RoundedCornerShape(10.dp),
+              shape = CircleShape,
               interactionSource = filtersInteraction,
               scale = 1.04f,
             ),
           ) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-            ) {
-              Icon(imageVector = Icons.Default.Tune, contentDescription = null)
-              Text(text = stringResource(id = R.string.player_sheets_filters_title))
-            }
+            Icon(
+              imageVector = Icons.Default.Tune,
+              contentDescription = null,
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+              text = stringResource(id = R.string.player_sheets_filters_title),
+              style = MaterialTheme.typography.labelLarge,
+            )
           }
         }
       }
-      Text(
-        text = stringResource(R.string.player_sheets_stats_page_title),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary
-      )
-      LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-      ) {
-        items(6) { page ->
-          FilterChip(
-            label = {
-              Text(
-                stringResource(
-                  if (page ==
-                    0
-                  ) {
-                    R.string.player_sheets_tracks_off
-                  } else {
-                    R.string.player_sheets_stats_page_chip
-                  },
-                  page,
-                ),
+
+      Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
+        PlayerSheetSectionHeader(title = stringResource(R.string.player_sheets_stats_page_title))
+        Surface(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaterialTheme.spacing.medium),
+          shape = SettingsCardShape,
+          color = scheme.surfaceContainerHigh,
+        ) {
+          LazyRow(
+            contentPadding = PaddingValues(
+              horizontal = MaterialTheme.spacing.medium,
+              vertical = MaterialTheme.spacing.small,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+          ) {
+            items(6) { page ->
+              FilterChip(
+                label = {
+                  Text(
+                    stringResource(
+                      if (page == 0) {
+                        R.string.player_sheets_tracks_off
+                      } else {
+                        R.string.player_sheets_stats_page_chip
+                      },
+                      page,
+                    ),
+                  )
+                },
+                onClick = {
+                  if (statisticsPage != page) {
+                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                  }
+                  if ((page == 0) xor (statisticsPage == 0)) MPVLib.command("script-binding", "stats/display-stats-toggle")
+                  if (page != 0) MPVLib.command("script-binding", "stats/display-page-$page")
+                  advancedPreferences.enabledStatisticsPage.set(page)
+                },
+                selected = statisticsPage == page,
+                leadingIcon = null,
+                colors = glassFilterChipColors(),
               )
-            },
-            onClick = {
-              if ((page == 0) xor (statisticsPage == 0)) MPVLib.command("script-binding", "stats/display-stats-toggle")
-              if (page != 0) MPVLib.command("script-binding", "stats/display-page-$page")
-              advancedPreferences.enabledStatisticsPage.set(page)
-            },
-            selected = statisticsPage == page,
-            leadingIcon = null,
-            colors = glassFilterChipColors(),
-          )
+            }
+          }
         }
       }
 
       // Shaders Controls
       if (enableAnime4K && (!gpuNext || useVulkan)) {
-        // Auto-detect resolution to disable for 4K+
         val width = MPVLib.getPropertyInt("video-params/w") ?: 0
         val height = MPVLib.getPropertyInt("video-params/h") ?: 0
         val isHighRes = width >= 3840 || height >= 2160
 
-        // Presets (Mode) - Now on Top
-        Text(
-            text = stringResource(R.string.anime4k_mode_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-
-        if (isHighRes) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
+          PlayerSheetSectionHeader(title = stringResource(R.string.anime4k_mode_title))
+          if (isHighRes) {
             Text(
-                text = "Not available for 4K/8K video",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(bottom = 4.dp)
-            )
-        }
-
-        LazyRow(
-          horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-        ) {
-          items(Anime4KManager.Mode.entries) { mode ->
-            FilterChip(
-              label = { Text(stringResource(mode.titleRes)) },
-              selected = anime4kMode == mode.name,
-              enabled = !isHighRes,
-              leadingIcon = null,
-              colors = glassFilterChipColors(),
-              onClick = {
-                decoderPreferences.anime4kMode.set(mode.name)
-
-                // Apply shaders immediately (runtime change)
-                scope.launch(Dispatchers.IO) {
-                  runCatching {
-                    val qualityStr = decoderPreferences.anime4kQuality.get()
-                    val quality = try {
-                      Anime4KManager.Quality.valueOf(qualityStr)
-                    } catch (e: IllegalArgumentException) {
-                      Anime4KManager.Quality.BALANCED
-                    }
-                    val currentMode = try {
-                        Anime4KManager.Mode.valueOf(mode.name)
-                    } catch (e: IllegalArgumentException) {
-                        Anime4KManager.Mode.OFF
-                    }
-
-                    val shaderChain = anime4kManager.getShaderChain(currentMode, quality)
-
-                    // Use setPropertyString for runtime changes
-                    MPVLib.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
-                    onAnime4KChanged()
-                  }
-                }
-              }
+              text = "Not available for 4K/8K video",
+              style = MaterialTheme.typography.bodySmall,
+              color = scheme.error,
+              modifier = Modifier.padding(horizontal = MaterialTheme.spacing.large),
             )
           }
-        }
+          Surface(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = MaterialTheme.spacing.medium),
+            shape = SettingsCardShape,
+            color = scheme.surfaceContainerHigh,
+          ) {
+            Column(
+              modifier = Modifier.padding(vertical = MaterialTheme.spacing.small),
+              verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+            ) {
+              LazyRow(
+                contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+              ) {
+                items(Anime4KManager.Mode.entries) { mode ->
+                  FilterChip(
+                    label = { Text(stringResource(mode.titleRes)) },
+                    selected = anime4kMode == mode.name,
+                    enabled = !isHighRes,
+                    leadingIcon = null,
+                    colors = glassFilterChipColors(),
+                    onClick = {
+                      if (anime4kMode != mode.name) {
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                      }
+                      decoderPreferences.anime4kMode.set(mode.name)
 
-        Text(
-            text = stringResource(R.string.anime4k_quality_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-        LazyRow(
-          horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-        ) {
-          items(Anime4KManager.Quality.entries) { quality ->
-             FilterChip(
-              label = { Text(stringResource(quality.titleRes)) },
-              selected = anime4kQuality == quality.name,
-              enabled = anime4kMode != "OFF" && !isHighRes,
-              leadingIcon = null,
-              colors = glassFilterChipColors(),
-              onClick = {
-                decoderPreferences.anime4kQuality.set(quality.name)
+                      scope.launch(Dispatchers.IO) {
+                        runCatching {
+                          val qualityStr = decoderPreferences.anime4kQuality.get()
+                          val quality = try {
+                            Anime4KManager.Quality.valueOf(qualityStr)
+                          } catch (e: IllegalArgumentException) {
+                            Anime4KManager.Quality.BALANCED
+                          }
+                          val currentMode = try {
+                            Anime4KManager.Mode.valueOf(mode.name)
+                          } catch (e: IllegalArgumentException) {
+                            Anime4KManager.Mode.OFF
+                          }
 
-                // Apply shaders immediately (runtime change)
-                scope.launch(Dispatchers.IO) {
-                  runCatching {
-                    val modeStr = decoderPreferences.anime4kMode.get()
-                    val modeEnum = try {
-                      Anime4KManager.Mode.valueOf(modeStr)
-                    } catch (e: IllegalArgumentException) {
-                      Anime4KManager.Mode.OFF
-                    }
-                    val currentQuality = try {
-                        Anime4KManager.Quality.valueOf(quality.name)
-                    } catch (e: IllegalArgumentException) {
-                        Anime4KManager.Quality.BALANCED
-                    }
-
-                    val shaderChain = anime4kManager.getShaderChain(modeEnum, currentQuality)
-
-                    // Use setPropertyString for runtime changes
-                    MPVLib.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
-                    onAnime4KChanged()
-                  }
+                          val shaderChain = anime4kManager.getShaderChain(currentMode, quality)
+                          MPVLib.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
+                          onAnime4KChanged()
+                        }
+                      }
+                    },
+                  )
                 }
               }
-            )
+
+              PlayerSheetSectionHeader(title = stringResource(R.string.anime4k_quality_title))
+
+              LazyRow(
+                contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+              ) {
+                items(Anime4KManager.Quality.entries) { quality ->
+                  FilterChip(
+                    label = { Text(stringResource(quality.titleRes)) },
+                    selected = anime4kQuality == quality.name,
+                    enabled = anime4kMode != "OFF" && !isHighRes,
+                    leadingIcon = null,
+                    colors = glassFilterChipColors(),
+                    onClick = {
+                      if (anime4kQuality != quality.name) {
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                      }
+                      decoderPreferences.anime4kQuality.set(quality.name)
+
+                      scope.launch(Dispatchers.IO) {
+                        runCatching {
+                          val modeStr = decoderPreferences.anime4kMode.get()
+                          val modeEnum = try {
+                            Anime4KManager.Mode.valueOf(modeStr)
+                          } catch (e: IllegalArgumentException) {
+                            Anime4KManager.Mode.OFF
+                          }
+                          val currentQuality = try {
+                            Anime4KManager.Quality.valueOf(quality.name)
+                          } catch (e: IllegalArgumentException) {
+                            Anime4KManager.Quality.BALANCED
+                          }
+
+                          val shaderChain = anime4kManager.getShaderChain(modeEnum, currentQuality)
+                          MPVLib.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
+                          onAnime4KChanged()
+                        }
+                      }
+                    },
+                  )
+                }
+              }
+            }
           }
         }
       }
+
       // Pro controls: every sheet reachable from one menu, so the
       // trimmed default bars stay complete for power users.
-      Text(
-        text = stringResource(R.string.player_sheets_pro_controls),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
-      )
-      proControlRows.forEach { (button, sheet) ->
-        val rowInteraction = remember(button) { MutableInteractionSource() }
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .tvFocusHighlight(
-              shape = RoundedCornerShape(10.dp),
-              interactionSource = rowInteraction,
-              scale = 1.02f,
-            )
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(
-              interactionSource = rowInteraction,
-              indication = ripple(),
-              onClick = { onOpenSheet(sheet) },
-            )
-            .padding(vertical = 10.dp, horizontal = 8.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Icon(
-            imageVector = button.icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-          Spacer(modifier = Modifier.width(MaterialTheme.spacing.small))
-          Text(
-            text = getPlayerButtonLabel(button),
-            style = MaterialTheme.typography.bodyLarge,
-          )
+      Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
+        PlayerSheetSectionHeader(title = stringResource(R.string.player_sheets_pro_controls))
+        PlayerSheetGroupCard {
+          proControlRows.forEachIndexed { index, (button, sheet) ->
+            val rowInteraction = remember(button) { MutableInteractionSource() }
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .tvFocusHighlight(
+                  shape = RoundedCornerShape(14.dp),
+                  interactionSource = rowInteraction,
+                  scale = 1.01f,
+                )
+                .clickable(
+                  interactionSource = rowInteraction,
+                  indication = ripple(),
+                  onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onOpenSheet(sheet)
+                  },
+                )
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+            ) {
+              Box(
+                modifier = Modifier
+                  .size(36.dp)
+                  .clip(RoundedCornerShape(12.dp))
+                  .background(scheme.secondaryContainer.copy(alpha = 0.7f)),
+                contentAlignment = Alignment.Center,
+              ) {
+                Icon(
+                  imageVector = button.icon,
+                  contentDescription = null,
+                  tint = scheme.onSecondaryContainer,
+                  modifier = Modifier.size(20.dp),
+                )
+              }
+              Text(
+                text = getPlayerButtonLabel(button),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = scheme.onSurface,
+                modifier = Modifier.weight(1f),
+              )
+              Box(
+                modifier = Modifier
+                  .size(26.dp)
+                  .clip(CircleShape)
+                  .background(scheme.surfaceContainerHighest),
+                contentAlignment = Alignment.Center,
+              ) {
+                Icon(
+                  imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                  contentDescription = null,
+                  tint = scheme.onSurfaceVariant,
+                  modifier = Modifier.size(12.dp),
+                )
+              }
+            }
+            if (index < proControlRows.lastIndex) {
+              PlayerSheetDivider(startInset = 68.dp)
+            }
+          }
         }
       }
     }
