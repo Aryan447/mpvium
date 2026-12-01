@@ -12,6 +12,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,14 +30,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.preferences.AppearancePreferences
+import app.aryan447.mpvium.preferences.PlayerLayout
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
+import app.aryan447.mpvium.ui.player.controls.LocalPlayerLayout
+import app.aryan447.mpvium.ui.player.controls.ModernChrome
 import app.aryan447.mpvium.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
@@ -47,30 +53,49 @@ fun CurrentChapter(
   chapter: Segment,
   modifier: Modifier = Modifier,
   onClick: () -> Unit = {},
+  height: Dp = 45.dp,
+  hideBackground: Boolean = false,
 ) {
-  val appearancePreferences = koinInject<AppearancePreferences>()
   val colors = LocalPlayerColors.current
+  val isModern = LocalPlayerLayout.current == PlayerLayout.MODERN
+  val transparentChrome = isModern || hideBackground
+  val textColor = when {
+    isModern -> ModernChrome.glyph
+    hideBackground -> colors.onVideoContent
+    else -> colors.controlContent
+  }
+  val textStyle = if (isModern) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium
 
   Surface(
     modifier =
       modifier
-        .height(45.dp)
+        .height(height)
         .widthIn(max = 220.dp)
         .clip(RoundedCornerShape(50))
         .clickable(onClick = onClick),
     shape = RoundedCornerShape(50),
-    color = colors.controlFill,
-    contentColor = colors.controlContent,
+    color = if (transparentChrome) Color.Transparent else colors.controlFill,
+    contentColor = textColor,
     tonalElevation = 0.dp,
     border =
+      if (transparentChrome) {
+        null
+      } else {
         BorderStroke(
           1.dp,
           colors.controlBorder,
-        ),
+        )
+      },
   ) {
     AnimatedContent(
       targetState = chapter,
-      modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
+      contentAlignment = Alignment.Center,
+      modifier = Modifier
+        .fillMaxHeight()
+        .padding(
+          horizontal = if (isModern) MaterialTheme.spacing.smaller else MaterialTheme.spacing.medium,
+          vertical = if (isModern) 0.dp else MaterialTheme.spacing.small,
+        ),
       transitionSpec = {
         if (targetState.start > initialState.start) {
           (slideInVertically { height -> height } + fadeIn())
@@ -91,7 +116,7 @@ fun CurrentChapter(
         Text(
           text = Utils.prettyTime(currentChapter.start.toInt()),
           fontFamily = FontFamily.Monospace,
-          style = MaterialTheme.typography.bodyMedium,
+          style = textStyle,
           maxLines = 1,
           overflow = TextOverflow.Clip,
           color = colors.accent,
@@ -100,19 +125,19 @@ fun CurrentChapter(
           Text(
             text = Typography.bullet.toString(),
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyMedium,
+            style = textStyle,
             maxLines = 1,
-            color = colors.controlContent,
+            color = textColor,
             overflow = TextOverflow.Clip,
           )
           Text(
             text = it,
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyMedium,
+            style = textStyle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             fontFamily = FontFamily.Monospace,
-            color = colors.controlContent,
+            color = textColor,
             modifier = Modifier.basicMarquee(),
           )
         }

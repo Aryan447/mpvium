@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.domain.audio.AudioRepository
@@ -74,6 +75,7 @@ import app.aryan447.mpvium.ui.theme.glassChrome
 import app.aryan447.mpvium.ui.theme.glassHazeStyle
 import app.aryan447.mpvium.ui.theme.glassShortNavigationBarItemColors
 import app.aryan447.mpvium.ui.theme.glassNavigationRailItemColors
+import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 import app.aryan447.mpvium.ui.theme.glassRimBrush
 import app.aryan447.mpvium.ui.theme.glassRimColor
 import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
@@ -163,10 +165,10 @@ object MainScreen : Screen {
   ) {
     navItems.forEach { tab ->
       ShortNavigationBarItem(
-        icon = { Icon(tab.icon, contentDescription = tab.label) },
+        icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
         label = if (showLabels) ({
           Text(
-            text = tab.label,
+            text = stringResource(tab.labelRes),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
@@ -410,12 +412,14 @@ object MainScreen : Screen {
                 ),
                 containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surface,
               ) {
+                val isTv = app.aryan447.mpvium.ui.utils.LocalIsTv.current
                 navItems.forEach { tab ->
+                  val navInteraction = remember(tab) { androidx.compose.foundation.interaction.MutableInteractionSource() }
                   NavigationRailItem(
-                    icon = { Icon(tab.icon, contentDescription = tab.label) },
+                    icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
                     label = if (showBottomNavLabels) ({
                       Text(
-                        text = tab.label,
+                        text = stringResource(tab.labelRes),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                       )
@@ -423,6 +427,17 @@ object MainScreen : Screen {
                     alwaysShowLabel = showBottomNavLabels,
                     selected = selectedTabId == tab.canonicalIndex,
                     onClick = { selectTab(tab.canonicalIndex) },
+                    interactionSource = navInteraction,
+                    modifier = if (isTv) {
+                      Modifier.tvFocusHighlight(
+                        shape = RoundedCornerShape(16.dp),
+                        interactionSource = navInteraction,
+                        scale = 1.06f,
+                        borderWidth = 2.5.dp,
+                      )
+                    } else {
+                      Modifier
+                    },
                     colors = glassNavigationRailItemColors(),
                   )
                 }
@@ -512,10 +527,10 @@ internal fun MainBottomBarPreviewLayout(
         ) {
           navItems.forEach { tab ->
             ShortNavigationBarItem(
-              icon = { Icon(tab.icon, contentDescription = tab.label) },
+              icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
               label = if (showLabels) ({
                 Text(
-                  text = tab.label,
+                  text = stringResource(tab.labelRes),
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
                 )
@@ -543,10 +558,10 @@ internal fun MainBottomBarPreviewLayout(
     ) {
       navItems.forEach { tab ->
         ShortNavigationBarItem(
-          icon = { Icon(tab.icon, contentDescription = tab.label) },
+          icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
           label = if (showLabels) ({
             Text(
-              text = tab.label,
+              text = stringResource(tab.labelRes),
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
