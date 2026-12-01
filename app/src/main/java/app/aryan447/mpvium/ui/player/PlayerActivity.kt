@@ -1899,11 +1899,13 @@ class PlayerActivity :
       MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED -> {
         consecutivePlaybackErrors = 0
         handleFileLoaded()
+        player.syncSurfaceFrameRate()
         isReady = true
       }
 
       MPVLib.MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> {
         player.isExiting = false
+        player.syncSurfaceFrameRate()
         if (!isReady) {
           isReady = true
         }

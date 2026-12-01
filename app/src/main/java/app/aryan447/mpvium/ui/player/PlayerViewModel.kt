@@ -243,54 +243,32 @@ class PlayerViewModel(
   private val volumeBoostCap by MPVLib.propInt["volume-max"].collectAsState(viewModelScope)
 
   init {
-    // Poll precise position only when playing
-    viewModelScope.launch {
-      while (isActive) {
-        val time = MPVLib.getPropertyDouble("time-pos")?.toFloat()
-        if (time != null) {
-          val target = pendingSeekTarget
-          if (target != null) {
-            val now = android.os.SystemClock.uptimeMillis()
-            val base = pendingSeekBase
-            val distToTarget = kotlin.math.abs(time - target)
-            val distToBase = if (base.isNaN()) Float.MAX_VALUE else kotlin.math.abs(time - base)
-            val baseToTarget = if (base.isNaN()) 0f else kotlin.math.abs(base - target)
-
-            val landed = distToTarget <= 1.5f ||
-              (baseToTarget > 3.0f && distToBase >= 2.0f && distToTarget < distToBase) ||
-              now >= pendingSeekTimeoutMs
-
-            if (landed) {
-              pendingSeekTarget = null
-              pendingSeekBase = Float.NaN
-              _precisePosition.value = time
-            } else {
-              _precisePosition.value = target
-            }
-          } else {
-            _precisePosition.value = time
-          }
-        }
-        delay(42) // ~24fps updates
-      }
-    }
-
     // Update precise duration when the integer duration changes (avoid polling)
     viewModelScope.launch {
       MPVLib.propInt["duration"].collect { _ ->
         val dur = MPVLib.getPropertyDouble("duration")
         if (dur != null && dur > 0) {
-            _preciseDuration.value = dur.toFloat()
+          _preciseDuration.value = dur.toFloat()
         }
       }
     }
 
-    // Detect when playback enters an intro/recap window so the UI can offer a skip
+    // Detect when playback enters an intro/recap window so the UI can offer a skip.
+    // Suspends completely when there are no intro windows or playback is paused.
     viewModelScope.launch {
-      while (isActive) {
-        val windows = _introSkipWindows.value
+      combine(_introSkipWindows, MPVLib.propBoolean["pause"]) { windows, isPaused ->
+        windows to (isPaused == true)
+      }.collectLatest { (windows, isPaused) ->
         val titleKnown = currentMediaTitle.isNotBlank()
-        if (windows.isNotEmpty() && titleKnown) {
+        if (windows.isEmpty() || !titleKnown) {
+          if (_introSkipShown.value || _introSkipWindow.value != null) {
+            _introSkipWindow.value = null
+            _introSkipShown.value = false
+          }
+          return@collectLatest
+        }
+
+        while (isActive) {
           val pos = MPVLib.getPropertyDouble("time-pos")?.toInt()
             ?: MPVLib.getPropertyInt("time-pos")
             ?: 0
@@ -303,11 +281,9 @@ class PlayerViewModel(
             _introSkipWindow.value = active
             _introSkipShown.value = (active != null)
           }
-        } else if (_introSkipShown.value || _introSkipWindow.value != null) {
-          _introSkipWindow.value = null
-          _introSkipShown.value = false
+          if (isPaused) break
+          delay(500)
         }
-        delay(250)
       }
     }
   }
@@ -518,6 +494,46 @@ class PlayerViewModel(
         (c || s) && lean
       }.collect { shouldPoll ->
         updateCachePolling(shouldPoll)
+      }
+    }
+
+    // Poll precise position at ~24fps ONLY when controls/seekbar are visible and playback is active.
+    // When controls are hidden, this suspends completely to avoid waking the main thread 24x/sec.
+    viewModelScope.launch {
+      combine(controlsShown, seekBarShown, MPVLib.propBoolean["pause"]) { controls, seekBar, isPaused ->
+        Triple(controls || seekBar, isPaused == true, Unit)
+      }.collectLatest { (isVisible, isPaused, _) ->
+        if (!isVisible) return@collectLatest
+
+        while (isActive) {
+          val time = MPVLib.getPropertyDouble("time-pos")?.toFloat()
+          if (time != null) {
+            val target = pendingSeekTarget
+            if (target != null) {
+              val now = android.os.SystemClock.uptimeMillis()
+              val base = pendingSeekBase
+              val distToTarget = kotlin.math.abs(time - target)
+              val distToBase = if (base.isNaN()) Float.MAX_VALUE else kotlin.math.abs(time - base)
+              val baseToTarget = if (base.isNaN()) 0f else kotlin.math.abs(base - target)
+
+              val landed = distToTarget <= 1.5f ||
+                (baseToTarget > 3.0f && distToBase >= 2.0f && distToTarget < distToBase) ||
+                now >= pendingSeekTimeoutMs
+
+              if (landed) {
+                pendingSeekTarget = null
+                pendingSeekBase = Float.NaN
+                _precisePosition.value = time
+              } else {
+                _precisePosition.value = target
+              }
+            } else {
+              _precisePosition.value = time
+            }
+          }
+          if (isPaused && pendingSeekTarget == null) break
+          delay(42) // ~24fps updates while seekbar is visible and playing
+        }
       }
     }
   }
@@ -1129,42 +1145,51 @@ class PlayerViewModel(
    */
   @Suppress("unused")
   private val auxiliaryPoller = viewModelScope.launch {
-    while (isActive) {
-      val pos = MPVLib.getPropertyDouble("time-pos")?.toInt()
-        ?: MPVLib.getPropertyInt("time-pos")
-        ?: 0
-
-      // Smart Skip: the API window wins, otherwise fall back to the
-      // chapter-title heuristic (e.g. "Opening", "Recap").
-      val apiActive = _introSkipWindow.value
-      val smart = if (apiActive != null) {
-        SmartSkip(
-          isRecap = apiActive.type == app.aryan447.mpvium.repository.intro.IntroSegmentType.RECAP,
-          targetSeconds = apiActive.endSeconds,
-        )
-      } else {
-        detectChapterSkip(pos)
-      }
-      if (smart != _smartSkip.value) {
-        _smartSkip.value = smart
-      }
-      _smartSkipRemaining.value = smart?.let { (it.targetSeconds - pos).coerceAtLeast(0) } ?: 0
-
-      // Shader Peek availability follows the video height and prefs.
+    var lastRawSub: String? = null
+    MPVLib.propBoolean["pause"].collectLatest { isPaused ->
       updateShaderPeek()
+      if (isPaused == true) return@collectLatest
 
-      // Track the latest subtitle line for Explain (keeps the last
-      // non-blank line so the sheet stays useful between lines).
-      runCatching {
-        val rawSub = MPVLib.getPropertyString("sub-text")
-        if (!rawSub.isNullOrBlank()) {
-          val cleaned = cleanSubtitleText(rawSub)
-          if (cleaned.isNotBlank() && cleaned != _subtitleLine.value) {
-            _subtitleLine.value = cleaned
+      while (isActive) {
+        val pos = MPVLib.getPropertyDouble("time-pos")?.toInt()
+          ?: MPVLib.getPropertyInt("time-pos")
+          ?: 0
+
+        // Smart Skip: the API window wins, otherwise fall back to the
+        // chapter-title heuristic (e.g. "Opening", "Recap").
+        val apiActive = _introSkipWindow.value
+        val smart = if (apiActive != null) {
+          SmartSkip(
+            isRecap = apiActive.type == app.aryan447.mpvium.repository.intro.IntroSegmentType.RECAP,
+            targetSeconds = apiActive.endSeconds,
+          )
+        } else if (chapters.value.isNotEmpty()) {
+          detectChapterSkip(pos)
+        } else {
+          null
+        }
+        if (smart != _smartSkip.value) {
+          _smartSkip.value = smart
+        }
+        _smartSkipRemaining.value = smart?.let { (it.targetSeconds - pos).coerceAtLeast(0) } ?: 0
+
+        // Shader Peek availability follows the video height and prefs.
+        updateShaderPeek()
+
+        // Track the latest subtitle line for Explain (keeps the last
+        // non-blank line so the sheet stays useful between lines).
+        runCatching {
+          val rawSub = MPVLib.getPropertyString("sub-text")
+          if (!rawSub.isNullOrBlank() && rawSub != lastRawSub) {
+            lastRawSub = rawSub
+            val cleaned = cleanSubtitleText(rawSub)
+            if (cleaned.isNotBlank() && cleaned != _subtitleLine.value) {
+              _subtitleLine.value = cleaned
+            }
           }
         }
+        delay(1000)
       }
-      delay(250)
     }
   }
 
