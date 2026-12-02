@@ -33,11 +33,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.PlayerLayout
+import app.aryan447.mpvium.preferences.PlayerUiBackgroundStyle
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.ui.player.controls.ModernChrome
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerButtonsClickEvent
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerLayout
+import app.aryan447.mpvium.ui.player.controls.LocalPlayerUiBackgroundStyle
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 import org.koin.compose.koinInject
@@ -68,8 +70,10 @@ fun ControlsButton(
   val playerButtonsBackground by appearancePreferences?.playerButtonsBackground?.collectAsState()
     ?: remember { androidx.compose.runtime.mutableStateOf(false) }
   val playerLayout = LocalPlayerLayout.current
-  val isModern = playerLayout == PlayerLayout.MODERN
-  val effectiveHideBackground = hideBackground ?: (!playerButtonsBackground || isModern)
+  val isModern = playerLayout == PlayerLayout.MODERN || playerLayout == PlayerLayout.ZEN
+  val uiBgStyle = LocalPlayerUiBackgroundStyle.current
+  val effectiveHideBackground = hideBackground ?: (!playerButtonsBackground || isModern || uiBgStyle == PlayerUiBackgroundStyle.NONE)
+  val useProgressiveBlur = !effectiveHideBackground && !isModern && uiBgStyle == PlayerUiBackgroundStyle.PROGRESSIVE_BLUR
   val colors = LocalPlayerColors.current
 
   val clickEvent = LocalPlayerButtonsClickEvent.current
@@ -115,7 +119,7 @@ fun ControlsButton(
       when {
         // Modern controls are bare glyphs; only the active dot marks state.
         isModern -> Color.Transparent
-        effectiveHideBackground -> Color.Transparent
+        effectiveHideBackground || useProgressiveBlur -> Color.Transparent
         active -> colors.activeFill
         else -> colors.controlFill
       },
@@ -125,12 +129,15 @@ fun ControlsButton(
     border =
       when {
         isModern -> null
-        effectiveHideBackground -> null
+        effectiveHideBackground || useProgressiveBlur -> null
         else -> BorderStroke(1.dp, colors.controlBorder)
       },
   ) {
-    Box(
-      contentAlignment = Alignment.Center,
+    PlayerControlBackdropSurface(
+      shape = CircleShape,
+      surfaceColor = if (active) colors.activeFill else colors.controlFill,
+      borderStroke = null,
+      style = if (useProgressiveBlur) PlayerUiBackgroundStyle.PROGRESSIVE_BLUR else PlayerUiBackgroundStyle.NONE,
       modifier = Modifier.fillMaxSize(),
     ) {
       Icon(
@@ -161,7 +168,8 @@ fun ControlsGroup(
   content: @Composable RowScope.() -> Unit,
 ) {
   val spacing = MaterialTheme.spacing
-  val isModern = LocalPlayerLayout.current == PlayerLayout.MODERN
+  val playerLayout = LocalPlayerLayout.current
+  val isModern = playerLayout == PlayerLayout.MODERN || playerLayout == PlayerLayout.ZEN
 
   Row(
     modifier = modifier,
