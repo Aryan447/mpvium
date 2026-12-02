@@ -1,5 +1,6 @@
 package app.aryan447.mpvium.ui.streaming.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -8,9 +9,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -87,6 +90,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -187,6 +191,10 @@ object StreamingHomeScreen : Screen {
       onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    BackHandler(enabled = state.isSearching) {
+      viewModel.setSearching(false)
+    }
+
     Scaffold(
       containerColor = Color.Transparent,
       topBar = {
@@ -202,11 +210,11 @@ object StreamingHomeScreen : Screen {
                 onSearch = {},
                 expanded = false,
                 onExpandedChange = {},
-                placeholder = { Text("Search TV shows, movies, videos...") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search") },
+                placeholder = { Text(stringResource(R.string.home_search_hint)) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) },
                 trailingIcon = {
                   IconButton(onClick = { viewModel.setSearching(false) }) {
-                    Icon(Icons.Filled.Close, contentDescription = "Close search")
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close))
                   }
                 },
               )
@@ -257,32 +265,66 @@ object StreamingHomeScreen : Screen {
             },
             actions = {
               val dark = isSystemInDarkTheme()
+              val primary = MaterialTheme.colorScheme.primary
               val iconGlass = Modifier
                 .clip(CircleShape)
                 .background(glassFrostColor(isDark = dark, kind = GlassKind.Chip))
                 .border(1.dp, glassRimColor(dark), CircleShape)
                 .glassSheen(CircleShape, true)
+
+              var refreshFocused by remember { mutableStateOf(false) }
               IconButton(
                 onClick = { viewModel.refreshMetadata() },
-                modifier = if (isGlass) iconGlass else Modifier,
+                modifier = (if (isGlass) iconGlass else Modifier)
+                  .onFocusChanged { refreshFocused = it.isFocused || it.hasFocus }
+                  .clip(CircleShape)
+                  .then(
+                    if (refreshFocused) {
+                      Modifier
+                        .background(primary.copy(alpha = 0.2f), CircleShape)
+                        .border(BorderStroke(2.dp, primary), CircleShape)
+                    } else Modifier
+                  ),
                 colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
                   contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSurface),
                 ),
               ) {
                 Icon(Icons.Filled.Refresh, contentDescription = "Refresh details")
               }
+
+              var searchFocused by remember { mutableStateOf(false) }
               IconButton(
                 onClick = { viewModel.setSearching(true) },
-                modifier = if (isGlass) iconGlass else Modifier,
+                modifier = (if (isGlass) iconGlass else Modifier)
+                  .onFocusChanged { searchFocused = it.isFocused || it.hasFocus }
+                  .clip(CircleShape)
+                  .then(
+                    if (searchFocused) {
+                      Modifier
+                        .background(primary.copy(alpha = 0.2f), CircleShape)
+                        .border(BorderStroke(2.dp, primary), CircleShape)
+                    } else Modifier
+                  ),
                 colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
                   contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSurface),
                 ),
               ) {
                 Icon(Icons.Filled.Search, contentDescription = "Search")
               }
+
+              var settingsFocused by remember { mutableStateOf(false) }
               IconButton(
                 onClick = { backstack.add(PreferencesScreen) },
-                modifier = if (isGlass) iconGlass else Modifier,
+                modifier = (if (isGlass) iconGlass else Modifier)
+                  .onFocusChanged { settingsFocused = it.isFocused || it.hasFocus }
+                  .clip(CircleShape)
+                  .then(
+                    if (settingsFocused) {
+                      Modifier
+                        .background(primary.copy(alpha = 0.2f), CircleShape)
+                        .border(BorderStroke(2.dp, primary), CircleShape)
+                    } else Modifier
+                  ),
                 colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
                   contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSurface),
                 ),
@@ -340,7 +382,7 @@ object StreamingHomeScreen : Screen {
             if (filteredSeries.isEmpty() && filteredMovies.isEmpty()) {
               EmptyState(
                 icon = Icons.Filled.Search,
-                title = "No results found",
+                title = stringResource(R.string.home_no_results),
                 message = "No TV shows or movies match '${state.searchQuery}'",
                 modifier = Modifier.fillMaxSize(),
                 actionLabel = "Clear search",
@@ -395,7 +437,7 @@ object StreamingHomeScreen : Screen {
           state.series.isEmpty() && state.movies.isEmpty() && !state.isLoading -> {
             EmptyState(
               icon = Icons.Filled.Movie,
-              title = "No videos detected",
+              title = stringResource(R.string.home_no_videos),
               message = if (libraryFiltered) {
                 context.getString(R.string.library_sources_banner_message)
               } else {
@@ -422,17 +464,20 @@ object StreamingHomeScreen : Screen {
             val recentlyAdded = remember(state.series, state.movies) {
               buildRecentlyAdded(state.series, state.movies)
             }
+            val isTv = app.aryan447.mpvium.ui.utils.LocalIsTv.current
             val speedBingeItems = remember(
               state.continueWatching,
               state.series,
               state.movies,
               state.selectedCategory,
+              isTv,
             ) {
               buildSpeedBingeItems(
                 continueWatching = state.continueWatching,
                 seriesList = state.series,
                 movieList = state.movies,
                 category = state.selectedCategory,
+                isTv = isTv,
               )
             }
             val configuration = LocalConfiguration.current
@@ -441,6 +486,7 @@ object StreamingHomeScreen : Screen {
             val screenWidthDp = configuration.screenWidthDp
 
             val speedBingeColumns = when {
+              isTv -> 6
               isTablet && isLandscape -> if (screenWidthDp >= 900) 6 else 5
               isTablet && !isLandscape -> if (screenWidthDp >= 720) 5 else 4
               isLandscape -> 5
@@ -693,7 +739,7 @@ object StreamingHomeScreen : Screen {
                         item(key = "home_up_next") {
                           ContinueWatchingRow(
                             items = upNext,
-                            title = "Up Next",
+                            title = stringResource(R.string.home_section_up_next),
                             onItemClick = { item ->
                               MediaUtils.playFile(item.video, context, "up_next")
                             },
@@ -712,7 +758,7 @@ object StreamingHomeScreen : Screen {
                         item(key = "home_recently_added") {
                           ContinueWatchingRow(
                             items = recentlyAdded,
-                            title = "Recently Added",
+                            title = stringResource(R.string.home_section_recently_added),
                             onItemClick = { item ->
                               MediaUtils.playFile(item.video, context, "recently_added")
                             },
@@ -732,7 +778,7 @@ object StreamingHomeScreen : Screen {
                     ) {
                       item(key = "home_shows") {
                         SectionHeader(
-                          title = "Shows",
+                          title = stringResource(R.string.nav_shows),
                           badge = "${state.series.size}",
                           onSeeAllClick = { backstack.add(SeriesGridScreen) },
                         )
@@ -760,7 +806,7 @@ object StreamingHomeScreen : Screen {
                     ) {
                       item(key = "home_movies") {
                         SectionHeader(
-                          title = "Movies & Videos",
+                          title = stringResource(R.string.home_section_movies_videos),
                           badge = "${state.movies.size}",
                           onSeeAllClick = { backstack.add(MoviesGridScreen) },
                         )
@@ -785,7 +831,7 @@ object StreamingHomeScreen : Screen {
                     if (showFoldersSection && state.selectedCategory == StreamingCategory.ALL && state.folders.isNotEmpty()) {
                       item(key = "home_folders") {
                         SectionHeader(
-                          title = "Browse Folders",
+                          title = stringResource(R.string.home_section_browse_folders),
                           badge = "${state.folders.size}",
                           onSeeAllClick = null,
                         )
@@ -841,7 +887,7 @@ object StreamingHomeScreen : Screen {
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     TextButton(onClick = { backstack.add(app.aryan447.mpvium.ui.preferences.AppearancePreferencesScreen) }) {
-                      Text("Customize Home")
+                      Text(stringResource(R.string.home_customize))
                     }
                   }
                 }
@@ -937,7 +983,7 @@ private fun SectionHeader(
 
     if (onSeeAllClick != null) {
       TextButton(onClick = onSeeAllClick) {
-        Text("See all", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.home_see_all), style = MaterialTheme.typography.labelLarge)
         Spacer(modifier = Modifier.width(2.dp))
         Icon(Icons.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(14.dp))
       }
@@ -995,18 +1041,16 @@ private fun FolderQuickCard(
 private fun DynamicGreetingText(
   modifier: Modifier = Modifier,
 ) {
-  val greetings = remember {
-    listOf(
-      "What's on the binge today? 🍿",
-      "Feeling bored? Watch something cool!",
-      "Time for a movie night! ✨",
-      "Discover your next obsession...",
-      "Ready for another episode?",
-      "Unwind with your favorite shows!",
-      "Lights, camera, action! 🎬",
-      "Grab some popcorn and relax!"
-    )
-  }
+  val greetings = listOf(
+    stringResource(R.string.home_greeting_1),
+    stringResource(R.string.home_greeting_2),
+    stringResource(R.string.home_greeting_3),
+    stringResource(R.string.home_greeting_4),
+    stringResource(R.string.home_greeting_5),
+    stringResource(R.string.home_greeting_6),
+    stringResource(R.string.home_greeting_7),
+    stringResource(R.string.home_greeting_8),
+  )
 
   var currentIndex by remember { mutableIntStateOf(0) }
 
@@ -1124,9 +1168,10 @@ private fun buildSpeedBingeItems(
   seriesList: List<LocalSeries>,
   movieList: List<LocalMovie>,
   category: StreamingCategory,
+  isTv: Boolean = false,
 ): List<SpeedBingeItem> {
   // Only actual movies (matching Titles tab filter, excludes short clips/recordings)
-  val libraryMovies = movieList.filter { MovieLibraryClassifier.isMovieLibraryItem(it) }
+  val libraryMovies = movieList.filter { MovieLibraryClassifier.isMovieLibraryItem(it, isTv = isTv) }
 
   // Only valid continue watching (series or actual movie)
   val validContinueWatching = continueWatching.filter { item ->
@@ -1136,6 +1181,7 @@ private fun buildSpeedBingeItems(
       durationMs = item.video.duration,
       width = item.video.width,
       height = item.video.height,
+      isTv = isTv,
     ) == MovieLibraryKind.MOVIE
   }
   val lastPlayed = validContinueWatching.firstOrNull()

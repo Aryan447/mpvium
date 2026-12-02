@@ -25,6 +25,15 @@ data class SearchablePreference(
 object SearchablePreferences {
     val allPreferences: List<SearchablePreference> by lazy {
         buildList {
+            // Top-level preferences
+            add(SearchablePreference(
+                key = "app.language",
+                titleRes = R.string.pref_language_title,
+                summaryRes = R.string.pref_language_summary,
+                keywords = listOf("language", "locale", "translation", "region", "system language", "english", "spanish", "french", "german", "portuguese", "italian", "russian", "ukrainian", "polish", "turkish", "arabic", "hindi", "indonesian", "vietnamese", "chinese", "japanese", "korean"),
+                category = "General",
+                screen = PreferencesScreen,
+            ))
             // Appearance preferences
             add(SearchablePreference(
                 key = "appearance.theme",
@@ -118,6 +127,14 @@ object SearchablePreferences {
                 titleRes = R.string.pref_appearance_show_network_thumbnails_title,
                 summaryRes = R.string.pref_appearance_show_network_thumbnails_summary,
                 keywords = listOf("network", "thumbnail", "stream", "preview", "images"),
+                category = "Appearance",
+                screen = AppearancePreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "appearance.show_poster_ratings",
+                titleRes = R.string.pref_appearance_show_poster_ratings_title,
+                summaryRes = R.string.pref_appearance_show_poster_ratings_summary,
+                keywords = listOf("rating", "ratings", "poster", "tmdb", "star", "score", "shows", "movies", "titles"),
                 category = "Appearance",
                 screen = AppearancePreferencesScreen,
             ))

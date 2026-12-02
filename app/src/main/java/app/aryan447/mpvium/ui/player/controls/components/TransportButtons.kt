@@ -10,8 +10,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.Image
@@ -42,6 +45,7 @@ import app.aryan447.mpvium.ui.player.controls.ModernChrome
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerLayout
 import app.aryan447.mpvium.ui.theme.spacing
+import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 
 internal val transportShadow =
   Brush.radialGradient(
@@ -67,6 +71,7 @@ fun PlayerTransportButton(
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
   val isModern = LocalPlayerLayout.current == PlayerLayout.MODERN
+  val interactionSource = remember { MutableInteractionSource() }
   val contentColor =
     when {
       isModern -> ModernChrome.glyph
@@ -77,10 +82,16 @@ fun PlayerTransportButton(
     modifier =
       modifier
         .size(size)
+        .tvFocusHighlight(
+          shape = CircleShape,
+          interactionSource = interactionSource,
+          scale = 1.12f,
+          borderWidth = 2.dp,
+        )
         .clip(CircleShape)
         .clickable(
           enabled = enabled,
-          interactionSource = remember { MutableInteractionSource() },
+          interactionSource = interactionSource,
           indication = ripple(bounded = false, radius = size / 2),
           onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -144,6 +155,7 @@ fun PlayerPillButton(
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
   val isModern = LocalPlayerLayout.current == PlayerLayout.MODERN
+  val interactionSource = remember { MutableInteractionSource() }
   Surface(
     shape = RoundedCornerShape(50),
     color =
@@ -169,9 +181,16 @@ fun PlayerPillButton(
     modifier =
       modifier
         .height(height)
+        .tvFocusHighlight(
+          shape = RoundedCornerShape(50),
+          interactionSource = interactionSource,
+          scale = 1.05f,
+          borderWidth = 2.dp,
+        )
         .clip(RoundedCornerShape(50))
         .combinedClickable(
           enabled = enabled,
+          interactionSource = interactionSource,
           onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             onClick()
@@ -182,7 +201,7 @@ fun PlayerPillButton(
           },
         )
         .then(
-          if (hideBackground || isModern) {
+          if (hideBackground && !isModern) {
             Modifier.background(
               brush = Brush.radialGradient(
                 0.0f to Color.Black.copy(alpha = 0.30f),
@@ -195,7 +214,12 @@ fun PlayerPillButton(
           },
         ),
     content = {
-      Row(content = content)
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxHeight(),
+        content = content,
+      )
     },
   )
 }
@@ -223,6 +247,12 @@ fun PlayerPlayPauseButton(
     modifier =
       modifier
         .size(size)
+        .tvFocusHighlight(
+          shape = CircleShape,
+          interactionSource = interaction,
+          scale = 1.12f,
+          borderWidth = 2.5.dp,
+        )
         .clip(CircleShape)
         .clickable(
           interaction,

@@ -58,6 +58,11 @@ import app.aryan447.mpvium.ui.player.Sheets
 import app.aryan447.mpvium.ui.theme.glassFilterChipColors
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 import app.aryan447.mpvium.ui.theme.spacing
+import app.aryan447.mpvium.ui.utils.tvFocusHighlight
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ripple
+import androidx.compose.ui.draw.clip
 import `is`.xyz.mpv.MPVLib
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -72,6 +77,8 @@ fun MoreSheet(
   onEnterFiltersPanel: () -> Unit,
   onAnime4KChanged: () -> Unit = {},
   onOpenSheet: (Sheets) -> Unit = {},
+  showStreamQuality: Boolean = false,
+  currentQualityLabel: String? = null,
   modifier: Modifier = Modifier,
 ) {
   val advancedPreferences = koinInject<AdvancedPreferences>()
@@ -114,7 +121,16 @@ val scope = rememberCoroutineScope()
           verticalAlignment = Alignment.CenterVertically,
         ) {
           var isSleepTimerDialogShown by remember { mutableStateOf(false) }
-          TextButton(onClick = { isSleepTimerDialogShown = true }) {
+          val timerInteraction = remember { MutableInteractionSource() }
+          TextButton(
+            onClick = { isSleepTimerDialogShown = true },
+            interactionSource = timerInteraction,
+            modifier = Modifier.tvFocusHighlight(
+              shape = RoundedCornerShape(10.dp),
+              interactionSource = timerInteraction,
+              scale = 1.04f,
+            ),
+          ) {
             Row(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
@@ -140,7 +156,16 @@ val scope = rememberCoroutineScope()
               }
             }
           }
-          TextButton(onClick = onEnterFiltersPanel) {
+          val filtersInteraction = remember { MutableInteractionSource() }
+          TextButton(
+            onClick = onEnterFiltersPanel,
+            interactionSource = filtersInteraction,
+            modifier = Modifier.tvFocusHighlight(
+              shape = RoundedCornerShape(10.dp),
+              interactionSource = filtersInteraction,
+              scale = 1.04f,
+            ),
+          ) {
             Row(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
@@ -302,12 +327,66 @@ val scope = rememberCoroutineScope()
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.primary,
       )
-      proControlRows.forEach { (button, sheet) ->
+      if (showStreamQuality) {
+        val qualityInteraction = remember { MutableInteractionSource() }
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .clickable { onOpenSheet(sheet) }
-            .padding(vertical = 10.dp, horizontal = 4.dp),
+            .tvFocusHighlight(
+              shape = RoundedCornerShape(10.dp),
+              interactionSource = qualityInteraction,
+              scale = 1.02f,
+            )
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(
+              interactionSource = qualityInteraction,
+              indication = ripple(),
+              onClick = { onOpenSheet(Sheets.StreamQuality) },
+            )
+            .padding(vertical = 10.dp, horizontal = 8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Icon(
+              imageVector = PlayerButton.STREAM_QUALITY.icon,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.width(MaterialTheme.spacing.small))
+            Text(
+              text = stringResource(R.string.player_quality_title),
+              style = MaterialTheme.typography.bodyLarge,
+            )
+          }
+          if (!currentQualityLabel.isNullOrBlank()) {
+            Text(
+              text = currentQualityLabel,
+              style = MaterialTheme.typography.labelLarge,
+              color = MaterialTheme.colorScheme.primary,
+            )
+          }
+        }
+      }
+      proControlRows.forEach { (button, sheet) ->
+        val rowInteraction = remember(button) { MutableInteractionSource() }
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .tvFocusHighlight(
+              shape = RoundedCornerShape(10.dp),
+              interactionSource = rowInteraction,
+              scale = 1.02f,
+            )
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(
+              interactionSource = rowInteraction,
+              indication = ripple(),
+              onClick = { onOpenSheet(sheet) },
+            )
+            .padding(vertical = 10.dp, horizontal = 8.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Icon(

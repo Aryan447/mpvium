@@ -49,6 +49,7 @@ class AppearancePreferences(
   val unplayedOldVideoDays = preferenceStore.getInt("unplayed_old_video_days", 7)
   val showNetworkThumbnails = preferenceStore.getBoolean("show_network_thumbnails", false)
   val showDetailPoster = preferenceStore.getBoolean("show_detail_poster", true)
+  val showPosterRatings = preferenceStore.getBoolean("show_poster_ratings", false)
   val showSpeedBinge = preferenceStore.getBoolean("show_speed_binge", true)
   val showFeaturedHero = preferenceStore.getBoolean("show_featured_hero", false)
   val homeSectionOrder = preferenceStore.getString("home_section_order", HomeSection.defaultOrderCsv)
@@ -57,7 +58,7 @@ class AppearancePreferences(
   val showUpNext = preferenceStore.getBoolean("show_up_next", false)
   val showRecentlyAdded = preferenceStore.getBoolean("show_recently_added", false)
   val showShowsSection = preferenceStore.getBoolean("show_shows_section", true)
-  val showMoviesSection = preferenceStore.getBoolean("show_movies_section", true)
+  val showMoviesSection = preferenceStore.getBoolean("show_movies_section", false)
   val showFoldersSection = preferenceStore.getBoolean("show_folders_section", true)
   val seekbarStyle = preferenceStore.getEnum("seekbar_style", SeekbarStyle.Wavy)
   val modernSeekbarStyle = preferenceStore.getEnum("modern_seekbar_style", SeekbarStyle.Standard)
@@ -101,6 +102,12 @@ class AppearancePreferences(
     preferenceStore.getString(
       "modern_action_controls",
       "SUBTITLES,AUDIO_TRACK,EXPLAIN,MORE_OPTIONS",
+    )
+
+  val modernTopLeftControls =
+    preferenceStore.getString(
+      "modern_top_left_controls",
+      "BACK_ARROW,PICTURE_IN_PICTURE",
     )
 
   fun selectTheme(theme: AppTheme) {

@@ -37,7 +37,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.remember
 import app.aryan447.mpvium.domain.streaming.model.LocalEpisode
 import app.aryan447.mpvium.domain.streaming.model.LocalSeries
 import app.aryan447.mpvium.ui.theme.AppTheme
@@ -45,6 +47,7 @@ import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.cinemaFilmStrip
 import app.aryan447.mpvium.ui.theme.glassRimBrush
+import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 
 @Composable
 fun SeriesPosterCard(
@@ -52,6 +55,7 @@ fun SeriesPosterCard(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   cardWidth: Dp = 140.dp,
+  showRating: Boolean = false,
 ) {
   val fallbackVideo = series.seasons.values.firstOrNull()?.firstOrNull()?.video
 
@@ -69,6 +73,7 @@ fun SeriesPosterCard(
     onClick = onClick,
     modifier = modifier,
     cardWidth = cardWidth,
+    showRating = showRating,
   )
 }
 
@@ -79,18 +84,29 @@ private fun SeriesPosterCard(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   cardWidth: Dp = 140.dp,
+  showRating: Boolean = false,
 ) {
   val isCinema = LocalAppTheme.current == AppTheme.Cinema
   val haptic = LocalHapticFeedback.current
+  val interactionSource = remember { MutableInteractionSource() }
 
   Column(
     modifier = modifier
       .width(cardWidth)
+      .tvFocusHighlight(
+        shape = RoundedCornerShape(14.dp),
+        interactionSource = interactionSource,
+        scale = 1.06f,
+      )
       .clip(RoundedCornerShape(14.dp))
-      .clickable(onClick = {
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        onClick()
-      }),
+      .clickable(
+        interactionSource = interactionSource,
+        indication = null,
+        onClick = {
+          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+          onClick()
+        },
+      ),
   ) {
     // Poster (2:3 Aspect Ratio)
     val isGlass = LocalGlass.current
@@ -127,34 +143,23 @@ private fun SeriesPosterCard(
       }
 
       // Rating Badge (Top-End)
-      if (series.rating != null && series.rating > 0f) {
+      if (showRating && series.rating != null && series.rating > 0f) {
         Surface(
-          color = Color(0xFFE5A00D).copy(alpha = 0.95f),
-          shape = RoundedCornerShape(6.dp),
+          color = Color.Black.copy(alpha = 0.65f),
+          shape = RoundedCornerShape(4.dp),
           modifier = Modifier
             .align(Alignment.TopEnd)
             .padding(6.dp),
         ) {
-          Row(
+          Text(
+            text = String.format(java.util.Locale.US, "%.1f", series.rating),
+            style = MaterialTheme.typography.labelSmall.copy(
+              fontWeight = FontWeight.Medium,
+              fontSize = 10.sp,
+            ),
+            color = Color.White,
             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Icon(
-              Icons.Filled.Star,
-              contentDescription = null,
-              tint = Color.Black,
-              modifier = Modifier.size(10.dp),
-            )
-            Spacer(modifier = Modifier.width(2.dp))
-            Text(
-              text = String.format(java.util.Locale.US, "%.1f", series.rating),
-              style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
-              ),
-              color = Color.Black,
-            )
-          }
+          )
         }
       }
 

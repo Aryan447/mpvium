@@ -94,7 +94,8 @@ data class WyzieEpisode(
     val episode_number: Int,
     val season_number: Int,
     val still_path: String? = null,
-    val overview: String? = null
+    val overview: String? = null,
+    val vote_average: Float? = null,
 )
 
 @Serializable
@@ -902,20 +903,47 @@ class WyzieSearchRepository(
         }
     }
 
+    suspend fun getTmdbRating(id: Int, isTv: Boolean): Float? = withContext(Dispatchers.IO) {
+        try {
+            val type = if (isTv) "tv" else "movie"
+            val wyzieKey = preferences.wyzieApiKey.get().trim()
+            val suffix = if (wyzieKey.isNotBlank()) "?key=${URLEncoder.encode(wyzieKey, "UTF-8")}" else ""
+            val url = "$wyzieBase/api/tmdb/$type/$id$suffix"
+            val request = Request.Builder().url(url).build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val body = response.body?.string() ?: return@withContext null
+                val jsonElement = json.decodeFromString<kotlinx.serialization.json.JsonObject>(body)
+                val element = jsonElement["vote_average"] ?: jsonElement["rating"]
+                val primitive = element as? kotlinx.serialization.json.JsonPrimitive
+                primitive?.content?.toFloatOrNull()?.takeIf { it > 0f }
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     suspend fun getSeasonEpisodes(id: Int, season: Int, imdbId: String? = null): Result<List<WyzieEpisode>> = withContext(Dispatchers.IO) {
         try {
+            val wyzieKey = preferences.wyzieApiKey.get().trim()
+            val suffix = if (wyzieKey.isNotBlank()) "?key=${URLEncoder.encode(wyzieKey, "UTF-8")}" else ""
+            val url = "$wyzieBase/api/tmdb/tv/$id/$season$suffix"
+            val tmdbEps = runCatching {
+                val request = Request.Builder().url(url).build()
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) throw IOException("Failed to get season episodes: ${response.code}")
+                    val body = response.body?.string() ?: throw IOException("Empty body from $url")
+                    json.decodeFromString<WyzieSeasonDetails>(body).episodes
+                }
+            }.getOrNull()
+            if (!tmdbEps.isNullOrEmpty()) return@withContext Result.success(tmdbEps)
+
             val targetTtId = imdbId ?: findTtIdForNumericId(id, "series")
             if (targetTtId != null) {
                 val cinemetaEps = runCatching { cinemetaGetEpisodes(targetTtId, season) }.getOrNull()
                 if (!cinemetaEps.isNullOrEmpty()) return@withContext Result.success(cinemetaEps)
             }
-            val url = "$wyzieBase/api/tmdb/tv/$id/$season"
-            val request = Request.Builder().url(url).build()
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw IOException("Failed to get season episodes: ${response.code}")
-                val body = response.body?.string() ?: throw IOException("Empty body from $url")
-                Result.success(json.decodeFromString<WyzieSeasonDetails>(body).episodes)
-            }
+            Result.success(emptyList())
         } catch (e: Exception) {
             Log.e("WyzieSearchRepository", "Failed to get season episodes", e)
             Result.failure(e)

@@ -37,6 +37,7 @@ class BrowserPreferences(
   val showProgressBar = preferenceStore.getBoolean("show_progress_bar", true)
   val layoutTitles = preferenceStore.getEnum("layout_titles", MediaLayoutMode.GRID)
   val layoutShows = preferenceStore.getEnum("layout_shows", MediaLayoutMode.GRID)
+  val layoutEpisodes = preferenceStore.getEnum("layout_episodes", MediaLayoutMode.LIST)
   val layoutMovies = preferenceStore.getEnum("layout_movies", MediaLayoutMode.GRID)
   val layoutFolders = preferenceStore.getEnum("layout_folders", MediaLayoutMode.LIST)
   val layoutAudio = preferenceStore.getEnum("layout_audio", MediaLayoutMode.GRID)

@@ -76,6 +76,7 @@ import app.aryan447.mpvium.R
 import app.aryan447.mpvium.domain.streaming.LibraryIndexRepository
 import app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository
 import app.aryan447.mpvium.domain.streaming.model.LocalSeries
+import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.BrowserPreferences
 import app.aryan447.mpvium.preferences.FoldersPreferences
 import app.aryan447.mpvium.preferences.MediaLayoutMode
@@ -122,11 +123,13 @@ object SeriesGridScreen : Screen {
     val whitelistOnlyEnabled by foldersPreferences.whitelistOnlyEnabled.collectAsState()
     val whitelistedFolders by foldersPreferences.whitelistedFolders.collectAsState()
     val libraryFiltered = whitelistOnlyEnabled && whitelistedFolders.isNotEmpty()
+    val isTv = app.aryan447.mpvium.ui.utils.LocalIsTv.current
     val navigationBarHeight = LocalNavigationBarHeight.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val isTablet = configuration.smallestScreenWidthDp >= 600
     val columns = when {
+      isTv -> 7
       isTablet -> if (isLandscape) 5 else 4
       isLandscape -> 4
       else -> 3
@@ -156,7 +159,7 @@ object SeriesGridScreen : Screen {
     // Master-detail on wide screens when this grid is the tab root.
     // Pushed instances (e.g. from home See-all) stay single-pane.
     var selectedSeriesId by rememberSaveable { mutableStateOf<String?>(null) }
-    val twoPane = configuration.screenWidthDp >= 840 && backstack.size == 1
+    val twoPane = !isTv && configuration.screenWidthDp >= 840 && backstack.size == 1
     BackHandler(enabled = twoPane && selectedSeriesId != null) {
       selectedSeriesId = null
     }
@@ -485,6 +488,8 @@ private fun SeriesGridContent(
         .fillMaxSize()
         .padding(innerPadding),
     ) {
+      val appearancePreferences = koinInject<AppearancePreferences>()
+      val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
       if (layoutMode == MediaLayoutMode.GRID) {
         LazyVerticalGrid(
           columns = GridCells.Fixed(columns),
@@ -522,6 +527,7 @@ private fun SeriesGridContent(
               series = series,
               onClick = { onSeriesClick(series) },
               cardWidth = 180.dp,
+              showRating = showPosterRatings,
             )
           }
         }
@@ -559,6 +565,7 @@ private fun SeriesGridContent(
             SeriesListRow(
               series = series,
               onClick = { onSeriesClick(series) },
+              showRating = showPosterRatings,
             )
           }
         }
