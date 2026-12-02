@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.aryan447.mpvium.domain.extensions.SavedExtensionMedia
 import app.aryan447.mpvium.domain.media.model.Video
 import app.aryan447.mpvium.domain.streaming.model.ContinueWatchingItem
 import app.aryan447.mpvium.domain.streaming.model.LocalMovie
@@ -98,6 +99,18 @@ sealed interface SpeedBingeItem {
     override val fallbackVideo: Video get() = movie.video
     override val isSeries: Boolean get() = false
     override val progressPercentage: Float get() = movie.progressPercentage
+  }
+
+  @Immutable
+  data class ExtensionItem(
+    val media: SavedExtensionMedia,
+  ) : SpeedBingeItem {
+    override val key: String get() = "speed_ext_${media.compositeKey}"
+    override val title: String get() = media.title
+    override val posterUrl: String? get() = media.posterUrl ?: media.backdropUrl
+    override val fallbackVideo: Video? get() = null
+    override val isSeries: Boolean get() = media.isSeries
+    override val progressPercentage: Float get() = 0f
   }
 }
 

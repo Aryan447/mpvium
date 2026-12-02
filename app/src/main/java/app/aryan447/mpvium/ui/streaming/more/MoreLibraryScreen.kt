@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Insights
@@ -52,6 +53,7 @@ import app.aryan447.mpvium.ui.browser.LocalNavigationBarHeight
 import app.aryan447.mpvium.ui.browser.networkstreaming.NetworkStreamingScreen
 import app.aryan447.mpvium.ui.browser.playlist.PlaylistScreen
 import app.aryan447.mpvium.ui.browser.recentlyplayed.RecentlyPlayedScreen
+import app.aryan447.mpvium.ui.extensions.ExtensionsScreen
 import app.aryan447.mpvium.ui.library.insights.InsightsScreen
 import app.aryan447.mpvium.ui.preferences.PreferencesScreen
 import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
@@ -135,6 +137,15 @@ object MoreLibraryScreen : Screen {
             subtitle = stringResource(R.string.library_network_summary),
             icon = Icons.Filled.Language,
             onClick = { backstack.add(NetworkStreamingScreen) },
+          )
+        }
+
+        item {
+          LibraryItemCard(
+            title = stringResource(R.string.library_extensions_title),
+            subtitle = stringResource(R.string.library_extensions_summary),
+            icon = Icons.Filled.Extension,
+            onClick = { backstack.add(ExtensionsScreen) },
           )
         }
 
