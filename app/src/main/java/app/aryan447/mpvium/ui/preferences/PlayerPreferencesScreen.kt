@@ -57,6 +57,7 @@ import app.aryan447.mpvium.ui.player.FullSwipeSeekMode
 import app.aryan447.mpvium.ui.player.HoldGestureMode
 import app.aryan447.mpvium.ui.player.PlayerOrientation
 import app.aryan447.mpvium.ui.player.PlayerTitleMode
+import app.aryan447.mpvium.ui.player.PlayerControlsBackdrop
 import app.aryan447.mpvium.ui.player.SavePositionInterval
 import app.aryan447.mpvium.ui.player.controls.components.sheets.toFixed
 import app.aryan447.mpvium.ui.utils.LocalIsTv
@@ -707,15 +708,17 @@ object PlayerPreferencesScreen : Screen {
 
               PreferenceDivider()
 
-              val showVignette by preferences.showVignette.collectAsState()
-              HapticSwitchPreference(
-                value = showVignette,
-                onValueChange = preferences.showVignette::set,
+              val controlsBackdrop by preferences.controlsBackdrop.collectAsState()
+              ExpressiveListPreference(
+                value = controlsBackdrop,
+                onValueChange = preferences.controlsBackdrop::set,
+                values = PlayerControlsBackdrop.entries,
+                valueToText = { AnnotatedString(stringResource(it.titleRes)) },
                 icon = { PreferenceRowIcon(icon = Icons.Outlined.Vignette) },
-                title = { Text(stringResource(R.string.pref_player_show_vignette)) },
+                title = { Text(stringResource(R.string.pref_player_controls_backdrop)) },
                 summary = {
                   Text(
-                    text = stringResource(R.string.pref_player_show_vignette_summary),
+                    text = stringResource(controlsBackdrop.titleRes),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
                 },

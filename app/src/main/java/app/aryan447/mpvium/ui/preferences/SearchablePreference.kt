@@ -427,9 +427,9 @@ object SearchablePreferences {
             ))
             add(SearchablePreference(
                 key = "player.controls.vignette",
-                titleRes = R.string.pref_player_show_vignette,
-                summaryRes = R.string.pref_player_show_vignette_summary,
-                keywords = listOf("vignette", "gradient", "scrim", "dim", "background", "controls"),
+                titleRes = R.string.pref_player_controls_backdrop,
+                summaryRes = R.string.pref_player_controls_backdrop_summary,
+                keywords = listOf("blur", "progressive blur", "vignette", "gradient", "scrim", "dim", "background", "controls"),
                 category = "Player",
                 screen = PlayerPreferencesScreen,
             ))

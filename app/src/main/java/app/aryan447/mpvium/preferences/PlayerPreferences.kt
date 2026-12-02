@@ -5,6 +5,7 @@ import app.aryan447.mpvium.preferences.preference.PreferenceStore
 import app.aryan447.mpvium.preferences.preference.getEnum
 import app.aryan447.mpvium.ui.player.FullSwipeSeekMode
 import app.aryan447.mpvium.ui.player.HoldGestureMode
+import app.aryan447.mpvium.ui.player.PlayerControlsBackdrop
 import app.aryan447.mpvium.ui.player.PlayerOrientation
 import app.aryan447.mpvium.ui.player.PlayerTitleMode
 import app.aryan447.mpvium.ui.player.RepeatMode
@@ -45,7 +46,7 @@ class PlayerPreferences(
   val displayVolumeAsPercentage = preferenceStore.getBoolean("display_volume_as_percentage", true)
   val swapVolumeAndBrightness = preferenceStore.getBoolean("display_volume_on_right")
   val showLoadingCircle = preferenceStore.getBoolean("show_loading_circle", true)
-  val showVignette = preferenceStore.getBoolean("show_vignette", true)
+  val controlsBackdrop = preferenceStore.getEnum("controls_backdrop", PlayerControlsBackdrop.Blur)
   val savePositionOnQuit = preferenceStore.getBoolean("save_position", true)
   val savePositionInterval = preferenceStore.getEnum("save_position_interval", SavePositionInterval.ThirtySeconds)
 

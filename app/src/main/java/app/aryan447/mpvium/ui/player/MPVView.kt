@@ -7,6 +7,7 @@ import android.util.AttributeSet
 
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
+import android.view.Surface
 import android.view.SurfaceHolder
 import app.aryan447.mpvium.preferences.AdvancedPreferences
 import app.aryan447.mpvium.preferences.AudioPreferences
@@ -38,19 +39,68 @@ class MPVView(
   private val anime4kManager: Anime4KManager by inject()
 
   var isExiting = false
+  var useExternalTextureSurface = false
+  private var activeVo = "gpu"
+  private var pendingExternalFilePath: String? = null
 
   @Volatile
   var isSurfaceReady = false
     private set
 
   override fun surfaceCreated(holder: SurfaceHolder) {
+    if (useExternalTextureSurface) return
     super.surfaceCreated(holder)
     isSurfaceReady = true
   }
 
   override fun surfaceDestroyed(holder: SurfaceHolder) {
+    if (useExternalTextureSurface) return
     isSurfaceReady = false
     super.surfaceDestroyed(holder)
+  }
+
+  fun queueOrPlayFile(filePath: String) {
+    if (!useExternalTextureSurface) {
+      playFile(filePath)
+      return
+    }
+    if (isSurfaceReady) {
+      MPVLib.command("loadfile", filePath)
+    } else {
+      pendingExternalFilePath = filePath
+    }
+  }
+
+  fun onExternalSurfaceCreated(
+    surface: Surface,
+    width: Int,
+    height: Int,
+  ) {
+    MPVLib.attachSurface(surface)
+    MPVLib.setPropertyString("android-surface-size", "${width}x${height}")
+    MPVLib.setOptionString("force-window", "yes")
+    val pending = pendingExternalFilePath
+    if (pending != null) {
+      MPVLib.command("loadfile", pending)
+      pendingExternalFilePath = null
+    } else {
+      MPVLib.setPropertyString("vo", activeVo)
+    }
+    isSurfaceReady = true
+  }
+
+  fun onExternalSurfaceSizeChanged(
+    width: Int,
+    height: Int,
+  ) {
+    MPVLib.setPropertyString("android-surface-size", "${width}x${height}")
+  }
+
+  fun onExternalSurfaceDestroyed() {
+    isSurfaceReady = false
+    MPVLib.setPropertyString("vo", "null")
+    MPVLib.setPropertyString("force-window", "no")
+    MPVLib.detachSurface()
   }
 
   fun getVideoOutAspect(): Double? {
@@ -119,7 +169,8 @@ class MPVView(
     MpvConfigWriter.setOptionString("profile", profile)
     // The video output is always app-owned: the Android surface is attached to
     // this view, so mpv.conf cannot choose a vo that would bypass it.
-    setVo(if (decoderPreferences.gpuNext.get()) "gpu-next" else "gpu")
+    activeVo = if (decoderPreferences.gpuNext.get()) "gpu-next" else "gpu"
+    setVo(activeVo)
 
     // Set GPU API context (Vulkan or OpenGL)
     if (decoderPreferences.useVulkan.get()) {
