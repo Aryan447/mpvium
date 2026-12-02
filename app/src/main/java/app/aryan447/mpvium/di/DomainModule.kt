@@ -4,14 +4,11 @@ import app.aryan447.mpvium.domain.anime4k.Anime4KManager
 import app.aryan447.mpvium.domain.audio.AudioCollectionsRepository
 import app.aryan447.mpvium.domain.audio.AudioArtworkStore
 import app.aryan447.mpvium.domain.audio.AudioRepository
-import app.aryan447.mpvium.domain.extensions.CompositeStreamResolver
 import app.aryan447.mpvium.domain.extensions.DirectUrlStreamResolver
 import app.aryan447.mpvium.domain.extensions.ExtensionProvider
 import app.aryan447.mpvium.domain.extensions.ExtensionRepository
 import app.aryan447.mpvium.domain.extensions.StreamResolver
 import app.aryan447.mpvium.domain.extensions.stremio.StremioExtensionProvider
-import app.aryan447.mpvium.domain.extensions.torrent.TorrentStreamEngine
-import app.aryan447.mpvium.domain.extensions.torrent.TorrentStreamResolver
 import app.aryan447.mpvium.domain.streaming.LibraryIndexRepository
 import app.aryan447.mpvium.domain.streaming.SeriesDetector
 import app.aryan447.mpvium.domain.streaming.StreamingArtworkStore
@@ -47,15 +44,7 @@ val domainModule = module {
     single { AudioArtworkStore(androidContext(), get()) }
     single { AudioRepository(androidContext(), get()) }
     single { AudioCollectionsRepository(androidContext(), get(), get(), get(), getOrNull()) }
-    single { TorrentStreamEngine(androidContext()) }
-    single<StreamResolver> {
-      CompositeStreamResolver(
-        resolvers = listOf(
-          DirectUrlStreamResolver(),
-          TorrentStreamResolver(get()),
-        ),
-      )
-    }
+    single<StreamResolver> { DirectUrlStreamResolver() }
     single<ExtensionProvider> { StremioExtensionProvider(get(), get()) }
     single {
       ExtensionRepository(

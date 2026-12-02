@@ -395,8 +395,7 @@ private fun StreamOptionCard(
 ) {
   val interactionSource = remember { MutableInteractionSource() }
   val shape = RoundedCornerShape(20.dp)
-  val isPlayable = stream.playability == StreamPlayability.DIRECT_URL ||
-    stream.playability == StreamPlayability.TORRENT
+  val isPlayable = stream.playability == StreamPlayability.DIRECT_URL
 
   Surface(
     modifier = Modifier
@@ -442,7 +441,7 @@ private fun StreamOptionCard(
           } else {
             Icon(
               imageVector = when (stream.playability) {
-                StreamPlayability.DIRECT_URL, StreamPlayability.TORRENT -> Icons.Filled.PlayArrow
+                StreamPlayability.DIRECT_URL -> Icons.Filled.PlayArrow
                 StreamPlayability.UNSUPPORTED_EXTERNAL -> Icons.Filled.Link
                 else -> Icons.Filled.Warning
               },
@@ -484,7 +483,7 @@ private fun StreamOptionCard(
             Text(
               text = when (stream.playability) {
                 StreamPlayability.DIRECT_URL -> stringResource(R.string.extensions_stream_playable)
-                StreamPlayability.TORRENT -> stringResource(R.string.extensions_stream_torrent)
+                StreamPlayability.UNSUPPORTED_TORRENT -> stringResource(R.string.extensions_stream_torrent_unsupported)
                 StreamPlayability.UNSUPPORTED_EXTERNAL -> stringResource(R.string.extensions_stream_external_unsupported)
                 StreamPlayability.INVALID -> stringResource(R.string.extensions_stream_invalid)
               },

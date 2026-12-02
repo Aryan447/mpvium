@@ -216,6 +216,10 @@ object ExtensionsScreen : Screen {
                 },
               )
             }
+
+            item {
+              ThirdPartyExtensionNotice()
+            }
           }
         }
       }
@@ -403,6 +407,23 @@ private fun InstalledExtensionCard(
 }
 
 @Composable
+private fun ThirdPartyExtensionNotice() {
+  Surface(
+    shape = RoundedCornerShape(16.dp),
+    color = MaterialTheme.colorScheme.surfaceContainerLow,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
+    modifier = Modifier.fillMaxWidth(),
+  ) {
+    Text(
+      text = stringResource(R.string.extensions_third_party_disclaimer),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.padding(MaterialTheme.spacing.medium),
+    )
+  }
+}
+
+@Composable
 internal fun CapabilityBadge(
   label: String,
   isType: Boolean = false,
@@ -454,6 +475,11 @@ private fun AddExtensionDialog(
         Text(
           text = stringResource(R.string.extensions_add_dialog_subtitle),
           style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+          text = stringResource(R.string.extensions_third_party_disclaimer),
+          style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 

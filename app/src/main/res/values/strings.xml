@@ -1000,10 +1000,11 @@
   <string name="extensions_season_label">Season %1$d</string>
   <string name="extensions_episode_label">E%1$d</string>
   <string name="extensions_stream_playable">Playable</string>
-  <string name="extensions_stream_torrent">Torrent</string>
+  <string name="extensions_stream_torrent_unsupported">Torrent (unsupported)</string>
   <string name="extensions_stream_external_unsupported">External link</string>
   <string name="extensions_stream_invalid">Unavailable</string>
   <string name="extensions_subtitles_count">%1$d external subtitles</string>
+  <string name="extensions_third_party_disclaimer">Extensions are independent third-party add-ons. Only install add-ons you trust and use them to access content you have the legal right to stream.</string>
   <!-- Network stream quality -->
   <string name="player_quality_title">Stream Quality</string>
   <string name="player_quality_auto">Auto</string>

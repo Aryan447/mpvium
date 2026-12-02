@@ -161,8 +161,8 @@ enum class StreamPlayability {
   /** Direct HTTP/HTTPS media or playlist URL playable by libmpv. */
   DIRECT_URL,
 
-  /** Torrent infoHash or magnet stream resolvable via local torrent stream engine. */
-  TORRENT,
+  /** Torrent infoHash or magnet stream; not directly playable without an external stream resolver. */
+  UNSUPPORTED_TORRENT,
 
   /** External browser/app URL or YouTube ID; not a direct media stream. */
   UNSUPPORTED_EXTERNAL,

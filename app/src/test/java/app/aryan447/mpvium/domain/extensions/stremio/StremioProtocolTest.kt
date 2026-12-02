@@ -250,7 +250,7 @@ class StremioProtocolTest {
     val streams = provider.fetchStreams(ext, "movie", "tt001").getOrThrow()
     assertEquals(4, streams.size)
     assertEquals(StreamPlayability.DIRECT_URL, streams[0].playability)
-    assertEquals(StreamPlayability.TORRENT, streams[1].playability)
+    assertEquals(StreamPlayability.UNSUPPORTED_TORRENT, streams[1].playability)
     assertEquals(2, streams[1].fileIdx)
     assertEquals(1, streams[1].sources.size)
     assertEquals(StreamPlayability.UNSUPPORTED_EXTERNAL, streams[2].playability)
@@ -267,7 +267,7 @@ class StremioProtocolTest {
     val torrentResolved = resolver.resolve(streams[1], "Fallback")
     assertTrue(torrentResolved is StreamResolutionResult.Unsupported)
     assertEquals(
-      StreamPlayability.TORRENT,
+      StreamPlayability.UNSUPPORTED_TORRENT,
       (torrentResolved as StreamResolutionResult.Unsupported).playability,
     )
   }
