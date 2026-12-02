@@ -1167,7 +1167,7 @@ fun ModernCenterTransportControls(
         .then(
           if (isRewindFocused) {
             Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
-          } else if (showBackground) {
+          } else if (showBackground && borderStroke != null) {
             Modifier.border(borderStroke, CircleShape)
           } else {
             Modifier.background(brush = transportShadow, shape = CircleShape)
@@ -1208,7 +1208,7 @@ fun ModernCenterTransportControls(
         .then(
           if (isPlayPauseFocused) {
             Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
-          } else if (showBackground) {
+          } else if (showBackground && borderStroke != null) {
             Modifier.border(borderStroke, CircleShape)
           } else {
             Modifier.background(brush = transportShadow, shape = CircleShape)
@@ -1248,7 +1248,7 @@ fun ModernCenterTransportControls(
         .then(
           if (isForwardFocused) {
             Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
-          } else if (showBackground) {
+          } else if (showBackground && borderStroke != null) {
             Modifier.border(borderStroke, CircleShape)
           } else {
             Modifier.background(brush = transportShadow, shape = CircleShape)
