@@ -796,6 +796,9 @@ private fun TitlesGridContent(
     ) {
       val appearancePreferences = koinInject<AppearancePreferences>()
       val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
+      val isPhone =
+        !app.aryan447.mpvium.ui.utils.LocalIsTv.current &&
+          LocalConfiguration.current.smallestScreenWidthDp < 600
       if (layoutMode == MediaLayoutMode.GRID) {
         LazyVerticalGrid(
           columns = GridCells.Fixed(columns),
@@ -825,9 +828,6 @@ private fun TitlesGridContent(
               totalCount = totalTitlesCount,
             )
           }
-          val isPhone =
-            !app.aryan447.mpvium.ui.utils.LocalIsTv.current &&
-              LocalConfiguration.current.smallestScreenWidthDp < 600
           items(filteredTitles, key = { it.id }) { item ->
             when (item) {
               is TitleItem.Show -> SeriesPosterCard(
