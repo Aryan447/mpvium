@@ -80,6 +80,7 @@ import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.CustomScriptButton
 import app.aryan447.mpvium.preferences.PlayerButton
 import app.aryan447.mpvium.preferences.PlayerPreferences
+import app.aryan447.mpvium.preferences.PlayerUiBackgroundStyle
 import app.aryan447.mpvium.preferences.SeekbarStyle
 import app.aryan447.mpvium.preferences.ZenAlternateActionTrigger
 import app.aryan447.mpvium.preferences.preference.collectAsState
@@ -91,6 +92,7 @@ import app.aryan447.mpvium.ui.player.SeekCacheResolver
 import app.aryan447.mpvium.ui.player.Sheets
 import app.aryan447.mpvium.ui.player.VideoAspect
 import app.aryan447.mpvium.ui.player.controls.components.CustomButtonsRow
+import app.aryan447.mpvium.ui.player.controls.components.PlayerControlBackdropSurface
 import app.aryan447.mpvium.utils.media.EpisodeTitleFormatter
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
@@ -245,7 +247,13 @@ fun ZenPlayerControls(
           }
 
           if (singleLineCleanTitle.isNotBlank()) {
-            Surface(
+            val uiBgStyle = LocalPlayerUiBackgroundStyle.current
+            PlayerControlBackdropSurface(
+              shape = RoundedCornerShape(21.dp),
+              surfaceColor = if (isTitleVisible && showUiBackground) surfaceColor else Color.Transparent,
+              borderStroke = if (isTitleVisible && showUiBackground) borderStroke else null,
+              style = if (isTitleVisible) uiBgStyle else PlayerUiBackgroundStyle.NONE,
+              contentAlignment = Alignment.CenterStart,
               modifier = Modifier
                 .height(42.dp)
                 .clip(RoundedCornerShape(21.dp))
@@ -266,9 +274,6 @@ fun ZenPlayerControls(
                     }
                   }
                 },
-              shape = RoundedCornerShape(21.dp),
-              color = if (isTitleVisible && showUiBackground) surfaceColor else Color.Transparent,
-              border = if (isTitleVisible && showUiBackground) borderStroke else null,
             ) {
               Box(
                 modifier = Modifier.padding(horizontal = if (isTitleVisible) 14.dp else 8.dp),
@@ -588,7 +593,10 @@ private fun ZenCircleButton(
   size: Dp = 42.dp,
   content: @Composable () -> Unit,
 ) {
-  Surface(
+  PlayerControlBackdropSurface(
+    shape = CircleShape,
+    surfaceColor = surfaceColor,
+    borderStroke = borderStroke,
     modifier = modifier
       .size(size)
       .clip(CircleShape)
@@ -597,13 +605,8 @@ private fun ZenCircleButton(
         indication = ripple(bounded = true, radius = size / 2),
         onClick = onClick,
       ),
-    shape = CircleShape,
-    color = surfaceColor,
-    border = borderStroke,
   ) {
-    Box(contentAlignment = Alignment.Center) {
-      content()
-    }
+    content()
   }
 }
 
@@ -617,11 +620,11 @@ private fun ZenTransportPill(
   borderStroke: BorderStroke?,
   modifier: Modifier = Modifier,
 ) {
-  Surface(
+  PlayerControlBackdropSurface(
     modifier = modifier.height(50.dp),
     shape = RoundedCornerShape(25.dp),
-    color = surfaceColor,
-    border = borderStroke,
+    surfaceColor = surfaceColor,
+    borderStroke = borderStroke,
   ) {
     Row(
       modifier = Modifier.padding(horizontal = 14.dp),
@@ -694,13 +697,13 @@ private fun ZenSeekbarPill(
   var dragPosition by remember { mutableFloatStateOf(position) }
   val effectivePosition = if (isDragging) dragPosition else position
 
-  Surface(
+  PlayerControlBackdropSurface(
     modifier = modifier
       .height(50.dp)
       .systemGestureExclusion(),
     shape = RoundedCornerShape(25.dp),
-    color = surfaceColor,
-    border = borderStroke,
+    surfaceColor = surfaceColor,
+    borderStroke = borderStroke,
   ) {
     Column(
       modifier = Modifier
@@ -822,11 +825,11 @@ private fun ZenBottomActionsPill(
   val playerPreferences = koinInject<PlayerPreferences>()
   val swipeThresholdPx = with(LocalDensity.current) { 16.dp.toPx() }
 
-  Surface(
+  PlayerControlBackdropSurface(
     modifier = modifier.height(pillHeight),
     shape = RoundedCornerShape(pillHeight / 2),
-    color = surfaceColor,
-    border = borderStroke,
+    surfaceColor = surfaceColor,
+    borderStroke = borderStroke,
   ) {
     Row(
       modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),

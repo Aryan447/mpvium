@@ -120,6 +120,7 @@ import androidx.compose.ui.unit.sp
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.CustomScriptButton
 import app.aryan447.mpvium.preferences.PlayerButton
+import app.aryan447.mpvium.preferences.PlayerUiBackgroundStyle
 import app.aryan447.mpvium.preferences.SeekbarStyle
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.ui.player.Panels
@@ -130,6 +131,7 @@ import app.aryan447.mpvium.ui.player.SeekCacheResolver
 import app.aryan447.mpvium.ui.player.Sheets
 import app.aryan447.mpvium.ui.player.VideoAspect
 import app.aryan447.mpvium.ui.player.controls.components.CustomButtonsRow
+import app.aryan447.mpvium.ui.player.controls.components.PlayerControlBackdropSurface
 import app.aryan447.mpvium.ui.player.controls.components.transportShadow
 import app.aryan447.mpvium.utils.media.EpisodeTitleFormatter
 import app.aryan447.mpvium.utils.media.MediaInfoParser
@@ -272,11 +274,11 @@ fun ModernPlayerControls(
         } else {
           listOf(PlayerButton.BACK_ARROW, PlayerButton.PICTURE_IN_PICTURE)
         }
-        Surface(
+        PlayerControlBackdropSurface(
           modifier = Modifier.height(42.dp),
           shape = RoundedCornerShape(21.dp),
-          color = surfaceColor,
-          border = borderStroke,
+          surfaceColor = surfaceColor,
+          borderStroke = borderStroke,
         ) {
           Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -741,7 +743,7 @@ fun ModernTopRightControls(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     // 1. Volume (Always Left)
-    Surface(
+    PlayerControlBackdropSurface(
       modifier = Modifier
         .width(volumeWidth)
         .height(42.dp)
@@ -764,8 +766,8 @@ fun ModernTopRightControls(
           }
         ),
       shape = RoundedCornerShape(21.dp),
-      color = surfaceColor,
-      border = borderStroke,
+      surfaceColor = surfaceColor,
+      borderStroke = borderStroke,
     ) {
       Crossfade(
         targetState = isVolumeExpanded,
@@ -919,7 +921,7 @@ fun ModernTopRightControls(
     }
 
     // 2. Brightness (Always Right)
-    Surface(
+    PlayerControlBackdropSurface(
       modifier = Modifier
         .width(brightnessWidth)
         .height(42.dp)
@@ -942,8 +944,8 @@ fun ModernTopRightControls(
           }
         ),
       shape = RoundedCornerShape(21.dp),
-      color = surfaceColor,
-      border = borderStroke,
+      surfaceColor = surfaceColor,
+      borderStroke = borderStroke,
     ) {
       Crossfade(
         targetState = isBrightnessExpanded,
@@ -1116,6 +1118,8 @@ fun ModernCenterTransportControls(
 ) {
   val haptic = LocalHapticFeedback.current
   val primary = MaterialTheme.colorScheme.primary
+  val uiBgStyle = LocalPlayerUiBackgroundStyle.current
+  val useProgressiveBlur = uiBgStyle == PlayerUiBackgroundStyle.PROGRESSIVE_BLUR
 
   val rewindInteraction = remember { MutableInteractionSource() }
   val isRewindFocused by rewindInteraction.collectIsFocusedAsState()
@@ -1169,14 +1173,22 @@ fun ModernCenterTransportControls(
             Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
           } else if (showBackground && borderStroke != null) {
             Modifier.border(borderStroke, CircleShape)
-          } else {
+          } else if (!useProgressiveBlur) {
             Modifier.background(brush = transportShadow, shape = CircleShape)
+          } else {
+            Modifier
           }
         ),
       shape = CircleShape,
-      color = if (isRewindFocused) primary.copy(alpha = 0.25f) else if (showBackground) surfaceColor else Color.Transparent,
+      color = if (isRewindFocused) primary.copy(alpha = 0.25f) else if (showBackground && !useProgressiveBlur) surfaceColor else Color.Transparent,
     ) {
-      Box(contentAlignment = Alignment.Center) {
+      PlayerControlBackdropSurface(
+        shape = CircleShape,
+        surfaceColor = surfaceColor,
+        borderStroke = null,
+        style = if (useProgressiveBlur) PlayerUiBackgroundStyle.PROGRESSIVE_BLUR else PlayerUiBackgroundStyle.NONE,
+        modifier = Modifier.fillMaxSize(),
+      ) {
         Icon(
           imageVector = Icons.Outlined.Replay10,
           contentDescription = "Rewind 10 seconds",
@@ -1210,14 +1222,22 @@ fun ModernCenterTransportControls(
             Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
           } else if (showBackground && borderStroke != null) {
             Modifier.border(borderStroke, CircleShape)
-          } else {
+          } else if (!useProgressiveBlur) {
             Modifier.background(brush = transportShadow, shape = CircleShape)
+          } else {
+            Modifier
           }
         ),
       shape = CircleShape,
-      color = if (isPlayPauseFocused) primary.copy(alpha = 0.25f) else if (showBackground) surfaceColor else Color.Transparent,
+      color = if (isPlayPauseFocused) primary.copy(alpha = 0.25f) else if (showBackground && !useProgressiveBlur) surfaceColor else Color.Transparent,
     ) {
-      Box(contentAlignment = Alignment.Center) {
+      PlayerControlBackdropSurface(
+        shape = CircleShape,
+        surfaceColor = surfaceColor,
+        borderStroke = null,
+        style = if (useProgressiveBlur) PlayerUiBackgroundStyle.PROGRESSIVE_BLUR else PlayerUiBackgroundStyle.NONE,
+        modifier = Modifier.fillMaxSize(),
+      ) {
         Icon(
           imageVector = if (paused) Icons.Default.PlayArrow else Icons.Default.Pause,
           contentDescription = if (paused) "Play" else "Pause",
@@ -1250,14 +1270,22 @@ fun ModernCenterTransportControls(
             Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
           } else if (showBackground && borderStroke != null) {
             Modifier.border(borderStroke, CircleShape)
-          } else {
+          } else if (!useProgressiveBlur) {
             Modifier.background(brush = transportShadow, shape = CircleShape)
+          } else {
+            Modifier
           }
         ),
       shape = CircleShape,
-      color = if (isForwardFocused) primary.copy(alpha = 0.25f) else if (showBackground) surfaceColor else Color.Transparent,
+      color = if (isForwardFocused) primary.copy(alpha = 0.25f) else if (showBackground && !useProgressiveBlur) surfaceColor else Color.Transparent,
     ) {
-      Box(contentAlignment = Alignment.Center) {
+      PlayerControlBackdropSurface(
+        shape = CircleShape,
+        surfaceColor = surfaceColor,
+        borderStroke = null,
+        style = if (useProgressiveBlur) PlayerUiBackgroundStyle.PROGRESSIVE_BLUR else PlayerUiBackgroundStyle.NONE,
+        modifier = Modifier.fillMaxSize(),
+      ) {
         Icon(
           imageVector = Icons.Outlined.Forward10,
           contentDescription = "Forward 10 seconds",
@@ -1285,6 +1313,8 @@ fun ModernActionIconButton(
   val interaction = remember { MutableInteractionSource() }
   val isFocused by interaction.collectIsFocusedAsState()
   val primary = MaterialTheme.colorScheme.primary
+  val uiBgStyle = LocalPlayerUiBackgroundStyle.current
+  val useProgressiveBlur = uiBgStyle == PlayerUiBackgroundStyle.PROGRESSIVE_BLUR
   val scale by animateFloatAsState(
     targetValue = if (isFocused) 1.18f else 1f,
     animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -1370,11 +1400,11 @@ fun ModernBottomActionsPill(
     )
   }
 
-  Surface(
+  PlayerControlBackdropSurface(
     modifier = modifier.height(pillHeight),
     shape = RoundedCornerShape(pillHeight / 2),
-    color = surfaceColor,
-    border = borderStroke,
+    surfaceColor = surfaceColor,
+    borderStroke = borderStroke,
   ) {
     Row(
       modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),

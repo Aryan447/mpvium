@@ -465,7 +465,7 @@ object PlayerControlsPreferencesScreen : Screen {
           item {
             val playerFullColors by appearancePrefs.playerFullColors.collectAsState()
             val playerButtonsBackground by appearancePrefs.playerButtonsBackground.collectAsState()
-            val playerUiBackground by appearancePrefs.playerUiBackground.collectAsState()
+            val playerUiBackgroundStyle by appearancePrefs.playerUiBackgroundStyle.collectAsState()
             val playerTimeToDisappear by playerPrefs.playerTimeToDisappear.collectAsState()
             val predefinedTimeValues = listOf(500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000)
             val isCustomTimeValue = !predefinedTimeValues.contains(playerTimeToDisappear)
@@ -518,22 +518,52 @@ object PlayerControlsPreferencesScreen : Screen {
 
               PreferenceDivider()
 
-              HapticSwitchPreference(
-                value = playerUiBackground,
-                onValueChange = { appearancePrefs.playerUiBackground.set(it) },
-                icon = { PreferenceRowIcon(icon = Icons.Outlined.Layers) },
-                title = {
-                  Text(
-                    text = stringResource(id = R.string.pref_appearance_player_ui_background_title),
-                  )
-                },
-                summary = {
-                  Text(
-                    text = stringResource(id = R.string.pref_appearance_player_ui_background_summary),
-                  )
-                },
-                modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.ui_background"),
-              )
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 16.dp, vertical = 12.dp)
+                  .settingsHighlightTarget(highlightState, "player.controls.ui_background"),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                  PreferenceRowIcon(icon = Icons.Outlined.Layers)
+                  Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                      text = stringResource(id = R.string.pref_appearance_player_ui_background_title),
+                      style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                      text = stringResource(id = R.string.pref_appearance_player_ui_background_summary),
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  }
+                }
+                val bgLabels = mapOf(
+                  app.aryan447.mpvium.preferences.PlayerUiBackgroundStyle.SOLID to
+                    stringResource(id = R.string.pref_appearance_player_ui_background_solid),
+                  app.aryan447.mpvium.preferences.PlayerUiBackgroundStyle.PROGRESSIVE_BLUR to
+                    stringResource(id = R.string.pref_appearance_player_ui_background_blur),
+                  app.aryan447.mpvium.preferences.PlayerUiBackgroundStyle.NONE to
+                    stringResource(id = R.string.pref_appearance_player_ui_background_none),
+                )
+                ExpressiveChoiceRow(
+                  options = app.aryan447.mpvium.preferences.PlayerUiBackgroundStyle.entries,
+                  selected = playerUiBackgroundStyle,
+                  labelOf = { bgLabels.getValue(it) },
+                  onSelect = { selected ->
+                    appearancePrefs.playerUiBackgroundStyle.set(selected)
+                    appearancePrefs.playerUiBackground.set(
+                      selected != app.aryan447.mpvium.preferences.PlayerUiBackgroundStyle.NONE,
+                    )
+                  },
+                  equalWidth = true,
+                  modifier = Modifier.fillMaxWidth(),
+                )
+              }
 
               PreferenceDivider()
 

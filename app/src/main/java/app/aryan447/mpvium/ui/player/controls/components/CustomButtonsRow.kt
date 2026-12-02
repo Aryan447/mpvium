@@ -79,27 +79,33 @@ fun CustomButtonsRow(
             } else null,
           ),
         shape = RoundedCornerShape(18.dp),
-        color = surfaceColor,
-        border = borderStroke,
+        color = Color.Transparent,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
       ) {
-        Box(
-          modifier = Modifier.padding(horizontal = 14.dp),
-          contentAlignment = Alignment.Center,
+        PlayerControlBackdropSurface(
+          shape = RoundedCornerShape(18.dp),
+          surfaceColor = surfaceColor,
+          borderStroke = borderStroke,
+          modifier = Modifier.height(36.dp),
         ) {
-          Text(
-            text = button.title,
-            style = MaterialTheme.typography.labelMedium.copy(
-              fontWeight = FontWeight.Medium,
-              fontSize = 13.sp,
-              letterSpacing = 0.2.sp,
-              color = Color.White,
-              shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), blurRadius = 3f),
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
+          Box(
+            modifier = Modifier.padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(
+              text = button.title,
+              style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                letterSpacing = 0.2.sp,
+                color = Color.White,
+                shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), blurRadius = 3f),
+              ),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
         }
       }
     }
