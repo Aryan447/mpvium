@@ -1,108 +1,204 @@
-# mpvium 1.5.0
-# The Evolution Update
+# mpvium 1.6.0
+# The Television Update
 
-mpvium 1.5.0 is the biggest release this project has shipped: more than seventy-five changes across the player, the library, and a brand-new audio side of the app. Video now has a second face built for the living room, audio finally lives in its own tab with books and lecture series in it, your own TV shows can be built from any folder, one tab holds everything you watch, and a theme borrows its colors from your library. Nearly every screen was rebuilt along the way, and the player spent the cycle hunting down seekbar jitter so you never see it again.
+mpvium 1.6.0 brings the full mpvium experience to Android TV and Google TV. The living-room experience has been rebuilt around D-Pad navigation, dedicated playback controls, and television-friendly layouts, making mpvium feel at home on the big screen. But this release goes well beyond television support: the player gains deeper customization, Theme Studio introduces complete color control, Speed Binge reshapes the Home screen, and 17 translations bring mpvium to more languages. Alongside extensive library improvements, network playback enhancements, and fixes across the application, this release makes mpvium more versatile than ever.
 
 Already on mpvium? Open **About** and check for updates. New here? Grab the APK for your device and play something.
 
-## A player with two faces
+## Android TV & Google TV arrive
 
-The glass-pill player you already know is now **Classic**, and beside it sits **Modern**, the new default. It leaves the video alone: a floating glass pill top-left with close and picture-in-picture, expandable **Volume & Brightness** controls top-right with a live percentage, circular transport controls floating in the center, a two-line title bottom-left (episode above series, with a chevron into the show), and a customizable actions pill bottom-right for subtitles, audio track, Explain, and the menu. The seekbar follows your theme, chapter dividers stay gated by settings, everything keeps clear of gesture navigation, and every control answers with a tap of haptics. It's under **Settings → Appearance → Player Layout**; anyone on the old Cinema or Minimal layouts moves over automatically, and the old glass-pill chrome is one tap away if you want it back.
+mpvium now supports **Android TV and Google TV**, bringing its playback experience to television screens with a dedicated Leanback launcher banner, landscape enforcement, and a carefully optimized 10-foot interface.
 
-<img src="docs/screenshots/mpvium-player.jpg" alt="Modern player" />
+Navigation is built around the D-Pad, with clear visual focus rings, remote-friendly interactions, and dedicated TV playback controls. The Modern player automatically focuses the primary play/pause button, supports Left/Right seekbar scrubbing, and provides interactive focus indicators across transport controls, action pills, and sheets.
 
-Brightness now moves the way volume does. Swipe the left edge and the top-right capsule expands with the real percentage while volume shrinks to a round toggle icon, so both gestures read identically and you always know which one you're touching.
+TV settings receive the same attention: centered content, D-Pad focus indicators on preference rows and choice sheets, and remotely navigable theme preview cards.
 
-Seekbars in Modern come just like Classic in **Standard**, **Wavy**, and **Thick** — Standard by default, under **Settings → Appearance → Controls** — and the minimized volume and brightness icons swap to show which one is active during swipes, slider scrubs, and hardware volume presses, then snap back the moment you stop.
+Phone-specific settings that have no place on a television — touch gestures, system status bar, portrait controls, and the mobile navigation pill — are automatically hidden.
 
-## Audio arrives
+<img src="docs/screenshots/android-tv-applist.png" alt="Android TV Leanback launcher banner" />
+<img src="docs/screenshots/mpvium-tv-home.png" alt="Android TV Home screen" />
+<img src="docs/screenshots/mpvium-tv-titles.png" alt="Android TV Titles grid with poster ratings" />
+<img src="docs/screenshots/mpvium-tv-movie-showcase.png" alt="Android TV movie details" />
+<img src="docs/screenshots/mpvium-tv-player.png" alt="Android TV Modern player" />
 
-mpvium now has a real audio library. **Audio** is its own tab, scanning local music through MediaStore into **Albums**, **Artists**, and **All tracks**, with grid or list layouts, an album detail view, and queue playback. It never pollutes your video folders, it hides itself when there's no audio on the device, and one switch in Settings brings it back when there is. Browsing, playing, and the player itself are all built for audio: album artwork, title, artist, and a queue sheet, with video gestures out of the way.
+## A more customizable player
 
-Playback keeps going when you leave. **Background audio** runs through a media notification and lock-screen controls, and says so politely when notification permission is denied.
+The Modern player continues to open itself up to customization.
 
-**Audiobooks** and **discourses** are grouped out of the box. Books group by folder and album with natural chapter ordering, resume from the exact saved part, and remember their own playback speed. Lectures group by speaker and collection, resume across parts, and show embedded or CUE chapters for each one. **Continue Listening** on Home picks up both, orderable and toggleable alongside your other home sections.
+The top-left action pill beside Close and PiP can now accommodate additional shortcuts, configurable through **Settings → Player controls**.
 
-Album covers are resolved properly instead of left blank: embedded art first, then a politely rate-limited, keyless MusicBrainz and Cover Art Archive lookup, cached on disk per album and artist so it works offline, kept for as long as the album exists, and pruned when it's gone. If nothing turns up, a generated tile with the album's initials keeps the grid from looking broken.
+Custom Lua and mpv script buttons can now appear directly in the player overlay, supporting both single-tap and long-press actions. Script configurations can be imported and exported through XML, making it easier to move custom setups between installations.
 
-## Your own TV shows
+Built-in button presets and installable example scripts are also available under **Settings → Player controls → Custom buttons** and **Manage scripts**.
 
-Not every series needs a scraper. **Custom series** let you build one from any videos: title, release year, poster, and drag-and-drop episode ordering with explicit season and episode numbers. Add one straight from selection mode in Folders and Files, where **Add to series…** sits next to Add to playlist, or from the **Create series** action in the Shows header — with real guidance when the screen is empty.
+Custom buttons now integrate directly into the Modern player layout, appearing between the title and bottom-right controls or between Close/PiP and volume controls without introducing additional rows.
 
-Once built, a custom series looks and behaves like any detected show: same detail screen, same playback, same progress. **Edit** and **Delete** are right there, and Delete removes only the grouping, never the files. Videos claimed by a custom series drop out of automatic scanning, so nothing shows up twice in TV shows or movies.
+## Theme Studio & My Canvas
 
-## One tab for everything you watch
+Theme customization gets a substantial upgrade.
 
-Shows and movies now share a single **Titles** tab. A segment control across the top switches between All, TV Shows, and Movies; watch-state and duration sit beside it as dropdown buttons; sorting covers Name, Recently added, Rating, Longest, and Shortest; and the grid/list toggle works as it does everywhere else.
+**Theme Studio** opens My Canvas, where you can build your own visual identity with complete primary, secondary, and tertiary color customization.
 
-<img src="docs/screenshots/mpvium-dark-default-titles.jpg" width="220" alt="Titles tab" />
+The editor includes continuous HSV and hexadecimal color pickers, with live previews of player controls and the homepage so you can see your changes as you make them.
 
-Prefer them apart? **Settings → Appearance → Bottom navigation** still splits TV Shows and Movies into their own tabs, each with its own visibility toggle. Launcher shortcuts keep working either way — the historical Movies slot now opens Titles with the Movies filter already applied.
+Already have custom themes? Hold any custom theme in the theme picker to edit its colors or delete it.
 
-## Aura
+<img src="docs/screenshots/mpvium-custom-theme3.jpg" width="220" alt="Theme Studio in Appearance settings" />
+<img src="docs/screenshots/mpvium-custom-theme.jpg" width="220" alt="My Canvas theme editor with live player preview" />
+<img src="docs/screenshots/mpvium-custom-theme2.jpg" width="220" alt="My Canvas HSV and hex color pickers" />
+<img src="docs/screenshots/mpvium-custom-theme-update.jpg" width="220" alt="Custom theme options to change colors or delete" />
 
-**Aura** is a content-driven theme, third in the picker after Default and Dynamic. Its accents and ambient glow adapt to the poster of whatever you were last watching — previewing titles as you browse series and movie detail screens — and it quietly falls back to a neutral identity when contrast or chroma checks say a poster would make a bad theme. Your library colors the app, but never at the cost of readability.
+## Speed Binge
 
-<img src="docs/screenshots/mpvium-theme-dark-aura.jpg" width="220" alt="Aura Theme" />
+Home gets a new **Speed Binge** grid experience.
 
-## Faster everywhere else
+Your last-played show or movie takes priority, giving you instant access to where you left off. Progress indicators now appear across every title, while featured banners give way to a cleaner, media-focused grid.
 
-The library index now lives in a Room snapshot that refreshes incrementally, so changing tabs no longer means rescanning the device. Home, Shows, Movies, and Insights share one background scan instead of each starting their own.
+Less decoration, more of what you actually watch.
 
-Seeking got adaptive precision: exact jumps for short skips, keyframe jumps for long ones, so heavy media doesn't stall the decoder when you drag far ahead. And for anyone who wants more, **Lean seek cache** under **Settings → Advanced** deepens the demuxer cache around the playhead, sizing byte budgets from your memory class and bitrate, capped at a conservative 96 MB forward and 128 MB backward, with the live cache ranges drawn behind the seekbar rail.
+<img src="docs/screenshots/mpvium-dark-default-home.jpg" width="220" alt="Speed Binge Home screen" />
 
-## More features
+## Seventeen new languages
 
-- **Playlists** are a first-class bottom-navigation tab, on by default, with a direct create action when empty.
-- **Grid or list per tab** across Shows, Movies, and Folders, remembered independently across restarts, with a tap-to-toggle icon in each top bar next to sort.
-- **List rows** for shows and movies, with poster, title, year, and inline progress.
-- **Movies length filter** is now a clock button with a dropdown next to sort — Any length, 30 min+, 1 h+, 1.5 h+ — and it fills while a threshold is active.
-- **Automatic or manual scanning** for the library, under **Settings → Folders**.
-- **Periodic playback checkpoint** saves progress while you watch, every 30 seconds by default (15 s, 30 s, 1 min, or 5 min under Settings → Player), and survives process kills, force stops, PiP, and background playback.
-- **Settings search** jumps straight to the row you picked and tints it so you can see where you landed.
-- **Metadata overrides**: edit title, release year, and cover art yourself for any movie or show through the system photo picker. Overrides work offline and survive rescans, refreshes, and cache migrations.
-- **Subtitle scope** remembers position and scale per show or per movie instead of one global pair, with per-title reset from the subtitle sheet and **Clear all subtitle profiles** under Settings → Subtitles.
-- **Chapter markers in the seekbar** are a toggle under **Settings → Appearance → Seekbar**.
-- **Online subtitle search** now reads like a release, not a filename: a clean title, quality, source, codec, audio, edition, and release-group pills, a language badge, and a provider line. Added tracks show the same friendly label in the track list.
-- **Bottom-navigation manager** lists all six tabs including Playlists, with individual toggles and protection against turning off the last one.
+mpvium now includes an application language selector directly in top-level Settings.
 
-<img src="docs/screenshots/mpvium-dark-default-library.png" width="220" alt="Library" />
-<img src="docs/screenshots/mpvium-dark-default-folders.png" width="220" alt="Folders" />
-<img src="docs/screenshots/mpvium-dark-default-insights.png" width="220" alt="Library insights" />
-<img src="docs/screenshots/mpvium-movie-showcase.jpg" width="220" alt="Movie details" />
+Choose between System default and 17 available translations:
 
-## New defaults
+Spanish, French, German, Portuguese, Italian, Russian, Ukrainian, Polish, Turkish, Arabic, Hindi, Indonesian, Vietnamese, Simplified Chinese, Traditional Chinese, Japanese, and Korean.
 
-- **Modern** is the default player layout. Anyone who already chose Classic keeps it, and Cinema or Minimal users land on Modern.
-- **Hold gesture** now defaults to Speed boost (2x) instead of Brightness / Volume.
-- **Subtitle scope** defaults to Per-title, so position and scale are remembered per show or movie from the first play.
-- **Volume slider style** defaults to Standard across gesture indicators and appearance settings.
-- **Clean title style** defaults to Two lines, which suits Modern's episode headers best.
-- **Decoder** now defaults to HW+ instead of HW.
+<img src="docs/screenshots/mpvium-dark-languages.jpg" width="220" alt="Application language selector" />
+
+## YouTube, directly in mpvium
+
+YouTube links can now be played through **Network → Stream Link**.
+
+You can also share videos directly from the YouTube app to mpvium, making it easier to hand off a video without manually copying its URL.
+
+## More control over your media
+
+### Custom TV series
+
+Creating your own TV series is now accessible directly from the unified **Titles** tab, through its top-bar action and empty states.
+
+Organize videos into custom series without relying on automatic metadata detection.
+
+### Poster ratings
+
+A new **Show poster ratings** toggle under Settings → Appearance displays TMDb ratings at the top-right corner of posters across Titles, Shows, Movies, and individual episodes.
+
+It's disabled by default.
+
+### Cleaner detail screens
+
+A new poster visibility toggle is available under Settings → Appearance and directly from individual screen menus. Hide artwork and display the title cleanly beneath the navigation bar.
+
+### mpv.conf ownership
+
+A new setting under **Settings → Advanced** lets you choose which groups of mpv options are controlled by your own mpv.conf instead of the application.
+
+Your configuration, your rules.
+
+## Aesthetics & UI/UX
+
+### Refined Modern player
+
+Modern is now the default player layout, while Classic remains one tap away under **Settings → Appearance → Player Layout**.
+
+Custom script buttons render as individual floating glass-pill chips, matching the Modern player's visual language. Custom controls also integrate directly into the existing layout without unnecessary rows.
+
+Player button backgrounds are now opt-in by default, giving controls a cleaner floating-icon appearance. They can still be re-enabled under Settings → Player controls.
+
+### Redesigned movie and series details
+
+Movie and TV series detail screens have been redesigned with Material 3 styling.
+
+Backdrop sizing is more compact and optimized for tablets, top-level actions have been consolidated into an overflow menu, and the dark gradient overlay has been removed to preserve artwork clarity.
+
+### Television-focused layouts
+
+TV screens now receive dedicated layouts and navigation behavior rather than inheriting phone-specific settings and interactions.
+
+Titles, Movies, and Shows use full-width seven-column poster grids, while detail screens open directly when selecting a card.
+
+### Community
+
+The official **r/mpvium** subreddit now joins Discord and Telegram in the About section and on the official website.
+
+The rules mpvium is built against now also live in **DOCTRINE.md**, published as a dedicated Doctrine page on the website.
+
+## Performance & Behavior
+
+### Improved network playlists
+
+Videos inside WebDAV, SMB, and FTP folders are now automatically queued when playlist mode is enabled.
+
+Playback advances to the next file when the current video finishes or fails, making sequential playback across network folders more reliable.
+
+HLS playlists (`.m3u8`) are also supported across WebDAV, SMB, and FTP connections.
+
+### Improved series playback
+
+Series playback now queues detected episodes across folders, with better handling of inconsistent episode filenames and alternative episode markers.
+
+Externally downloaded videos also trigger automatic library refreshes, reducing the need for manual rescanning.
+
+### Better TV remote behavior
+
+TV navigation now features consistent D-Pad focus indicators, automatic sheet focus, remote-friendly dialogs, and improved keyboard activation behavior.
+
+Network connection fields, preference dialogs, track selectors, and player menus are all optimized for remote navigation.
 
 ## Fixes
 
-- Seekbar and timer no longer dance or jump backwards on release in either player style: the target holds until playback confirms it, and Modern's section timers stay locked in step.
-- Modern clean titles now respect the master **Clean titles** toggle and title-style choice, and episodes format as `S01:E02 "Episode Title"` above the series name instead of losing their numbers.
-- Tracks play from the Audio tab again: opening an audio file now hands over the right permissions, and fallback paths no longer drop audio.
-- The audio player's top bar is padded for the status bar and display cutout, so the "Now playing" header is never hidden under a punch-hole camera.
-- Modern's seekbar no longer buzzes, releasing it while paused doesn't resume playback, and swiping up scrubs at 1x, 2x, 4x, or 8x with the same floating rate popup as Classic.
-- Volume and brightness swipes hide Modern's on-screen controls instead of letting them collide with titles and action buttons.
-- Hardware volume keys no longer draw a second slider over Modern's controls, and the top-right capsule shows the live percentage.
-- Skip Intro and Skip Recap sit below the volume and brightness capsule in landscape instead of on top of it.
-- The Audio tab appears in the bottom bar as soon as you enable it.
-- Horizontal swipes no longer stretch the seekbar track or flatten its wavy line, and the thumb and timers hold still while you drag.
-- Opening the player with **Lean seek cache** enabled no longer crashes.
-- A second subtitle in the same language downloads as its own file and shows as its own track instead of overwriting the first.
-- Online subtitle rows show per-result progress and ignore repeat taps while downloading.
-- Playback position is saved from anywhere in the app — on pause, stop, track change, task removal, and memory pressure — and a good position is never overwritten with zero.
-- Anime with years in the title (`Jujutsu Kaisen (2020) - 05.mkv`) is recognized as an episode instead of a movie.
-- Multi-episode files (`S01E01E02`, `S01E01-E02`, `1x01-02`, `- 01-02`) parse to the first episode without leaking numbers into the title.
-- Fansub release tags, CRC hashes, and decorative brackets no longer split one show into several entries.
-- Subfolder naming like `Show/Season 2/01 - Title.mkv` and `Show/01x02.mkv` resolves show, season, and episode correctly.
-- Shows mixing explicit `SxxExx` files with bare dash-numbered episodes stay one show instead of splitting in two.
-- Numbers in movie titles (`1917 (2019)`, `2012 (2009)`, `Blade Runner 2049 (2017)`) stay in the title, with the year taken from parentheses; a bare year is never returned as a title.
-- The Dark/Light/System selector spans its card and lines up with the theme previews.
-- Choice rows and filter groups use the light segment-tick haptic instead of a long-press buzz.
-- The center overlay and seekbar timestamps stay in sync past 15 seconds, and swipes land on the exact target instead of snapping back to an earlier keyframe.
-- Exact seeks let hardware decoders drop intermediate frames while catching up, so long jumps land instead of stalling on slower chips.
+### Decoder & Playback
+
+- Software decoder selection now strictly disables hardware decoding across playback reloads, playlist items, and singleTask session switches.
+- Fixed direct switching between SW and HW (`mediacodec-copy`) decoders during 10-bit HEVC playback, which could leave the video pipeline stuck.
+- Android TV now defaults to HW (`mediacodec-copy`) when no decoder is configured, preventing green alignment lines caused by zero-copy MediaCodec output.
+- Fixed standalone movies sharing and overwriting subtitle position and scale profiles. Subtitle settings now remain scoped to individual titles.
+- Deleting or renaming movies automatically removes or migrates their saved subtitle profile entries.
+
+### Android TV & Remote Navigation
+
+- Fixed network connection dialog fields and checkboxes not responding correctly to D-Pad navigation, with automatic scrolling and input activation.
+- Fixed subtitle and audio track sheets lacking proper remote navigation, focus handling, and automatic action focus.
+- Text fields no longer automatically summon the on-screen keyboard when D-Pad focus moves over them. Enter or Select explicitly activates input.
+- Fixed distorted selection outlines on the TV navigation rail, replacing them with native Material 3 indicator pills.
+- Improved focus indicators across navigation rails and TV cards with bolder 3dp D-Pad focus rings and proper elevation.
+- Fixed player More menus and other bottom sheets not automatically receiving D-Pad focus or displaying focus highlights.
+- Fixed Search mode in Home and Titles not dismissing correctly with the TV remote Back button.
+- Stream Link, Play Link, and Subtitle Search fields now require Enter or Select before opening the keyboard.
+- Fixed Android TV storage permission prompts launching missing or blank All Files Access settings screens when opening Folders.
+- Fixed downloaded and sideloaded media being incorrectly excluded from the Titles library due to mobile transient folder thresholds.
+- Fixed Titles, Movies, and Shows grids displaying tablet-style split panes instead of full-width seven-column poster layouts on Android TV.
+- Fixed the Network Streaming Add Connection button disappearing during scrolling and added an inline section action for direct remote access.
+- Fixed duplicate inner click targets and missing focus borders on network streaming and browser cards.
+- Removed the redundant floating Add Connection button on TV to prevent overlap with Browse and Connect actions.
+
+### Library & Metadata
+
+- Fixed TMDb ratings failing to load and backfill for movies, shows, and individual episodes when Show poster ratings is enabled.
+- Fixed series playback from Speed Binge and show details not queuing all detected episodes across folders.
+- Improved episode grouping for filenames containing channel handles and alternative markers such as `@channel`, `Ep 02`, `Episode.02`, and `E02`.
+- Externally downloaded videos now automatically refresh the library.
+- Fixed anime releases without dash-separated episode numbers being incorrectly detected as standalone movies.
+- Fixed movie sequels with quality metadata but no release years being incorrectly classified as TV episodes.
+- Fixed series and movie poster cards and detail backdrops appearing blurry or downsampled on phones and tablets.
+- Fixed the unified Titles tab filter chips becoming inaccessible and improved Show all and Back navigation.
+- Fixed custom series creation being unavailable when filters returned no matching TV shows or movies.
+
+### Customization & Player Interface
+
+- Fixed custom script buttons failing to resolve case-insensitive script bindings.
+- Added support for importing text-formatted script files directly through Manage scripts.
+- Fixed Modern player custom action buttons scaling inconsistently with built-in controls.
+- Fixed newly added bottom-pill buttons, including Chapter, Decoder, A-B Loop, and Vertical Flip, not matching the pill's size, alignment, and shadow-free appearance.
+- Fixed the shader peek upscale chip overlapping top-right player buttons when Smart Skip was unavailable.
+
+### Network & System
+
+- Fixed network connection host fields containing URLs or embedded paths, such as `offcloud.com/webdav`, by automatically separating hostnames from directory paths.
+- Fixed folder whitelist and blacklist dialogs failing to display parent directories containing videos.
+- Fixed media control buttons and keys not following their configured actions under Preferences → Gestures.
+- Fixed the bottom navigation bar overlapping system navigation buttons when using three-button navigation.
+- Fixed the Audio bottom navigation tab disappearing after navigating back to Home or opening audio files on Android 11 and newer.

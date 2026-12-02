@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
+import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -68,12 +71,20 @@ fun MovieListRow(
   val isGlass = LocalGlass.current
   val dark = isSystemInDarkTheme()
   val haptic = LocalHapticFeedback.current
+  val interactionSource = remember { MutableInteractionSource() }
 
   Row(
     modifier = modifier
       .fillMaxWidth()
+      .tvFocusHighlight(
+        shape = RoundedCornerShape(14.dp),
+        interactionSource = interactionSource,
+        scale = 1.02f,
+      )
       .clip(RoundedCornerShape(14.dp))
       .combinedClickable(
+        interactionSource = interactionSource,
+        indication = ripple(),
         onClick = {
           haptic.performHapticFeedback(HapticFeedbackType.LongPress)
           onClick()
@@ -123,32 +134,21 @@ fun MovieListRow(
       // Rating Badge (Top-End)
       if (showRating && movie.rating != null && movie.rating > 0f) {
         Surface(
-          color = Color(0xFFE5A00D).copy(alpha = 0.95f),
-          shape = RoundedCornerShape(6.dp),
+          color = Color.Black.copy(alpha = 0.65f),
+          shape = RoundedCornerShape(4.dp),
           modifier = Modifier
             .align(Alignment.TopEnd)
             .padding(4.dp),
         ) {
-          Row(
+          Text(
+            text = String.format(java.util.Locale.US, "%.1f", movie.rating),
+            style = MaterialTheme.typography.labelSmall.copy(
+              fontWeight = FontWeight.Medium,
+              fontSize = 9.sp,
+            ),
+            color = Color.White,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Icon(
-              Icons.Filled.Star,
-              contentDescription = null,
-              tint = Color.Black,
-              modifier = Modifier.size(9.dp),
-            )
-            Spacer(modifier = Modifier.width(2.dp))
-            Text(
-              text = String.format(java.util.Locale.US, "%.1f", movie.rating),
-              style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 9.sp,
-              ),
-              color = Color.Black,
-            )
-          }
+          )
         }
       }
 

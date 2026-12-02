@@ -15,8 +15,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -308,71 +310,43 @@ object AboutScreen : Screen {
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                ButtonGroup(
-                  overflowIndicator = { menuState ->
-                    ButtonGroupDefaults.OverflowIndicator(menuState)
-                  },
+                val socialLinks =
+                  listOf(
+                    Triple("Discord", R.drawable.ic_discord_24, R.string.discord_url),
+                    Triple("Telegram", R.drawable.ic_telegram_24, R.string.telegram_url),
+                    Triple("Reddit", R.drawable.ic_reddit_24, R.string.reddit_url),
+                  )
+                Row(
                   modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                  clickableItem(
-                    onClick = {
-                      context.startActivity(
-                        Intent(
-                          Intent.ACTION_VIEW,
-                          context.getString(R.string.discord_url).toUri(),
-                        ),
-                      )
-                    },
-                    label = "Discord",
-                    icon = {
+                  socialLinks.forEach { (label, iconRes, urlRes) ->
+                    Button(
+                      onClick = {
+                        context.startActivity(
+                          Intent(
+                            Intent.ACTION_VIEW,
+                            context.getString(urlRes).toUri(),
+                          ),
+                        )
+                      },
+                      modifier = Modifier.weight(1f),
+                      contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    ) {
                       Icon(
-                        painter = painterResource(id = R.drawable.ic_discord_24),
+                        painter = painterResource(id = iconRes),
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(16.dp),
                       )
-                    },
-                    weight = 1f,
-                  )
-
-                  clickableItem(
-                    onClick = {
-                      context.startActivity(
-                        Intent(
-                          Intent.ACTION_VIEW,
-                          context.getString(R.string.telegram_url).toUri(),
-                        ),
+                      Spacer(modifier = Modifier.width(4.dp))
+                      Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                       )
-                    },
-                    label = "Telegram",
-                    icon = {
-                      Icon(
-                        painter = painterResource(id = R.drawable.ic_telegram_24),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                      )
-                    },
-                    weight = 1f,
-                  )
-
-                  clickableItem(
-                    onClick = {
-                      context.startActivity(
-                        Intent(
-                          Intent.ACTION_VIEW,
-                          context.getString(R.string.reddit_url).toUri(),
-                        ),
-                      )
-                    },
-                    label = "Reddit",
-                    icon = {
-                      Icon(
-                        painter = painterResource(id = R.drawable.ic_reddit_24),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                      )
-                    },
-                    weight = 1f,
-                  )
+                    }
+                  }
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))

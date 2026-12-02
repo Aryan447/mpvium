@@ -9,6 +9,7 @@ import app.aryan447.mpvium.ui.player.PlayerOrientation
 import app.aryan447.mpvium.ui.player.PlayerTitleMode
 import app.aryan447.mpvium.ui.player.RepeatMode
 import app.aryan447.mpvium.ui.player.SavePositionInterval
+import app.aryan447.mpvium.ui.player.StreamQuality
 import app.aryan447.mpvium.ui.player.VideoAspect
 
 class PlayerPreferences(
@@ -19,6 +20,7 @@ class PlayerPreferences(
   val holdForMultipleSpeed = preferenceStore.getFloat("hold_for_multiple_speed", 2f)
   val holdGestureMode = preferenceStore.getEnum("hold_gesture_mode", HoldGestureMode.SpeedBoost)
   val showDynamicSpeedOverlay = preferenceStore.getBoolean("show_dynamic_speed_overlay", true)
+  val holdSpeedWhenLocked = preferenceStore.getBoolean("hold_speed_when_locked", true)
   val showDoubleTapOvals = preferenceStore.getBoolean("show_double_tap_ovals", true)
   val showSeekTimeWhileSeeking = preferenceStore.getBoolean("show_seek_time_while_seeking", true)
   val usePreciseSeeking = preferenceStore.getBoolean("use_precise_seeking", false)
@@ -96,5 +98,7 @@ class PlayerPreferences(
     serializer = { it.toString() },
     deserializer = { it.toDoubleOrNull() ?: -1.0 }
   )
+
+  val defaultStreamQuality = preferenceStore.getEnum("default_stream_quality", StreamQuality.Auto)
 
 }

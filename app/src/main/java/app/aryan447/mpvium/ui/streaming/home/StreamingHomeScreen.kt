@@ -1,5 +1,6 @@
 package app.aryan447.mpvium.ui.streaming.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -8,9 +9,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -187,6 +190,10 @@ object StreamingHomeScreen : Screen {
       onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    BackHandler(enabled = state.isSearching) {
+      viewModel.setSearching(false)
+    }
+
     Scaffold(
       containerColor = Color.Transparent,
       topBar = {
@@ -257,32 +264,66 @@ object StreamingHomeScreen : Screen {
             },
             actions = {
               val dark = isSystemInDarkTheme()
+              val primary = MaterialTheme.colorScheme.primary
               val iconGlass = Modifier
                 .clip(CircleShape)
                 .background(glassFrostColor(isDark = dark, kind = GlassKind.Chip))
                 .border(1.dp, glassRimColor(dark), CircleShape)
                 .glassSheen(CircleShape, true)
+
+              var refreshFocused by remember { mutableStateOf(false) }
               IconButton(
                 onClick = { viewModel.refreshMetadata() },
-                modifier = if (isGlass) iconGlass else Modifier,
+                modifier = (if (isGlass) iconGlass else Modifier)
+                  .onFocusChanged { refreshFocused = it.isFocused || it.hasFocus }
+                  .clip(CircleShape)
+                  .then(
+                    if (refreshFocused) {
+                      Modifier
+                        .background(primary.copy(alpha = 0.2f), CircleShape)
+                        .border(BorderStroke(2.dp, primary), CircleShape)
+                    } else Modifier
+                  ),
                 colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
                   contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSurface),
                 ),
               ) {
                 Icon(Icons.Filled.Refresh, contentDescription = "Refresh details")
               }
+
+              var searchFocused by remember { mutableStateOf(false) }
               IconButton(
                 onClick = { viewModel.setSearching(true) },
-                modifier = if (isGlass) iconGlass else Modifier,
+                modifier = (if (isGlass) iconGlass else Modifier)
+                  .onFocusChanged { searchFocused = it.isFocused || it.hasFocus }
+                  .clip(CircleShape)
+                  .then(
+                    if (searchFocused) {
+                      Modifier
+                        .background(primary.copy(alpha = 0.2f), CircleShape)
+                        .border(BorderStroke(2.dp, primary), CircleShape)
+                    } else Modifier
+                  ),
                 colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
                   contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSurface),
                 ),
               ) {
                 Icon(Icons.Filled.Search, contentDescription = "Search")
               }
+
+              var settingsFocused by remember { mutableStateOf(false) }
               IconButton(
                 onClick = { backstack.add(PreferencesScreen) },
-                modifier = if (isGlass) iconGlass else Modifier,
+                modifier = (if (isGlass) iconGlass else Modifier)
+                  .onFocusChanged { settingsFocused = it.isFocused || it.hasFocus }
+                  .clip(CircleShape)
+                  .then(
+                    if (settingsFocused) {
+                      Modifier
+                        .background(primary.copy(alpha = 0.2f), CircleShape)
+                        .border(BorderStroke(2.dp, primary), CircleShape)
+                    } else Modifier
+                  ),
                 colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
                   contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSurface),
                 ),
@@ -420,17 +461,20 @@ object StreamingHomeScreen : Screen {
             val recentlyAdded = remember(state.series, state.movies) {
               buildRecentlyAdded(state.series, state.movies)
             }
+            val isTv = app.aryan447.mpvium.ui.utils.LocalIsTv.current
             val speedBingeItems = remember(
               state.continueWatching,
               state.series,
               state.movies,
               state.selectedCategory,
+              isTv,
             ) {
               buildSpeedBingeItems(
                 continueWatching = state.continueWatching,
                 seriesList = state.series,
                 movieList = state.movies,
                 category = state.selectedCategory,
+                isTv = isTv,
               )
             }
             val configuration = LocalConfiguration.current
@@ -439,6 +483,7 @@ object StreamingHomeScreen : Screen {
             val screenWidthDp = configuration.screenWidthDp
 
             val speedBingeColumns = when {
+              isTv -> 6
               isTablet && isLandscape -> if (screenWidthDp >= 900) 6 else 5
               isTablet && !isLandscape -> if (screenWidthDp >= 720) 5 else 4
               isLandscape -> 5
@@ -1120,9 +1165,10 @@ private fun buildSpeedBingeItems(
   seriesList: List<LocalSeries>,
   movieList: List<LocalMovie>,
   category: StreamingCategory,
+  isTv: Boolean = false,
 ): List<SpeedBingeItem> {
   // Only actual movies (matching Titles tab filter, excludes short clips/recordings)
-  val libraryMovies = movieList.filter { MovieLibraryClassifier.isMovieLibraryItem(it) }
+  val libraryMovies = movieList.filter { MovieLibraryClassifier.isMovieLibraryItem(it, isTv = isTv) }
 
   // Only valid continue watching (series or actual movie)
   val validContinueWatching = continueWatching.filter { item ->
@@ -1132,6 +1178,7 @@ private fun buildSpeedBingeItems(
       durationMs = item.video.duration,
       width = item.video.width,
       height = item.video.height,
+      isTv = isTv,
     ) == MovieLibraryKind.MOVIE
   }
   val lastPlayed = validContinueWatching.firstOrNull()
