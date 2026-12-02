@@ -64,6 +64,7 @@ data class TrackNode(
   @SerialName("dolby-vision-level") val dolbyVisionLevel: Long? = null,
   val metadata: Map<String, String?>? = null,
 ) {
+  val isVideo = type == "video"
   val isAudio = type == "audio"
   val isSubtitle = type == "sub"
   val isSelected = selected == true
