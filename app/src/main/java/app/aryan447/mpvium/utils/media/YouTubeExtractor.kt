@@ -1,6 +1,8 @@
 package app.aryan447.mpvium.utils.media
 
 import android.util.Log
+import android.util.LruCache
+import app.aryan447.mpvium.ui.player.StreamQuality
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -25,6 +27,8 @@ data class YouTubeResolvedStream(
   val title: String? = null,
   val uploader: String? = null,
   val isLive: Boolean = false,
+  val selectedHeight: Int? = null,
+  val availableHeights: List<Int> = emptyList(),
 )
 
 /**
@@ -42,6 +46,8 @@ object YouTubeExtractor {
 
   @Volatile
   private var initialized = false
+
+  private val streamInfoCache = LruCache<String, StreamInfo>(5)
 
   private fun ensureInitialized() {
     if (initialized) return
@@ -78,17 +84,33 @@ object YouTubeExtractor {
    * Extracts playable video/audio stream URLs and metadata for a YouTube URL.
    * Must be called off the main thread; runs on [Dispatchers.IO].
    */
-  suspend fun resolve(url: String): Result<YouTubeResolvedStream> = withContext(Dispatchers.IO) {
+  suspend fun resolve(
+    url: String,
+    quality: StreamQuality = StreamQuality.Auto,
+    useCache: Boolean = false,
+  ): Result<YouTubeResolvedStream> = withContext(Dispatchers.IO) {
     runCatching {
       ensureInitialized()
-      val streamInfo = StreamInfo.getInfo(ServiceList.YouTube, url.trim())
-      selectBestStreams(streamInfo)
+      val trimmedUrl = url.trim()
+      val streamInfo = if (useCache) {
+        streamInfoCache.get(trimmedUrl) ?: StreamInfo.getInfo(ServiceList.YouTube, trimmedUrl).also {
+          streamInfoCache.put(trimmedUrl, it)
+        }
+      } else {
+        StreamInfo.getInfo(ServiceList.YouTube, trimmedUrl).also {
+          streamInfoCache.put(trimmedUrl, it)
+        }
+      }
+      selectStreamsForQuality(streamInfo, quality)
     }.onFailure { error ->
       Log.e(TAG, "Failed to resolve YouTube URL: $url", error)
     }
   }
 
-  private fun selectBestStreams(streamInfo: StreamInfo): YouTubeResolvedStream {
+  private fun selectStreamsForQuality(
+    streamInfo: StreamInfo,
+    quality: StreamQuality,
+  ): YouTubeResolvedStream {
     val title = streamInfo.name?.takeIf { it.isNotBlank() }
     val uploader = streamInfo.uploaderName?.takeIf { it.isNotBlank() }
     val isLive = streamInfo.streamType == StreamType.LIVE_STREAM ||
@@ -107,40 +129,52 @@ object YouTubeExtractor {
       }
     }
 
-    val bestVideoOnly = streamInfo.videoOnlyStreams
+    val videoOnlyStreams = streamInfo.videoOnlyStreams
       .filter { it.isUrl && it.content.isNotBlank() }
-      .maxWithOrNull(compareBy<VideoStream> { it.height }.thenBy { it.bitrate })
-
-    val bestAudio = streamInfo.audioStreams
+    val muxedStreams = streamInfo.videoStreams
       .filter { it.isUrl && it.content.isNotBlank() }
-      .maxByOrNull { it.averageBitrate }
+    val audioStreams = streamInfo.audioStreams
+      .filter { it.isUrl && it.content.isNotBlank() }
 
-    if (bestVideoOnly != null && bestAudio != null) {
+    val availableHeights = (videoOnlyStreams + muxedStreams)
+      .mapNotNull { it.height.takeIf { h -> h > 0 } }
+      .distinct()
+      .sortedDescending()
+
+    val selectedVideoOnly = pickVideoStream(videoOnlyStreams, quality)
+    val selectedAudio = if (quality == StreamQuality.DataSaver) {
+      audioStreams.minByOrNull { it.averageBitrate }
+    } else {
+      audioStreams.maxByOrNull { it.averageBitrate }
+    }
+
+    if (selectedVideoOnly != null && selectedAudio != null) {
       return YouTubeResolvedStream(
-        videoUrl = bestVideoOnly.content,
-        audioUrl = bestAudio.content,
+        videoUrl = selectedVideoOnly.content,
+        audioUrl = selectedAudio.content,
         title = title,
         uploader = uploader,
         isLive = isLive,
+        selectedHeight = selectedVideoOnly.height.takeIf { it > 0 },
+        availableHeights = availableHeights,
       )
     }
 
-    val bestMuxed = streamInfo.videoStreams
-      .filter { it.isUrl && it.content.isNotBlank() }
-      .maxWithOrNull(compareBy<VideoStream> { it.height }.thenBy { it.bitrate })
-
-    if (bestMuxed != null) {
+    val selectedMuxed = pickVideoStream(muxedStreams, quality)
+    if (selectedMuxed != null) {
       return YouTubeResolvedStream(
-        videoUrl = bestMuxed.content,
+        videoUrl = selectedMuxed.content,
         title = title,
         uploader = uploader,
         isLive = isLive,
+        selectedHeight = selectedMuxed.height.takeIf { it > 0 },
+        availableHeights = availableHeights,
       )
     }
 
     val fallbackUrl = streamInfo.hlsUrl?.takeIf { it.isNotBlank() }
       ?: streamInfo.dashMpdUrl?.takeIf { it.isNotBlank() }
-      ?: bestAudio?.content
+      ?: selectedAudio?.content
 
     if (fallbackUrl != null) {
       return YouTubeResolvedStream(
@@ -148,10 +182,34 @@ object YouTubeExtractor {
         title = title,
         uploader = uploader,
         isLive = isLive,
+        availableHeights = availableHeights,
       )
     }
 
     throw IllegalStateException("No playable streams found")
+  }
+
+  private fun pickVideoStream(
+    streams: List<VideoStream>,
+    quality: StreamQuality,
+  ): VideoStream? {
+    if (streams.isEmpty()) return null
+    val maxHeight = quality.maxHeight
+      ?: return streams.maxWithOrNull(compareBy<VideoStream> { it.height }.thenBy { it.bitrate })
+
+    val withinCap = streams.filter { it.height in 1..maxHeight }
+    if (withinCap.isNotEmpty()) {
+      return if (quality == StreamQuality.DataSaver) {
+        withinCap.maxWithOrNull(compareBy<VideoStream> { it.height }.thenBy { -it.bitrate })
+      } else {
+        withinCap.maxWithOrNull(compareBy<VideoStream> { it.height }.thenBy { it.bitrate })
+      }
+    }
+
+    return streams.minWithOrNull(
+      compareBy<VideoStream> { if (it.height > 0) it.height else Int.MAX_VALUE }
+        .thenBy { it.bitrate },
+    )
   }
 
   private class OkHttpDownloader(

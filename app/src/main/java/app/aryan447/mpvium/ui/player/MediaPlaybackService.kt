@@ -79,8 +79,6 @@ class MediaPlaybackService :
   private var mediaTitle = ""
   private var mediaArtist = ""
   private var paused = false
-  private var lastNotificationUpdateTime = 0L
-  private val notificationUpdateIntervalMs = 1000L // Update notification every 1 second
 
   inner class MediaPlaybackBinder : Binder() {
     fun getService() = this@MediaPlaybackService
@@ -100,11 +98,12 @@ class MediaPlaybackService :
     // Only add MPV observer if MPV is initialized
     try {
       MPVLib.addObserver(this)
-      // Observe properties
+      // Observe state/metadata properties; Android's MediaSession interpolates
+      // playback position from (state, position, speed) without 1 Hz polling.
       MPVLib.observeProperty("pause", MPVLib.MpvFormat.MPV_FORMAT_FLAG)
       MPVLib.observeProperty("media-title", MPVLib.MpvFormat.MPV_FORMAT_STRING)
       MPVLib.observeProperty("metadata/artist", MPVLib.MpvFormat.MPV_FORMAT_STRING)
-      MPVLib.observeProperty("time-pos", MPVLib.MpvFormat.MPV_FORMAT_DOUBLE)
+      MPVLib.observeProperty("speed", MPVLib.MpvFormat.MPV_FORMAT_DOUBLE)
       Log.d(TAG, "MPV observer registered")
     } catch (e: Exception) {
       Log.e(TAG, "Error registering MPV observer", e)
@@ -286,6 +285,7 @@ class MediaPlaybackService :
       }.getOrNull() ?: 0L
 
       val state = if (paused) PlaybackStateCompat.STATE_PAUSED else PlaybackStateCompat.STATE_PLAYING
+      val speed = if (paused) 0f else (runCatching { MPVLib.getPropertyFloat("speed") }.getOrNull() ?: 1.0f)
 
       mediaSession.setPlaybackState(
         PlaybackStateCompat
@@ -298,7 +298,7 @@ class MediaPlaybackService :
               PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
               PlaybackStateCompat.ACTION_STOP or
               PlaybackStateCompat.ACTION_SEEK_TO,
-          ).setState(state, position, 1.0f)
+          ).setState(state, position, speed)
           .build(),
       )
 
@@ -427,13 +427,8 @@ class MediaPlaybackService :
     property: String,
     value: Double,
   ) {
-    if (property == "time-pos") {
-      // Throttle notification updates to avoid excessive updates
-      val currentTime = System.currentTimeMillis()
-      if (currentTime - lastNotificationUpdateTime >= notificationUpdateIntervalMs) {
-        lastNotificationUpdateTime = currentTime
-        updateMediaSession()
-      }
+    if (property == "speed") {
+      updateMediaSession()
     }
   }
 
@@ -443,9 +438,12 @@ class MediaPlaybackService :
   ) {}
 
   override fun event(eventId: Int, data: MPVNode) {
-    if (eventId == MPVLib.MpvEvent.MPV_EVENT_SHUTDOWN) {
-      Log.d(TAG, "MPV shutdown event received, stopping service")
-      stopSelf()
+    when (eventId) {
+      MPVLib.MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> updateMediaSession()
+      MPVLib.MpvEvent.MPV_EVENT_SHUTDOWN -> {
+        Log.d(TAG, "MPV shutdown event received, stopping service")
+        stopSelf()
+      }
     }
   }
 

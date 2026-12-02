@@ -86,6 +86,8 @@ fun MoreSheet(
   onEnterFiltersPanel: () -> Unit,
   onAnime4KChanged: () -> Unit = {},
   onOpenSheet: (Sheets) -> Unit = {},
+  showStreamQuality: Boolean = false,
+  currentQualityLabel: String? = null,
   modifier: Modifier = Modifier,
 ) {
   val advancedPreferences = koinInject<AdvancedPreferences>()
@@ -387,70 +389,113 @@ fun MoreSheet(
       Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
         PlayerSheetSectionHeader(title = stringResource(R.string.player_sheets_pro_controls))
         PlayerSheetGroupCard {
-          proControlRows.forEachIndexed { index, (button, sheet) ->
-            val rowInteraction = remember(button) { MutableInteractionSource() }
-            Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .tvFocusHighlight(
-                  shape = RoundedCornerShape(14.dp),
-                  interactionSource = rowInteraction,
-                  scale = 1.01f,
-                )
-                .clickable(
-                  interactionSource = rowInteraction,
-                  indication = ripple(),
-                  onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onOpenSheet(sheet)
-                  },
-                )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-            ) {
-              Box(
-                modifier = Modifier
-                  .size(36.dp)
-                  .clip(RoundedCornerShape(12.dp))
-                  .background(scheme.secondaryContainer.copy(alpha = 0.7f)),
-                contentAlignment = Alignment.Center,
-              ) {
-                Icon(
-                  imageVector = button.icon,
-                  contentDescription = null,
-                  tint = scheme.onSecondaryContainer,
-                  modifier = Modifier.size(20.dp),
-                )
-              }
-              Text(
-                text = getPlayerButtonLabel(button),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                color = scheme.onSurface,
-                modifier = Modifier.weight(1f),
-              )
-              Box(
-                modifier = Modifier
-                  .size(26.dp)
-                  .clip(CircleShape)
-                  .background(scheme.surfaceContainerHighest),
-                contentAlignment = Alignment.Center,
-              ) {
-                Icon(
-                  imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                  contentDescription = null,
-                  tint = scheme.onSurfaceVariant,
-                  modifier = Modifier.size(12.dp),
-                )
-              }
+          if (showStreamQuality) {
+            MoreSheetControlRow(
+              icon = PlayerButton.STREAM_QUALITY.icon,
+              label = stringResource(R.string.player_quality_title),
+              badgeText = currentQualityLabel?.takeIf { it.isNotBlank() },
+              onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onOpenSheet(Sheets.StreamQuality)
+              },
+            )
+            if (proControlRows.isNotEmpty()) {
+              PlayerSheetDivider(startInset = 68.dp)
             }
+          }
+          proControlRows.forEachIndexed { index, (button, sheet) ->
+            MoreSheetControlRow(
+              icon = button.icon,
+              label = getPlayerButtonLabel(button),
+              onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onOpenSheet(sheet)
+              },
+            )
             if (index < proControlRows.lastIndex) {
               PlayerSheetDivider(startInset = 68.dp)
             }
           }
         }
       }
+    }
+  }
+}
+
+@Composable
+private fun MoreSheetControlRow(
+  icon: androidx.compose.ui.graphics.vector.ImageVector,
+  label: String,
+  onClick: () -> Unit,
+  badgeText: String? = null,
+) {
+  val scheme = MaterialTheme.colorScheme
+  val rowInteraction = remember(label) { MutableInteractionSource() }
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .tvFocusHighlight(
+        shape = RoundedCornerShape(14.dp),
+        interactionSource = rowInteraction,
+        scale = 1.01f,
+      )
+      .clickable(
+        interactionSource = rowInteraction,
+        indication = ripple(),
+        onClick = onClick,
+      )
+      .padding(horizontal = 16.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+  ) {
+    Box(
+      modifier = Modifier
+        .size(36.dp)
+        .clip(RoundedCornerShape(12.dp))
+        .background(scheme.secondaryContainer.copy(alpha = 0.7f)),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = scheme.onSecondaryContainer,
+        modifier = Modifier.size(20.dp),
+      )
+    }
+    Text(
+      text = label,
+      style = MaterialTheme.typography.bodyLarge,
+      fontWeight = FontWeight.Medium,
+      color = scheme.onSurface,
+      modifier = Modifier.weight(1f),
+    )
+    if (!badgeText.isNullOrBlank()) {
+      Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = scheme.secondaryContainer,
+      ) {
+        Text(
+          text = badgeText,
+          style = MaterialTheme.typography.labelMedium,
+          fontWeight = FontWeight.SemiBold,
+          color = scheme.onSecondaryContainer,
+          modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+      }
+    }
+    Box(
+      modifier = Modifier
+        .size(26.dp)
+        .clip(CircleShape)
+        .background(scheme.surfaceContainerHighest),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+        contentDescription = null,
+        tint = scheme.onSurfaceVariant,
+        modifier = Modifier.size(12.dp),
+      )
     }
   }
 }

@@ -2,11 +2,13 @@ package app.aryan447.mpvium.ui.player
 
 import android.app.ActivityManager
 import android.content.Context
+import android.os.Build
 import android.os.Environment
 import android.util.AttributeSet
 
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
+import android.view.Surface
 import android.view.SurfaceHolder
 import app.aryan447.mpvium.preferences.AdvancedPreferences
 import app.aryan447.mpvium.preferences.AudioPreferences
@@ -43,14 +45,45 @@ class MPVView(
   var isSurfaceReady = false
     private set
 
+  private var lastAppliedFrameRate = 0f
+
   override fun surfaceCreated(holder: SurfaceHolder) {
     super.surfaceCreated(holder)
     isSurfaceReady = true
+    syncSurfaceFrameRate()
   }
 
   override fun surfaceDestroyed(holder: SurfaceHolder) {
     isSurfaceReady = false
+    lastAppliedFrameRate = 0f
     super.surfaceDestroyed(holder)
+  }
+
+  /**
+   * Hints the video's frame rate to the Android Surface (API 30+) so 90/120 Hz
+   * displays can seamlessly step down their refresh rate during playback.
+   */
+  fun syncSurfaceFrameRate() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !isSurfaceReady) return
+    val fps = runCatching {
+      MPVLib.getPropertyDouble("container-fps")
+        ?: MPVLib.getPropertyDouble("estimated-vf-fps")
+    }.getOrNull()?.toFloat() ?: return
+    if (fps <= 0f || fps > 120f || kotlin.math.abs(fps - lastAppliedFrameRate) < 0.01f) return
+    val surface = holder?.surface ?: return
+    if (!surface.isValid) return
+    runCatching {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        surface.setFrameRate(
+          fps,
+          Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
+          Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS,
+        )
+      } else {
+        surface.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
+      }
+      lastAppliedFrameRate = fps
+    }
   }
 
   fun getVideoOutAspect(): Double? {
@@ -127,6 +160,7 @@ class MPVView(
     } else {
       MpvConfigWriter.setOptionString("gpu-context", "android")
       MpvConfigWriter.setOptionString("opengl-es", "yes")
+      MpvConfigWriter.setOptionString("opengl-early-flush", "no")
     }
 
     // Initial decoder from settings. HW falls back to SW; HW+ also tries direct output first.
