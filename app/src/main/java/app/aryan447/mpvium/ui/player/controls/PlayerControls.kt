@@ -215,8 +215,6 @@ fun PlayerControls(
   val pausedForCache by MPVLib.propBoolean["paused-for-cache"].collectAsState()
   val paused by MPVLib.propBoolean["pause"].collectAsState()
   val duration by MPVLib.propInt["duration"].collectAsState()
-  val position by MPVLib.propInt["time-pos"].collectAsState()
-  val precisePosition by viewModel.precisePosition.collectAsState()
   val preciseDuration by viewModel.preciseDuration.collectAsState()
   val playbackSpeed by MPVLib.propFloat["speed"].collectAsState()
   val doubleTapSeekAmount by viewModel.doubleTapSeekAmount.collectAsState()
@@ -230,12 +228,12 @@ fun PlayerControls(
   var resetControlsTimestamp by remember { mutableStateOf(0L) }
   val seekText by viewModel.seekText.collectAsState()
   val currentChapterRaw by MPVLib.propInt["chapter"].collectAsState()
-  val pos by viewModel.precisePosition.collectAsState()
   val chapters by viewModel.chapters.collectAsState(persistentListOf())
-  val currentChapter = remember(currentChapterRaw, pos, chapters) {
+  val currentChapter = remember(currentChapterRaw, chapters, controlsShown) {
     if (currentChapterRaw != null && currentChapterRaw!! >= 0) {
       currentChapterRaw
     } else if (chapters.isNotEmpty()) {
+      val pos = viewModel.precisePosition.value
       chapters.indexOfLast { it.start <= pos }.coerceAtLeast(0)
     } else {
       null
