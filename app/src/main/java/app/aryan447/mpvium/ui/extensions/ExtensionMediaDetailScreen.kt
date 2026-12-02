@@ -25,6 +25,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -112,6 +114,21 @@ data class ExtensionMediaDetailScreen(
         SettingsTopBar(
           title = state.title.ifBlank { mediaId },
           actions = {
+            IconButton(
+              onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                vm.toggleSavedInLibrary()
+              },
+            ) {
+              Icon(
+                imageVector = if (state.isSavedInLibrary) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                contentDescription = stringResource(
+                  if (state.isSavedInLibrary) R.string.extensions_remove_from_library
+                  else R.string.extensions_save_to_library
+                ),
+                tint = if (state.isSavedInLibrary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+              )
+            }
             IconButton(onClick = vm::refreshStreams) {
               Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.extensions_refresh))
             }

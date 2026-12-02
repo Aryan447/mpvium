@@ -1,7 +1,9 @@
 package app.aryan447.mpvium.domain.extensions
 
 import app.aryan447.mpvium.database.dao.ExtensionDao
+import app.aryan447.mpvium.database.dao.SavedExtensionMediaDao
 import app.aryan447.mpvium.database.entities.ExtensionEntity
+import app.aryan447.mpvium.database.entities.SavedExtensionMediaEntity
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -27,6 +29,7 @@ class ExtensionRepository(
   private val providers: List<ExtensionProvider>,
   private val streamResolver: StreamResolver,
   private val json: Json,
+  private val savedMediaDao: SavedExtensionMediaDao? = null,
 ) {
   private val providerByType: Map<ExtensionProviderType, ExtensionProvider> =
     providers.associateBy { it.providerType }
@@ -168,6 +171,56 @@ class ExtensionRepository(
     stream: ExtensionStream,
     fallbackTitle: String,
   ): StreamResolutionResult = streamResolver.resolve(stream, fallbackTitle)
+
+  fun observeSavedLibrary(): Flow<List<SavedExtensionMedia>> =
+    savedMediaDao?.observeAll()?.map { list ->
+      list.map { entity ->
+        SavedExtensionMedia(
+          extensionId = entity.extensionId,
+          mediaType = entity.mediaType,
+          mediaId = entity.mediaId,
+          title = entity.title,
+          posterUrl = entity.posterUrl,
+          backdropUrl = entity.backdropUrl,
+          releaseYear = entity.releaseYear,
+          rating = entity.rating,
+          savedAt = entity.savedAt,
+        )
+      }
+    } ?: kotlinx.coroutines.flow.flowOf(emptyList())
+
+  fun observeIsSavedInLibrary(
+    extensionId: String,
+    mediaType: String,
+    mediaId: String,
+  ): Flow<Boolean> =
+    savedMediaDao?.observeExists(SavedExtensionMedia.compositeKey(extensionId, mediaType, mediaId))
+      ?: kotlinx.coroutines.flow.flowOf(false)
+
+  suspend fun saveToLibrary(item: SavedExtensionMedia) {
+    savedMediaDao?.upsert(
+      SavedExtensionMediaEntity(
+        compositeKey = item.compositeKey,
+        extensionId = item.extensionId,
+        mediaType = item.mediaType,
+        mediaId = item.mediaId,
+        title = item.title,
+        posterUrl = item.posterUrl,
+        backdropUrl = item.backdropUrl,
+        releaseYear = item.releaseYear,
+        rating = item.rating,
+        savedAt = item.savedAt,
+      )
+    )
+  }
+
+  suspend fun removeFromLibrary(
+    extensionId: String,
+    mediaType: String,
+    mediaId: String,
+  ) {
+    savedMediaDao?.deleteByKey(SavedExtensionMedia.compositeKey(extensionId, mediaType, mediaId))
+  }
 
   private fun toEntity(ext: InstalledExtension): ExtensionEntity {
     val payload = ExtensionCapabilitiesPayload(

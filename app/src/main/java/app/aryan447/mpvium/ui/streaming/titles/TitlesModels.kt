@@ -1,6 +1,7 @@
 package app.aryan447.mpvium.ui.streaming.titles
 
 import androidx.compose.runtime.Immutable
+import app.aryan447.mpvium.domain.extensions.SavedExtensionMedia
 import app.aryan447.mpvium.domain.streaming.model.LocalMovie
 import app.aryan447.mpvium.domain.streaming.model.LocalSeries
 import app.aryan447.mpvium.ui.streaming.components.MovieDurationFilter
@@ -28,14 +29,17 @@ enum class TitleWatchFilter(val label: String) {
     IN_PROGRESS -> when (item) {
       is TitleItem.Show -> item.series.watchedEpisodesCount > 0 && !item.series.isCompleted
       is TitleItem.Movie -> !item.movie.isWatched && item.movie.progressPercentage > 0f
+      is TitleItem.Extension -> false
     }
     UNWATCHED -> when (item) {
       is TitleItem.Show -> item.series.watchedEpisodesCount == 0
       is TitleItem.Movie -> !item.movie.isWatched && item.movie.progressPercentage <= 0f
+      is TitleItem.Extension -> true
     }
     WATCHED -> when (item) {
       is TitleItem.Show -> item.series.isCompleted
       is TitleItem.Movie -> item.movie.isWatched
+      is TitleItem.Extension -> false
     }
   }
 }
@@ -75,6 +79,14 @@ sealed interface TitleItem {
     override val title: String get() = movie.title
     override val dateAdded: Long get() = movie.video.dateAdded
     override val rating: Float? get() = movie.rating
+  }
+
+  @Immutable
+  data class Extension(val media: SavedExtensionMedia) : TitleItem {
+    override val id: String get() = "ext_${media.compositeKey}"
+    override val title: String get() = media.title
+    override val dateAdded: Long get() = media.savedAt
+    override val rating: Float? get() = media.rating
   }
 }
 
@@ -137,5 +149,6 @@ fun MovieDurationFilter.matches(item: TitleItem): Boolean = when (this) {
   else -> when (item) {
     is TitleItem.Movie -> matches(item.movie.video.duration)
     is TitleItem.Show -> matches(item.series.totalDurationMs)
+    is TitleItem.Extension -> false
   }
 }

@@ -1004,6 +1004,8 @@
   <string name="extensions_stream_external_unsupported">External link</string>
   <string name="extensions_stream_invalid">Unavailable</string>
   <string name="extensions_subtitles_count">%1$d external subtitles</string>
+  <string name="extensions_save_to_library">Save to Library</string>
+  <string name="extensions_remove_from_library">Saved in Library</string>
   <string name="extensions_third_party_disclaimer">Extensions are independent third-party add-ons. Only install add-ons you trust and use them to access content you have the legal right to stream.</string>
   <!-- Network stream quality -->
   <string name="player_quality_title">Stream Quality</string>

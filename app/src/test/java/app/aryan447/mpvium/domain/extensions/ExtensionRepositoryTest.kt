@@ -1,7 +1,9 @@
 package app.aryan447.mpvium.domain.extensions
 
 import app.aryan447.mpvium.database.dao.ExtensionDao
+import app.aryan447.mpvium.database.dao.SavedExtensionMediaDao
 import app.aryan447.mpvium.database.entities.ExtensionEntity
+import app.aryan447.mpvium.database.entities.SavedExtensionMediaEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -41,6 +43,24 @@ class ExtensionRepositoryTest {
 
     override suspend fun deleteById(id: String) {
       store.value = store.value - id
+    }
+  }
+
+  private class FakeSavedExtensionMediaDao : SavedExtensionMediaDao {
+    private val store = MutableStateFlow<Map<String, SavedExtensionMediaEntity>>(emptyMap())
+
+    override fun observeAll(): Flow<List<SavedExtensionMediaEntity>> =
+      store.map { it.values.sortedByDescending { e -> e.savedAt } }
+
+    override fun observeExists(compositeKey: String): Flow<Boolean> =
+      store.map { compositeKey in it }
+
+    override suspend fun upsert(entity: SavedExtensionMediaEntity) {
+      store.value = store.value + (entity.compositeKey to entity)
+    }
+
+    override suspend fun deleteByKey(compositeKey: String) {
+      store.value = store.value - compositeKey
     }
   }
 
@@ -171,5 +191,31 @@ class ExtensionRepositoryTest {
     assertEquals(1, streams.size)
     assertEquals(1, errors.size)
     assertTrue(errors.first().contains("Failing Addon"))
+  }
+
+  @Test
+  fun saveAndRemoveFromLibrary_updatesObservedSavedMedia() = runBlocking {
+    val dao = FakeExtensionDao()
+    val savedDao = FakeSavedExtensionMediaDao()
+    val repo = ExtensionRepository(dao, emptyList(), DirectUrlStreamResolver(), json, savedDao)
+
+    val item = SavedExtensionMedia(
+      extensionId = "org.demo",
+      mediaType = "movie",
+      mediaId = "pd_bbb",
+      title = "Big Buck Bunny",
+      releaseYear = 2008,
+      rating = 7.5f,
+    )
+
+    assertFalse(repo.observeIsSavedInLibrary("org.demo", "movie", "pd_bbb").first())
+    repo.saveToLibrary(item)
+    assertTrue(repo.observeIsSavedInLibrary("org.demo", "movie", "pd_bbb").first())
+    assertEquals(1, repo.observeSavedLibrary().first().size)
+    assertEquals("Big Buck Bunny", repo.observeSavedLibrary().first().first().title)
+
+    repo.removeFromLibrary("org.demo", "movie", "pd_bbb")
+    assertFalse(repo.observeIsSavedInLibrary("org.demo", "movie", "pd_bbb").first())
+    assertTrue(repo.observeSavedLibrary().first().isEmpty())
   }
 }

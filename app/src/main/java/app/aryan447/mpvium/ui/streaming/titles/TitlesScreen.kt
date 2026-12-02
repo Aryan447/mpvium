@@ -68,6 +68,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.aryan447.mpvium.R
+import app.aryan447.mpvium.domain.extensions.ExtensionRepository
+import app.aryan447.mpvium.domain.extensions.SavedExtensionMedia
 import app.aryan447.mpvium.domain.streaming.LibraryIndexRepository
 import app.aryan447.mpvium.domain.streaming.MovieLibraryClassifier
 import app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository
@@ -87,6 +89,7 @@ import app.aryan447.mpvium.ui.browser.LocalNavigationBarHeight
 import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
 import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
 import app.aryan447.mpvium.ui.browser.states.EmptyState
+import app.aryan447.mpvium.ui.extensions.ExtensionMediaDetailScreen
 import app.aryan447.mpvium.ui.preferences.FoldersPreferencesScreen
 import app.aryan447.mpvium.ui.streaming.components.LibraryFilterBar
 import app.aryan447.mpvium.ui.streaming.components.LibraryResultCount
@@ -110,6 +113,13 @@ import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalDetailPaneBack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
+import app.aryan447.mpvium.ui.utils.tvFocusHighlight
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState as flowCollectAsState
+import androidx.compose.ui.draw.clip
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
 import app.aryan447.mpvium.utils.permission.PermissionUtils
 import kotlinx.coroutines.Dispatchers
@@ -148,6 +158,8 @@ data class TitlesScreen(
     val introSkipRepository = koinInject<IntroSkipRepository>()
     val foldersPreferences = koinInject<FoldersPreferences>()
     val browserPreferences = koinInject<BrowserPreferences>()
+    val extensionRepository = koinInject<ExtensionRepository>()
+    val savedExtensionMedia by extensionRepository.observeSavedLibrary().flowCollectAsState(initial = emptyList())
 
     val layoutTitles by browserPreferences.layoutTitles.collectAsState()
     val whitelistOnlyEnabled by foldersPreferences.whitelistOnlyEnabled.collectAsState()
@@ -300,10 +312,11 @@ data class TitlesScreen(
       TitlesSort.entries.map { SortOption(it, it.label) }
     }
 
-    val allTitleItems = remember(seriesList, movieList) {
-      val items = ArrayList<TitleItem>(seriesList.size + movieList.size)
+    val allTitleItems = remember(seriesList, movieList, savedExtensionMedia) {
+      val items = ArrayList<TitleItem>(seriesList.size + movieList.size + savedExtensionMedia.size)
       seriesList.forEach { items.add(TitleItem.Show(it)) }
       movieList.forEach { items.add(TitleItem.Movie(it)) }
+      savedExtensionMedia.forEach { items.add(TitleItem.Extension(it)) }
       items
     }
 
@@ -317,8 +330,12 @@ data class TitlesScreen(
     ) {
       var result: List<TitleItem> = when (activeTypeFilter) {
         TitlesTypeFilter.ALL -> allTitleItems
-        TitlesTypeFilter.SHOWS -> allTitleItems.filterIsInstance<TitleItem.Show>()
-        TitlesTypeFilter.MOVIES -> allTitleItems.filterIsInstance<TitleItem.Movie>()
+        TitlesTypeFilter.SHOWS -> allTitleItems.filter {
+          it is TitleItem.Show || (it is TitleItem.Extension && it.media.isSeries)
+        }
+        TitlesTypeFilter.MOVIES -> allTitleItems.filter {
+          it is TitleItem.Movie || (it is TitleItem.Extension && !it.media.isSeries)
+        }
       }
 
       if (searchQuery.isNotBlank()) {
@@ -337,11 +354,11 @@ data class TitlesScreen(
       result.sortedByTitlesSort(titlesSort)
     }
 
-    val totalCount = remember(activeTypeFilter, seriesList, movieList) {
+    val totalCount = remember(activeTypeFilter, seriesList, movieList, savedExtensionMedia) {
       when (activeTypeFilter) {
-        TitlesTypeFilter.ALL -> seriesList.size + movieList.size
-        TitlesTypeFilter.SHOWS -> seriesList.size
-        TitlesTypeFilter.MOVIES -> movieList.size
+        TitlesTypeFilter.ALL -> seriesList.size + movieList.size + savedExtensionMedia.size
+        TitlesTypeFilter.SHOWS -> seriesList.size + savedExtensionMedia.count { it.isSeries }
+        TitlesTypeFilter.MOVIES -> movieList.size + savedExtensionMedia.count { !it.isSeries }
       }
     }
 
@@ -476,6 +493,17 @@ data class TitlesScreen(
                     selectedItemId = item.movie.video.id.toString()
                     selectedItemType = "movie"
                   }
+                  is TitleItem.Extension -> {
+                    backstack.add(
+                      ExtensionMediaDetailScreen(
+                        extensionId = item.media.extensionId,
+                        mediaType = item.media.mediaType,
+                        mediaId = item.media.mediaId,
+                        fallbackTitle = item.media.title,
+                        fallbackPosterUrl = item.media.posterUrl,
+                      )
+                    )
+                  }
                 }
               },
               onMovieLongClick = { moviePendingDeletion = it },
@@ -532,6 +560,15 @@ data class TitlesScreen(
             when (item) {
               is TitleItem.Show -> backstack.add(SeriesDetailScreen(item.series.id))
               is TitleItem.Movie -> backstack.add(MovieDetailScreen(item.movie.video.id, item.movie.title))
+              is TitleItem.Extension -> backstack.add(
+                ExtensionMediaDetailScreen(
+                  extensionId = item.media.extensionId,
+                  mediaType = item.media.mediaType,
+                  mediaId = item.media.mediaId,
+                  fallbackTitle = item.media.title,
+                  fallbackPosterUrl = item.media.posterUrl,
+                )
+              )
             }
           },
           onMovieLongClick = { moviePendingDeletion = it },
@@ -838,6 +875,11 @@ private fun TitlesGridContent(
                 onLongClick = { onMovieLongClick(item.movie) },
                 showRating = showPosterRatings,
               )
+              is TitleItem.Extension -> ExtensionTitlePosterCard(
+                media = item.media,
+                onClick = { onItemClick(item) },
+                showRating = showPosterRatings,
+              )
             }
           }
         }
@@ -879,6 +921,11 @@ private fun TitlesGridContent(
                 movie = item.movie,
                 onClick = { onItemClick(item) },
                 onLongClick = { onMovieLongClick(item.movie) },
+                showRating = showPosterRatings,
+              )
+              is TitleItem.Extension -> ExtensionTitleListRow(
+                media = item.media,
+                onClick = { onItemClick(item) },
                 showRating = showPosterRatings,
               )
             }
@@ -937,5 +984,125 @@ private fun TitlesFilterControls(
       total = totalCount,
       filterType = typeFilter,
     )
+  }
+}
+
+@Composable
+private fun ExtensionTitlePosterCard(
+  media: SavedExtensionMedia,
+  onClick: () -> Unit,
+  showRating: Boolean,
+) {
+  val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+  val shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .tvFocusHighlight(shape = shape, interactionSource = interactionSource)
+      .clip(shape)
+      .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+  ) {
+    Surface(
+      modifier = Modifier
+        .fillMaxWidth()
+        .aspectRatio(2f / 3f),
+      shape = shape,
+      color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+      app.aryan447.mpvium.ui.streaming.components.StreamingImage(
+        url = media.posterUrl ?: media.backdropUrl,
+        isSeries = media.isSeries,
+        contentDescription = media.title,
+        modifier = Modifier.fillMaxSize(),
+      )
+    }
+    Text(
+      text = media.title,
+      style = MaterialTheme.typography.bodyMedium,
+      fontWeight = FontWeight.SemiBold,
+      maxLines = 2,
+      overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+      modifier = Modifier.padding(horizontal = 2.dp),
+    )
+    val meta = listOfNotNull(
+      media.releaseYear?.toString(),
+      if (showRating) media.rating?.let { "★ ${String.format(java.util.Locale.US, "%.1f", it)}" } else null,
+    ).joinToString(" • ")
+    if (meta.isNotBlank()) {
+      Text(
+        text = meta,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        modifier = Modifier.padding(horizontal = 2.dp),
+      )
+    }
+  }
+}
+
+@Composable
+private fun ExtensionTitleListRow(
+  media: SavedExtensionMedia,
+  onClick: () -> Unit,
+  showRating: Boolean,
+) {
+  val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+  val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+
+  Surface(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clip(shape)
+      .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+    shape = shape,
+    color = MaterialTheme.colorScheme.surfaceContainerLow,
+  ) {
+    Row(
+      modifier = Modifier.padding(10.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Surface(
+        modifier = Modifier
+          .width(56.dp)
+          .aspectRatio(2f / 3f),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+      ) {
+        app.aryan447.mpvium.ui.streaming.components.StreamingImage(
+          url = media.posterUrl ?: media.backdropUrl,
+          isSeries = media.isSeries,
+          contentDescription = media.title,
+          modifier = Modifier.fillMaxSize(),
+        )
+      }
+      Column(
+        modifier = Modifier.weight(1f),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+      ) {
+        Text(
+          text = media.title,
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = FontWeight.SemiBold,
+          maxLines = 2,
+          overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        val meta = listOfNotNull(
+          if (media.isSeries) "Series" else "Movie",
+          media.releaseYear?.toString(),
+          if (showRating) media.rating?.let { "★ ${String.format(java.util.Locale.US, "%.1f", it)}" } else null,
+        ).joinToString(" • ")
+        Text(
+          text = meta,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          maxLines = 1,
+          overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+      }
+    }
   }
 }

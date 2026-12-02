@@ -9,6 +9,7 @@ import app.aryan447.mpvium.domain.extensions.ExtensionEpisode
 import app.aryan447.mpvium.domain.extensions.ExtensionMediaDetail
 import app.aryan447.mpvium.domain.extensions.ExtensionRepository
 import app.aryan447.mpvium.domain.extensions.ExtensionStream
+import app.aryan447.mpvium.domain.extensions.SavedExtensionMedia
 import app.aryan447.mpvium.domain.extensions.StreamResolutionResult
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,7 @@ data class ExtensionMediaDetailUiState(
   val isLoadingStreams: Boolean = false,
   val resolvingStreamKey: String? = null,
   val streamErrors: List<String> = emptyList(),
+  val isSavedInLibrary: Boolean = false,
   val feedbackMessage: String? = null,
 )
 
@@ -57,7 +59,39 @@ class ExtensionMediaDetailViewModel(
   private var resolveJob: Job? = null
 
   init {
+    viewModelScope.launch {
+      repository.observeIsSavedInLibrary(extensionId, mediaType, mediaId).collect { saved ->
+        _state.update { it.copy(isSavedInLibrary = saved) }
+      }
+    }
     loadMetaAndInitialStreams()
+  }
+
+  fun toggleSavedInLibrary() {
+    viewModelScope.launch {
+      val current = _state.value
+      if (current.isSavedInLibrary) {
+        repository.removeFromLibrary(extensionId, mediaType, mediaId)
+        _state.update { it.copy(feedbackMessage = "Removed from Library") }
+      } else {
+        val detail = current.detail
+        val year = detail?.releaseInfo?.take(4)?.toIntOrNull()
+        val rating = detail?.imdbRating?.toFloatOrNull()
+        repository.saveToLibrary(
+          SavedExtensionMedia(
+            extensionId = extensionId,
+            mediaType = mediaType,
+            mediaId = mediaId,
+            title = current.title.ifBlank { mediaId },
+            posterUrl = detail?.posterUrl ?: current.posterUrl,
+            backdropUrl = detail?.backgroundUrl,
+            releaseYear = year,
+            rating = rating,
+          )
+        )
+        _state.update { it.copy(feedbackMessage = "Saved to Library") }
+      }
+    }
   }
 
   fun loadMetaAndInitialStreams() {

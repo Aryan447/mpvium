@@ -52,6 +52,7 @@ val domainModule = module {
         providers = getAll(),
         streamResolver = get(),
         json = get(),
+        savedMediaDao = get(),
       )
     }
 }

@@ -209,3 +209,29 @@ sealed interface StreamResolutionResult {
     val reason: String,
   ) : StreamResolutionResult
 }
+
+/**
+ * Extension movie or series saved by the user to appear in the main Library (Titles & Speed Binge).
+ */
+data class SavedExtensionMedia(
+  val extensionId: String,
+  val mediaType: String,
+  val mediaId: String,
+  val title: String,
+  val posterUrl: String? = null,
+  val backdropUrl: String? = null,
+  val releaseYear: Int? = null,
+  val rating: Float? = null,
+  val savedAt: Long = System.currentTimeMillis(),
+) {
+  val isSeries: Boolean
+    get() = mediaType.equals("series", ignoreCase = true)
+
+  val compositeKey: String
+    get() = compositeKey(extensionId, mediaType, mediaId)
+
+  companion object {
+    fun compositeKey(extensionId: String, mediaType: String, mediaId: String): String =
+      "$extensionId::$mediaType::$mediaId"
+  }
+}
