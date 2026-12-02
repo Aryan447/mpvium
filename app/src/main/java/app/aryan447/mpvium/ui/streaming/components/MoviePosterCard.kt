@@ -46,6 +46,7 @@ import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.cinemaFilmStrip
 import app.aryan447.mpvium.ui.theme.glassRimBrush
+import app.aryan447.mpvium.ui.theme.sharedPosterElement
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -57,6 +58,7 @@ fun MoviePosterCard(
   modifier: Modifier = Modifier,
   cardWidth: Dp = 140.dp,
   showRating: Boolean = false,
+  enableSharedElement: Boolean = false,
 ) {
   val isCinema = LocalAppTheme.current == AppTheme.Cinema
   val haptic = LocalHapticFeedback.current
@@ -104,7 +106,9 @@ fun MoviePosterCard(
         fallbackVideo = movie.video,
         isSeries = false,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+          .fillMaxSize()
+          .sharedPosterElement(key = "movie-poster-${movie.video.id}", enabled = enableSharedElement),
       )
 
       // Gradient overlay at the bottom: removed in Glass theme

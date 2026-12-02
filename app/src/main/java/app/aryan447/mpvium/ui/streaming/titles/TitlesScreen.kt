@@ -825,18 +825,23 @@ private fun TitlesGridContent(
               totalCount = totalTitlesCount,
             )
           }
+          val isPhone =
+            !app.aryan447.mpvium.ui.utils.LocalIsTv.current &&
+              LocalConfiguration.current.smallestScreenWidthDp < 600
           items(filteredTitles, key = { it.id }) { item ->
             when (item) {
               is TitleItem.Show -> SeriesPosterCard(
                 series = item.series,
                 onClick = { onItemClick(item) },
                 showRating = showPosterRatings,
+                enableSharedElement = isPhone,
               )
               is TitleItem.Movie -> MoviePosterCard(
                 movie = item.movie,
                 onClick = { onItemClick(item) },
                 onLongClick = { onMovieLongClick(item.movie) },
                 showRating = showPosterRatings,
+                enableSharedElement = isPhone,
               )
             }
           }
