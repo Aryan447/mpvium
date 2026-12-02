@@ -1,6 +1,6 @@
 ## Added
 
-- Extensions system in Library with Stremio add-on manifest installation, catalog browsing, metadata/episode views, and direct + torrent stream playback.
+- Extensions system in Library with built-in movie/series catalog discovery, Stremio add-on support, and direct + torrent stream playback.
 
 ## Changed
 

@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import app.aryan447.mpvium.domain.extensions.BuiltinCatalogSource
 import app.aryan447.mpvium.domain.extensions.ExtensionCatalog
 import app.aryan447.mpvium.domain.extensions.ExtensionMediaItem
 import app.aryan447.mpvium.domain.extensions.ExtensionRepository
@@ -49,7 +50,10 @@ class ExtensionCatalogViewModel(
   init {
     viewModelScope.launch {
       repository.observeEnabledExtensions().collect { enabled ->
-        val browsable = enabled.filter { it.browsableCatalogs.isNotEmpty() || it.catalogs.any { c -> c.supportsSearch } }
+        val userBrowsable = enabled.filter {
+          it.browsableCatalogs.isNotEmpty() || it.catalogs.any { c -> c.supportsSearch }
+        }
+        val browsable = userBrowsable + BuiltinCatalogSource.extension
         if (!initialized) {
           initialized = true
           val initialExt = browsable.firstOrNull { it.id == initialExtensionId } ?: browsable.firstOrNull()

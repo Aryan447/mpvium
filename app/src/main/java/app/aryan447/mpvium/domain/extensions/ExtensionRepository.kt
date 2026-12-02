@@ -37,8 +37,10 @@ class ExtensionRepository(
   fun observeEnabledExtensions(): Flow<List<InstalledExtension>> =
     dao.observeEnabled().map { list -> list.mapNotNull(::toDomain) }
 
-  suspend fun getExtension(id: String): InstalledExtension? =
-    dao.getById(id)?.let(::toDomain)
+  suspend fun getExtension(id: String): InstalledExtension? {
+    if (id == BuiltinCatalogSource.EXTENSION_ID) return BuiltinCatalogSource.extension
+    return dao.getById(id)?.let(::toDomain)
+  }
 
   suspend fun previewManifest(
     manifestUrl: String,

@@ -111,10 +111,6 @@ object ExtensionsScreen : Screen {
       }
     }
 
-    val hasBrowsableCatalogs = remember(extensions) {
-      extensions.any { it.enabled && it.browsableCatalogs.isNotEmpty() }
-    }
-
     Scaffold(
       containerColor = Color.Transparent,
       snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -122,22 +118,20 @@ object ExtensionsScreen : Screen {
         SettingsTopBar(
           title = stringResource(R.string.extensions_title),
           actions = {
-            if (hasBrowsableCatalogs) {
-              FilledTonalButton(
-                onClick = {
-                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                  backstack.add(ExtensionCatalogScreen())
-                },
-                modifier = Modifier.padding(end = MaterialTheme.spacing.smaller),
-              ) {
-                Icon(
-                  imageVector = Icons.Filled.Explore,
-                  contentDescription = null,
-                  modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = stringResource(R.string.extensions_browse_catalogs))
-              }
+            FilledTonalButton(
+              onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                backstack.add(ExtensionCatalogScreen())
+              },
+              modifier = Modifier.padding(end = MaterialTheme.spacing.smaller),
+            ) {
+              Icon(
+                imageVector = Icons.Filled.Explore,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+              )
+              Spacer(modifier = Modifier.width(6.dp))
+              Text(text = stringResource(R.string.extensions_browse_catalogs))
             }
           },
         )
