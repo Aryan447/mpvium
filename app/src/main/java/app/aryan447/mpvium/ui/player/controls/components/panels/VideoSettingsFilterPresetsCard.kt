@@ -29,8 +29,9 @@ import app.aryan447.mpvium.ui.player.controls.CARDS_MAX_WIDTH
 import app.aryan447.mpvium.ui.player.controls.panelCardsColors
 import app.aryan447.mpvium.ui.theme.glassFilterChipColors
 import app.aryan447.mpvium.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import org.koin.compose.koinInject
+import app.aryan447.mpvium.ui.player.MpvPlayer
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -94,12 +95,12 @@ fun VideoSettingsFilterPresetsCard(modifier: Modifier = Modifier) {
               decoderPreferences.sharpnessFilter.set(preset.sharpness)
 
               // Apply to MPV
-              MPVLib.setPropertyInt("brightness", preset.brightness)
-              MPVLib.setPropertyInt("saturation", preset.saturation)
-              MPVLib.setPropertyInt("contrast", preset.contrast)
-              MPVLib.setPropertyInt("gamma", preset.gamma)
-              MPVLib.setPropertyInt("hue", preset.hue)
-              MPVLib.setPropertyInt("sharpen", preset.sharpness)
+              MpvPlayer.mpv.setPropertyInt("brightness", preset.brightness)
+              MpvPlayer.mpv.setPropertyInt("saturation", preset.saturation)
+              MpvPlayer.mpv.setPropertyInt("contrast", preset.contrast)
+              MpvPlayer.mpv.setPropertyInt("gamma", preset.gamma)
+              MpvPlayer.mpv.setPropertyInt("hue", preset.hue)
+              MpvPlayer.mpv.setPropertyInt("sharpen", preset.sharpness)
             },
             label = { Text(preset.displayName) },
             leadingIcon = null,

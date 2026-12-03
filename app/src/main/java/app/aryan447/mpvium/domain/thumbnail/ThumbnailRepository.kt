@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import app.aryan447.mpvium.domain.media.model.Video
 import app.aryan447.mpvium.utils.media.MediaInfoOps
-import `is`.xyz.mpv.FastThumbnails
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +21,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.max
 
 class ThumbnailRepository(
   private val context: Context,
@@ -52,9 +50,6 @@ class ThumbnailRepository(
 
   private val folderStates = ConcurrentHashMap<String, FolderState>()
   private val folderJobs = ConcurrentHashMap<String, Job>()
-
-  // Track videos that failed with FastThumbnails and should use MediaStore
-  private val useMediaStoreForVideo = ConcurrentHashMap<String, Boolean>()
 
   private val _thumbnailReadyKeys =
     MutableSharedFlow<String>(
@@ -105,24 +100,9 @@ class ThumbnailRepository(
               return@async null
             }
 
-            // Check if this video should use MediaStore
-            val videoKey = videoBaseKey(video)
-            val thumbnail = if (useMediaStoreForVideo.containsKey(videoKey)) {
-              // Use MediaStore for this video
-              android.util.Log.d("ThumbnailRepository", "Using MediaStore for ${video.displayName}")
-              generateWithMediaStore(video, diskCacheDimension)
-            } else {
-              // Try FastThumbnails first
-              val fastResult = generateWithFastThumbnails(video, diskCacheDimension)
-              if (fastResult == null) {
-                // FastThumbnails failed, mark for MediaStore and try it
-                android.util.Log.w("ThumbnailRepository", "FastThumbnails failed for ${video.displayName}, falling back to MediaStore")
-                useMediaStoreForVideo[videoKey] = true
-                generateWithMediaStore(video, diskCacheDimension)
-              } else {
-                fastResult
-              }
-            }
+            // Thumbnails come from MediaStore, which is the only thumbnail
+            // source the library exposes now that FastThumbnails is gone.
+            val thumbnail = generateWithMediaStore(video, diskCacheDimension)
 
             if (thumbnail == null) {
               return@async null
@@ -179,7 +159,6 @@ class ThumbnailRepository(
     folderJobs.clear()
     folderStates.clear()
     ongoingOperations.clear()
-    useMediaStoreForVideo.clear()
 
     synchronized(memoryCache) {
       memoryCache.evictAll()
@@ -320,23 +299,6 @@ class ThumbnailRepository(
     return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
   }
 
-  private suspend fun generateWithFastThumbnails(
-    video: Video,
-    dimension: Int,
-  ): Bitmap? {
-    return runCatching {
-      val positionSec = preferredPositionSeconds(video)
-
-      val bmp = FastThumbnails.generateAsync(
-          video.path.ifBlank { video.uri.toString() },
-          positionSec,
-          dimension,
-          useHwDec = false
-      ) ?: return@runCatching null
-      rotateIfNeeded(video, bmp)
-    }.getOrNull()
-  }
-
   private suspend fun generateWithMediaStore(
     video: Video,
     dimension: Int,
@@ -446,28 +408,6 @@ class ThumbnailRepository(
         android.util.Log.e("ThumbnailRepository", "ThumbnailUtils thumbnail generation failed for ${video.displayName}", e)
       }.getOrNull()
     }
-  }
-
-  private fun preferredPositionSeconds(video: Video): Double {
-    val isNetworkUrl = isNetworkUrl(video.path)
-
-    if (isNetworkUrl) {
-      val durationSec = video.duration / 1000.0
-
-      if (durationSec > 0.0) {
-        return 2.0.coerceIn(0.0, max(0.0, durationSec - 0.1))
-      }
-
-      return 2.0
-    }
-
-    val durationSec = video.duration / 1000.0
-
-    if (durationSec <= 0.0 || durationSec < 20.0) return 0.0
-
-    val candidate = 3.0
-
-    return candidate.coerceIn(0.0, max(0.0, durationSec - 0.1))
   }
 
   private fun isNetworkUrl(path: String): Boolean {
