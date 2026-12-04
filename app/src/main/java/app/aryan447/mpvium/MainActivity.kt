@@ -12,6 +12,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -38,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.preference.collectAsState
@@ -49,6 +52,8 @@ import app.aryan447.mpvium.ui.browser.MainScreen
 import app.aryan447.mpvium.ui.onboarding.OnboardingScreen
 import app.aryan447.mpvium.ui.splash.MpviumSplashGate
 import app.aryan447.mpvium.ui.theme.DarkMode
+import app.aryan447.mpvium.ui.theme.LocalNavAnimatedVisibilityScope
+import app.aryan447.mpvium.ui.theme.LocalSharedTransitionScope
 import app.aryan447.mpvium.ui.theme.MpviumTheme
 import app.aryan447.mpvium.ui.theme.themeGlow
 import app.aryan447.mpvium.ui.utils.LocalBackStack
@@ -262,44 +267,57 @@ class MainActivity : AppCompatActivity() {
       app.aryan447.mpvium.ui.utils.LocalIsTv provides isTv,
       LocalBackStack provides typedBackstack
     ) {
-      NavDisplay(
-        backStack = typedBackstack,
-        onBack = {
-          if (typedBackstack.size > 1) {
-            typedBackstack.removeLastOrNull()
-          } else {
-            finish()
-          }
-        },
-        entryProvider = { route -> NavEntry(route) { route.Content() } },
-        popTransitionSpec = {
-          (
-            fadeIn(animationSpec = enterEffects) +
-              scaleIn(initialScale = 1.04f, animationSpec = enterSpatial)
-            ).togetherWith(
-              fadeOut(animationSpec = exitEffects) +
-                scaleOut(targetScale = 0.94f, animationSpec = exitSpatial),
-            )
-        },
-        predictivePopTransitionSpec = {
-          (
-            fadeIn(animationSpec = enterEffects) +
-              scaleIn(initialScale = 1.04f, animationSpec = enterSpatial)
-            ).togetherWith(
-              fadeOut(animationSpec = exitEffects) +
-                scaleOut(targetScale = 0.94f, animationSpec = exitSpatial),
-            )
-        },
-        transitionSpec = {
-          (
-            fadeIn(animationSpec = enterEffects) +
-              scaleIn(initialScale = 0.94f, animationSpec = enterSpatial)
-            ).togetherWith(
-              fadeOut(animationSpec = exitEffects) +
-                scaleOut(targetScale = 1.04f, animationSpec = exitSpatial),
-            )
-        },
-      )
+      @OptIn(ExperimentalSharedTransitionApi::class)
+      SharedTransitionLayout {
+        CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+          NavDisplay(
+            backStack = typedBackstack,
+            onBack = {
+              if (typedBackstack.size > 1) {
+                typedBackstack.removeLastOrNull()
+              } else {
+                finish()
+              }
+            },
+            entryProvider = { route ->
+              NavEntry(route) {
+                CompositionLocalProvider(
+                  LocalNavAnimatedVisibilityScope provides LocalNavAnimatedContentScope.current,
+                ) {
+                  route.Content()
+                }
+              }
+            },
+            popTransitionSpec = {
+              (
+                fadeIn(animationSpec = enterEffects) +
+                  scaleIn(initialScale = 1.04f, animationSpec = enterSpatial)
+                ).togetherWith(
+                  fadeOut(animationSpec = exitEffects) +
+                    scaleOut(targetScale = 0.94f, animationSpec = exitSpatial),
+                )
+            },
+            predictivePopTransitionSpec = {
+              (
+                fadeIn(animationSpec = enterEffects) +
+                  scaleIn(initialScale = 1.04f, animationSpec = enterSpatial)
+                ).togetherWith(
+                  fadeOut(animationSpec = exitEffects) +
+                    scaleOut(targetScale = 0.94f, animationSpec = exitSpatial),
+                )
+            },
+            transitionSpec = {
+              (
+                fadeIn(animationSpec = enterEffects) +
+                  scaleIn(initialScale = 0.94f, animationSpec = enterSpatial)
+                ).togetherWith(
+                  fadeOut(animationSpec = exitEffects) +
+                    scaleOut(targetScale = 1.04f, animationSpec = exitSpatial),
+                )
+            },
+          )
+        }
+      }
 
       // Display Update Dialog when appropriate (only if update feature is enabled)
       if (BuildConfig.ENABLE_UPDATE_FEATURE && updateViewModel != null) {

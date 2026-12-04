@@ -796,6 +796,9 @@ private fun TitlesGridContent(
     ) {
       val appearancePreferences = koinInject<AppearancePreferences>()
       val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
+      val isPhone =
+        !app.aryan447.mpvium.ui.utils.LocalIsTv.current &&
+          LocalConfiguration.current.smallestScreenWidthDp < 600
       if (layoutMode == MediaLayoutMode.GRID) {
         LazyVerticalGrid(
           columns = GridCells.Fixed(columns),
@@ -831,12 +834,14 @@ private fun TitlesGridContent(
                 series = item.series,
                 onClick = { onItemClick(item) },
                 showRating = showPosterRatings,
+                enableSharedElement = isPhone,
               )
               is TitleItem.Movie -> MoviePosterCard(
                 movie = item.movie,
                 onClick = { onItemClick(item) },
                 onLongClick = { onMovieLongClick(item.movie) },
                 showRating = showPosterRatings,
+                enableSharedElement = isPhone,
               )
             }
           }

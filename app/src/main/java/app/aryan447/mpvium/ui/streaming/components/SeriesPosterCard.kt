@@ -47,6 +47,7 @@ import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.cinemaFilmStrip
 import app.aryan447.mpvium.ui.theme.glassRimBrush
+import app.aryan447.mpvium.ui.theme.sharedPosterElement
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 
 @Composable
@@ -56,6 +57,7 @@ fun SeriesPosterCard(
   modifier: Modifier = Modifier,
   cardWidth: Dp = 140.dp,
   showRating: Boolean = false,
+  enableSharedElement: Boolean = false,
 ) {
   val fallbackVideo = series.seasons.values.firstOrNull()?.firstOrNull()?.video
 
@@ -67,7 +69,9 @@ fun SeriesPosterCard(
         fallbackVideo = fallbackVideo,
         isSeries = true,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+          .fillMaxSize()
+          .sharedPosterElement(key = "series-poster-${series.id}", enabled = enableSharedElement),
       )
     },
     onClick = onClick,
