@@ -1,8 +1,14 @@
 package app.aryan447.mpvium.ui.streaming.series
 
 import android.content.res.Configuration
+import android.os.Build
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.blur.BlurRadiusSpec
+import androidx.compose.ui.graphics.blur.BlurStop
+import app.aryan447.mpvium.ui.theme.sharedPosterElement
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -307,7 +313,17 @@ data class SeriesDetailScreen(
       } else {
         val currentSeries = series!!
         val episodesForSeason = currentSeries.seasons[selectedSeason] ?: emptyList()
-        val backdropUrl = currentSeries.backdropUrl ?: currentSeries.posterUrl
+        val detailConfig = LocalConfiguration.current
+        val isTv = app.aryan447.mpvium.ui.utils.LocalIsTv.current
+        val isTablet = detailConfig.smallestScreenWidthDp >= 600
+        val isPhone = !isTv && !isTablet && paneBack == null
+        val hasPoster = !currentSeries.posterUrl.isNullOrBlank()
+        val heroImageUrl = if (isPhone) {
+          currentSeries.posterUrl ?: currentSeries.backdropUrl
+        } else {
+          currentSeries.backdropUrl ?: currentSeries.posterUrl
+        }
+        val hideTitleForPoster = showDetailPoster && isPhone && hasPoster
         val fallbackVideo = currentSeries.seasons.values.firstOrNull()?.firstOrNull()?.video
 
         val detailTopBar: @Composable (Modifier) -> Unit = { modifier ->
@@ -457,18 +473,19 @@ data class SeriesDetailScreen(
             .padding(bottom = 24.dp),
         ) {
           if (showDetailPoster) {
-            // Backdrop Header
+            // Hero Header (Poster on phone, Backdrop on tablet/TV)
             item {
-              val configuration = LocalConfiguration.current
-              val isTv = app.aryan447.mpvium.ui.utils.LocalIsTv.current
-              val isTablet = configuration.smallestScreenWidthDp >= 600
-              val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+              val isLandscape = detailConfig.orientation == Configuration.ORIENTATION_LANDSCAPE
               val headerHeight = when {
                 isTv -> 250.dp
                 isTablet && isLandscape -> 240.dp
                 isTablet -> 280.dp
+                isPhone && hasPoster && !isLandscape -> 480.dp
+                isPhone && hasPoster -> 260.dp
                 else -> 320.dp
               }
+              val isGlass = LocalGlass.current
+              val useProgressiveBlur = isPhone && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
               Box(
                 modifier = Modifier
@@ -476,36 +493,56 @@ data class SeriesDetailScreen(
                   .height(headerHeight),
               ) {
                 StreamingImage(
-                  url = backdropUrl,
+                  url = heroImageUrl,
                   fallbackVideo = fallbackVideo,
                   isSeries = true,
                   contentScale = ContentScale.Crop,
                   maxDimensionPx = maxOf(context.resources.displayMetrics.widthPixels, context.resources.displayMetrics.heightPixels),
-                  modifier = Modifier.fillMaxSize(),
-                )
-
-                // Natural edge blend at the bottom edge only: top ~65-70% is 100% transparent so the poster stays vibrant
-                val isGlass = LocalGlass.current
-                Box(
                   modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                      if (isGlass) {
-                        Brush.verticalGradient(
-                          0.0f to Color.Transparent,
-                          0.70f to Color.Transparent,
-                          1.0f to MaterialTheme.colorScheme.background.copy(alpha = 0.40f),
+                    .sharedPosterElement(key = "series-poster-${currentSeries.id}", enabled = isPhone)
+                    .then(
+                      if (useProgressiveBlur && !isGlass) {
+                        Modifier.blur(
+                          blurRadiusSpec = BlurRadiusSpec.verticalGradient(
+                            stops = listOf(
+                              BlurStop(fraction = 0.00f, radius = 0.dp),
+                              BlurStop(fraction = 0.65f, radius = 0.dp),
+                              BlurStop(fraction = 0.84f, radius = 16.dp),
+                              BlurStop(fraction = 1.00f, radius = 32.dp),
+                            ),
+                          ),
+                          edgeTreatment = BlurredEdgeTreatment.Unbounded,
                         )
                       } else {
-                        Brush.verticalGradient(
-                          0.0f to Color.Transparent,
-                          0.65f to Color.Transparent,
-                          0.88f to MaterialTheme.colorScheme.background.copy(alpha = 0.70f),
-                          1.0f to MaterialTheme.colorScheme.background,
-                        )
-                      }
-                    )
+                        Modifier
+                      },
+                    ),
                 )
+
+                // Unsupported phones (< API 33), tablet/TV, and Glass keep the gradient blend.
+                if (!useProgressiveBlur || isGlass) {
+                  Box(
+                    modifier = Modifier
+                      .fillMaxSize()
+                      .background(
+                        if (isGlass) {
+                          Brush.verticalGradient(
+                            0.0f to Color.Transparent,
+                            0.70f to Color.Transparent,
+                            1.0f to MaterialTheme.colorScheme.background.copy(alpha = 0.40f),
+                          )
+                        } else {
+                          Brush.verticalGradient(
+                            0.0f to Color.Transparent,
+                            0.65f to Color.Transparent,
+                            0.88f to MaterialTheme.colorScheme.background.copy(alpha = 0.70f),
+                            1.0f to MaterialTheme.colorScheme.background,
+                          )
+                        },
+                      ),
+                  )
+                }
 
                 detailTopBar(Modifier.align(Alignment.TopCenter))
               }
@@ -568,8 +605,8 @@ data class SeriesDetailScreen(
                 }
               }
 
-              if (showDetailPoster) {
-                // Title
+              if (showDetailPoster && !hideTitleForPoster) {
+                // Title (hidden on phone when poster is available since poster already includes it)
                 Text(
                   text = currentSeries.title,
                   style = MaterialTheme.typography.headlineLarge.copy(

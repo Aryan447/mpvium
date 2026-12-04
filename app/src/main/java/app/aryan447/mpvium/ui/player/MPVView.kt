@@ -40,6 +40,10 @@ class MPVView(
   private val anime4kManager: Anime4KManager by inject()
 
   var isExiting = false
+  var useExternalTextureSurface = false
+  private var activeVo = "gpu"
+  private var pendingExternalFilePath: String? = null
+  private var externalSurface: Surface? = null
 
   @Volatile
   var isSurfaceReady = false
@@ -48,15 +52,64 @@ class MPVView(
   private var lastAppliedFrameRate = 0f
 
   override fun surfaceCreated(holder: SurfaceHolder) {
+    if (useExternalTextureSurface) return
     super.surfaceCreated(holder)
     isSurfaceReady = true
     syncSurfaceFrameRate()
   }
 
   override fun surfaceDestroyed(holder: SurfaceHolder) {
+    if (useExternalTextureSurface) return
     isSurfaceReady = false
     lastAppliedFrameRate = 0f
     super.surfaceDestroyed(holder)
+  }
+
+  fun queueOrPlayFile(filePath: String) {
+    if (!useExternalTextureSurface) {
+      playFile(filePath)
+      return
+    }
+    if (isSurfaceReady) {
+      MpvPlayer.mpv.command("loadfile", filePath)
+    } else {
+      pendingExternalFilePath = filePath
+    }
+  }
+
+  fun onExternalSurfaceCreated(
+    surface: Surface,
+    width: Int,
+    height: Int,
+  ) {
+    externalSurface = surface
+    MpvPlayer.mpv.attachSurface(surface)
+    MpvPlayer.mpv.setPropertyString("android-surface-size", "${width}x${height}")
+    MpvPlayer.mpv.setOptionString("force-window", "yes")
+    val pending = pendingExternalFilePath
+    if (pending != null) {
+      MpvPlayer.mpv.command("loadfile", pending)
+      pendingExternalFilePath = null
+    } else {
+      MpvPlayer.mpv.setPropertyString("vo", activeVo)
+    }
+    isSurfaceReady = true
+  }
+
+  fun onExternalSurfaceSizeChanged(
+    width: Int,
+    height: Int,
+  ) {
+    MpvPlayer.mpv.setPropertyString("android-surface-size", "${width}x${height}")
+  }
+
+  fun onExternalSurfaceDestroyed() {
+    isSurfaceReady = false
+    lastAppliedFrameRate = 0f
+    externalSurface = null
+    MpvPlayer.mpv.setPropertyString("vo", "null")
+    MpvPlayer.mpv.setPropertyString("force-window", "no")
+    MpvPlayer.mpv.detachSurface()
   }
 
   /**
@@ -70,7 +123,7 @@ class MPVView(
         ?: MpvPlayer.mpv.getPropertyDouble("estimated-vf-fps")
     }.getOrNull()?.toFloat() ?: return
     if (fps <= 0f || fps > 120f || kotlin.math.abs(fps - lastAppliedFrameRate) < 0.01f) return
-    val surface = holder?.surface ?: return
+    val surface = (if (useExternalTextureSurface) externalSurface else holder?.surface) ?: return
     if (!surface.isValid) return
     runCatching {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -85,7 +138,6 @@ class MPVView(
       lastAppliedFrameRate = fps
     }
   }
-
   fun getVideoOutAspect(): Double? {
     // Try to get aspect from video-params/aspect first
     val rawAspect = MpvPlayer.mpv.getPropertyDouble("video-params/aspect")
@@ -152,7 +204,8 @@ class MPVView(
     MpvConfigWriter.setOptionString("profile", profile)
     // The video output is always app-owned: the Android surface is attached to
     // this view, so mpv.conf cannot choose a vo that would bypass it.
-    setVo(if (decoderPreferences.gpuNext.get()) "gpu-next" else "gpu")
+    activeVo = if (decoderPreferences.gpuNext.get()) "gpu-next" else "gpu"
+    setVo(activeVo)
 
     // Set GPU API context (Vulkan or OpenGL)
     if (decoderPreferences.useVulkan.get()) {
