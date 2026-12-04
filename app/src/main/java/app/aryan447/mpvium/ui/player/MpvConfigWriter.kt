@@ -1,7 +1,7 @@
 package app.aryan447.mpvium.ui.player
 
 import app.aryan447.mpvium.preferences.MpvConfigOwnershipPolicy
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 
 /**
  * Writes player options through the mpv.conf ownership policy.
@@ -15,41 +15,41 @@ import `is`.xyz.mpv.MPVLib
 object MpvConfigWriter {
   fun setOptionString(name: String, value: String) {
     if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
-    MPVLib.setOptionString(name, value)
+    MpvPlayer.mpv.setOptionString(name, value)
   }
 
   fun setPropertyString(name: String, value: String) {
     if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
-    MPVLib.setPropertyString(name, value)
+    MpvPlayer.mpv.setPropertyString(name, value)
   }
 
   fun setPropertyInt(name: String, value: Int) {
     if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
-    MPVLib.setPropertyInt(name, value)
+    MpvPlayer.mpv.setPropertyInt(name, value)
   }
 
   fun setPropertyFloat(name: String, value: Float) {
     if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
-    MPVLib.setPropertyFloat(name, value)
+    MpvPlayer.mpv.setPropertyFloat(name, value)
   }
 
   fun setPropertyDouble(name: String, value: Double) {
     if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
-    MPVLib.setPropertyDouble(name, value)
+    MpvPlayer.mpv.setPropertyDouble(name, value)
   }
 
   fun setPropertyBoolean(name: String, value: Boolean) {
     if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
-    MPVLib.setPropertyBoolean(name, value)
+    MpvPlayer.mpv.setPropertyBoolean(name, value)
   }
 
   fun setPropertyLong(name: String, value: Long) {
     if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
-    MPVLib.setPropertyLong(name, value)
+    MpvPlayer.mpv.setPropertyLong(name, value)
   }
 
   fun command(vararg args: String) {
     if (MpvConfigOwnershipPolicy.shouldSuppress(args)) return
-    MPVLib.command(*args)
+    MpvPlayer.mpv.command(*args)
   }
 }

@@ -55,6 +55,7 @@ androidx-documentfile = { group = "androidx.documentfile", name = "documentfile"
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version = "1.2.0" }
 seeker = "com.github.abdallahmehiz:seeker:2.0.1"
 mediainfo-lib = "com.github.aryan447:mediainfoAndroid:v1.0.0-fix"
+mpv-android-lib = "io.github.aryan447:mpv-android-lib:0.1.1"
 
 koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koin" }
 koin-core = { module = "io.insert-koin:koin-core" }
