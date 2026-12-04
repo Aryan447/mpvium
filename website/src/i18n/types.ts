@@ -12,6 +12,8 @@ export interface SiteTranslations {
     changelogDescription: string;
     downloadTitle: string;
     downloadDescription: string;
+    supportTitle: string;
+    supportDescription: string;
     notFoundTitle: string;
     notFoundDescription: string;
   };
@@ -21,6 +23,7 @@ export interface SiteTranslations {
     screenshots: string;
     changelog: string;
     download: string;
+    support: string;
     openMenu: string;
     closeMenu: string;
     languageLabel: string;
@@ -118,6 +121,17 @@ export interface SiteTranslations {
     subtitleSuffix: string;
     empty: string;
   };
+  supportPage: {
+    heading: string;
+    body: string;
+    coffeeTitle: string;
+    coffeeDescription: string;
+    coffeeButton: string;
+    starTitle: string;
+    starDescription: string;
+    starButton: string;
+    note: string;
+  };
   notFoundPage: {
     title: string;
     body: string;
@@ -126,6 +140,7 @@ export interface SiteTranslations {
   footer: {
     releases: string;
     doctrine: string;
+    support: string;
     abiNote: string;
   };
 }

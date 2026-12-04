@@ -20,6 +20,8 @@ export const es: SiteTranslations = {
     downloadTitle: "Descargar — mpvium",
     downloadDescription:
       "Descarga los APK de mpvium: compilaciones estables y preliminares para cada arquitectura de CPU.",
+    supportTitle: "Apoyar — mpvium",
+    supportDescription: "Apoya el desarrollo de mpvium con Buy Me a Coffee o dejando una estrella en GitHub.",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "Página no encontrada.",
   },
@@ -29,6 +31,7 @@ export const es: SiteTranslations = {
     screenshots: "Capturas",
     changelog: "Cambios",
     download: "Descargar",
+    support: "Apoyar",
     openMenu: "Abrir menú",
     closeMenu: "Cerrar menú",
     languageLabel: "Idioma",
@@ -278,6 +281,17 @@ export const es: SiteTranslations = {
     subtitleSuffix: ".",
     empty: "Aún no hay entradas en el registro de cambios.",
   },
+  supportPage: {
+    heading: "Apoyar a mpvium",
+    body: "mpvium es gratis, de código abierto y no tiene anuncios. Si te ha sido útil, puedes apoyar su desarrollo con una donación — y si no puedes, dejar una estrella en GitHub significa lo mismo.",
+    coffeeTitle: "Buy Me a Coffee",
+    coffeeDescription: "Apoya el desarrollo continuo con una contribución única o mensual.",
+    coffeeButton: "Buy Me a Coffee",
+    starTitle: "Estrella en GitHub",
+    starDescription: "Ayuda a otras personas a descubrir mpvium dejando una estrella en el repositorio.",
+    starButton: "Estrella en GitHub",
+    note: "Todas las funciones de mpvium siguen siendo gratuitas y abiertas bajo GPL-3.0-or-later, dones o no.",
+  },
   notFoundPage: {
     title: "Falta este carrete.",
     body: "La página que buscas no existe.",
@@ -286,6 +300,7 @@ export const es: SiteTranslations = {
   footer: {
     releases: "Lanzamientos",
     doctrine: "Doctrina",
+    support: "Apoyar",
     abiNote: "Los APK estables y preliminares son arm64-v8a. Otras ABI en la página de lanzamientos.",
   },
 };

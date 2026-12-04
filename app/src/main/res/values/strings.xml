@@ -507,6 +507,8 @@
   <string name="pref_about_title">About</string>
   <string name="pref_about_summary">Acknowledgments, licenses</string>
   <string name="pref_about_oss_libraries">Libraries</string>
+  <string name="pref_about_support_title">Support mpvium</string>
+  <string name="pref_about_support_summary">Free and ad-free. Buy Me a Coffee or star on GitHub</string>
   <string name="player_sheets_add_ext_sub">Add external subtitles</string>
   <string name="player_sheets_add_ext_audio">Add external audio tracks</string>
   <string name="player_sheets_tracks_off">Off</string>
@@ -625,6 +627,7 @@
   <string name="discord_url" translatable="false">https://discord.gg/g72fmqU7Sw</string>
   <string name="telegram_url" translatable="false">https://t.me/mpvium</string>
   <string name="reddit_url" translatable="false">https://www.reddit.com/r/mpvium/</string>
+  <string name="support_url" translatable="false">https://mpvium.pages.dev/support</string>
   <string name="swap_the_volume_and_brightness_slider">Swap volume and brightness slider</string>
   <string name="pref_player_display_reduce_player_animation">Reduce player animation</string>
   <string name="pref_player_display_hide_player_control_time">Hide player control time</string>

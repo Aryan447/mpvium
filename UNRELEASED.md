@@ -1,4 +1,5 @@
 ### Added
+- Added an optional Support link in About that opens the website's support page.
 
 ### Changed
 

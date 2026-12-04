@@ -143,6 +143,10 @@ for tester discussion, preview builds, and help.
 Good first contributions: tablet / large-screen polish, performance +
 battery measurements, player UX fixes, SMB / FTP / WebDAV fixes, docs.
 
+## Support
+
+mpvium is free, open source, and has no ads. If it has been useful to you, you can support its development on the [support page](https://mpvium.pages.dev/support) or via [Buy Me a Coffee](https://buymeacoffee.com/aryan4477) — and if you can’t, leaving a star on GitHub means just as much.
+
 ## License
 
 mpvium as a whole is distributed under the [GNU General Public License v3.0 or later](LICENSE).
