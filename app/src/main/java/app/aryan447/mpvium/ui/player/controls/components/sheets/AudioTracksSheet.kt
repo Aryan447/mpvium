@@ -50,10 +50,11 @@ import app.aryan447.mpvium.ui.player.TrackNode
 import app.aryan447.mpvium.ui.theme.glassFilterChipColors
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.LocalIsTv
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.compose.koinInject
+import app.aryan447.mpvium.ui.player.MpvPlayer
 
 @Composable
 fun AudioTracksSheet(
@@ -144,11 +145,11 @@ fun AudioTracksSheet(
                 }
                 audioPreferences.audioChannels.set(channel)
                 if (channel == AudioChannels.ReverseStereo) {
-                  MPVLib.setPropertyString(AudioChannels.AutoSafe.property, AudioChannels.AutoSafe.value)
+                  MpvPlayer.mpv.setPropertyString(AudioChannels.AutoSafe.property, AudioChannels.AutoSafe.value)
                 } else {
-                  MPVLib.setPropertyString(AudioChannels.ReverseStereo.property, "")
+                  MpvPlayer.mpv.setPropertyString(AudioChannels.ReverseStereo.property, "")
                 }
-                MPVLib.setPropertyString(channel.property, channel.value)
+                MpvPlayer.mpv.setPropertyString(channel.property, channel.value)
               },
               label = { Text(text = stringResource(id = channel.title)) },
               leadingIcon = null,

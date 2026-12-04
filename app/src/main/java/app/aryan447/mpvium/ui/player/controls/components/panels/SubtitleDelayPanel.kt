@@ -50,11 +50,13 @@ import app.aryan447.mpvium.presentation.components.OutlinedNumericChooser
 import app.aryan447.mpvium.ui.player.controls.CARDS_MAX_WIDTH
 import app.aryan447.mpvium.ui.player.controls.panelCardsColors
 import app.aryan447.mpvium.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
+import app.aryan447.mpvium.ui.player.MpvPlayer
+import `is`.xyz.mpv.propFlow
 
 @Composable
 fun SubtitleDelayPanel(
@@ -69,27 +71,27 @@ fun SubtitleDelayPanel(
       SubtitleDelayTitle(onClose = onDismissRequest)
     }
   ) {
-    val delay by MPVLib.propDouble["sub-delay"].collectAsState()
+    val delay by MpvPlayer.mpv.propFlow<Double>("sub-delay").collectAsState()
     val delayFloat by remember { derivedStateOf { (delay ?: 0.0).toFloat() } }
-    val speed by MPVLib.propDouble["sub-speed"].collectAsState()
+    val speed by MpvPlayer.mpv.propFlow<Double>("sub-speed").collectAsState()
     val speedFloat by remember { derivedStateOf { (speed ?: 1.0).toFloat() } }
 
     // We unwrap the card content here because DraggablePanel already provides the card
     SubtitleDelayCardContent(
       delay = delayFloat,
       onDelayChange = {
-        MPVLib.setPropertyDouble("sub-delay", it.toDouble())
+        MpvPlayer.mpv.setPropertyDouble("sub-delay", it.toDouble())
       },
       speed = speedFloat,
-      onSpeedChange = { MPVLib.setPropertyDouble("sub-speed", it.toDouble()) },
+      onSpeedChange = { MpvPlayer.mpv.setPropertyDouble("sub-speed", it.toDouble()) },
       onApply = {
         preferences.defaultSubDelay.set((delayFloat * 1000).roundToInt())
         val currentSpeed = speed ?: 1.0
         if (currentSpeed in 0.1..10.0) preferences.defaultSubSpeed.set(currentSpeed.toFloat())
       },
       onReset = {
-        MPVLib.setPropertyDouble("sub-delay", preferences.defaultSubDelay.get() / 1000.0)
-        MPVLib.setPropertyDouble("sub-speed", preferences.defaultSubSpeed.get().toDouble())
+        MpvPlayer.mpv.setPropertyDouble("sub-delay", preferences.defaultSubDelay.get() / 1000.0)
+        MpvPlayer.mpv.setPropertyDouble("sub-speed", preferences.defaultSubSpeed.get().toDouble())
       },
     )
   }

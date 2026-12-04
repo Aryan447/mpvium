@@ -72,10 +72,10 @@ import app.aryan447.mpvium.ui.theme.glassFilterChipColors
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
-import `is`.xyz.mpv.MPVLib
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import app.aryan447.mpvium.ui.player.MpvPlayer
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -256,8 +256,8 @@ fun MoreSheet(
                   if (statisticsPage != page) {
                     haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                   }
-                  if ((page == 0) xor (statisticsPage == 0)) MPVLib.command("script-binding", "stats/display-stats-toggle")
-                  if (page != 0) MPVLib.command("script-binding", "stats/display-page-$page")
+                  if ((page == 0) xor (statisticsPage == 0)) MpvPlayer.mpv.command("script-binding", "stats/display-stats-toggle")
+                  if (page != 0) MpvPlayer.mpv.command("script-binding", "stats/display-page-$page")
                   advancedPreferences.enabledStatisticsPage.set(page)
                 },
                 selected = statisticsPage == page,
@@ -271,8 +271,8 @@ fun MoreSheet(
 
       // Shaders Controls
       if (enableAnime4K && (!gpuNext || useVulkan)) {
-        val width = MPVLib.getPropertyInt("video-params/w") ?: 0
-        val height = MPVLib.getPropertyInt("video-params/h") ?: 0
+        val width = MpvPlayer.mpv.getPropertyInt("video-params/w") ?: 0
+        val height = MpvPlayer.mpv.getPropertyInt("video-params/h") ?: 0
         val isHighRes = width >= 3840 || height >= 2160
 
         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
@@ -328,7 +328,7 @@ fun MoreSheet(
                           }
 
                           val shaderChain = anime4kManager.getShaderChain(currentMode, quality)
-                          MPVLib.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
+                          MpvPlayer.mpv.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
                           onAnime4KChanged()
                         }
                       }
@@ -371,7 +371,7 @@ fun MoreSheet(
                           }
 
                           val shaderChain = anime4kManager.getShaderChain(modeEnum, currentQuality)
-                          MPVLib.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
+                          MpvPlayer.mpv.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
                           onAnime4KChanged()
                         }
                       }

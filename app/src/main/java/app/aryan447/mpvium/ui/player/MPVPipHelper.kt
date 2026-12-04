@@ -16,7 +16,7 @@ import androidx.annotation.DrawableRes
 import androidx.appcompat.app.AppCompatActivity
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.preferences.PlayerPreferences
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -51,14 +51,14 @@ class MPVPipHelper(
           intent: Intent?,
         ) {
           // Use precise seeking for videos shorter than 2 minutes (120 seconds) or if preference is enabled
-          val duration = MPVLib.getPropertyInt("duration") ?: 0
+          val duration = MpvPlayer.mpv.getPropertyInt("duration") ?: 0
           val shouldUsePreciseSeeking = playerPreferences.usePreciseSeeking.get() || duration < 120
           val seekMode = if (shouldUsePreciseSeeking) "relative+exact" else "relative+keyframes"
           when (intent?.getIntExtra(PIP_INTENT_ACTION, 0)) {
-            PIP_PLAY -> MPVLib.setPropertyBoolean("pause", false)
-            PIP_PAUSE -> MPVLib.setPropertyBoolean("pause", true)
-            PIP_REWIND -> MPVLib.command("seek", "-10", seekMode)
-            PIP_FORWARD -> MPVLib.command("seek", "10", seekMode)
+            PIP_PLAY -> MpvPlayer.mpv.setPropertyBoolean("pause", false)
+            PIP_PAUSE -> MpvPlayer.mpv.setPropertyBoolean("pause", true)
+            PIP_REWIND -> MpvPlayer.mpv.command("seek", "-10", seekMode)
+            PIP_FORWARD -> MpvPlayer.mpv.command("seek", "10", seekMode)
           }
           updatePictureInPictureParams()
         }
@@ -103,8 +103,8 @@ class MPVPipHelper(
       }.build()
 
   private fun getVideoAspectRatio(): Rational? {
-    val width = MPVLib.getPropertyInt("video-out-params/dw") ?: 0
-    val height = MPVLib.getPropertyInt("video-out-params/dh") ?: 0
+    val width = MpvPlayer.mpv.getPropertyInt("video-out-params/dw") ?: 0
+    val height = MpvPlayer.mpv.getPropertyInt("video-out-params/dh") ?: 0
 
     if (width == 0 || height == 0) return null
 
@@ -131,7 +131,7 @@ class MPVPipHelper(
   }
 
   private fun createPipActions(): List<RemoteAction> {
-    val isPlaying = MPVLib.getPropertyBoolean("pause") == false
+    val isPlaying = MpvPlayer.mpv.getPropertyBoolean("pause") == false
 
     return listOf(
       createRemoteAction("rewind", android.R.drawable.ic_media_rew, PIP_REWIND),

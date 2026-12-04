@@ -62,13 +62,14 @@ import app.aryan447.mpvium.presentation.components.PlayerSheet
 import app.aryan447.mpvium.presentation.components.SliderItem
 import app.aryan447.mpvium.ui.theme.glassFilterChipColors
 import app.aryan447.mpvium.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import me.zhanghai.compose.preference.SwitchPreference
 import org.koin.compose.koinInject
 import app.aryan447.mpvium.presentation.components.RepeatingIconButton
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import app.aryan447.mpvium.ui.player.MpvPlayer
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -261,7 +262,7 @@ fun PlaybackSpeedSheet(
                 .clickable {
                     val newValue = !pitchCorrection
                     audioPreferences.audioPitchCorrection.set(newValue)
-                    MPVLib.setPropertyBoolean("audio-pitch-correction", newValue)
+                    MpvPlayer.mpv.setPropertyBoolean("audio-pitch-correction", newValue)
                 }
                 .padding(horizontal = MaterialTheme.spacing.medium, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -283,7 +284,7 @@ fun PlaybackSpeedSheet(
                 checked = pitchCorrection,
                 onCheckedChange = {
                     audioPreferences.audioPitchCorrection.set(it)
-                    MPVLib.setPropertyBoolean("audio-pitch-correction", it)
+                    MpvPlayer.mpv.setPropertyBoolean("audio-pitch-correction", it)
                 },
                 modifier = Modifier.scale(0.8f) // Make switch slightly smaller
             )
