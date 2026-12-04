@@ -63,10 +63,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ripple
 import androidx.compose.ui.draw.clip
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import app.aryan447.mpvium.ui.player.MpvPlayer
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -201,8 +202,8 @@ val scope = rememberCoroutineScope()
               )
             },
             onClick = {
-              if ((page == 0) xor (statisticsPage == 0)) MPVLib.command("script-binding", "stats/display-stats-toggle")
-              if (page != 0) MPVLib.command("script-binding", "stats/display-page-$page")
+              if ((page == 0) xor (statisticsPage == 0)) MpvPlayer.mpv.command("script-binding", "stats/display-stats-toggle")
+              if (page != 0) MpvPlayer.mpv.command("script-binding", "stats/display-page-$page")
               advancedPreferences.enabledStatisticsPage.set(page)
             },
             selected = statisticsPage == page,
@@ -215,8 +216,8 @@ val scope = rememberCoroutineScope()
       // Shaders Controls
       if (enableAnime4K && (!gpuNext || useVulkan)) {
         // Auto-detect resolution to disable for 4K+
-        val width = MPVLib.getPropertyInt("video-params/w") ?: 0
-        val height = MPVLib.getPropertyInt("video-params/h") ?: 0
+        val width = MpvPlayer.mpv.getPropertyInt("video-params/w") ?: 0
+        val height = MpvPlayer.mpv.getPropertyInt("video-params/h") ?: 0
         val isHighRes = width >= 3840 || height >= 2160
 
         // Presets (Mode) - Now on Top
@@ -266,7 +267,7 @@ val scope = rememberCoroutineScope()
                     val shaderChain = anime4kManager.getShaderChain(currentMode, quality)
 
                     // Use setPropertyString for runtime changes
-                    MPVLib.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
+                    MpvPlayer.mpv.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
                     onAnime4KChanged()
                   }
                 }
@@ -311,7 +312,7 @@ val scope = rememberCoroutineScope()
                     val shaderChain = anime4kManager.getShaderChain(modeEnum, currentQuality)
 
                     // Use setPropertyString for runtime changes
-                    MPVLib.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
+                    MpvPlayer.mpv.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
                     onAnime4KChanged()
                   }
                 }

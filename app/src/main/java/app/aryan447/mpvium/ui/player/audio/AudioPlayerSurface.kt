@@ -81,8 +81,10 @@ import app.aryan447.mpvium.ui.player.PlayerViewModel
 import app.aryan447.mpvium.ui.player.RepeatMode
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassRimBrush
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import java.util.Locale
+import app.aryan447.mpvium.ui.player.MpvPlayer
+import `is`.xyz.mpv.propFlow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,10 +103,10 @@ fun AudioPlayerSurface(
   val album by viewModel.audioAlbum.collectAsState()
   val artworkUri by viewModel.audioArtUri.collectAsState()
 
-  val paused by MPVLib.propBoolean["pause"].collectAsState()
+  val paused by MpvPlayer.mpv.propFlow<Boolean>("pause").collectAsState()
   val isPlaying = paused == false
-  val pos by MPVLib.propInt["time-pos"].collectAsState()
-  val duration by MPVLib.propInt["duration"].collectAsState()
+  val pos by MpvPlayer.mpv.propFlow<Int>("time-pos").collectAsState()
+  val duration by MpvPlayer.mpv.propFlow<Int>("duration").collectAsState()
   val shuffleEnabled by viewModel.shuffleEnabled.collectAsState()
   val repeatMode by viewModel.repeatMode.collectAsState()
 

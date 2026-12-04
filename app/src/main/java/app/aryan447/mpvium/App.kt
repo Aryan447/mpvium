@@ -8,7 +8,6 @@ import app.aryan447.mpvium.di.PreferencesModule
 import app.aryan447.mpvium.presentation.crash.CrashActivity
 import app.aryan447.mpvium.presentation.crash.GlobalExceptionHandler
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
-import `is`.xyz.mpv.FastThumbnails
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,8 +37,6 @@ class App : Application() {
     }
 
     Thread.setDefaultUncaughtExceptionHandler(GlobalExceptionHandler(applicationContext, CrashActivity::class.java))
-
-    FastThumbnails.initialize(this)
 
     // Perform cache maintenance on app startup (non-blocking)
     applicationScope.launch {

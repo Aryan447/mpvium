@@ -1,11 +1,11 @@
 package app.aryan447.mpvium.ui.player
 
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import `is`.xyz.mpv.MPVNode
 
 class PlayerObserver(
   private val activity: PlayerActivity,
-) : MPVLib.EventObserver {
+) : MPV.EventObserver {
   override fun eventProperty(property: String) {
     if (activity.player.isExiting) return
     activity.runOnUiThread { activity.onObserverEvent(property) }
