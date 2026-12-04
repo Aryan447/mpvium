@@ -129,10 +129,6 @@
   <string name="pref_appearance_unlimited_name_lines_summary">Показывать полные названия папок и видео без обрезки</string>
   <string name="pref_appearance_player_buttons_background_title">Фон кнопок плеера</string>
   <string name="pref_appearance_player_buttons_background_summary">Показывать подложку за кнопками управления плеером</string>
-  <string name="pref_appearance_player_hide_controls_never">Не скрывать</string>
-  <string name="pref_appearance_player_hide_controls_default">По умолчанию</string>
-  <string name="pref_appearance_player_hide_controls_custom">Пользовательская</string>
-  <string name="pref_appearance_player_enter_custom_hide_delay">Введите задержку в милисекундах</string>
   <string name="pref_player_colors_title">Полная раскраска плеера</string>
   <string name="pref_player_colors_summary_on">Значки плеера используют акцентный цвет темы на нейтральных элементах; полоса перемотки и ползунки тоже</string>
   <string name="pref_player_colors_summary_off">Значки остаются нейтральными; акцентный цвет темы используется только для полосы перемотки и ползунков громкости и яркости</string>
@@ -624,7 +620,11 @@
   <string name="toast_sleep_timer_ended">Таймер сна завершён</string>
   <string name="swap_the_volume_and_brightness_slider">Поменять местами ползунки громкости и яркости</string>
   <string name="pref_player_display_reduce_player_animation">Уменьшить анимацию плеера</string>
+  <string name="pref_behavior_title">Поведение</string>
   <string name="pref_player_display_hide_player_control_time">Задержка скрытия элементов управления</string>
+  <string name="pref_behavior_never_hide">Не скрывать</string>
+  <string name="pref_behavior_hide_after">Скрыть через %1$.1f с</string>
+  <string name="pref_behavior_hide_after_default">По умолчанию (%1$.1f с)</string>
   <string name="show_splash_ovals_on_double_tap_to_seek">Показывать волну при перемотке двойным касанием</string>
   <string name="show_time_on_double_tap_to_seek">Показывать время перемотки</string>
   <string name="player_sheets_frame_navigation_title">Покадровая навигация</string>

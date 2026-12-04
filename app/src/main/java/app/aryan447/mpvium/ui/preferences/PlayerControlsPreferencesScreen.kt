@@ -17,27 +17,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,12 +46,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.R
-import app.aryan447.mpvium.domain.player.ControlsDisappearTimeout
+import app.aryan447.mpvium.domain.player.ControlsHideDelay
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.PlayerButton
 import app.aryan447.mpvium.preferences.PlayerLayout
@@ -66,12 +59,14 @@ import app.aryan447.mpvium.preferences.SeekbarStyle
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.ui.preferences.components.PlayerButtonChip
-import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
+import me.zhanghai.compose.preference.SliderPreference
 import org.koin.compose.koinInject
+import kotlin.math.roundToInt
+import androidx.compose.ui.platform.LocalLocale
 
 // Enum to identify which region we are editing
 @Serializable
@@ -82,12 +77,6 @@ enum class ControlRegion {
   PORTRAIT_BOTTOM,
   MODERN_ACTIONS,
   MODERN_TOP_LEFT,
-}
-
-private enum class AutoHideOption {
-  Default,
-  Never,
-  Custom,
 }
 
 @Serializable
@@ -145,10 +134,9 @@ object PlayerControlsPreferencesScreen : Screen {
         "player.controls.bottom_right" to 3,
         "player.controls.bottom_left" to 3,
         "player.controls.portrait_bottom" to 5,
-        "player.controls.colors" to 13,
-        "player.controls.buttons_background" to 13,
-        "player.controls.hide_buttons_background" to 13,
-        "player.controls.hide_control_time" to 13,
+        "player.controls.colors" to if (isTv) 9 else 13,
+        "player.controls.buttons_background" to if (isTv) 9 else 13,
+        "player.behavior.hide_controls" to if (isTv) 11 else 15,
       ),
     )
 
@@ -349,16 +337,12 @@ object PlayerControlsPreferencesScreen : Screen {
 
           // Appearance Section
           item {
-            PreferenceSectionHeader(title = "Appearance", count = 3)
+            PreferenceSectionHeader(title = "Appearance", count = 2)
           }
 
           item {
             val playerFullColors by appearancePrefs.playerFullColors.collectAsState()
             val playerButtonsBackground by appearancePrefs.playerButtonsBackground.collectAsState()
-            val playerTimeToDisappear by playerPrefs.playerTimeToDisappear.collectAsState()
-
-            var showCustomTimeDialog by remember { mutableStateOf(false) }
-            var customTimeValue by remember { mutableStateOf("") }
 
             PreferenceCard {
               HapticSwitchPreference(
@@ -402,103 +386,79 @@ object PlayerControlsPreferencesScreen : Screen {
                 },
                 modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.buttons_background"),
               )
+            }
+          }
 
-              PreferenceDivider()
+          item {
+            PreferenceSectionHeader(title = stringResource(R.string.pref_behavior_title), count = 1)
+          }
 
-              val currentOption = when (playerTimeToDisappear) {
-                ControlsDisappearTimeout.DEFAULT -> AutoHideOption.Default
-                ControlsDisappearTimeout.NEVER -> AutoHideOption.Never
-                else -> AutoHideOption.Custom
+          item {
+            PreferenceCard(
+              modifier = Modifier.settingsHighlightTarget(
+                highlightState,
+                "player.behavior.hide_controls",
+                isCard = true,
+              ),
+            ) {
+              val playerTimeToDisappear by playerPrefs.playerTimeToDisappear.collectAsState()
+
+              fun Int.toSliderValue(defaultValue: Int): Int =
+                if (this == ControlsHideDelay.DEFAULT) defaultValue
+                else coerceIn(ControlsHideDelay.Constraints.RANGE)
+
+              fun Int.fromSliderValue(defaultValue: Int): Int =
+                if (this == defaultValue) ControlsHideDelay.DEFAULT else this
+
+              val currentDefaultHideDelay = when {
+                isTv -> ControlsHideDelay.Defaults.TV
+                isModernLayout -> ControlsHideDelay.Defaults.MODERN
+                else -> ControlsHideDelay.Defaults.CLASSIC
               }
 
-              ExpressiveListPreference(
-                value = currentOption,
-                onValueChange = { option ->
-                  when (option) {
-                    AutoHideOption.Default -> playerPrefs.playerTimeToDisappear.set(ControlsDisappearTimeout.DEFAULT)
-                    AutoHideOption.Never -> playerPrefs.playerTimeToDisappear.set(ControlsDisappearTimeout.NEVER)
-                    AutoHideOption.Custom -> {
-                      customTimeValue = if (playerTimeToDisappear in ControlsDisappearTimeout.Constraints.MIN..ControlsDisappearTimeout.Constraints.MAX) {
-                        playerTimeToDisappear.toString()
-                      } else {
-                        ControlsDisappearTimeout.Defaults.CLASSIC.toString()
-                      }
-                      showCustomTimeDialog = true
-                    }
-                  }
-                },
-                values = AutoHideOption.entries,
-                valueToText = { option ->
-                  AnnotatedString(
-                    when (option) {
-                      AutoHideOption.Default -> stringResource(R.string.pref_appearance_player_hide_controls_default)
-                      AutoHideOption.Never -> stringResource(R.string.pref_appearance_player_hide_controls_never)
-                      AutoHideOption.Custom -> stringResource(R.string.pref_appearance_player_hide_controls_custom)
-                    }
-                  )
+              val currentHideDelay = playerTimeToDisappear.toSliderValue(currentDefaultHideDelay)
+              var sliderValue by remember(currentHideDelay) {
+                mutableFloatStateOf(currentHideDelay.toFloat())
+              }
+
+              val neverHideText = stringResource(id = R.string.pref_behavior_never_hide)
+              val hideAfterFormat = stringResource(id = R.string.pref_behavior_hide_after)
+              val hideAfterDefaultFormat = stringResource(id = R.string.pref_behavior_hide_after_default)
+
+              SliderPreference(
+                value = currentHideDelay.toFloat(),
+                onValueChange = {
+                  val value = it.roundToInt()
+                  playerPrefs.playerTimeToDisappear.set(value.fromSliderValue(currentDefaultHideDelay))
                 },
                 icon = { PreferenceRowIcon(icon = Icons.Outlined.Timer) },
                 title = { Text(text = stringResource(R.string.pref_player_display_hide_player_control_time)) },
+                valueRange = ControlsHideDelay.Constraints.RANGE_F,
+                valueSteps = (ControlsHideDelay.Constraints.MAX - ControlsHideDelay.Constraints.MIN) / 500 - 1,
                 summary = {
-                  Text(
-                    text = when (currentOption) {
-                      AutoHideOption.Default -> stringResource(R.string.pref_appearance_player_hide_controls_default)
-                      AutoHideOption.Never -> stringResource(R.string.pref_appearance_player_hide_controls_never)
-                      AutoHideOption.Custom -> stringResource(
-                        R.string.generic_ms_value,
-                        playerTimeToDisappear,
-                      )
-                    },
-                  )
+                  val text = when (val currentMs = sliderValue.roundToInt()) {
+                    ControlsHideDelay.NEVER -> neverHideText
+                    currentDefaultHideDelay -> String.format(LocalLocale.current.platformLocale, hideAfterDefaultFormat, currentMs / 1000f)
+                    else -> String.format(LocalLocale.current.platformLocale, hideAfterFormat, currentMs / 1000f)
+                  }
+                  Text(text)
                 },
-                modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.hide_control_time"),
+                onSliderValueChange = { draggingValue ->
+                  sliderValue = draggingValue
+                },
+                sliderValue = sliderValue,
               )
-            }
 
-            if (showCustomTimeDialog) {
-              AlertDialog(
-                onDismissRequest = { showCustomTimeDialog = false },
-                containerColor = glassSheetContainerColor(MaterialTheme.colorScheme.surface),
-                title = { Text(text = stringResource(R.string.pref_player_display_hide_player_control_time)) },
-                text = {
-                  Column(
-                    modifier = Modifier
-                      .fillMaxWidth()
-                      .verticalScroll(rememberScrollState()),
-                  ) {
-                    Text(
-                      text = stringResource(R.string.pref_appearance_player_enter_custom_hide_delay),
-                      modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                    OutlinedTextField(
-                      value = customTimeValue,
-                      onValueChange = { customTimeValue = it },
-                      label = { Text(stringResource(R.string.milliseconds)) },
-                      keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                      modifier = Modifier.fillMaxWidth(),
-                      singleLine = true,
-                    )
-                  }
+              TextButton(
+                enabled = sliderValue.roundToInt() != currentDefaultHideDelay,
+                onClick = {
+                  sliderValue = currentDefaultHideDelay.toFloat()
+                  playerPrefs.playerTimeToDisappear.set(ControlsHideDelay.DEFAULT)
                 },
-                confirmButton = {
-                  TextButton(
-                    onClick = {
-                      val value = customTimeValue.toIntOrNull()
-                      if (value != null && value in ControlsDisappearTimeout.Constraints.MIN..ControlsDisappearTimeout.Constraints.MAX) {
-                        playerPrefs.playerTimeToDisappear.set(value)
-                        showCustomTimeDialog = false
-                      }
-                    },
-                  ) {
-                    Text(stringResource(R.string.generic_ok))
-                  }
-                },
-                dismissButton = {
-                  TextButton(onClick = { showCustomTimeDialog = false }) {
-                    Text(stringResource(R.string.generic_cancel))
-                  }
-                },
-              )
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 0.dp),
+              ) {
+                Text(text = stringResource(id = R.string.pref_layout_reset_default))
+              }
             }
           }
         }

@@ -1,12 +1,14 @@
 package app.aryan447.mpvium.domain.player
 
-object ControlsDisappearTimeout {
+object ControlsHideDelay {
   const val DEFAULT = -1
   const val NEVER = 0
 
   object Constraints {
-    const val MIN = 500
-    const val MAX = Int.MAX_VALUE
+    const val MIN = 0
+    const val MAX = 30000
+    val RANGE = MIN..MAX
+    val RANGE_F = MIN.toFloat()..MAX.toFloat()
   }
 
   object Defaults {
