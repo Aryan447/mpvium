@@ -20,7 +20,7 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 -dontobfuscate
--keep,allowoptimization class is.xyz.mpv.** { public protected *; }
+-keep class is.xyz.mpv.** { *; }
 -keep,allowoptimization class net.mediaarea.mediainfo.lib.** { public protected *; }
 -dontwarn org.xmlpull.v1.**
 -dontnote org.xmlpull.v1.**

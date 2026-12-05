@@ -2,6 +2,7 @@ package app.aryan447.mpvium.ui.player
 
 import android.app.ActivityManager
 import android.content.Context
+import android.os.Build
 import android.os.Environment
 import android.util.AttributeSet
 
@@ -20,7 +21,7 @@ import app.aryan447.mpvium.ui.player.PlayerActivity.Companion.TAG
 import app.aryan447.mpvium.ui.player.controls.components.panels.toColorHexString
 import `is`.xyz.mpv.BaseMPVView
 import `is`.xyz.mpv.KeyMapping
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import kotlin.math.roundToInt
@@ -47,15 +48,19 @@ class MPVView(
   var isSurfaceReady = false
     private set
 
+  private var lastAppliedFrameRate = 0f
+
   override fun surfaceCreated(holder: SurfaceHolder) {
     if (useExternalTextureSurface) return
     super.surfaceCreated(holder)
     isSurfaceReady = true
+    syncSurfaceFrameRate()
   }
 
   override fun surfaceDestroyed(holder: SurfaceHolder) {
     if (useExternalTextureSurface) return
     isSurfaceReady = false
+    lastAppliedFrameRate = 0f
     super.surfaceDestroyed(holder)
   }
 
@@ -65,7 +70,7 @@ class MPVView(
       return
     }
     if (isSurfaceReady) {
-      MPVLib.command("loadfile", filePath)
+      MpvPlayer.mpv.command("loadfile", filePath)
     } else {
       pendingExternalFilePath = filePath
     }
@@ -76,15 +81,15 @@ class MPVView(
     width: Int,
     height: Int,
   ) {
-    MPVLib.attachSurface(surface)
-    MPVLib.setPropertyString("android-surface-size", "${width}x${height}")
-    MPVLib.setOptionString("force-window", "yes")
+    MpvPlayer.mpv.attachSurface(surface)
+    MpvPlayer.mpv.setPropertyString("android-surface-size", "${width}x${height}")
+    MpvPlayer.mpv.setOptionString("force-window", "yes")
     val pending = pendingExternalFilePath
     if (pending != null) {
-      MPVLib.command("loadfile", pending)
+      MpvPlayer.mpv.command("loadfile", pending)
       pendingExternalFilePath = null
     } else {
-      MPVLib.setPropertyString("vo", activeVo)
+      MpvPlayer.mpv.setPropertyString("vo", activeVo)
     }
     isSurfaceReady = true
   }
@@ -93,29 +98,55 @@ class MPVView(
     width: Int,
     height: Int,
   ) {
-    MPVLib.setPropertyString("android-surface-size", "${width}x${height}")
+    MpvPlayer.mpv.setPropertyString("android-surface-size", "${width}x${height}")
   }
 
   fun onExternalSurfaceDestroyed() {
     isSurfaceReady = false
-    MPVLib.setPropertyString("vo", "null")
-    MPVLib.setPropertyString("force-window", "no")
-    MPVLib.detachSurface()
+    MpvPlayer.mpv.setPropertyString("vo", "null")
+    MpvPlayer.mpv.setPropertyString("force-window", "no")
+    MpvPlayer.mpv.detachSurface()
   }
 
+  /**
+   * Hints the video's frame rate to the Android Surface (API 30+) so 90/120 Hz
+   * displays can seamlessly step down their refresh rate during playback.
+   */
+  fun syncSurfaceFrameRate() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !isSurfaceReady) return
+    val fps = runCatching {
+      MpvPlayer.mpv.getPropertyDouble("container-fps")
+        ?: MpvPlayer.mpv.getPropertyDouble("estimated-vf-fps")
+    }.getOrNull()?.toFloat() ?: return
+    if (fps <= 0f || fps > 120f || kotlin.math.abs(fps - lastAppliedFrameRate) < 0.01f) return
+    val surface = holder?.surface ?: return
+    if (!surface.isValid) return
+    runCatching {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        surface.setFrameRate(
+          fps,
+          Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
+          Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS,
+        )
+      } else {
+        surface.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE)
+      }
+      lastAppliedFrameRate = fps
+    }
+  }
   fun getVideoOutAspect(): Double? {
     // Try to get aspect from video-params/aspect first
-    val rawAspect = MPVLib.getPropertyDouble("video-params/aspect")
-    val rotate = MPVLib.getPropertyInt("video-params/rotate") ?: 0
+    val rawAspect = MpvPlayer.mpv.getPropertyDouble("video-params/aspect")
+    val rotate = MpvPlayer.mpv.getPropertyInt("video-params/rotate") ?: 0
 
     // If aspect is not available or 0, calculate from width and height
     val finalAspect = if (rawAspect == null || rawAspect < 0.001) {
       val width = runCatching {
-        MPVLib.getPropertyInt("width") ?: MPVLib.getPropertyInt("video-params/w") ?: 0
+        MpvPlayer.mpv.getPropertyInt("width") ?: MpvPlayer.mpv.getPropertyInt("video-params/w") ?: 0
       }.getOrDefault(0)
 
       val height = runCatching {
-        MPVLib.getPropertyInt("height") ?: MPVLib.getPropertyInt("video-params/h") ?: 0
+        MpvPlayer.mpv.getPropertyInt("height") ?: MpvPlayer.mpv.getPropertyInt("video-params/h") ?: 0
       }.getOrDefault(0)
 
       if (width > 0 && height > 0) {
@@ -144,7 +175,7 @@ class MPVView(
       thisRef: Any?,
       property: KProperty<*>,
     ): Int {
-      val v = MPVLib.getPropertyString(name)
+      val v = MpvPlayer.mpv.getPropertyString(name)
       // we can get null here for "no" or other invalid value
       return v?.toIntOrNull() ?: -1
     }
@@ -154,7 +185,7 @@ class MPVView(
       property: KProperty<*>,
       value: Int,
     ) {
-      if (value == -1) MPVLib.setPropertyString(name, "no") else MPVLib.setPropertyInt(name, value)
+      if (value == -1) MpvPlayer.mpv.setPropertyString(name, "no") else MpvPlayer.mpv.setPropertyInt(name, value)
     }
   }
 
@@ -178,6 +209,7 @@ class MPVView(
     } else {
       MpvConfigWriter.setOptionString("gpu-context", "android")
       MpvConfigWriter.setOptionString("opengl-es", "yes")
+      MpvConfigWriter.setOptionString("opengl-early-flush", "no")
     }
 
     // Initial decoder from settings. HW falls back to SW; HW+ also tries direct output first.
@@ -270,7 +302,7 @@ class MPVView(
   }
 
   override fun observeProperties() {
-    for ((name, format) in observedProps) MPVLib.observeProperty(name, format)
+    for ((name, format) in observedProps) MpvPlayer.mpv.observeProperty(name, format)
   }
 
   override fun postInitOptions() {
@@ -320,30 +352,30 @@ class MPVView(
 
     val action = if (event.action == KeyEvent.ACTION_DOWN) "keydown" else "keyup"
     mod.add(mapped)
-    MPVLib.command(action, mod.joinToString("+"))
+    MpvPlayer.mpv.command(action, mod.joinToString("+"))
 
     return true
   }
 
   private val observedProps =
     mapOf(
-      "pause" to MPVLib.MpvFormat.MPV_FORMAT_FLAG,
-      "paused-for-cache" to MPVLib.MpvFormat.MPV_FORMAT_FLAG,
-      "video-params/aspect" to MPVLib.MpvFormat.MPV_FORMAT_DOUBLE,
-      "video-params/w" to MPVLib.MpvFormat.MPV_FORMAT_INT64,
-      "video-params/h" to MPVLib.MpvFormat.MPV_FORMAT_INT64,
-      "eof-reached" to MPVLib.MpvFormat.MPV_FORMAT_FLAG,
-      "user-data/mpvium/show_text" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvium/toggle_ui" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvium/show_panel" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvium/set_button_title" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvium/reset_button_title" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvium/toggle_button" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvium/seek_by" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvium/seek_to" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvium/seek_by_with_text" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvium/seek_to_with_text" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvium/software_keyboard" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
+      "pause" to MPV.mpvFormat.MPV_FORMAT_FLAG,
+      "paused-for-cache" to MPV.mpvFormat.MPV_FORMAT_FLAG,
+      "video-params/aspect" to MPV.mpvFormat.MPV_FORMAT_DOUBLE,
+      "video-params/w" to MPV.mpvFormat.MPV_FORMAT_INT64,
+      "video-params/h" to MPV.mpvFormat.MPV_FORMAT_INT64,
+      "eof-reached" to MPV.mpvFormat.MPV_FORMAT_FLAG,
+      "user-data/mpvium/show_text" to MPV.mpvFormat.MPV_FORMAT_STRING,
+      "user-data/mpvium/toggle_ui" to MPV.mpvFormat.MPV_FORMAT_STRING,
+      "user-data/mpvium/show_panel" to MPV.mpvFormat.MPV_FORMAT_STRING,
+      "user-data/mpvium/set_button_title" to MPV.mpvFormat.MPV_FORMAT_STRING,
+      "user-data/mpvium/reset_button_title" to MPV.mpvFormat.MPV_FORMAT_STRING,
+      "user-data/mpvium/toggle_button" to MPV.mpvFormat.MPV_FORMAT_STRING,
+      "user-data/mpvium/seek_by" to MPV.mpvFormat.MPV_FORMAT_STRING,
+      "user-data/mpvium/seek_to" to MPV.mpvFormat.MPV_FORMAT_STRING,
+      "user-data/mpvium/seek_by_with_text" to MPV.mpvFormat.MPV_FORMAT_STRING,
+      "user-data/mpvium/seek_to_with_text" to MPV.mpvFormat.MPV_FORMAT_STRING,
+      "user-data/mpvium/software_keyboard" to MPV.mpvFormat.MPV_FORMAT_STRING,
     )
 
   private fun setupAudioOptions() {

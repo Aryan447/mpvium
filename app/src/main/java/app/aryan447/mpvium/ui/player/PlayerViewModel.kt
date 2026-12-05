@@ -26,7 +26,7 @@ import app.aryan447.mpvium.repository.wyzie.WyzieSubtitle
 import app.aryan447.mpvium.utils.media.ChecksumUtils
 import app.aryan447.mpvium.utils.media.MediaInfoParser
 import app.aryan447.mpvium.utils.media.SubtitleReleaseParser
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -63,6 +64,8 @@ import androidx.documentfile.provider.DocumentFile
 import app.aryan447.mpvium.preferences.AdvancedPreferences
 import kotlin.properties.ReadOnlyProperty
 import kotlin.reflect.KProperty
+import `is`.xyz.mpv.propFlow
+import `is`.xyz.mpv.MPVNode
 
 
 enum class RepeatMode {
@@ -165,9 +168,9 @@ class PlayerViewModel(
   }
 
   // MPV properties with efficient collection
-  val paused by MPVLib.propBoolean["pause"].collectAsState(viewModelScope)
-  val pos by MPVLib.propInt["time-pos"].collectAsState(viewModelScope)
-  val duration by MPVLib.propInt["duration"].collectAsState(viewModelScope)
+  val paused by MpvPlayer.mpv.propFlow<Boolean>("pause").collectAsState(viewModelScope)
+  val pos by MpvPlayer.mpv.propFlow<Int>("time-pos").collectAsState(viewModelScope)
+  val duration by MpvPlayer.mpv.propFlow<Int>("duration").collectAsState(viewModelScope)
 
   // High-precision position and duration for smooth seekbar
   private val _precisePosition = MutableStateFlow(0f)
@@ -243,59 +246,37 @@ class PlayerViewModel(
 
   // Audio state
   val currentVolume = MutableStateFlow(host.audioManager.getStreamVolume(AudioManager.STREAM_MUSIC))
-  private val volumeBoostCap by MPVLib.propInt["volume-max"].collectAsState(viewModelScope)
+  private val volumeBoostCap by MpvPlayer.mpv.propFlow<Int>("volume-max").collectAsState(viewModelScope)
 
   init {
-    // Poll precise position only when playing
-    viewModelScope.launch {
-      while (isActive) {
-        val time = MPVLib.getPropertyDouble("time-pos")?.toFloat()
-        if (time != null) {
-          val target = pendingSeekTarget
-          if (target != null) {
-            val now = android.os.SystemClock.uptimeMillis()
-            val base = pendingSeekBase
-            val distToTarget = kotlin.math.abs(time - target)
-            val distToBase = if (base.isNaN()) Float.MAX_VALUE else kotlin.math.abs(time - base)
-            val baseToTarget = if (base.isNaN()) 0f else kotlin.math.abs(base - target)
-
-            val landed = distToTarget <= 1.5f ||
-              (baseToTarget > 3.0f && distToBase >= 2.0f && distToTarget < distToBase) ||
-              now >= pendingSeekTimeoutMs
-
-            if (landed) {
-              pendingSeekTarget = null
-              pendingSeekBase = Float.NaN
-              _precisePosition.value = time
-            } else {
-              _precisePosition.value = target
-            }
-          } else {
-            _precisePosition.value = time
-          }
-        }
-        delay(42) // ~24fps updates
-      }
-    }
-
     // Update precise duration when the integer duration changes (avoid polling)
     viewModelScope.launch {
-      MPVLib.propInt["duration"].collect { _ ->
-        val dur = MPVLib.getPropertyDouble("duration")
+      MpvPlayer.mpv.propFlow<Int>("duration").collect { _ ->
+        val dur = MpvPlayer.mpv.getPropertyDouble("duration")
         if (dur != null && dur > 0) {
-            _preciseDuration.value = dur.toFloat()
+          _preciseDuration.value = dur.toFloat()
         }
       }
     }
 
-    // Detect when playback enters an intro/recap window so the UI can offer a skip
+    // Detect when playback enters an intro/recap window so the UI can offer a skip.
+    // Suspends completely when there are no intro windows or playback is paused.
     viewModelScope.launch {
-      while (isActive) {
-        val windows = _introSkipWindows.value
+      combine(_introSkipWindows, MpvPlayer.mpv.propFlow<Boolean>("pause")) { windows, isPaused ->
+        windows to (isPaused == true)
+      }.collectLatest { (windows, isPaused) ->
         val titleKnown = currentMediaTitle.isNotBlank()
-        if (windows.isNotEmpty() && titleKnown) {
-          val pos = MPVLib.getPropertyDouble("time-pos")?.toInt()
-            ?: MPVLib.getPropertyInt("time-pos")
+        if (windows.isEmpty() || !titleKnown) {
+          if (_introSkipShown.value || _introSkipWindow.value != null) {
+            _introSkipWindow.value = null
+            _introSkipShown.value = false
+          }
+          return@collectLatest
+        }
+
+        while (isActive) {
+          val pos = MpvPlayer.mpv.getPropertyDouble("time-pos")?.toInt()
+            ?: MpvPlayer.mpv.getPropertyInt("time-pos")
             ?: 0
 
           // Un-dismiss windows if user seeks backward before their start
@@ -306,39 +287,37 @@ class PlayerViewModel(
             _introSkipWindow.value = active
             _introSkipShown.value = (active != null)
           }
-        } else if (_introSkipShown.value || _introSkipWindow.value != null) {
-          _introSkipWindow.value = null
-          _introSkipShown.value = false
+          if (isPaused) break
+          delay(500)
         }
-        delay(250)
       }
     }
   }
   val maxVolume = host.audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
 
   val subtitleTracks: StateFlow<List<TrackNode>> =
-    MPVLib.propNode["track-list"]
+    MpvPlayer.mpv.propFlow<MPVNode>("track-list")
       .map { node ->
         node?.toObject<List<TrackNode>>(json)?.filter { it.isSubtitle }?.toImmutableList()
           ?: persistentListOf()
       }.stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
 
   val audioTracks: StateFlow<List<TrackNode>> =
-    MPVLib.propNode["track-list"]
+    MpvPlayer.mpv.propFlow<MPVNode>("track-list")
       .map { node ->
         node?.toObject<List<TrackNode>>(json)?.filter { it.isAudio }?.toImmutableList()
           ?: persistentListOf()
       }.stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
 
   val videoTracks: StateFlow<List<TrackNode>> =
-    MPVLib.propNode["track-list"]
+    MpvPlayer.mpv.propFlow<MPVNode>("track-list")
       .map { node ->
         node?.toObject<List<TrackNode>>(json)?.filter { it.isVideo }?.toImmutableList()
           ?: persistentListOf()
       }.stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
 
   val chapters: StateFlow<List<dev.vivvvek.seeker.Segment>> =
-    MPVLib.propNode["chapter-list"]
+    MpvPlayer.mpv.propFlow<MPVNode>("chapter-list")
       .map { node ->
         runCatching {
           node?.toObject<List<ChapterNode>>(json)?.mapIndexed { index, chapter ->
@@ -480,7 +459,7 @@ class PlayerViewModel(
     if (tracks.size <= 1) return
 
     if (quality == StreamQuality.Auto) {
-      MPVLib.setPropertyString("vid", "auto")
+      MpvPlayer.mpv.setPropertyString("vid", "auto")
       return
     }
 
@@ -491,7 +470,7 @@ class PlayerViewModel(
       } else {
         tracks.maxByOrNull { it.hlsBitrate ?: 0L }
       }
-      highest?.let { MPVLib.setPropertyInt("vid", it.id) }
+      highest?.let { MpvPlayer.mpv.setPropertyInt("vid", it.id) }
       return
     }
 
@@ -515,7 +494,7 @@ class PlayerViewModel(
       }
     }
 
-    chosen?.let { MPVLib.setPropertyInt("vid", it.id) }
+    chosen?.let { MpvPlayer.mpv.setPropertyInt("vid", it.id) }
   }
 
   // Timer
@@ -573,9 +552,9 @@ class PlayerViewModel(
           MpvConfigWriter.setPropertyString("volume-max", maxVol.toString())
 
           // Clamp current volume if it exceeds the new limit
-          val currentMpvVol = MPVLib.getPropertyInt("volume") ?: 100
+          val currentMpvVol = MpvPlayer.mpv.getPropertyInt("volume") ?: 100
           if (currentMpvVol > maxVol) {
-            MPVLib.setPropertyInt("volume", maxVol)
+            MpvPlayer.mpv.setPropertyInt("volume", maxVol)
           }
         }.onFailure { e ->
           Log.e(TAG, "Error setting volume-max: $maxVol", e)
@@ -586,7 +565,7 @@ class PlayerViewModel(
     // Monitor duration and AB loop changes to automatically enable precise seeking
     viewModelScope.launch {
       combine(
-        MPVLib.propInt["duration"],
+        MpvPlayer.mpv.propFlow<Int>("duration"),
         abLoopA,
         abLoopB
       ) { duration, loopA, loopB ->
@@ -618,6 +597,46 @@ class PlayerViewModel(
         (c || s) && lean
       }.collect { shouldPoll ->
         updateCachePolling(shouldPoll)
+      }
+    }
+
+    // Poll precise position at ~24fps ONLY when controls/seekbar are visible and playback is active.
+    // When controls are hidden, this suspends completely to avoid waking the main thread 24x/sec.
+    viewModelScope.launch {
+      combine(controlsShown, seekBarShown, MpvPlayer.mpv.propFlow<Boolean>("pause")) { controls, seekBar, isPaused ->
+        Triple(controls || seekBar, isPaused == true, Unit)
+      }.collectLatest { (isVisible, isPaused, _) ->
+        if (!isVisible) return@collectLatest
+
+        while (isActive) {
+          val time = MpvPlayer.mpv.getPropertyDouble("time-pos")?.toFloat()
+          if (time != null) {
+            val target = pendingSeekTarget
+            if (target != null) {
+              val now = android.os.SystemClock.uptimeMillis()
+              val base = pendingSeekBase
+              val distToTarget = kotlin.math.abs(time - target)
+              val distToBase = if (base.isNaN()) Float.MAX_VALUE else kotlin.math.abs(time - base)
+              val baseToTarget = if (base.isNaN()) 0f else kotlin.math.abs(base - target)
+
+              val landed = distToTarget <= 1.5f ||
+                (baseToTarget > 3.0f && distToBase >= 2.0f && distToTarget < distToBase) ||
+                now >= pendingSeekTimeoutMs
+
+              if (landed) {
+                pendingSeekTarget = null
+                pendingSeekBase = Float.NaN
+                _precisePosition.value = time
+              } else {
+                _precisePosition.value = target
+              }
+            } else {
+              _precisePosition.value = time
+            }
+          }
+          if (isPaused && pendingSeekTarget == null) break
+          delay(42) // ~24fps updates while seekbar is visible and playing
+        }
       }
     }
   }
@@ -696,7 +715,7 @@ class PlayerViewModel(
           _remainingTime.value = time
           delay(1000)
         }
-        MPVLib.setPropertyBoolean("pause", true)
+        MpvPlayer.mpv.setPropertyBoolean("pause", true)
         showToast(host.context.getString(R.string.toast_sleep_timer_ended))
       }
   }
@@ -709,20 +728,20 @@ class PlayerViewModel(
     decoderSwitchJob?.cancel()
     decoderSwitchJob =
       viewModelScope.launch(Dispatchers.IO) {
-        val wasPaused = MPVLib.getPropertyBoolean("pause") ?: (paused == true)
-        val savedPos = MPVLib.getPropertyDouble("time-pos")
+        val wasPaused = MpvPlayer.mpv.getPropertyBoolean("pause") ?: (paused == true)
+        val savedPos = MpvPlayer.mpv.getPropertyDouble("time-pos")
 
         // Ensure 10-bit HEVC/H.264 profiles are never filtered out by mpv.
-        MPVLib.setPropertyString("hwdec-codecs", "all")
-        MPVLib.setPropertyString("hwdec", decoder.value)
+        MpvPlayer.mpv.setPropertyString("hwdec-codecs", "all")
+        MpvPlayer.mpv.setPropertyString("hwdec", decoder.value)
 
         // Reload the video pipeline so MediaCodec cleanly initializes or tears down
         // (e.g. P010 10-bit buffer negotiation on MediaTek when switching no <-> mediacodec-copy).
         runCatching {
-          MPVLib.command("video-reload")
+          MpvPlayer.mpv.command("video-reload")
         }.onFailure {
           if (savedPos != null && savedPos >= 0.0) {
-            runCatching { MPVLib.command("seek", savedPos.toString(), "absolute+exact") }
+            runCatching { MpvPlayer.mpv.command("seek", savedPos.toString(), "absolute+exact") }
           }
         }
 
@@ -730,21 +749,21 @@ class PlayerViewModel(
 
         // Preserve exact time-pos and pause state across the reload.
         if (savedPos != null && savedPos >= 0.0) {
-          val currentPos = MPVLib.getPropertyDouble("time-pos")
+          val currentPos = MpvPlayer.mpv.getPropertyDouble("time-pos")
           val tolerance = if (wasPaused) 0.05 else 1.0
           if (currentPos == null || abs(currentPos - savedPos) > tolerance) {
-            MPVLib.command("seek", savedPos.toString(), "absolute+exact")
+            MpvPlayer.mpv.command("seek", savedPos.toString(), "absolute+exact")
           }
         }
-        MPVLib.setPropertyBoolean("pause", wasPaused)
+        MpvPlayer.mpv.setPropertyBoolean("pause", wasPaused)
 
         // Safety net: verify hwdec-current after reload. If mediacodec-copy failed to stick
         // (e.g. unsupported 10-bit P010 buffer negotiation), fall back cleanly and notify the user.
-        val activeHwdec = MPVLib.getPropertyString("hwdec-current")
+        val activeHwdec = MpvPlayer.mpv.getPropertyString("hwdec-current")
         if (decoder == Decoder.HW && activeHwdec != Decoder.HW.value) {
           val fallback = activeHwdec?.takeIf { it.isNotBlank() } ?: Decoder.SW.value
-          MPVLib.setPropertyString("hwdec", fallback)
-          val pixFmt = MPVLib.getPropertyString("video-params/pixelformat").orEmpty()
+          MpvPlayer.mpv.setPropertyString("hwdec", fallback)
+          val pixFmt = MpvPlayer.mpv.getPropertyString("video-params/pixelformat").orEmpty()
           val msgRes =
             if (pixFmt.contains("10")) {
               R.string.player_decoder_hw_copy_10bit_unsupported
@@ -769,7 +788,7 @@ class PlayerViewModel(
               showToast("Failed to load audio file: Invalid URI")
             }
 
-        MPVLib.command("audio-add", path, "cached")
+        MpvPlayer.mpv.command("audio-add", path, "cached")
         withContext(Dispatchers.Main) {
           showToast("Audio track added")
         }
@@ -828,7 +847,7 @@ class PlayerViewModel(
         // Store mapping for reliable physical deletion later
         mpvPathToUriMap[mpvPath] = uri.toString()
 
-        MPVLib.command("sub-add", mpvPath, mode)
+        MpvPlayer.mpv.command("sub-add", mpvPath, mode)
 
         // Track external subtitle URI for persistence
         val uriString = uri.toString()
@@ -888,7 +907,7 @@ class PlayerViewModel(
   }
 
   fun setMediaTitle(mediaTitle: String, filePath: String? = null) {
-    currentFilePath = filePath ?: MPVLib.getPropertyString("path")
+    currentFilePath = filePath ?: MpvPlayer.mpv.getPropertyString("path")
     if (currentMediaTitle != mediaTitle) {
       currentMediaTitle = mediaTitle
       lastAutoSelectedMediaTitle = null
@@ -928,7 +947,7 @@ class PlayerViewModel(
               val dm = DisplayMetrics()
               @Suppress("DEPRECATION")
               host.hostWindowManager.defaultDisplay.getRealMetrics(dm)
-              val rotate = MPVLib.getPropertyInt("video-params/rotate") ?: 0
+              val rotate = MpvPlayer.mpv.getPropertyInt("video-params/rotate") ?: 0
               val isVideoRotated = (rotate % 180 == 90)
               val screenRatio = if (isVideoRotated) {
                 dm.heightPixels.toDouble() / dm.widthPixels.toDouble()
@@ -1036,7 +1055,7 @@ class PlayerViewModel(
   private var activeShaderChain: String? = null
 
   private fun updateShaderPeek() {
-    val videoHeight = MPVLib.getPropertyInt("video-params/h") ?: 0
+    val videoHeight = MpvPlayer.mpv.getPropertyInt("video-params/h") ?: 0
     val gpuCompatible = !(decoderPreferences.gpuNext.get() && !decoderPreferences.useVulkan.get())
     val enabled = decoderPreferences.enableAnime4K.get()
     val mode = decoderPreferences.anime4kMode.get()
@@ -1071,7 +1090,7 @@ class PlayerViewModel(
           if (activeShaderChain.isNullOrEmpty()) {
             activeShaderChain = currentAnime4KChain()
           }
-          MPVLib.setPropertyString("glsl-shaders", "")
+          MpvPlayer.mpv.setPropertyString("glsl-shaders", "")
           shadersBypassed = true
           withContext(Dispatchers.Main) {
             showToast(host.context.getString(R.string.player_shader_peek_off))
@@ -1080,7 +1099,7 @@ class PlayerViewModel(
           val chain = activeShaderChain?.takeIf { it.isNotEmpty() } ?: currentAnime4KChain()
           if (chain.isNotEmpty()) {
             activeShaderChain = chain
-            MPVLib.setPropertyString("glsl-shaders", chain)
+            MpvPlayer.mpv.setPropertyString("glsl-shaders", chain)
           }
           shadersBypassed = false
           withContext(Dispatchers.Main) {
@@ -1103,7 +1122,7 @@ class PlayerViewModel(
         val chain = currentAnime4KChain()
         if (chain.isNotEmpty()) {
           activeShaderChain = chain
-          MPVLib.setPropertyString("glsl-shaders", chain)
+          MpvPlayer.mpv.setPropertyString("glsl-shaders", chain)
           withContext(Dispatchers.Main) {
             showToast(host.context.getString(R.string.player_shader_peek_on))
           }
@@ -1229,42 +1248,51 @@ class PlayerViewModel(
    */
   @Suppress("unused")
   private val auxiliaryPoller = viewModelScope.launch {
-    while (isActive) {
-      val pos = MPVLib.getPropertyDouble("time-pos")?.toInt()
-        ?: MPVLib.getPropertyInt("time-pos")
-        ?: 0
-
-      // Smart Skip: the API window wins, otherwise fall back to the
-      // chapter-title heuristic (e.g. "Opening", "Recap").
-      val apiActive = _introSkipWindow.value
-      val smart = if (apiActive != null) {
-        SmartSkip(
-          isRecap = apiActive.type == app.aryan447.mpvium.repository.intro.IntroSegmentType.RECAP,
-          targetSeconds = apiActive.endSeconds,
-        )
-      } else {
-        detectChapterSkip(pos)
-      }
-      if (smart != _smartSkip.value) {
-        _smartSkip.value = smart
-      }
-      _smartSkipRemaining.value = smart?.let { (it.targetSeconds - pos).coerceAtLeast(0) } ?: 0
-
-      // Shader Peek availability follows the video height and prefs.
+    var lastRawSub: String? = null
+    MpvPlayer.mpv.propFlow<Boolean>("pause").collectLatest { isPaused ->
       updateShaderPeek()
+      if (isPaused == true) return@collectLatest
 
-      // Track the latest subtitle line for Explain (keeps the last
-      // non-blank line so the sheet stays useful between lines).
-      runCatching {
-        val rawSub = MPVLib.getPropertyString("sub-text")
-        if (!rawSub.isNullOrBlank()) {
-          val cleaned = cleanSubtitleText(rawSub)
-          if (cleaned.isNotBlank() && cleaned != _subtitleLine.value) {
-            _subtitleLine.value = cleaned
+      while (isActive) {
+        val pos = MpvPlayer.mpv.getPropertyDouble("time-pos")?.toInt()
+          ?: MpvPlayer.mpv.getPropertyInt("time-pos")
+          ?: 0
+
+        // Smart Skip: the API window wins, otherwise fall back to the
+        // chapter-title heuristic (e.g. "Opening", "Recap").
+        val apiActive = _introSkipWindow.value
+        val smart = if (apiActive != null) {
+          SmartSkip(
+            isRecap = apiActive.type == app.aryan447.mpvium.repository.intro.IntroSegmentType.RECAP,
+            targetSeconds = apiActive.endSeconds,
+          )
+        } else if (chapters.value.isNotEmpty()) {
+          detectChapterSkip(pos)
+        } else {
+          null
+        }
+        if (smart != _smartSkip.value) {
+          _smartSkip.value = smart
+        }
+        _smartSkipRemaining.value = smart?.let { (it.targetSeconds - pos).coerceAtLeast(0) } ?: 0
+
+        // Shader Peek availability follows the video height and prefs.
+        updateShaderPeek()
+
+        // Track the latest subtitle line for Explain (keeps the last
+        // non-blank line so the sheet stays useful between lines).
+        runCatching {
+          val rawSub = MpvPlayer.mpv.getPropertyString("sub-text")
+          if (!rawSub.isNullOrBlank() && rawSub != lastRawSub) {
+            lastRawSub = rawSub
+            val cleaned = cleanSubtitleText(rawSub)
+            if (cleaned.isNotBlank() && cleaned != _subtitleLine.value) {
+              _subtitleLine.value = cleaned
+            }
           }
         }
+        delay(1000)
       }
-      delay(250)
     }
   }
 
@@ -1293,7 +1321,7 @@ class PlayerViewModel(
         }
       }
 
-        MPVLib.command("sub-remove", id.toString())
+        MpvPlayer.mpv.command("sub-remove", id.toString())
     }
   }
 
@@ -1441,21 +1469,21 @@ class PlayerViewModel(
 
 
   fun toggleSubtitle(id: Int) {
-    val primarySid = MPVLib.getPropertyInt("sid") ?: 0
-    val secondarySid = MPVLib.getPropertyInt("secondary-sid") ?: 0
+    val primarySid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
+    val secondarySid = MpvPlayer.mpv.getPropertyInt("secondary-sid") ?: 0
 
     when {
-      id == primarySid -> MPVLib.setPropertyString("sid", "no")
-      id == secondarySid -> MPVLib.setPropertyString("secondary-sid", "no")
-      primarySid <= 0 -> MPVLib.setPropertyInt("sid", id)
-      secondarySid <= 0 -> MPVLib.setPropertyInt("secondary-sid", id)
-      else -> MPVLib.setPropertyInt("sid", id)
+      id == primarySid -> MpvPlayer.mpv.setPropertyString("sid", "no")
+      id == secondarySid -> MpvPlayer.mpv.setPropertyString("secondary-sid", "no")
+      primarySid <= 0 -> MpvPlayer.mpv.setPropertyInt("sid", id)
+      secondarySid <= 0 -> MpvPlayer.mpv.setPropertyInt("secondary-sid", id)
+      else -> MpvPlayer.mpv.setPropertyInt("sid", id)
     }
   }
 
   fun isSubtitleSelected(id: Int): Boolean {
-    val primarySid = MPVLib.getPropertyInt("sid") ?: 0
-    val secondarySid = MPVLib.getPropertyInt("secondary-sid") ?: 0
+    val primarySid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
+    val secondarySid = MpvPlayer.mpv.getPropertyInt("secondary-sid") ?: 0
     return (id == primarySid && primarySid > 0) || (id == secondarySid && secondarySid > 0)
   }
 
@@ -1478,14 +1506,14 @@ class PlayerViewModel(
 
   fun pauseUnpause() {
     viewModelScope.launch(Dispatchers.IO) {
-      val isPaused = MPVLib.getPropertyBoolean("pause") ?: false
+      val isPaused = MpvPlayer.mpv.getPropertyBoolean("pause") ?: false
       if (isPaused) {
         // We are about to unpause, so request focus
         withContext(Dispatchers.Main) { host.requestAudioFocus() }
-        MPVLib.setPropertyBoolean("pause", false)
+        MpvPlayer.mpv.setPropertyBoolean("pause", false)
       } else {
         // We are about to pause
-        MPVLib.setPropertyBoolean("pause", true)
+        MpvPlayer.mpv.setPropertyBoolean("pause", true)
         withContext(Dispatchers.Main) { host.abandonAudioFocus() }
       }
     }
@@ -1497,7 +1525,7 @@ class PlayerViewModel(
    */
   fun pause(transientPause: Boolean = false) {
     viewModelScope.launch(Dispatchers.IO) {
-      MPVLib.setPropertyBoolean("pause", true)
+      MpvPlayer.mpv.setPropertyBoolean("pause", true)
       if (!transientPause) {
         withContext(Dispatchers.Main) { host.abandonAudioFocus() }
       }
@@ -1507,7 +1535,7 @@ class PlayerViewModel(
   fun unpause() {
     viewModelScope.launch(Dispatchers.IO) {
       withContext(Dispatchers.Main) { host.requestAudioFocus() }
-      MPVLib.setPropertyBoolean("pause", false)
+      MpvPlayer.mpv.setPropertyBoolean("pause", false)
     }
   }
 
@@ -1617,7 +1645,7 @@ class PlayerViewModel(
         forceExact = exact,
       )
       withContext(Dispatchers.Main) { host.requestAudioFocus() }
-      MPVLib.setPropertyBoolean("pause", false)
+      MpvPlayer.mpv.setPropertyBoolean("pause", false)
     }
   }
 
@@ -1633,7 +1661,7 @@ class PlayerViewModel(
     cachedDuration: Int?,
     forceExact: Boolean = false,
   ): Boolean {
-    val maxDuration = cachedDuration ?: MPVLib.getPropertyInt("duration") ?: 0
+    val maxDuration = cachedDuration ?: MpvPlayer.mpv.getPropertyInt("duration") ?: 0
     var clampedPosition = position.coerceIn(0, maxDuration)
 
     // Clamp within AB loop if active
@@ -1663,7 +1691,7 @@ class PlayerViewModel(
     }
 
     if (sequence != seekSequence.get()) return false
-    MPVLib.command("seek", clampedPosition.toString(), seekMode)
+    MpvPlayer.mpv.command("seek", clampedPosition.toString(), seekMode)
     return true
   }
 
@@ -1681,20 +1709,20 @@ class PlayerViewModel(
         pendingSeekOffset = 0
 
         if (toApply != 0) {
-          val totalDuration = cachedDuration ?: MPVLib.getPropertyInt("duration") ?: 0
-          val currentPos = cachedPos ?: MPVLib.getPropertyInt("time-pos") ?: 0
+          val totalDuration = cachedDuration ?: MpvPlayer.mpv.getPropertyInt("duration") ?: 0
+          val currentPos = cachedPos ?: MpvPlayer.mpv.getPropertyInt("time-pos") ?: 0
 
           if (totalDuration > 0 && currentPos + toApply >= totalDuration) {
               registerSeekTarget(totalDuration.toFloat())
               // If seeking past the end, force seek to 100% absolute to ensure EOF is triggered
-              MPVLib.command("seek", "100", "absolute-percent+exact")
+              MpvPlayer.mpv.command("seek", "100", "absolute-percent+exact")
           } else {
               val targetPos = (currentPos + toApply).coerceIn(0, totalDuration)
               registerSeekTarget(targetPos.toFloat())
               // Use precise seeking for videos shorter than 2 minutes (120 seconds) or if preference is enabled
               val shouldUsePreciseSeeking = playerPreferences.usePreciseSeeking.get() || totalDuration < 120
               val seekMode = if (shouldUsePreciseSeeking) "relative+exact" else "relative+keyframes"
-              MPVLib.command("seek", toApply.toString(), seekMode)
+              MpvPlayer.mpv.command("seek", toApply.toString(), seekMode)
           }
         }
       }
@@ -1777,7 +1805,7 @@ class PlayerViewModel(
   }
 
   fun changeVolumeBy(change: Int) {
-    val mpvVolume = MPVLib.getPropertyInt("volume")
+    val mpvVolume = MpvPlayer.mpv.getPropertyInt("volume")
     val absoluteMaxVolume = volumeBoostCap ?: (audioPreferences.volumeBoostCap.get() + 100)
 
     if (absoluteMaxVolume > 100 && currentVolume.value == maxVolume) {
@@ -1818,7 +1846,7 @@ class PlayerViewModel(
   }
 
   fun changeMPVVolumeTo(volume: Int) {
-    MPVLib.setPropertyInt("volume", volume)
+    MpvPlayer.mpv.setPropertyInt("volume", volume)
   }
 
   fun displayVolumeSlider() {
@@ -1836,13 +1864,13 @@ class PlayerViewModel(
     when (aspect) {
       VideoAspect.Fit -> {
         // To FIT: Reset both properties to their defaults.
-        MPVLib.setPropertyDouble("panscan", 0.0)
-        MPVLib.setPropertyDouble("video-aspect-override", -1.0)
+        MpvPlayer.mpv.setPropertyDouble("panscan", 0.0)
+        MpvPlayer.mpv.setPropertyDouble("video-aspect-override", -1.0)
       }
       VideoAspect.Crop -> {
         // To CROP: Reset aspect override first, then set panscan
-        MPVLib.setPropertyDouble("video-aspect-override", -1.0)
-        MPVLib.setPropertyDouble("panscan", 1.0)
+        MpvPlayer.mpv.setPropertyDouble("video-aspect-override", -1.0)
+        MpvPlayer.mpv.setPropertyDouble("panscan", 1.0)
       }
       VideoAspect.Stretch -> {
         // To STRETCH: Calculate screen ratio accounting for video rotation
@@ -1852,7 +1880,7 @@ class PlayerViewModel(
         host.hostWindowManager.defaultDisplay.getRealMetrics(dm)
 
         // Get video rotation from metadata
-        val rotate = MPVLib.getPropertyInt("video-params/rotate") ?: 0
+        val rotate = MpvPlayer.mpv.getPropertyInt("video-params/rotate") ?: 0
         val isVideoRotated = (rotate % 180 == 90) // 90° or 270° rotation
 
         // Calculate screen ratio, inverting if video is rotated
@@ -1866,8 +1894,8 @@ class PlayerViewModel(
 
         // Set aspect override first, then reset panscan
         // This prevents the brief flash of Fit mode
-        MPVLib.setPropertyDouble("video-aspect-override", screenRatio)
-        MPVLib.setPropertyDouble("panscan", 0.0)
+        MpvPlayer.mpv.setPropertyDouble("video-aspect-override", screenRatio)
+        MpvPlayer.mpv.setPropertyDouble("panscan", 0.0)
       }
     }
 
@@ -1884,8 +1912,8 @@ class PlayerViewModel(
   }
 
   fun setCustomAspectRatio(ratio: Double) {
-    MPVLib.setPropertyDouble("panscan", 0.0)
-    MPVLib.setPropertyDouble("video-aspect-override", ratio)
+    MpvPlayer.mpv.setPropertyDouble("panscan", 0.0)
+    MpvPlayer.mpv.setPropertyDouble("video-aspect-override", ratio)
     _currentAspectRatio.value = ratio
     playerPreferences.defaultCustomAspectRatio.set(ratio)
     playerUpdate.value = PlayerUpdates.AspectRatio
@@ -1917,7 +1945,7 @@ class PlayerViewModel(
       SingleActionGesture.Seek -> leftSeek()
       SingleActionGesture.PlayPause -> pauseUnpause()
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
-        MPVLib.command("keypress", CustomKeyCodes.DoubleTapLeft.keyCode)
+        MpvPlayer.mpv.command("keypress", CustomKeyCodes.DoubleTapLeft.keyCode)
       }
       SingleActionGesture.None -> {}
     }
@@ -1927,7 +1955,7 @@ class PlayerViewModel(
     when (gesturePreferences.centerSingleActionGesture.get()) {
       SingleActionGesture.PlayPause -> pauseUnpause()
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
-        MPVLib.command("keypress", CustomKeyCodes.DoubleTapCenter.keyCode)
+        MpvPlayer.mpv.command("keypress", CustomKeyCodes.DoubleTapCenter.keyCode)
       }
       SingleActionGesture.Seek, SingleActionGesture.None -> {}
     }
@@ -1937,7 +1965,7 @@ class PlayerViewModel(
     when (gesturePreferences.centerSingleActionGesture.get()) {
       SingleActionGesture.PlayPause -> pauseUnpause()
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
-        MPVLib.command("keypress", CustomKeyCodes.DoubleTapCenter.keyCode)
+        MpvPlayer.mpv.command("keypress", CustomKeyCodes.DoubleTapCenter.keyCode)
       }
       SingleActionGesture.Seek, SingleActionGesture.None -> {}
     }
@@ -1948,7 +1976,7 @@ class PlayerViewModel(
       SingleActionGesture.Seek -> rightSeek()
       SingleActionGesture.PlayPause -> pauseUnpause()
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
-        MPVLib.command("keypress", CustomKeyCodes.DoubleTapRight.keyCode)
+        MpvPlayer.mpv.command("keypress", CustomKeyCodes.DoubleTapRight.keyCode)
       }
       SingleActionGesture.None -> {}
     }
@@ -1959,7 +1987,7 @@ class PlayerViewModel(
       SingleActionGesture.Seek -> seekBy(-doubleTapToSeekDuration)
       SingleActionGesture.PlayPause -> pauseUnpause()
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
-        MPVLib.command("keypress", CustomKeyCodes.MediaPrevious.keyCode)
+        MpvPlayer.mpv.command("keypress", CustomKeyCodes.MediaPrevious.keyCode)
       }
       SingleActionGesture.None -> {}
     }
@@ -1969,7 +1997,7 @@ class PlayerViewModel(
     when (gesturePreferences.mediaPlayGesture.get()) {
       SingleActionGesture.PlayPause -> pauseUnpause()
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
-        MPVLib.command("keypress", CustomKeyCodes.MediaPlay.keyCode)
+        MpvPlayer.mpv.command("keypress", CustomKeyCodes.MediaPlay.keyCode)
       }
       SingleActionGesture.Seek, SingleActionGesture.None -> {}
     }
@@ -1980,7 +2008,7 @@ class PlayerViewModel(
       SingleActionGesture.Seek -> seekBy(doubleTapToSeekDuration)
       SingleActionGesture.PlayPause -> pauseUnpause()
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
-        MPVLib.command("keypress", CustomKeyCodes.MediaNext.keyCode)
+        MpvPlayer.mpv.command("keypress", CustomKeyCodes.MediaNext.keyCode)
       }
       SingleActionGesture.None -> {}
     }
@@ -1990,7 +2018,7 @@ class PlayerViewModel(
 
   fun setVideoZoom(zoom: Float) {
     _videoZoom.value = zoom
-    MPVLib.setPropertyDouble("video-zoom", zoom.toDouble())
+    MpvPlayer.mpv.setPropertyDouble("video-zoom", zoom.toDouble())
   }
 
   // Video pan (for pan & zoom feature)
@@ -2003,8 +2031,8 @@ class PlayerViewModel(
   fun setVideoPan(x: Float, y: Float) {
     _videoPanX.value = x
     _videoPanY.value = y
-    MPVLib.setPropertyDouble("video-pan-x", x.toDouble())
-    MPVLib.setPropertyDouble("video-pan-y", y.toDouble())
+    MpvPlayer.mpv.setPropertyDouble("video-pan-x", x.toDouble())
+    MpvPlayer.mpv.setPropertyDouble("video-pan-y", y.toDouble())
   }
 
   fun resetVideoPan() {
@@ -2018,12 +2046,12 @@ class PlayerViewModel(
   // ==================== Frame Navigation ====================
 
   fun updateFrameInfo() {
-    _currentFrame.value = MPVLib.getPropertyInt("estimated-frame-number") ?: 0
+    _currentFrame.value = MpvPlayer.mpv.getPropertyInt("estimated-frame-number") ?: 0
 
-    val durationValue = MPVLib.getPropertyDouble("duration") ?: 0.0
+    val durationValue = MpvPlayer.mpv.getPropertyDouble("duration") ?: 0.0
     val fps =
-      MPVLib.getPropertyDouble("container-fps")
-        ?: MPVLib.getPropertyDouble("estimated-vf-fps")
+      MpvPlayer.mpv.getPropertyDouble("container-fps")
+        ?: MpvPlayer.mpv.getPropertyDouble("estimated-vf-fps")
         ?: 0.0
 
     _totalFrames.value =
@@ -2062,7 +2090,7 @@ class PlayerViewModel(
         pauseUnpause()
         delay(50)
       }
-      MPVLib.command("no-osd", "frame-step")
+      MpvPlayer.mpv.command("no-osd", "frame-step")
       delay(100)
       updateFrameInfo()
       withContext(Dispatchers.Main) {
@@ -2079,7 +2107,7 @@ class PlayerViewModel(
         pauseUnpause()
         delay(50)
       }
-      MPVLib.command("no-osd", "frame-back-step")
+      MpvPlayer.mpv.command("no-osd", "frame-back-step")
       delay(100)
       updateFrameInfo()
       withContext(Dispatchers.Main) {
@@ -2118,9 +2146,9 @@ class PlayerViewModel(
 
         // Take screenshot using MPV to temp file, with or without subtitles
         if (includeSubtitles) {
-          MPVLib.command("screenshot-to-file", tempFile.absolutePath, "subtitles")
+          MpvPlayer.mpv.command("screenshot-to-file", tempFile.absolutePath, "subtitles")
         } else {
-          MPVLib.command("screenshot-to-file", tempFile.absolutePath, "video")
+          MpvPlayer.mpv.command("screenshot-to-file", tempFile.absolutePath, "video")
         }
 
         // Wait a bit for MPV to finish writing the file
@@ -2633,34 +2661,34 @@ class PlayerViewModel(
     if (_abLoopA.value != null) {
       // Toggle off - clear point A
       _abLoopA.value = null
-      MPVLib.setPropertyString("ab-loop-a", "no")
+      MpvPlayer.mpv.setPropertyString("ab-loop-a", "no")
       return
     }
 
-    val currentPos = MPVLib.getPropertyDouble("time-pos") ?: return
+    val currentPos = MpvPlayer.mpv.getPropertyDouble("time-pos") ?: return
     _abLoopA.value = currentPos
-    MPVLib.setPropertyDouble("ab-loop-a", currentPos)
+    MpvPlayer.mpv.setPropertyDouble("ab-loop-a", currentPos)
   }
 
   fun setLoopB() {
     if (_abLoopB.value != null) {
       // Toggle off - clear point B
       _abLoopB.value = null
-      MPVLib.setPropertyString("ab-loop-b", "no")
+      MpvPlayer.mpv.setPropertyString("ab-loop-b", "no")
       return
     }
 
-    val currentPos = MPVLib.getPropertyDouble("time-pos") ?: return
+    val currentPos = MpvPlayer.mpv.getPropertyDouble("time-pos") ?: return
     _abLoopB.value = currentPos
-    MPVLib.setPropertyDouble("ab-loop-b", currentPos)
+    MpvPlayer.mpv.setPropertyDouble("ab-loop-b", currentPos)
   }
 
   fun clearABLoop() {
     val hadLoop = _abLoopA.value != null || _abLoopB.value != null
     _abLoopA.value = null
     _abLoopB.value = null
-    MPVLib.setPropertyString("ab-loop-a", "no")
-    MPVLib.setPropertyString("ab-loop-b", "no")
+    MpvPlayer.mpv.setPropertyString("ab-loop-a", "no")
+    MpvPlayer.mpv.setPropertyString("ab-loop-b", "no")
   }
 
   fun formatTimestamp(seconds: Double): String {
@@ -2679,9 +2707,9 @@ class PlayerViewModel(
 
     // Use labeled video filter for mirroring to avoid state desync
     if (newMirrorState) {
-      MPVLib.command("vf", "add", "@mpvium_hflip:hflip")
+      MpvPlayer.mpv.command("vf", "add", "@mpvium_hflip:hflip")
     } else {
-      MPVLib.command("vf", "remove", "@mpvium_hflip")
+      MpvPlayer.mpv.command("vf", "remove", "@mpvium_hflip")
     }
     playerUpdate.value = PlayerUpdates.ShowText(if (newMirrorState) "H-Flip On" else "H-Flip Off")
   }
@@ -2692,9 +2720,9 @@ class PlayerViewModel(
 
     // Use labeled video filter for vflip to avoid state desync
     if (newState) {
-      MPVLib.command("vf", "add", "@mpvium_vflip:vflip")
+      MpvPlayer.mpv.command("vf", "add", "@mpvium_vflip:vflip")
     } else {
-      MPVLib.command("vf", "remove", "@mpvium_vflip")
+      MpvPlayer.mpv.command("vf", "remove", "@mpvium_vflip")
     }
 
     playerUpdate.value = PlayerUpdates.ShowText(if (newState) "V-Flip On" else "V-Flip Off")
@@ -2725,10 +2753,10 @@ class PlayerViewModel(
   }
 
   private fun pollDemuxerCache() {
-    val node = runCatching { MPVLib.getPropertyNode("demuxer-cache-state") }.getOrNull()
+    val node = runCatching { MpvPlayer.mpv.getPropertyNode("demuxer-cache-state") }.getOrNull()
     val cacheSecs = runCatching {
-      MPVLib.getPropertyDouble("demuxer-cache-time")
-        ?: MPVLib.getPropertyDouble("demuxer-cache-duration")
+      MpvPlayer.mpv.getPropertyDouble("demuxer-cache-time")
+        ?: MpvPlayer.mpv.getPropertyDouble("demuxer-cache-duration")
         ?: 0.0
     }.getOrDefault(0.0).toFloat()
     _forwardCacheDuration.value = cacheSecs
@@ -2750,7 +2778,7 @@ class PlayerViewModel(
     for (cmd in commands) {
       val resolvedCmd = resolveCustomCommand(cmd, scriptsDir)
       runCatching {
-        MPVLib.command(*resolvedCmd.toTypedArray())
+        MpvPlayer.mpv.command(*resolvedCmd.toTypedArray())
       }.onFailure { e ->
         Log.e("PlayerViewModel", "Failed to run custom command: ${resolvedCmd.joinToString(" ")}", e)
       }

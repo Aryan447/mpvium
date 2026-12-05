@@ -244,7 +244,7 @@ dependencies {
   implementation(libs.truetype.parser)
   implementation(libs.fsaf)
   implementation(libs.mediainfo.lib)
-  implementation(files("libs/mpv-android-lib-v0.0.3.aar"))
+  implementation(libs.mpv.android.lib)
 
   // Network protocol libraries
   implementation(libs.smbj)
