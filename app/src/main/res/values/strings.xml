@@ -537,6 +537,8 @@
   <string name="player_sheets_sub_position">Position</string>
   <string name="pref_subtitles_persist_pos_title">Persist subtitle position</string>
   <string name="pref_subtitles_persist_pos_summary">Save moved subtitle position across all videos</string>
+  <string name="pref_subtitles_auto_position_title">Avoid seekbar overlap</string>
+  <string name="pref_subtitles_auto_position_summary">Automatically move subtitles above the seekbar when player controls are visible</string>
   <string name="pref_subtitles_scope_title">Subtitle scope</string>
   <string name="pref_subtitles_scope_global">Global</string>
   <string name="pref_subtitles_scope_global_summary">Use one position and scale for all videos</string>
