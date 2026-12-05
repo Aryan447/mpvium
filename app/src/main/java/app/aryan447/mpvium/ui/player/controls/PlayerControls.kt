@@ -22,7 +22,10 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
+import android.os.Build
 import androidx.compose.ui.platform.LocalConfiguration
+import app.aryan447.mpvium.ui.player.PlayerControlsBackdrop
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -198,7 +201,10 @@ fun PlayerControls(
   val playbackSpeed by MpvPlayer.mpv.propFlow<Float>("speed").collectAsState()
   val doubleTapSeekAmount by viewModel.doubleTapSeekAmount.collectAsState()
   val showDoubleTapOvals by playerPreferences.showDoubleTapOvals.collectAsState()
-  val showVignette by playerPreferences.showVignette.collectAsState()
+  val controlsBackdrop by playerPreferences.controlsBackdrop.collectAsState()
+  val showVignetteScrim =
+    controlsBackdrop == PlayerControlsBackdrop.Vignette ||
+      (controlsBackdrop == PlayerControlsBackdrop.Blur && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
   val showSeekTime by playerPreferences.showSeekTimeWhileSeeking.collectAsState()
   var isSeeking by remember { mutableStateOf(false) }
   var resetControlsTimestamp by remember { mutableStateOf(0L) }
@@ -357,6 +363,7 @@ fun PlayerControls(
         }
       }
 
+      val isGlass = LocalGlass.current
       ConstraintLayout(
         modifier =
           modifier
@@ -365,7 +372,7 @@ fun PlayerControls(
               if (isModern) {
                 Modifier.drawBehind {
                   val alpha = transparentOverlay
-                  if (alpha > 0f) {
+                  if (showVignetteScrim && !isGlass && alpha > 0f) {
                     val topAlpha = if (amoledMode) 0.78f else 0.65f
                     val bottomAlpha = if (amoledMode) 0.82f else 0.70f
                     val topScrimHeight = (if (isPortrait) 150.dp else 130.dp).toPx()
@@ -411,8 +418,8 @@ fun PlayerControls(
                     Pair(.6f, Color.Transparent),
                     Pair(1f, Color.Black),
                   ),
-                  // No vignette in the Glass theme: chrome floats clean over video.
-                  alpha = if (LocalGlass.current || !showVignette) 0f else transparentOverlay,
+                  // No vignette in the Glass theme or when blur/off is selected.
+                  alpha = if (isGlass || !showVignetteScrim) 0f else transparentOverlay,
                 )
               }
             ),
@@ -431,6 +438,7 @@ fun PlayerControls(
         val isVolumeSliderShown by viewModel.isVolumeSliderShown.collectAsState()
         val brightness by viewModel.currentBrightness.collectAsState()
         val volume by viewModel.currentVolume.collectAsState()
+        val preciseVolume by viewModel.preciseVolume.collectAsState()
         val mpvVolume by MpvPlayer.mpv.propFlow<Int>("volume").collectAsState()
         val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
         val reduceMotion by playerPreferences.reduceMotion.collectAsState()
@@ -611,6 +619,7 @@ fun PlayerControls(
             boostRange = if (showBoost) 0..effBoostCap else null,
             displayAsPercentage = displayVolumeAsPercentage,
             seekbarStyle = volumeSliderStyle,
+            preciseVolume = preciseVolume,
           )
         }
 

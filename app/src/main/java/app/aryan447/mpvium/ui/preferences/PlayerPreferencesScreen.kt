@@ -57,6 +57,7 @@ import app.aryan447.mpvium.ui.player.FullSwipeSeekMode
 import app.aryan447.mpvium.ui.player.HoldGestureMode
 import app.aryan447.mpvium.ui.player.PlayerOrientation
 import app.aryan447.mpvium.ui.player.PlayerTitleMode
+import app.aryan447.mpvium.ui.player.PlayerControlsBackdrop
 import app.aryan447.mpvium.ui.player.SavePositionInterval
 import app.aryan447.mpvium.ui.player.controls.components.sheets.toFixed
 import app.aryan447.mpvium.ui.utils.LocalIsTv
@@ -95,6 +96,7 @@ object PlayerPreferencesScreen : Screen {
         "player.use_precise_seeking" to 7,
         "player.gestures.brightness" to 9,
         "player.gestures.volume" to 9,
+        "player.gestures.precise_volume" to 9,
         "player.gestures.pinch_to_zoom" to 9,
         "player.gestures.pinch_to_resize_subtitles" to 9,
         "player.gestures.horizontal_swipe_to_seek" to 9,
@@ -465,6 +467,24 @@ object PlayerPreferencesScreen : Screen {
 
               PreferenceDivider()
 
+              val usePreciseVolume by preferences.usePreciseVolume.collectAsState()
+              HapticSwitchPreference(
+                value = usePreciseVolume,
+                onValueChange = preferences.usePreciseVolume::set,
+                enabled = volumeGesture,
+                icon = { PreferenceRowIcon(icon = Icons.Outlined.Tune) },
+                title = { Text(stringResource(R.string.pref_player_use_precise_volume)) },
+                summary = {
+                  Text(
+                    stringResource(R.string.pref_player_use_precise_volume_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.gestures.precise_volume"),
+              )
+
+              PreferenceDivider()
+
               val pinchToZoomGesture by preferences.pinchToZoomGesture.collectAsState()
               HapticSwitchPreference(
                 value = pinchToZoomGesture,
@@ -707,15 +727,17 @@ object PlayerPreferencesScreen : Screen {
 
               PreferenceDivider()
 
-              val showVignette by preferences.showVignette.collectAsState()
-              HapticSwitchPreference(
-                value = showVignette,
-                onValueChange = preferences.showVignette::set,
+              val controlsBackdrop by preferences.controlsBackdrop.collectAsState()
+              ExpressiveListPreference(
+                value = controlsBackdrop,
+                onValueChange = preferences.controlsBackdrop::set,
+                values = PlayerControlsBackdrop.entries,
+                valueToText = { AnnotatedString(stringResource(it.titleRes)) },
                 icon = { PreferenceRowIcon(icon = Icons.Outlined.Vignette) },
-                title = { Text(stringResource(R.string.pref_player_show_vignette)) },
+                title = { Text(stringResource(R.string.pref_player_controls_backdrop)) },
                 summary = {
                   Text(
-                    text = stringResource(R.string.pref_player_show_vignette_summary),
+                    text = stringResource(controlsBackdrop.titleRes),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
                 },

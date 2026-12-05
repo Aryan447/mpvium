@@ -79,6 +79,14 @@ enum class HoldControlTarget {
   Volume,
 }
 
+enum class PlayerControlsBackdrop(
+  @StringRes val titleRes: Int,
+) {
+  Blur(R.string.pref_player_backdrop_blur),
+  Vignette(R.string.pref_player_backdrop_vignette),
+  Off(R.string.pref_player_backdrop_off),
+}
+
 enum class CustomKeyCodes(
   val keyCode: String,
 ) {

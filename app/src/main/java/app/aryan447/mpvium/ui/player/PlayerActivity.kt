@@ -31,6 +31,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
@@ -389,6 +390,8 @@ class PlayerActivity :
       }
     }
 
+  private var useProgressiveBlurSurface = false
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
@@ -396,6 +399,14 @@ class PlayerActivity :
 
     // OPTIMIZATION: Set volume control stream so hardware buttons control media volume
     volumeControlStream = AudioManager.STREAM_MUSIC
+
+    useProgressiveBlurSurface =
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        playerPreferences.controlsBackdrop.get() == PlayerControlsBackdrop.Blur
+    if (useProgressiveBlurSurface) {
+      player.useExternalTextureSurface = true
+      player.visibility = View.INVISIBLE
+    }
 
     setupMPV()
     MediaPlaybackService.createNotificationChannel(this)
@@ -509,7 +520,7 @@ class PlayerActivity :
           isNetwork = HttpUtils.isNetworkStream(Uri.parse(uri)),
         )
         applySeekCacheOptionsBeforeLoadfile(uri)
-        player.playFile(uri)
+        player.queueOrPlayFile(uri)
       }
     }
 
@@ -617,14 +628,33 @@ class PlayerActivity :
         app.aryan447.mpvium.ui.utils.LocalIsTv provides isTv,
       ) {
         MpviumTheme {
-          PlayerControls(
-            viewModel = viewModel,
-            onBackPress = {
-              isUserFinishing = true
-              finish()
-            },
-            modifier = Modifier,
-          )
+          if (useProgressiveBlurSurface) {
+            androidx.compose.foundation.layout.Box(
+              modifier = Modifier.fillMaxSize(),
+            ) {
+              app.aryan447.mpvium.ui.player.controls.ProgressiveBlurVideoSurface(
+                mpvView = player,
+                viewModel = viewModel,
+              )
+              PlayerControls(
+                viewModel = viewModel,
+                onBackPress = {
+                  isUserFinishing = true
+                  finish()
+                },
+                modifier = Modifier,
+              )
+            }
+          } else {
+            PlayerControls(
+              viewModel = viewModel,
+              onBackPress = {
+                isUserFinishing = true
+                finish()
+              },
+              modifier = Modifier,
+            )
+          }
         }
       }
     }
@@ -1337,12 +1367,17 @@ class PlayerActivity :
    * to the maximum allowed value if the system volume is lower than the maximum.
    */
   private fun updateVolume() {
+    val systemVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+    val previousVolume = viewModel.currentVolume.value
     viewModel.currentVolume.update {
-      audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).also { volume ->
-        if (volume < viewModel.maxVolume) {
+      systemVolume.also { volume ->
+        if (volume < viewModel.maxVolume && (systemVolume != previousVolume || viewModel.preciseVolume.value == null)) {
           viewModel.changeMPVVolumeTo(MAX_MPV_VOLUME)
         }
       }
+    }
+    if (systemVolume != previousVolume) {
+      viewModel.preciseVolume.value = null
     }
   }
 
@@ -2943,7 +2978,7 @@ class PlayerActivity :
           }
         }
         if (isInitialPlay && !player.isSurfaceReady) {
-          player.playFile(resolved.videoUrl)
+          player.queueOrPlayFile(resolved.videoUrl)
         } else {
           withContext(Dispatchers.Default) {
             MpvPlayer.mpv.command("loadfile", resolved.videoUrl)
