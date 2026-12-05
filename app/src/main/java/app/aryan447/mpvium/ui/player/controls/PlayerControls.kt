@@ -294,9 +294,8 @@ fun PlayerControls(
     isTv,
   ) {
     if (controlsShown && paused == false && !isSeeking && !isUnlockSliderDragging) {
-      // Defaults: use 5s on TV for remote accessibility, 2s when locked, 2.5s in Modern, 4s in Classic
       val delayTime = when {
-        areControlsLocked -> ControlsHideDelay.Defaults.LOCKED
+        areControlsLocked -> ControlsHideDelay.Defaults.LOCKED // Always hide the unlock slider
         playerTimeToDisappear == ControlsHideDelay.NEVER -> 0
         playerTimeToDisappear == ControlsHideDelay.DEFAULT -> when {
           isTv -> ControlsHideDelay.Defaults.TV

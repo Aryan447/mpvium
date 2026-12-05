@@ -15,6 +15,6 @@ object ControlsHideDelay {
     const val LOCKED = 2000
     const val MODERN = 2500
     const val CLASSIC = 4000
-    const val TV = 5000
+    const val TV = 5000 // Longer delay for remote accessibility
   }
 }

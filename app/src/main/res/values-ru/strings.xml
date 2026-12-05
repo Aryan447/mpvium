@@ -6,7 +6,6 @@
   <string name="generic_cancel">Отмена</string>
   <string name="generic_ok">ОК</string>
   <string name="generic_unit_ms">мс</string>
-  <string name="generic_ms_value">%1$d мс</string>
   <string name="generic_disabled">Отключено</string>
   <string name="pref_preferences">Настройки</string>
   <string name="pref_preferences_subtitle">Разумные умолчания, полный контроль</string>

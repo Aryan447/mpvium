@@ -6,7 +6,6 @@
   <string name="generic_cancel">Cancel</string>
   <string name="generic_ok">OK</string>
   <string name="generic_unit_ms">ms</string>
-  <string name="generic_ms_value">%1$d ms</string>
   <string name="generic_disabled">Disabled</string>
   <string name="pref_preferences">Preferences</string>
   <string name="pref_preferences_subtitle">Sane defaults, pro-level control</string>
