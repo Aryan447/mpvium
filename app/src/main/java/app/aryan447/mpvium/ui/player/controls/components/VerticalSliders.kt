@@ -330,8 +330,10 @@ fun VolumeSlider(
   modifier: Modifier = Modifier,
   displayAsPercentage: Boolean = false,
   seekbarStyle: SeekbarStyle = SeekbarStyle.Standard,
+  preciseVolume: Int? = null,
 ) {
-  val percentage = (percentage(volume, range) * 100).roundToInt()
+  val percentage = preciseVolume ?: (percentage(volume, range) * 100).roundToInt()
+  val usePercentage = displayAsPercentage || preciseVolume != null
   val colors = LocalPlayerColors.current
   Surface(
     modifier = modifier,
@@ -349,13 +351,17 @@ fun VolumeSlider(
     ) {
       val boostVolume = mpvVolume - 100
       Text(
-        getVolumeSliderText(volume, mpvVolume, boostVolume, percentage, displayAsPercentage),
+        if (preciseVolume != null) {
+          if (boostVolume > 0) "${preciseVolume + boostVolume}" else "$preciseVolume"
+        } else {
+          getVolumeSliderText(volume, mpvVolume, boostVolume, percentage, displayAsPercentage)
+        },
         style = MaterialTheme.typography.bodySmall,
         textAlign = TextAlign.Center,
       )
       VerticalSlider(
-        if (displayAsPercentage) percentage else volume,
-        if (displayAsPercentage) 0..100 else range,
+        if (usePercentage) percentage else volume,
+        if (usePercentage) 0..100 else range,
         overflowValue = boostVolume,
         overflowRange = boostRange,
         seekbarStyle = seekbarStyle,

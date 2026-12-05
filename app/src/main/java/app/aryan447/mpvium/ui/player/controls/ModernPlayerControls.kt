@@ -656,6 +656,7 @@ fun ModernTopRightControls(
 ) {
   val haptic = LocalHapticFeedback.current
   val currentVolume by viewModel.currentVolume.collectAsState()
+  val preciseVolume by viewModel.preciseVolume.collectAsState()
   val maxVolume = viewModel.maxVolume.coerceAtLeast(1)
   var previousVolume by remember { mutableIntStateOf(currentVolume.takeIf { it > 0 } ?: (maxVolume / 2)) }
 
@@ -671,9 +672,11 @@ fun ModernTopRightControls(
   var showVolumeNumberTemporarily by remember { mutableStateOf(false) }
   var showBrightnessNumberTemporarily by remember { mutableStateOf(false) }
   var lastObservedVolume by remember { mutableIntStateOf(currentVolume) }
-  LaunchedEffect(currentVolume) {
-    if (lastObservedVolume != currentVolume) {
+  var lastObservedPreciseVolume by remember { mutableStateOf(preciseVolume) }
+  LaunchedEffect(currentVolume, preciseVolume) {
+    if (lastObservedVolume != currentVolume || lastObservedPreciseVolume != preciseVolume) {
       lastObservedVolume = currentVolume
+      lastObservedPreciseVolume = preciseVolume
       showBrightnessNumberTemporarily = false
       activeTarget = ModernTopRightTarget.VOLUME
       showVolumeNumberTemporarily = true
@@ -725,14 +728,19 @@ fun ModernTopRightControls(
   var volTrackWidthPx by remember { mutableIntStateOf(0) }
   var briTrackWidthPx by remember { mutableIntStateOf(0) }
 
-  val volumeFraction = (currentVolume.toFloat() / maxVolume.toFloat()).coerceIn(0f, 1f)
+  val volumeFraction = if (preciseVolume != null) {
+    (preciseVolume!!.toFloat() / 100f).coerceIn(0f, 1f)
+  } else {
+    (currentVolume.toFloat() / maxVolume.toFloat()).coerceIn(0f, 1f)
+  }
   val brightnessFraction = currentBrightness.coerceIn(0f, 1f)
 
   val themePrimary = MaterialTheme.colorScheme.primary
 
   val speakerIcon = when {
-    currentVolume == 0 -> Icons.AutoMirrored.Filled.VolumeMute
-    currentVolume < maxVolume / 2 -> Icons.AutoMirrored.Filled.VolumeDown
+    (preciseVolume ?: currentVolume) == 0 -> Icons.AutoMirrored.Filled.VolumeMute
+    preciseVolume != null && preciseVolume!! < 50 -> Icons.AutoMirrored.Filled.VolumeDown
+    preciseVolume == null && currentVolume < maxVolume / 2 -> Icons.AutoMirrored.Filled.VolumeDown
     else -> Icons.AutoMirrored.Filled.VolumeUp
   }
 
