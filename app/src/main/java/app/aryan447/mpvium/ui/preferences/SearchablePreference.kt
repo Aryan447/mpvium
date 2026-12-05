@@ -336,6 +336,14 @@ object SearchablePreferences {
                 screen = PlayerPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "player.gestures.precise_volume",
+                titleRes = R.string.pref_player_use_precise_volume,
+                summaryRes = R.string.pref_player_use_precise_volume_summary,
+                keywords = listOf("precise", "volume", "gesture", "percent", "fine", "step", "audio"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "player.gestures.pinch_to_zoom",
                 titleRes = R.string.pref_player_gestures_pinch_to_zoom,
                 keywords = listOf("zoom", "pinch", "gesture", "scale", "crop", "video"),
