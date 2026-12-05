@@ -35,6 +35,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Refresh
@@ -515,6 +516,22 @@ object AboutScreen : Screen {
             }
 
             Spacer(Modifier.height(8.dp))
+          }
+
+          PreferenceCard {
+            SettingsPreferenceRow(
+              title = stringResource(id = R.string.pref_about_support_title),
+              summary = stringResource(id = R.string.pref_about_support_summary),
+              icon = Icons.Outlined.FavoriteBorder,
+              onClick = {
+                context.startActivity(
+                  Intent(
+                    Intent.ACTION_VIEW,
+                    context.getString(R.string.support_url).toUri(),
+                  ),
+                )
+              },
+            )
           }
 
           Spacer(Modifier.height(12.dp))

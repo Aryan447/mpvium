@@ -915,6 +915,14 @@ object SearchablePreferences {
                 category = "About",
                 screen = AboutScreen,
             ))
+            add(SearchablePreference(
+                key = "about.support",
+                titleRes = R.string.pref_about_support_title,
+                summaryRes = R.string.pref_about_support_summary,
+                keywords = listOf("support", "donate", "coffee", "star", "github"),
+                category = "About",
+                screen = AboutScreen,
+            ))
         }
     }
 

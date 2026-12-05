@@ -20,6 +20,8 @@ export const id: SiteTranslations = {
     downloadTitle: "Unduh — mpvium",
     downloadDescription:
       "Unduh APK mpvium: build stabil dan pratinjau untuk setiap arsitektur CPU.",
+    supportTitle: "Dukung — mpvium",
+    supportDescription: "Dukung pengembangan mpvium melalui Buy Me a Coffee atau dengan memberi bintang di GitHub.",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "Halaman tidak ditemukan.",
   },
@@ -29,6 +31,7 @@ export const id: SiteTranslations = {
     screenshots: "Tangkapan Layar",
     changelog: "Catatan Perubahan",
     download: "Unduh",
+    support: "Dukung",
     openMenu: "Buka menu",
     closeMenu: "Tutup menu",
     languageLabel: "Bahasa",
@@ -242,6 +245,17 @@ export const id: SiteTranslations = {
     subtitleSuffix: ".",
     empty: "Belum ada entri catatan perubahan.",
   },
+  supportPage: {
+    heading: "Dukung mpvium",
+    body: "mpvium gratis, sumber terbuka, dan tanpa iklan. Jika aplikasi ini bermanfaat bagi Anda, Anda dapat mendukung pengembangannya dengan donasi — dan jika belum bisa, memberi bintang di GitHub sama berartinya.",
+    coffeeTitle: "Buy Me a Coffee",
+    coffeeDescription: "Dukung pengembangan berkelanjutan dengan kontribusi sekali atau bulanan.",
+    coffeeButton: "Buy Me a Coffee",
+    starTitle: "Bintang di GitHub",
+    starDescription: "Bantu orang lain menemukan mpvium dengan memberi bintang pada repositori.",
+    starButton: "Bintang di GitHub",
+    note: "Setiap fitur di mpvium tetap gratis dan terbuka di bawah lisensi GPL-3.0-or-later, baik Anda berdonasi maupun tidak.",
+  },
   notFoundPage: {
     title: "Gulungan film ini hilang.",
     body: "Halaman yang Anda cari tidak ada.",
@@ -250,6 +264,7 @@ export const id: SiteTranslations = {
   footer: {
     releases: "Rilis",
     doctrine: "Doktrin",
+    support: "Dukung",
     abiNote: "APK stabil dan pratinjau menggunakan arm64-v8a. ABI lainnya tersedia di halaman rilis.",
   },
 };
