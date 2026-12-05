@@ -906,6 +906,16 @@ object SearchablePreferences {
                 screen = CustomButtonsScreen,
             ))
 
+            // Companion Mode
+            add(SearchablePreference(
+                key = "companion.mode",
+                titleRes = R.string.pref_companion_title,
+                summaryRes = R.string.pref_companion_summary,
+                keywords = listOf("companion", "remote", "tv", "tablet", "phone", "lan", "wifi", "cast", "handoff", "private audio"),
+                category = "Companion Mode",
+                screen = CompanionPreferencesScreen,
+            ))
+
             // About
             add(SearchablePreference(
                 key = "about.general",

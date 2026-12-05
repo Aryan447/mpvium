@@ -5,6 +5,7 @@ import app.aryan447.mpvium.database.repository.VideoMetadataCacheRepository
 import app.aryan447.mpvium.di.DatabaseModule
 import app.aryan447.mpvium.di.FileManagerModule
 import app.aryan447.mpvium.di.PreferencesModule
+import app.aryan447.mpvium.domain.companion.CompanionManager
 import app.aryan447.mpvium.presentation.crash.CrashActivity
 import app.aryan447.mpvium.presentation.crash.GlobalExceptionHandler
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
@@ -21,6 +22,7 @@ import org.koin.core.annotation.KoinExperimentalAPI
 class App : Application() {
   private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   private val metadataCache: VideoMetadataCacheRepository by inject()
+  private val companionManager: CompanionManager by inject()
 
   override fun onCreate() {
     super.onCreate()
@@ -49,6 +51,13 @@ class App : Application() {
     applicationScope.launch {
       runCatching {
         triggerMediaScanOnLaunch()
+      }
+    }
+
+    // Start Companion Mode LAN server/discovery if enabled
+    applicationScope.launch(Dispatchers.IO) {
+      runCatching {
+        companionManager.start()
       }
     }
   }

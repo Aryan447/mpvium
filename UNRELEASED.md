@@ -1,4 +1,5 @@
 ### Added
+- Added Companion Mode over local Wi-Fi/LAN with mDNS discovery, 4-digit PIN pairing, phone remote control (haptic jog wheel and touchpad), bidirectional library browsing and streaming between phone and tablet/TV, seamless playback handoff, second-screen track/subtitle/MediaInfo/Anime4K controls, URL throwing, and Late-Night Private Audio.
 - Added an optional Support link in About that opens the website's support page.
 
 - Automatically lift subtitles above the seekbar and playback controls when the player UI is visible and subtitles fall below the seekbar, with a toggle in Settings → Subtitles → Avoid seekbar overlap.
