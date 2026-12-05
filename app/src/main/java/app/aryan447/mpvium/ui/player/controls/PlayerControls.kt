@@ -445,6 +445,7 @@ fun PlayerControls(
         val isVolumeSliderShown by viewModel.isVolumeSliderShown.collectAsState()
         val brightness by viewModel.currentBrightness.collectAsState()
         val volume by viewModel.currentVolume.collectAsState()
+        val preciseVolume by viewModel.preciseVolume.collectAsState()
         val mpvVolume by MpvPlayer.mpv.propFlow<Int>("volume").collectAsState()
         val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
         val reduceMotion by playerPreferences.reduceMotion.collectAsState()
@@ -625,6 +626,7 @@ fun PlayerControls(
             boostRange = if (showBoost) 0..effBoostCap else null,
             displayAsPercentage = displayVolumeAsPercentage,
             seekbarStyle = volumeSliderStyle,
+            preciseVolume = preciseVolume,
           )
         }
 
