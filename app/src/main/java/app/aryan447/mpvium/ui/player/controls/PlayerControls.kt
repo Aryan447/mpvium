@@ -69,6 +69,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -81,6 +83,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -96,6 +100,7 @@ import app.aryan447.mpvium.preferences.AudioPreferences
 import app.aryan447.mpvium.preferences.CustomScriptButton
 import app.aryan447.mpvium.preferences.PlayerLayout
 import app.aryan447.mpvium.preferences.PlayerPreferences
+import app.aryan447.mpvium.preferences.SubtitlesPreferences
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.preferences.preference.deleteAndGet
 import app.aryan447.mpvium.preferences.preference.plusAssign
@@ -371,10 +376,21 @@ fun PlayerControls(
         }
       }
 
+      var containerWidthPx by remember { mutableIntStateOf(0) }
+      var containerHeightPx by remember { mutableIntStateOf(0) }
+      var modernSeekbarOccupiedPx by remember { mutableFloatStateOf(0f) }
+      var classicSeekbarHeightPx by remember { mutableIntStateOf(0) }
+      var classicPauseButtonHeightPx by remember { mutableIntStateOf(0) }
+      var classicBottomRightHeightPx by remember { mutableIntStateOf(0) }
+
       ConstraintLayout(
         modifier =
           modifier
             .fillMaxSize()
+            .onSizeChanged { size ->
+              containerWidthPx = size.width
+              containerHeightPx = size.height
+            }
             .then(
               if (isModern) {
                 Modifier.drawBehind {
@@ -834,6 +850,50 @@ fun PlayerControls(
         }
 
         val areButtonsVisible = controlsShown && !areControlsLocked && !areSlidersShown
+        val density = LocalDensity.current
+        val subtitlesPreferences = koinInject<SubtitlesPreferences>()
+        val autoPositionSubtitles by subtitlesPreferences.autoPositionAboveSeekbar.collectAsState()
+
+        val seekbarTopY = remember(
+          containerHeightPx,
+          areControlsLocked,
+          isModern,
+          isPortrait,
+          tabletBottomOffset,
+          modernSeekbarOccupiedPx,
+          classicSeekbarHeightPx,
+          classicPauseButtonHeightPx,
+          classicBottomRightHeightPx,
+        ) {
+          val h = containerHeightPx.toFloat()
+          if (h <= 0f || areControlsLocked) {
+            0f
+          } else if (isModern) {
+            h - modernSeekbarOccupiedPx
+          } else if (isPortrait) {
+            var sTopY = h
+            sTopY -= with(density) { (spacing.extraLarge + tabletBottomOffset).toPx() } + classicBottomRightHeightPx
+            sTopY -= with(density) { spacing.large.toPx() } + classicPauseButtonHeightPx
+            sTopY -= with(density) { spacing.small.toPx() } + classicSeekbarHeightPx
+            sTopY
+          } else {
+            h - with(density) { (spacing.small + tabletBottomOffset).toPx() } - classicSeekbarHeightPx
+          }
+        }
+
+        DynamicSubtitlePositionEffect(
+          enabled = autoPositionSubtitles,
+          controlsShown = controlsShown,
+          hasSeekbar = !areControlsLocked,
+          seekbarTopY = seekbarTopY,
+          gapPx = with(density) { spacing.extraSmall.toPx() },
+          containerWidth = containerWidthPx.toFloat(),
+          containerHeight = containerHeightPx.toFloat(),
+          aspect = aspect,
+          videoZoom = currentZoom,
+          reduceMotion = reduceMotion,
+          subtitlesPreferences = subtitlesPreferences,
+        )
 
         AnimatedVisibility(
           visible = controlsShown && areControlsLocked,
@@ -907,6 +967,7 @@ fun PlayerControls(
             decoder = decoder,
             playPauseFocusRequester = playPauseFocusRequester,
             customButtons = customButtons,
+            onSeekbarOccupiedHeightChanged = { modernSeekbarOccupiedPx = it },
             modifier = Modifier.fillMaxSize(),
           )
         }
@@ -918,7 +979,9 @@ fun PlayerControls(
           enter = fadeIn(playerControlsEnterAnimationSpec()),
           exit = fadeOut(playerControlsExitAnimationSpec()),
           modifier =
-            Modifier.constrainAs(playerPauseButton) {
+            Modifier
+              .onSizeChanged { classicPauseButtonHeightPx = it.height }
+              .constrainAs(playerPauseButton) {
               end.linkTo(parent.absoluteRight)
               start.linkTo(parent.absoluteLeft)
               if (isPortrait) {
@@ -1023,6 +1086,7 @@ fun PlayerControls(
                   Modifier
                 }
               )
+              .onSizeChanged { classicSeekbarHeightPx = it.height }
               .constrainAs(seekbar) {
                 // Both layouts share the classic seekbar position: timers and
                 // the track sit in a 48 dp row just inside the bottom edge, so
@@ -1370,6 +1434,7 @@ fun PlayerControls(
                   Modifier
                 }
               )
+              .onSizeChanged { classicBottomRightHeightPx = it.height }
               .constrainAs(bottomRightControls) {
                 if (isPortrait) {
                   bottom.linkTo(parent.bottom, spacing.extraLarge + tabletBottomOffset)
