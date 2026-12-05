@@ -1,5 +1,6 @@
 package app.aryan447.mpvium.ui.preferences
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,12 +17,14 @@ import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,9 +39,10 @@ import app.aryan447.mpvium.ui.companion.CompanionScreen
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
+import androidx.compose.foundation.shape.CircleShape
 import app.aryan447.mpvium.ui.utils.rememberTvTextFieldState
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
-import app.aryan447.mpvium.ui.utils.tvTextField
+import app.aryan447.mpvium.ui.utils.tvTextFieldControl
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 
@@ -95,8 +99,8 @@ object CompanionPreferencesScreen : Screen {
                 icon = {
                   PreferenceRowIcon(
                     icon = Icons.Outlined.CastConnected,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    container = MaterialTheme.colorScheme.primaryContainer,
+                    content = MaterialTheme.colorScheme.onPrimaryContainer,
                   )
                 },
               )
@@ -110,8 +114,8 @@ object CompanionPreferencesScreen : Screen {
                 icon = {
                   PreferenceRowIcon(
                     icon = Icons.Outlined.VideoLibrary,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    container = MaterialTheme.colorScheme.secondaryContainer,
+                    content = MaterialTheme.colorScheme.onSecondaryContainer,
                   )
                 },
               )
@@ -125,8 +129,8 @@ object CompanionPreferencesScreen : Screen {
                 icon = {
                   PreferenceRowIcon(
                     icon = Icons.Outlined.PhoneAndroid,
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    container = MaterialTheme.colorScheme.tertiaryContainer,
+                    content = MaterialTheme.colorScheme.onTertiaryContainer,
                   )
                 },
               )
@@ -140,8 +144,8 @@ object CompanionPreferencesScreen : Screen {
                 icon = {
                   PreferenceRowIcon(
                     icon = Icons.Outlined.Lock,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    container = MaterialTheme.colorScheme.primaryContainer,
+                    content = MaterialTheme.colorScheme.onPrimaryContainer,
                   )
                 },
               )
@@ -159,18 +163,20 @@ object CompanionPreferencesScreen : Screen {
                 modifier = Modifier
                   .fillMaxWidth()
                   .padding(spacing.medium)
-                  .tvTextField(tvState),
+                  .tvTextFieldControl(tvState),
               )
             }
           }
 
           item {
+            val openInteraction = remember { MutableInteractionSource() }
             Button(
               onClick = { backstack.add(CompanionScreen) },
               enabled = enabled,
+              interactionSource = openInteraction,
               modifier = Modifier
                 .fillMaxWidth()
-                .tvFocusHighlight(),
+                .tvFocusHighlight(CircleShape, openInteraction),
             ) {
               Text(stringResource(R.string.pref_companion_open))
             }

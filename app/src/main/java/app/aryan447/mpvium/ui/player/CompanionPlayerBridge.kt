@@ -128,7 +128,7 @@ class CompanionPlayerBridge(
         }
         CompanionCommand.ACTION_LOAD_SUBTITLE_URL -> {
           val url = command.stringValue?.takeIf { it.isNotBlank() } ?: return@launch
-          MpvPlayer.mpv.command(arrayOf("sub-add", url, "select"))
+          MpvPlayer.mpv.command("sub-add", url, "select")
         }
         CompanionCommand.ACTION_SET_ANIME4K -> {
           val modeStr = command.stringValue ?: "OFF"
@@ -175,7 +175,7 @@ class CompanionPlayerBridge(
           MpvPlayer.mpv.setPropertyBoolean("mute", false)
         }
         CompanionCommand.ACTION_STOP_PLAYBACK -> {
-          MpvPlayer.mpv.command(arrayOf("stop"))
+          MpvPlayer.mpv.command("stop")
         }
       }
       companionManager.updateHostPlaybackState(buildPlaybackState())

@@ -1,6 +1,7 @@
 package app.aryan447.mpvium.ui.companion
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,6 +78,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -102,8 +104,7 @@ import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.ui.utils.rememberTvTextFieldState
-import app.aryan447.mpvium.ui.utils.tvFocusHighlight
-import app.aryan447.mpvium.ui.utils.tvTextField
+import app.aryan447.mpvium.ui.utils.tvTextFieldControl
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 import java.util.Locale
@@ -1031,7 +1032,7 @@ private fun PeerLibraryTab(
           singleLine = true,
           modifier = Modifier
             .weight(1f)
-            .tvTextField(tvState),
+            .tvTextFieldControl(tvState),
         )
         IconButton(onClick = onRefresh, modifier = Modifier.tvFocusHighlight()) {
           Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.companion_refresh))
@@ -1144,7 +1145,7 @@ private fun PhoneTitlesThrowTab(
         singleLine = true,
         modifier = Modifier
           .fillMaxWidth()
-          .tvTextField(tvState),
+          .tvTextFieldControl(tvState),
       )
     }
 
@@ -1293,7 +1294,7 @@ private fun TracksAndSubtitlesTab(
             singleLine = true,
             modifier = Modifier
               .fillMaxWidth()
-              .tvTextField(tvState),
+              .tvTextFieldControl(tvState),
           )
           Button(
             onClick = {
@@ -1464,7 +1465,7 @@ private fun ProExtrasTab(
             singleLine = true,
             modifier = Modifier
               .fillMaxWidth()
-              .tvTextField(tvState),
+              .tvTextFieldControl(tvState),
           )
           Button(
             onClick = {
@@ -1504,7 +1505,7 @@ private fun PinPairingDialog(
         singleLine = true,
         modifier = Modifier
           .fillMaxWidth()
-          .tvTextField(tvState),
+          .tvTextFieldControl(tvState),
       )
     },
     confirmButton = {
@@ -1539,7 +1540,7 @@ private fun ManualConnectDialog(
         singleLine = true,
         modifier = Modifier
           .fillMaxWidth()
-          .tvTextField(tvState),
+          .tvTextFieldControl(tvState),
       )
     },
     confirmButton = {
@@ -1562,4 +1563,15 @@ private fun formatSeconds(totalSec: Long): String {
   val s = sec % 60
   return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s)
   else String.format(Locale.US, "%02d:%02d", m, s)
+}
+
+@Composable
+private fun Modifier.tvFocusHighlight(): Modifier {
+  val isTv = LocalIsTv.current
+  if (!isTv) return this
+  var isFocused by remember { mutableStateOf(false) }
+  val primary = MaterialTheme.colorScheme.primary
+  return this
+    .onFocusChanged { isFocused = it.isFocused }
+    .then(if (isFocused) Modifier.border(3.dp, primary, CircleShape) else Modifier)
 }
