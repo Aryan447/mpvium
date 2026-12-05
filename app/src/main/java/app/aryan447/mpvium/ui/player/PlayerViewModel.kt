@@ -107,6 +107,18 @@ class PlayerViewModel(
   private val decoderPreferences: app.aryan447.mpvium.preferences.DecoderPreferences by inject()
   private val anime4kManager: app.aryan447.mpvium.domain.anime4k.Anime4KManager by inject()
   private val browserPreferences: app.aryan447.mpvium.preferences.BrowserPreferences by inject()
+  private val companionManager: app.aryan447.mpvium.domain.companion.CompanionManager by inject()
+
+  val companionBridge: CompanionPlayerBridge by lazy {
+    CompanionPlayerBridge(
+      viewModel = this,
+      host = host,
+      scope = viewModelScope,
+      companionManager = companionManager,
+      decoderPreferences = decoderPreferences,
+      anime4kManager = anime4kManager,
+    )
+  }
 
   // Playlist items for the playlist sheet
   private val _playlistItems = kotlinx.coroutines.flow.MutableStateFlow<List<app.aryan447.mpvium.ui.player.controls.components.sheets.PlaylistItem>>(emptyList())
@@ -250,6 +262,7 @@ class PlayerViewModel(
   private val volumeBoostCap by MpvPlayer.mpv.propFlow<Int>("volume-max").collectAsState(viewModelScope)
 
   init {
+    companionBridge.attach()
     // Update precise duration when the integer duration changes (avoid polling)
     viewModelScope.launch {
       MpvPlayer.mpv.propFlow<Int>("duration").collect { _ ->
@@ -2866,6 +2879,7 @@ class PlayerViewModel(
   }
 
   override fun onCleared() {
+    companionBridge.detach()
     cachePollJob?.cancel()
     cachePollJob = null
     decoderSwitchJob?.cancel()

@@ -4,6 +4,7 @@ import app.aryan447.mpvium.domain.anime4k.Anime4KManager
 import app.aryan447.mpvium.domain.audio.AudioCollectionsRepository
 import app.aryan447.mpvium.domain.audio.AudioArtworkStore
 import app.aryan447.mpvium.domain.audio.AudioRepository
+import app.aryan447.mpvium.domain.companion.CompanionManager
 import app.aryan447.mpvium.domain.streaming.LibraryIndexRepository
 import app.aryan447.mpvium.domain.streaming.SeriesDetector
 import app.aryan447.mpvium.domain.streaming.StreamingArtworkStore
@@ -39,4 +40,5 @@ val domainModule = module {
     single { AudioArtworkStore(androidContext(), get()) }
     single { AudioRepository(androidContext(), get()) }
     single { AudioCollectionsRepository(androidContext(), get(), get(), get(), getOrNull()) }
+    single { CompanionManager(androidContext(), get(), get(), get()) }
 }
