@@ -201,6 +201,7 @@ fun ModernPlayerControls(
   decoder: app.aryan447.mpvium.ui.player.Decoder = app.aryan447.mpvium.ui.player.Decoder.SW,
   playPauseFocusRequester: FocusRequester? = null,
   customButtons: List<CustomScriptButton> = emptyList(),
+  onBottomLayoutChanged: (controlsOccupiedPx: Float, seekbarOccupiedPx: Float) -> Unit = { _, _ -> },
   modifier: Modifier = Modifier,
 ) {
   val haptic = LocalHapticFeedback.current
@@ -408,11 +409,27 @@ fun ModernPlayerControls(
           bottom = gestureSafeBottom + tabletBottomOffset,
         ),
     ) {
+      val density = LocalDensity.current
+      val bottomSafePaddingPx = with(density) { (gestureSafeBottom + tabletBottomOffset).toPx() }
+      var bottomColumnHeightPx by remember { mutableIntStateOf(0) }
+      var seekbarSectionHeightPx by remember { mutableIntStateOf(0) }
+      LaunchedEffect(bottomColumnHeightPx, seekbarSectionHeightPx, bottomSafePaddingPx) {
+        if (bottomColumnHeightPx > 0 && seekbarSectionHeightPx > 0) {
+          onBottomLayoutChanged(
+            bottomColumnHeightPx + bottomSafePaddingPx,
+            seekbarSectionHeightPx + bottomSafePaddingPx,
+          )
+        }
+      }
       val bottomCustomButtons = remember(customButtons) {
         customButtons.filter { !it.position.equals("top", ignoreCase = true) }
       }
       Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+          .fillMaxWidth()
+          .onSizeChanged { size ->
+            bottomColumnHeightPx = size.height
+          },
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         // Row above seekbar: Title on left, Custom Buttons in center, Actions pill on right
@@ -577,7 +594,10 @@ fun ModernPlayerControls(
 
         // Seekbar track and timers
         var wasPlayerAlreadyPaused by remember { mutableStateOf(false) }
-        ModernSeekbarSection(
+        androidx.compose.foundation.layout.Box(
+          modifier = Modifier.onSizeChanged { seekbarSectionHeightPx = it.height },
+        ) {
+          ModernSeekbarSection(
           position = position,
           duration = duration,
           chapters = chapters,
@@ -599,9 +619,10 @@ fun ModernPlayerControls(
             }
           },
           onSeekingChanged = onSeekingChanged,
-          invertDuration = invertDuration,
-          onToggleInvertDuration = onToggleInvertDuration,
-        )
+            invertDuration = invertDuration,
+            onToggleInvertDuration = onToggleInvertDuration,
+          )
+        }
       }
     }
   }

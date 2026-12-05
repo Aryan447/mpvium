@@ -1,5 +1,7 @@
 ### Added
 
+- Automatically lift subtitles above the seekbar and playback controls when the player UI is visible, and smoothly restore their configured position when the UI hides.
+
 ### Changed
 
 - Enabled AMOLED Black Mode by default for dark themes.
