@@ -1,6 +1,6 @@
 ### Added
 
-- Added an optional Precise volume setting (off by default) under Player → Gestures so touch gestures can adjust volume in 1% steps while hardware volume buttons keep using system volume steps.
+- Added an optional Precise volume setting (on by default) under Player → Gestures so touch gestures can adjust volume in 1% steps while hardware volume buttons keep using system volume steps.
 
 ### Changed
 
