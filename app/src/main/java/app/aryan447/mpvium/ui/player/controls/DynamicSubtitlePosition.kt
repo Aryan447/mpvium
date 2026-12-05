@@ -142,6 +142,7 @@ internal fun isSubtitleBelowSeekbar(
  */
 @Composable
 internal fun DynamicSubtitlePositionEffect(
+  enabled: Boolean,
   controlsShown: Boolean,
   hasSeekbar: Boolean,
   seekbarTopY: Float,
@@ -201,6 +202,7 @@ internal fun DynamicSubtitlePositionEffect(
   }
 
   val shouldShiftForSeekbar = remember(
+    enabled,
     controlsShown,
     hasSeekbar,
     seekbarTopY,
@@ -212,7 +214,8 @@ internal fun DynamicSubtitlePositionEffect(
     videoZoom,
     videoAspectRatio,
   ) {
-    controlsShown &&
+    enabled &&
+      controlsShown &&
       hasSeekbar &&
       isSubtitleBelowSeekbar(
         baseSubPos = baseSubPos,

@@ -854,6 +854,7 @@ fun PlayerControls(
         val areButtonsVisible = controlsShown && !areControlsLocked && !areSlidersShown
         val density = LocalDensity.current
         val subtitlesPreferences = koinInject<SubtitlesPreferences>()
+        val autoPositionSubtitles by subtitlesPreferences.autoPositionAboveSeekbar.collectAsState()
 
         val (seekbarTopY, bottomControlsTopY) = remember(
           containerHeightPx,
@@ -902,6 +903,7 @@ fun PlayerControls(
         }
 
         DynamicSubtitlePositionEffect(
+          enabled = autoPositionSubtitles,
           controlsShown = controlsShown,
           hasSeekbar = !areControlsLocked,
           seekbarTopY = seekbarTopY,

@@ -36,6 +36,7 @@ class SubtitlesPreferences(
   val justification = preferenceStore.getEnum("sub_justify", SubtitleJustification.Auto)
   val subPos = preferenceStore.getInt("sub_pos", 100)
   val persistSubPos = preferenceStore.getBoolean("sub_persist_pos", false)
+  val autoPositionAboveSeekbar = preferenceStore.getBoolean("sub_auto_position_above_seekbar", true)
   val subtitleScope = preferenceStore.getEnum("sub_scope", SubtitleScope.PER_TITLE)
 
   val overrideAssSubs = preferenceStore.getBoolean("sub_override_ass")

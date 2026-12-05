@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -354,6 +355,28 @@ object SubtitlesPreferencesScreen : Screen {
                 },
                 icon = {
                   PreferenceRowIcon(icon = Icons.Outlined.Save)
+                },
+              )
+
+              PreferenceDivider()
+
+              val autoPositionAboveSeekbar by preferences.autoPositionAboveSeekbar.collectAsState()
+              HapticSwitchPreference(
+                modifier = Modifier.settingsHighlightTarget(
+                  state = highlightState,
+                  key = "subtitles.auto_position",
+                ),
+                value = autoPositionAboveSeekbar,
+                onValueChange = { preferences.autoPositionAboveSeekbar.set(it) },
+                title = { Text(stringResource(R.string.pref_subtitles_auto_position_title)) },
+                summary = {
+                  Text(
+                    stringResource(R.string.pref_subtitles_auto_position_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                icon = {
+                  PreferenceRowIcon(icon = Icons.Outlined.VerticalAlignTop)
                 },
               )
 

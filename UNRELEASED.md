@@ -1,6 +1,6 @@
 ### Added
 
-- Automatically lift subtitles above the seekbar and playback controls when the player UI is visible, and smoothly restore their configured position when the UI hides.
+- Automatically lift subtitles above the seekbar and playback controls when the player UI is visible and subtitles fall below the seekbar, with a toggle in Settings → Subtitles → Avoid seekbar overlap.
 
 ### Changed
 

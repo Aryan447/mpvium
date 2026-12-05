@@ -673,6 +673,14 @@ object SearchablePreferences {
                 screen = SubtitlesPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "subtitles.auto_position",
+                titleRes = R.string.pref_subtitles_auto_position_title,
+                summaryRes = R.string.pref_subtitles_auto_position_summary,
+                keywords = listOf("subtitle", "position", "seekbar", "overlap", "controls", "auto", "move"),
+                category = "Subtitles",
+                screen = SubtitlesPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "subtitles.fonts_dir",
                 titleRes = R.string.pref_subtitles_fonts_dir,
                 keywords = listOf("fonts", "directory", "subtitle", "custom", "folder"),
