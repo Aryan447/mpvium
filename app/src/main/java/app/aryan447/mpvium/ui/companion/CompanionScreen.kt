@@ -701,7 +701,7 @@ private fun PeerTitlesBrowserCard(
           style = MaterialTheme.typography.titleMedium,
         )
         IconButton(onClick = onClose, modifier = Modifier.tvFocusHighlight()) {
-          Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.generic_close))
+          Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close))
         }
       }
       if (items.isEmpty()) {
