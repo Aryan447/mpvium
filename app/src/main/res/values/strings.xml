@@ -634,7 +634,11 @@
   <string name="reddit_url" translatable="false">https://www.reddit.com/r/mpvium/</string>
   <string name="swap_the_volume_and_brightness_slider">Swap volume and brightness slider</string>
   <string name="pref_player_display_reduce_player_animation">Reduce player animation</string>
-  <string name="pref_player_display_hide_player_control_time">Hide player control time</string>
+  <string name="pref_behavior_title">Behavior</string>
+  <string name="pref_player_display_hide_player_control_time">Controls auto-hide delay</string>
+  <string name="pref_behavior_never_hide">Never hide</string>
+  <string name="pref_behavior_hide_after">Hide after %1$.1f s</string>
+  <string name="pref_behavior_hide_after_default">Default (%1$.1f s)</string>
   <string name="show_splash_ovals_on_double_tap_to_seek">Show ripple when double tap seeking</string>
   <string name="show_time_on_double_tap_to_seek">Show seek time</string>
   <string name="player_sheets_frame_navigation_title">Frame Navigation</string>
