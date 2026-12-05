@@ -378,14 +378,10 @@ fun PlayerControls(
 
       var containerWidthPx by remember { mutableIntStateOf(0) }
       var containerHeightPx by remember { mutableIntStateOf(0) }
-      var modernBottomOccupiedPx by remember { mutableFloatStateOf(0f) }
       var modernSeekbarOccupiedPx by remember { mutableFloatStateOf(0f) }
-      var unlockSliderHeightPx by remember { mutableIntStateOf(0) }
       var classicSeekbarHeightPx by remember { mutableIntStateOf(0) }
       var classicPauseButtonHeightPx by remember { mutableIntStateOf(0) }
       var classicBottomRightHeightPx by remember { mutableIntStateOf(0) }
-      var classicBottomLeftHeightPx by remember { mutableIntStateOf(0) }
-      var classicCustomButtonsHeightPx by remember { mutableIntStateOf(0) }
 
       ConstraintLayout(
         modifier =
@@ -858,49 +854,30 @@ fun PlayerControls(
         val subtitlesPreferences = koinInject<SubtitlesPreferences>()
         val autoPositionSubtitles by subtitlesPreferences.autoPositionAboveSeekbar.collectAsState()
 
-        val (seekbarTopY, bottomControlsTopY) = remember(
+        val seekbarTopY = remember(
           containerHeightPx,
-          controlsShown,
           areControlsLocked,
-          areSlidersShown,
           isModern,
           isPortrait,
           tabletBottomOffset,
-          modernBottomOccupiedPx,
           modernSeekbarOccupiedPx,
-          unlockSliderHeightPx,
           classicSeekbarHeightPx,
           classicPauseButtonHeightPx,
           classicBottomRightHeightPx,
-          classicBottomLeftHeightPx,
-          classicCustomButtonsHeightPx,
-          customButtons.size,
         ) {
           val h = containerHeightPx.toFloat()
           if (h <= 0f || areControlsLocked) {
-            0f to 0f
+            0f
           } else if (isModern) {
-            (h - modernSeekbarOccupiedPx) to (h - modernBottomOccupiedPx)
+            h - modernSeekbarOccupiedPx
           } else if (isPortrait) {
             var sTopY = h
             sTopY -= with(density) { (spacing.extraLarge + tabletBottomOffset).toPx() } + classicBottomRightHeightPx
             sTopY -= with(density) { spacing.large.toPx() } + classicPauseButtonHeightPx
             sTopY -= with(density) { spacing.small.toPx() } + classicSeekbarHeightPx
-            var cTopY = sTopY
-            if (customButtons.isNotEmpty() && !areSlidersShown) {
-              cTopY -= with(density) { spacing.small.toPx() } + classicCustomButtonsHeightPx
-            }
-            sTopY to cTopY
+            sTopY
           } else {
-            val sTopY = h - with(density) { (spacing.small + tabletBottomOffset).toPx() } - classicSeekbarHeightPx
-            var cTopY = sTopY
-            if (!areSlidersShown) {
-              cTopY -= with(density) { (spacing.small + tabletBottomOffset).toPx() } + maxOf(classicBottomRightHeightPx, classicBottomLeftHeightPx)
-              if (customButtons.isNotEmpty()) {
-                cTopY -= with(density) { spacing.small.toPx() } + classicCustomButtonsHeightPx
-              }
-            }
-            sTopY to cTopY
+            h - with(density) { (spacing.small + tabletBottomOffset).toPx() } - classicSeekbarHeightPx
           }
         }
 
@@ -909,8 +886,7 @@ fun PlayerControls(
           controlsShown = controlsShown,
           hasSeekbar = !areControlsLocked,
           seekbarTopY = seekbarTopY,
-          controlsTopY = bottomControlsTopY,
-          gapPx = with(density) { spacing.medium.toPx() },
+          gapPx = with(density) { spacing.extraSmall.toPx() },
           containerWidth = containerWidthPx.toFloat(),
           containerHeight = containerHeightPx.toFloat(),
           aspect = aspect,
@@ -925,7 +901,6 @@ fun PlayerControls(
           exit = fadeOut(),
           modifier =
             Modifier
-              .onSizeChanged { unlockSliderHeightPx = it.height }
               .constrainAs(unlockControlsButton) {
                 bottom.linkTo(parent.bottom, spacing.extraLarge + tabletBottomOffset)
                 start.linkTo(parent.start)
@@ -992,10 +967,7 @@ fun PlayerControls(
             decoder = decoder,
             playPauseFocusRequester = playPauseFocusRequester,
             customButtons = customButtons,
-            onBottomLayoutChanged = { controlsOccupiedPx, seekbarOccupiedPx ->
-              modernBottomOccupiedPx = controlsOccupiedPx
-              modernSeekbarOccupiedPx = seekbarOccupiedPx
-            },
+            onSeekbarOccupiedHeightChanged = { modernSeekbarOccupiedPx = it },
             modifier = Modifier.fillMaxSize(),
           )
         }
@@ -1543,7 +1515,6 @@ fun PlayerControls(
                   Modifier
                 }
               )
-              .onSizeChanged { classicBottomLeftHeightPx = it.height }
               .constrainAs(bottomLeftControls) {
                 bottom.linkTo(seekbar.top, spacing.small + tabletBottomOffset)
                 start.linkTo(parent.start, spacing.large)
@@ -1576,9 +1547,7 @@ fun PlayerControls(
             enter = fadeIn(playerControlsEnterAnimationSpec()),
             exit = fadeOut(playerControlsExitAnimationSpec()),
             modifier =
-              Modifier
-                .onSizeChanged { classicCustomButtonsHeightPx = it.height }
-                .constrainAs(customButtonsRef) {
+              Modifier.constrainAs(customButtonsRef) {
                 if (isPortrait) {
                   bottom.linkTo(seekbar.top, spacing.small)
                 } else {

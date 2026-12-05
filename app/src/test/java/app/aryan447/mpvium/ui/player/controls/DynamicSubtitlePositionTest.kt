@@ -36,9 +36,9 @@ class DynamicSubtitlePositionTest {
   }
 
   @Test
-  fun `max sub-pos places subtitles cleanly above controls in landscape`() {
-    val maxPos = calculateMaxSubPosAboveControls(
-      controlsTopY = 720f,
+  fun `max sub-pos places subtitles cleanly above seekbar in landscape`() {
+    val maxPos = calculateMaxSubPosAboveSeekbar(
+      seekbarTopY = 720f,
       gapPx = 48f,
       containerWidth = 1920f,
       containerHeight = 1080f,
@@ -52,9 +52,9 @@ class DynamicSubtitlePositionTest {
   }
 
   @Test
-  fun `max sub-pos returns 100 when letterboxed video is already above controls`() {
-    val maxPos = calculateMaxSubPosAboveControls(
-      controlsTopY = 1900f,
+  fun `max sub-pos returns 100 when letterboxed video is already above seekbar`() {
+    val maxPos = calculateMaxSubPosAboveSeekbar(
+      seekbarTopY = 1900f,
       gapPx = 48f,
       containerWidth = 1080f,
       containerHeight = 2400f,

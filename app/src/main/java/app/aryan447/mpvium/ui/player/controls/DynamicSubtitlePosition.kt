@@ -1,7 +1,9 @@
 package app.aryan447.mpvium.ui.player.controls
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -15,8 +17,11 @@ import app.aryan447.mpvium.preferences.SubtitlesPreferences
 import app.aryan447.mpvium.ui.player.MpvPlayer
 import app.aryan447.mpvium.ui.player.VideoAspect
 import `is`.xyz.mpv.propFlow
+import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
+
+private const val SubtitleShiftDurationMs = 260
 
 /**
  * Computes the vertical reference range `(topPx, heightPx)` that mpv uses to
@@ -58,10 +63,10 @@ internal fun subtitleReferenceRect(
 
 /**
  * Calculates the maximum `sub-pos` (0..100) that keeps the bottom of subtitles
- * at least [gapPx] above [controlsTopY] in container coordinates.
+ * at least [gapPx] above [seekbarTopY] in container coordinates.
  */
-internal fun calculateMaxSubPosAboveControls(
-  controlsTopY: Float,
+internal fun calculateMaxSubPosAboveSeekbar(
+  seekbarTopY: Float,
   gapPx: Float,
   containerWidth: Float,
   containerHeight: Float,
@@ -70,7 +75,7 @@ internal fun calculateMaxSubPosAboveControls(
   videoZoom: Float,
   videoAspectRatio: Double?,
 ): Int {
-  if (containerHeight <= 0f || controlsTopY <= 0f || controlsTopY >= containerHeight) {
+  if (containerHeight <= 0f || seekbarTopY <= 0f || seekbarTopY >= containerHeight) {
     return 100
   }
   val (refTop, refHeight) = subtitleReferenceRect(
@@ -82,24 +87,9 @@ internal fun calculateMaxSubPosAboveControls(
     videoAspectRatio = videoAspectRatio,
   )
   if (refHeight <= 0f) return 100
-  val desiredBottomY = controlsTopY - gapPx
+  val desiredBottomY = seekbarTopY - gapPx
   val fraction = ((desiredBottomY - refTop) / refHeight).coerceIn(0f, 1f)
-  return (fraction * 100f).toInt().coerceIn(0, 100)
-}
-
-private fun readCurrentVideoAspect(): Double? {
-  if (!MpvPlayer.isReady) return null
-  val aspect = MpvPlayer.mpv.getPropertyDouble("video-params/aspect") ?: return null
-  if (aspect <= 0.0) return null
-  val rotate = MpvPlayer.mpv.getPropertyInt("video-params/rotate") ?: 0
-  return if (rotate % 180 == 90) 1.0 / aspect else aspect
-}
-
-private fun applyMpvSubPos(pos: Int) {
-  if (!MpvPlayer.isReady) return
-  val clamped = pos.coerceIn(0, 150)
-  MpvPlayer.mpv.setPropertyInt("sub-pos", clamped)
-  MpvPlayer.mpv.setPropertyInt("secondary-sub-pos", (clamped - 10).coerceIn(0, 110))
+  return (fraction * 100f).roundToInt().coerceIn(0, 100)
 }
 
 /**
@@ -119,8 +109,8 @@ internal fun isSubtitleBelowSeekbar(
   if (containerHeight <= 0f || seekbarTopY <= 0f || seekbarTopY >= containerHeight) {
     return false
   }
-  val seekbarMaxSubPos = calculateMaxSubPosAboveControls(
-    controlsTopY = seekbarTopY,
+  val seekbarMaxSubPos = calculateMaxSubPosAboveSeekbar(
+    seekbarTopY = seekbarTopY,
     gapPx = 0f,
     containerWidth = containerWidth,
     containerHeight = containerHeight,
@@ -132,11 +122,33 @@ internal fun isSubtitleBelowSeekbar(
   return baseSubPos > seekbarMaxSubPos
 }
 
+private fun readCurrentVideoAspect(): Double? {
+  if (!MpvPlayer.isReady) return null
+  val aspect = MpvPlayer.mpv.getPropertyDouble("video-params/aspect") ?: return null
+  if (aspect <= 0.0) return null
+  val rotate = MpvPlayer.mpv.getPropertyInt("video-params/rotate") ?: 0
+  return if (rotate % 180 == 90) 1.0 / aspect else aspect
+}
+
+private fun applyMpvSubPosFloat(pos: Float) {
+  if (!MpvPlayer.isReady) return
+  val clamped = pos.coerceIn(0f, 150f)
+  MpvPlayer.mpv.setPropertyFloat("sub-pos", clamped)
+  MpvPlayer.mpv.setPropertyFloat("secondary-sub-pos", (clamped - 10f).coerceIn(0f, 110f))
+}
+
+private fun applyMpvSubPosInt(pos: Int) {
+  if (!MpvPlayer.isReady) return
+  val clamped = pos.coerceIn(0, 150)
+  MpvPlayer.mpv.setPropertyInt("sub-pos", clamped)
+  MpvPlayer.mpv.setPropertyInt("secondary-sub-pos", (clamped - 10).coerceIn(0, 110))
+}
+
 /**
  * Dynamically shifts mpv's `sub-pos` (and `secondary-sub-pos`) upward when
  * player controls are visible and subtitles would otherwise fall below the
- * seekbar, then smoothly restores the user's configured position when controls
- * hide.
+ * seekbar, positioning them just above the seekbar and smoothly restoring the
+ * user's configured position when controls hide.
  *
  * Never persists the temporary offset to preferences or subtitle profiles.
  */
@@ -146,7 +158,6 @@ internal fun DynamicSubtitlePositionEffect(
   controlsShown: Boolean,
   hasSeekbar: Boolean,
   seekbarTopY: Float,
-  controlsTopY: Float,
   gapPx: Float,
   containerWidth: Float,
   containerHeight: Float,
@@ -162,14 +173,14 @@ internal fun DynamicSubtitlePositionEffect(
     mutableIntStateOf(MpvPlayer.mpv.getPropertyInt("sub-pos") ?: defaultSubPos)
   }
   var isShiftedOrReturning by remember { mutableStateOf(false) }
+  var isAnimating by remember { mutableStateOf(false) }
+  var lastWrittenInt by remember { mutableStateOf<Int?>(null) }
   val animatable = remember { Animatable(baseSubPos.toFloat()) }
-  val pendingWrites = remember { mutableSetOf<Int>() }
-  var lastWrittenPos by remember { mutableStateOf<Int?>(null) }
 
   val mpvSubPos by MpvPlayer.mpv.propFlow<Int>("sub-pos").collectAsState()
   LaunchedEffect(mpvSubPos) {
     val current = mpvSubPos ?: return@LaunchedEffect
-    if (pendingWrites.remove(current) || current == lastWrittenPos) {
+    if (isAnimating || current == lastWrittenInt) {
       return@LaunchedEffect
     }
     baseSubPos = current
@@ -180,7 +191,7 @@ internal fun DynamicSubtitlePositionEffect(
     readCurrentVideoAspect()
   }
   val targetMaxSubPos = remember(
-    controlsTopY,
+    seekbarTopY,
     gapPx,
     containerWidth,
     containerHeight,
@@ -189,8 +200,8 @@ internal fun DynamicSubtitlePositionEffect(
     videoZoom,
     videoAspectRatio,
   ) {
-    calculateMaxSubPosAboveControls(
-      controlsTopY = controlsTopY,
+    calculateMaxSubPosAboveSeekbar(
+      seekbarTopY = seekbarTopY,
       gapPx = gapPx,
       containerWidth = containerWidth,
       containerHeight = containerHeight,
@@ -229,15 +240,15 @@ internal fun DynamicSubtitlePositionEffect(
       )
   }
 
-  fun writeAnimatedPos(pos: Int) {
-    val clamped = pos.coerceIn(0, 150)
-    if (clamped == lastWrittenPos) return
-    lastWrittenPos = clamped
-    pendingWrites.add(clamped)
-    applyMpvSubPos(clamped)
+  val shiftAnimSpec = remember(reduceMotion) {
+    if (reduceMotion) {
+      snap<Float>()
+    } else {
+      tween<Float>(durationMillis = SubtitleShiftDurationMs, easing = FastOutSlowInEasing)
+    }
   }
 
-  LaunchedEffect(shouldShiftForSeekbar, targetMaxSubPos, reduceMotion) {
+  LaunchedEffect(shouldShiftForSeekbar, targetMaxSubPos, shiftAnimSpec) {
     if (shouldShiftForSeekbar) {
       if (!isShiftedOrReturning) {
         val current = MpvPlayer.mpv.getPropertyInt("sub-pos") ?: defaultSubPos
@@ -245,37 +256,56 @@ internal fun DynamicSubtitlePositionEffect(
         animatable.snapTo(current.toFloat())
       }
       val target = minOf(baseSubPos, targetMaxSubPos)
-      if (target != animatable.value.roundToInt() || isShiftedOrReturning) {
+      if (abs(target - animatable.value) >= 0.5f || isShiftedOrReturning) {
         isShiftedOrReturning = true
-        val spec = if (reduceMotion) snap<Float>() else playerControlsEnterAnimationSpec()
-        animatable.animateTo(target.toFloat(), animationSpec = spec) {
-          writeAnimatedPos(value.roundToInt())
+        isAnimating = true
+        try {
+          var lastFramePos = animatable.value
+          animatable.animateTo(target.toFloat(), animationSpec = shiftAnimSpec) {
+            if (abs(value - lastFramePos) >= 0.05f) {
+              lastFramePos = value
+              lastWrittenInt = value.roundToInt()
+              applyMpvSubPosFloat(value)
+            }
+          }
+          lastWrittenInt = target
+          applyMpvSubPosInt(target)
+        } finally {
+          isAnimating = false
         }
-        writeAnimatedPos(target)
       }
     } else if (isShiftedOrReturning) {
       val currentMpv = MpvPlayer.mpv.getPropertyInt("sub-pos")
-      if (currentMpv != null && lastWrittenPos != null && currentMpv != lastWrittenPos) {
+      if (currentMpv != null && lastWrittenInt != null && abs(currentMpv - lastWrittenInt!!) > 1) {
         // User externally repositioned subtitles (e.g. via gesture) while controls were visible.
         baseSubPos = currentMpv
         animatable.snapTo(currentMpv.toFloat())
       } else {
-        val spec = if (reduceMotion) snap<Float>() else playerControlsExitAnimationSpec()
-        animatable.animateTo(baseSubPos.toFloat(), animationSpec = spec) {
-          writeAnimatedPos(value.roundToInt())
+        isAnimating = true
+        try {
+          var lastFramePos = animatable.value
+          animatable.animateTo(baseSubPos.toFloat(), animationSpec = shiftAnimSpec) {
+            if (abs(value - lastFramePos) >= 0.05f) {
+              lastFramePos = value
+              lastWrittenInt = value.roundToInt()
+              applyMpvSubPosFloat(value)
+            }
+          }
+          lastWrittenInt = baseSubPos
+          applyMpvSubPosInt(baseSubPos)
+        } finally {
+          isAnimating = false
         }
-        writeAnimatedPos(baseSubPos)
       }
       isShiftedOrReturning = false
-      pendingWrites.clear()
-      lastWrittenPos = null
+      lastWrittenInt = null
     }
   }
 
   DisposableEffect(Unit) {
     onDispose {
       if (isShiftedOrReturning && MpvPlayer.isReady) {
-        applyMpvSubPos(baseSubPos)
+        applyMpvSubPosInt(baseSubPos)
       }
     }
   }
