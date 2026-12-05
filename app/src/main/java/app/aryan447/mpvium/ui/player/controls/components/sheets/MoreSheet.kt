@@ -72,10 +72,11 @@ import app.aryan447.mpvium.ui.theme.glassFilterChipColors
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
-import `is`.xyz.mpv.MPVLib
+import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import app.aryan447.mpvium.ui.player.MpvPlayer
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -86,6 +87,8 @@ fun MoreSheet(
   onEnterFiltersPanel: () -> Unit,
   onAnime4KChanged: () -> Unit = {},
   onOpenSheet: (Sheets) -> Unit = {},
+  showStreamQuality: Boolean = false,
+  currentQualityLabel: String? = null,
   modifier: Modifier = Modifier,
 ) {
   val advancedPreferences = koinInject<AdvancedPreferences>()
@@ -254,8 +257,8 @@ fun MoreSheet(
                   if (statisticsPage != page) {
                     haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                   }
-                  if ((page == 0) xor (statisticsPage == 0)) MPVLib.command("script-binding", "stats/display-stats-toggle")
-                  if (page != 0) MPVLib.command("script-binding", "stats/display-page-$page")
+                  if ((page == 0) xor (statisticsPage == 0)) MpvPlayer.mpv.command("script-binding", "stats/display-stats-toggle")
+                  if (page != 0) MpvPlayer.mpv.command("script-binding", "stats/display-page-$page")
                   advancedPreferences.enabledStatisticsPage.set(page)
                 },
                 selected = statisticsPage == page,
@@ -269,8 +272,9 @@ fun MoreSheet(
 
       // Shaders Controls
       if (enableAnime4K && (!gpuNext || useVulkan)) {
-        val width = MPVLib.getPropertyInt("video-params/w") ?: 0
-        val height = MPVLib.getPropertyInt("video-params/h") ?: 0
+        // Auto-detect resolution to disable for 4K+
+        val width = MpvPlayer.mpv.getPropertyInt("video-params/w") ?: 0
+        val height = MpvPlayer.mpv.getPropertyInt("video-params/h") ?: 0
         val isHighRes = width >= 3840 || height >= 2160
 
         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
@@ -326,7 +330,7 @@ fun MoreSheet(
                           }
 
                           val shaderChain = anime4kManager.getShaderChain(currentMode, quality)
-                          MPVLib.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
+                          MpvPlayer.mpv.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
                           onAnime4KChanged()
                         }
                       }
@@ -369,7 +373,7 @@ fun MoreSheet(
                           }
 
                           val shaderChain = anime4kManager.getShaderChain(modeEnum, currentQuality)
-                          MPVLib.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
+                          MpvPlayer.mpv.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
                           onAnime4KChanged()
                         }
                       }
@@ -387,64 +391,29 @@ fun MoreSheet(
       Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
         PlayerSheetSectionHeader(title = stringResource(R.string.player_sheets_pro_controls))
         PlayerSheetGroupCard {
-          proControlRows.forEachIndexed { index, (button, sheet) ->
-            val rowInteraction = remember(button) { MutableInteractionSource() }
-            Row(
-              modifier = Modifier
-                .fillMaxWidth()
-                .tvFocusHighlight(
-                  shape = RoundedCornerShape(14.dp),
-                  interactionSource = rowInteraction,
-                  scale = 1.01f,
-                )
-                .clickable(
-                  interactionSource = rowInteraction,
-                  indication = ripple(),
-                  onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onOpenSheet(sheet)
-                  },
-                )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-            ) {
-              Box(
-                modifier = Modifier
-                  .size(36.dp)
-                  .clip(RoundedCornerShape(12.dp))
-                  .background(scheme.secondaryContainer.copy(alpha = 0.7f)),
-                contentAlignment = Alignment.Center,
-              ) {
-                Icon(
-                  imageVector = button.icon,
-                  contentDescription = null,
-                  tint = scheme.onSecondaryContainer,
-                  modifier = Modifier.size(20.dp),
-                )
-              }
-              Text(
-                text = getPlayerButtonLabel(button),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                color = scheme.onSurface,
-                modifier = Modifier.weight(1f),
-              )
-              Box(
-                modifier = Modifier
-                  .size(26.dp)
-                  .clip(CircleShape)
-                  .background(scheme.surfaceContainerHighest),
-                contentAlignment = Alignment.Center,
-              ) {
-                Icon(
-                  imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                  contentDescription = null,
-                  tint = scheme.onSurfaceVariant,
-                  modifier = Modifier.size(12.dp),
-                )
-              }
+          if (showStreamQuality) {
+            ProControlRow(
+              icon = PlayerButton.STREAM_QUALITY.icon,
+              label = stringResource(R.string.player_quality_title),
+              trailingLabel = currentQualityLabel?.takeIf { it.isNotBlank() },
+              onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onOpenSheet(Sheets.StreamQuality)
+              },
+            )
+            if (proControlRows.isNotEmpty()) {
+              PlayerSheetDivider(startInset = 68.dp)
             }
+          }
+          proControlRows.forEachIndexed { index, (button, sheet) ->
+            ProControlRow(
+              icon = button.icon,
+              label = getPlayerButtonLabel(button),
+              onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onOpenSheet(sheet)
+              },
+            )
             if (index < proControlRows.lastIndex) {
               PlayerSheetDivider(startInset = 68.dp)
             }
@@ -465,6 +434,77 @@ private val proControlRows = listOf(
   PlayerButton.FRAME_NAVIGATION to Sheets.FrameNavigation,
   PlayerButton.DECODER to Sheets.Decoders,
 )
+
+@Composable
+private fun ProControlRow(
+  icon: ImageVector,
+  label: String,
+  onClick: () -> Unit,
+  trailingLabel: String? = null,
+) {
+  val scheme = MaterialTheme.colorScheme
+  val rowInteraction = remember(label) { MutableInteractionSource() }
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .tvFocusHighlight(
+        shape = RoundedCornerShape(14.dp),
+        interactionSource = rowInteraction,
+        scale = 1.01f,
+      )
+      .clickable(
+        interactionSource = rowInteraction,
+        indication = ripple(),
+        onClick = onClick,
+      )
+      .padding(horizontal = 16.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+  ) {
+    Box(
+      modifier = Modifier
+        .size(36.dp)
+        .clip(RoundedCornerShape(12.dp))
+        .background(scheme.secondaryContainer.copy(alpha = 0.7f)),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = scheme.onSecondaryContainer,
+        modifier = Modifier.size(20.dp),
+      )
+    }
+    Text(
+      text = label,
+      style = MaterialTheme.typography.bodyLarge,
+      fontWeight = FontWeight.Medium,
+      color = scheme.onSurface,
+      modifier = Modifier.weight(1f),
+    )
+    if (!trailingLabel.isNullOrBlank()) {
+      Text(
+        text = trailingLabel,
+        style = MaterialTheme.typography.labelLarge,
+        color = scheme.primary,
+      )
+    }
+    Box(
+      modifier = Modifier
+        .size(26.dp)
+        .clip(CircleShape)
+        .background(scheme.surfaceContainerHighest),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+        contentDescription = null,
+        tint = scheme.onSurfaceVariant,
+        modifier = Modifier.size(12.dp),
+      )
+    }
+  }
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable

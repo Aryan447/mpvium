@@ -201,6 +201,7 @@ fun ModernPlayerControls(
   decoder: app.aryan447.mpvium.ui.player.Decoder = app.aryan447.mpvium.ui.player.Decoder.SW,
   playPauseFocusRequester: FocusRequester? = null,
   customButtons: List<CustomScriptButton> = emptyList(),
+  onBottomLayoutChanged: (controlsOccupiedPx: Float, seekbarOccupiedPx: Float) -> Unit = { _, _ -> },
   modifier: Modifier = Modifier,
 ) {
   val haptic = LocalHapticFeedback.current
@@ -408,11 +409,27 @@ fun ModernPlayerControls(
           bottom = gestureSafeBottom + tabletBottomOffset,
         ),
     ) {
+      val density = LocalDensity.current
+      val bottomSafePaddingPx = with(density) { (gestureSafeBottom + tabletBottomOffset).toPx() }
+      var bottomColumnHeightPx by remember { mutableIntStateOf(0) }
+      var seekbarSectionHeightPx by remember { mutableIntStateOf(0) }
+      LaunchedEffect(bottomColumnHeightPx, seekbarSectionHeightPx, bottomSafePaddingPx) {
+        if (bottomColumnHeightPx > 0 && seekbarSectionHeightPx > 0) {
+          onBottomLayoutChanged(
+            bottomColumnHeightPx + bottomSafePaddingPx,
+            seekbarSectionHeightPx + bottomSafePaddingPx,
+          )
+        }
+      }
       val bottomCustomButtons = remember(customButtons) {
         customButtons.filter { !it.position.equals("top", ignoreCase = true) }
       }
       Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+          .fillMaxWidth()
+          .onSizeChanged { size ->
+            bottomColumnHeightPx = size.height
+          },
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         // Row above seekbar: Title on left, Custom Buttons in center, Actions pill on right
@@ -577,7 +594,10 @@ fun ModernPlayerControls(
 
         // Seekbar track and timers
         var wasPlayerAlreadyPaused by remember { mutableStateOf(false) }
-        ModernSeekbarSection(
+        androidx.compose.foundation.layout.Box(
+          modifier = Modifier.onSizeChanged { seekbarSectionHeightPx = it.height },
+        ) {
+          ModernSeekbarSection(
           position = position,
           duration = duration,
           chapters = chapters,
@@ -599,9 +619,10 @@ fun ModernPlayerControls(
             }
           },
           onSeekingChanged = onSeekingChanged,
-          invertDuration = invertDuration,
-          onToggleInvertDuration = onToggleInvertDuration,
-        )
+            invertDuration = invertDuration,
+            onToggleInvertDuration = onToggleInvertDuration,
+          )
+        }
       }
     }
   }
@@ -635,6 +656,7 @@ fun ModernTopRightControls(
 ) {
   val haptic = LocalHapticFeedback.current
   val currentVolume by viewModel.currentVolume.collectAsState()
+  val preciseVolume by viewModel.preciseVolume.collectAsState()
   val maxVolume = viewModel.maxVolume.coerceAtLeast(1)
   var previousVolume by remember { mutableIntStateOf(currentVolume.takeIf { it > 0 } ?: (maxVolume / 2)) }
 
@@ -650,9 +672,11 @@ fun ModernTopRightControls(
   var showVolumeNumberTemporarily by remember { mutableStateOf(false) }
   var showBrightnessNumberTemporarily by remember { mutableStateOf(false) }
   var lastObservedVolume by remember { mutableIntStateOf(currentVolume) }
-  LaunchedEffect(currentVolume) {
-    if (lastObservedVolume != currentVolume) {
+  var lastObservedPreciseVolume by remember { mutableStateOf(preciseVolume) }
+  LaunchedEffect(currentVolume, preciseVolume) {
+    if (lastObservedVolume != currentVolume || lastObservedPreciseVolume != preciseVolume) {
       lastObservedVolume = currentVolume
+      lastObservedPreciseVolume = preciseVolume
       showBrightnessNumberTemporarily = false
       activeTarget = ModernTopRightTarget.VOLUME
       showVolumeNumberTemporarily = true
@@ -704,14 +728,19 @@ fun ModernTopRightControls(
   var volTrackWidthPx by remember { mutableIntStateOf(0) }
   var briTrackWidthPx by remember { mutableIntStateOf(0) }
 
-  val volumeFraction = (currentVolume.toFloat() / maxVolume.toFloat()).coerceIn(0f, 1f)
+  val volumeFraction = if (preciseVolume != null) {
+    (preciseVolume!!.toFloat() / 100f).coerceIn(0f, 1f)
+  } else {
+    (currentVolume.toFloat() / maxVolume.toFloat()).coerceIn(0f, 1f)
+  }
   val brightnessFraction = currentBrightness.coerceIn(0f, 1f)
 
   val themePrimary = MaterialTheme.colorScheme.primary
 
   val speakerIcon = when {
-    currentVolume == 0 -> Icons.AutoMirrored.Filled.VolumeMute
-    currentVolume < maxVolume / 2 -> Icons.AutoMirrored.Filled.VolumeDown
+    (preciseVolume ?: currentVolume) == 0 -> Icons.AutoMirrored.Filled.VolumeMute
+    preciseVolume != null && preciseVolume!! < 50 -> Icons.AutoMirrored.Filled.VolumeDown
+    preciseVolume == null && currentVolume < maxVolume / 2 -> Icons.AutoMirrored.Filled.VolumeDown
     else -> Icons.AutoMirrored.Filled.VolumeUp
   }
 

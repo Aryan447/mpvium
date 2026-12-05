@@ -336,6 +336,14 @@ object SearchablePreferences {
                 screen = PlayerPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "player.gestures.precise_volume",
+                titleRes = R.string.pref_player_use_precise_volume,
+                summaryRes = R.string.pref_player_use_precise_volume_summary,
+                keywords = listOf("precise", "volume", "gesture", "percent", "fine", "step", "audio"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "player.gestures.pinch_to_zoom",
                 titleRes = R.string.pref_player_gestures_pinch_to_zoom,
                 keywords = listOf("zoom", "pinch", "gesture", "scale", "crop", "video"),
@@ -669,6 +677,14 @@ object SearchablePreferences {
                 titleRes = R.string.player_sheets_sub_scale_by_window,
                 summaryRes = R.string.player_sheets_sub_scale_by_window_summary,
                 keywords = listOf("scale", "window", "subtitle", "size", "resize", "fit"),
+                category = "Subtitles",
+                screen = SubtitlesPreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "subtitles.auto_position",
+                titleRes = R.string.pref_subtitles_auto_position_title,
+                summaryRes = R.string.pref_subtitles_auto_position_summary,
+                keywords = listOf("subtitle", "position", "seekbar", "overlap", "controls", "auto", "move"),
                 category = "Subtitles",
                 screen = SubtitlesPreferencesScreen,
             ))

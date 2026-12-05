@@ -69,6 +69,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -81,6 +83,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -96,6 +100,7 @@ import app.aryan447.mpvium.preferences.AudioPreferences
 import app.aryan447.mpvium.preferences.CustomScriptButton
 import app.aryan447.mpvium.preferences.PlayerLayout
 import app.aryan447.mpvium.preferences.PlayerPreferences
+import app.aryan447.mpvium.preferences.SubtitlesPreferences
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.preferences.preference.deleteAndGet
 import app.aryan447.mpvium.preferences.preference.plusAssign
@@ -129,7 +134,7 @@ import app.aryan447.mpvium.ui.player.controls.components.sheets.toFixed
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.playerRippleConfiguration
 import app.aryan447.mpvium.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import `is`.xyz.mpv.Utils
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -137,6 +142,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import org.koin.compose.koinInject
 import kotlin.math.abs
+import app.aryan447.mpvium.ui.player.MpvPlayer
+import `is`.xyz.mpv.propFlow
 
 @Suppress("CompositionLocalAllowlist")
 val LocalPlayerButtonsClickEvent = staticCompositionLocalOf { {} }
@@ -210,13 +217,11 @@ fun PlayerControls(
 
   val areControlsLocked by viewModel.areControlsLocked.collectAsState()
   val seekBarShown by viewModel.seekBarShown.collectAsState()
-  val pausedForCache by MPVLib.propBoolean["paused-for-cache"].collectAsState()
-  val paused by MPVLib.propBoolean["pause"].collectAsState()
-  val duration by MPVLib.propInt["duration"].collectAsState()
-  val position by MPVLib.propInt["time-pos"].collectAsState()
-  val precisePosition by viewModel.precisePosition.collectAsState()
+  val pausedForCache by MpvPlayer.mpv.propFlow<Boolean>("paused-for-cache").collectAsState()
+  val paused by MpvPlayer.mpv.propFlow<Boolean>("pause").collectAsState()
+  val duration by MpvPlayer.mpv.propFlow<Int>("duration").collectAsState()
   val preciseDuration by viewModel.preciseDuration.collectAsState()
-  val playbackSpeed by MPVLib.propFloat["speed"].collectAsState()
+  val playbackSpeed by MpvPlayer.mpv.propFlow<Float>("speed").collectAsState()
   val doubleTapSeekAmount by viewModel.doubleTapSeekAmount.collectAsState()
   val showDoubleTapOvals by playerPreferences.showDoubleTapOvals.collectAsState()
   val showVignette by playerPreferences.showVignette.collectAsState()
@@ -224,19 +229,19 @@ fun PlayerControls(
   var isSeeking by remember { mutableStateOf(false) }
   var resetControlsTimestamp by remember { mutableStateOf(0L) }
   val seekText by viewModel.seekText.collectAsState()
-  val currentChapterRaw by MPVLib.propInt["chapter"].collectAsState()
-  val pos by viewModel.precisePosition.collectAsState()
+  val currentChapterRaw by MpvPlayer.mpv.propFlow<Int>("chapter").collectAsState()
   val chapters by viewModel.chapters.collectAsState(persistentListOf())
-  val currentChapter = remember(currentChapterRaw, pos, chapters) {
+  val currentChapter = remember(currentChapterRaw, chapters, controlsShown) {
     if (currentChapterRaw != null && currentChapterRaw!! >= 0) {
       currentChapterRaw
     } else if (chapters.isNotEmpty()) {
+      val pos = viewModel.precisePosition.value
       chapters.indexOfLast { it.start <= pos }.coerceAtLeast(0)
     } else {
       null
     }
   }
-  val mpvDecoder by MPVLib.propString["hwdec-current"].collectAsState()
+  val mpvDecoder by MpvPlayer.mpv.propFlow<String>("hwdec-current").collectAsState()
   val decoder by remember(mpvDecoder) { derivedStateOf { getDecoderFromValue(mpvDecoder ?: "no") } }
   val isSpeedNonOne by remember(playbackSpeed) {
     derivedStateOf { abs((playbackSpeed ?: 1f) - 1f) > 0.001f }
@@ -371,10 +376,25 @@ fun PlayerControls(
         }
       }
 
+      var containerWidthPx by remember { mutableIntStateOf(0) }
+      var containerHeightPx by remember { mutableIntStateOf(0) }
+      var modernBottomOccupiedPx by remember { mutableFloatStateOf(0f) }
+      var modernSeekbarOccupiedPx by remember { mutableFloatStateOf(0f) }
+      var unlockSliderHeightPx by remember { mutableIntStateOf(0) }
+      var classicSeekbarHeightPx by remember { mutableIntStateOf(0) }
+      var classicPauseButtonHeightPx by remember { mutableIntStateOf(0) }
+      var classicBottomRightHeightPx by remember { mutableIntStateOf(0) }
+      var classicBottomLeftHeightPx by remember { mutableIntStateOf(0) }
+      var classicCustomButtonsHeightPx by remember { mutableIntStateOf(0) }
+
       ConstraintLayout(
         modifier =
           modifier
             .fillMaxSize()
+            .onSizeChanged { size ->
+              containerWidthPx = size.width
+              containerHeightPx = size.height
+            }
             .then(
               if (isModern) {
                 Modifier.drawBehind {
@@ -445,7 +465,8 @@ fun PlayerControls(
         val isVolumeSliderShown by viewModel.isVolumeSliderShown.collectAsState()
         val brightness by viewModel.currentBrightness.collectAsState()
         val volume by viewModel.currentVolume.collectAsState()
-        val mpvVolume by MPVLib.propInt["volume"].collectAsState()
+        val preciseVolume by viewModel.preciseVolume.collectAsState()
+        val mpvVolume by MpvPlayer.mpv.propFlow<Int>("volume").collectAsState()
         val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
         val reduceMotion by playerPreferences.reduceMotion.collectAsState()
         val volumeSliderStyle by appearancePreferences.volumeSliderStyle.collectAsState()
@@ -455,7 +476,7 @@ fun PlayerControls(
         val aspect by viewModel.videoAspect.collectAsState()
         val currentZoom by viewModel.videoZoom.collectAsState()
 
-        val rawMediaTitle by MPVLib.propString["media-title"].collectAsState()
+        val rawMediaTitle by MpvPlayer.mpv.propFlow<String>("media-title").collectAsState()
         val showEpisodeHeader by playerPreferences.showEpisodeHeader.collectAsState()
         val titleMode by playerPreferences.titleMode.collectAsState()
         val metadataRepository = koinInject<app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository>()
@@ -625,6 +646,7 @@ fun PlayerControls(
             boostRange = if (showBoost) 0..effBoostCap else null,
             displayAsPercentage = displayVolumeAsPercentage,
             seekbarStyle = volumeSliderStyle,
+            preciseVolume = preciseVolume,
           )
         }
 
@@ -832,6 +854,70 @@ fun PlayerControls(
         }
 
         val areButtonsVisible = controlsShown && !areControlsLocked && !areSlidersShown
+        val density = LocalDensity.current
+        val subtitlesPreferences = koinInject<SubtitlesPreferences>()
+        val autoPositionSubtitles by subtitlesPreferences.autoPositionAboveSeekbar.collectAsState()
+
+        val (seekbarTopY, bottomControlsTopY) = remember(
+          containerHeightPx,
+          controlsShown,
+          areControlsLocked,
+          areSlidersShown,
+          isModern,
+          isPortrait,
+          tabletBottomOffset,
+          modernBottomOccupiedPx,
+          modernSeekbarOccupiedPx,
+          unlockSliderHeightPx,
+          classicSeekbarHeightPx,
+          classicPauseButtonHeightPx,
+          classicBottomRightHeightPx,
+          classicBottomLeftHeightPx,
+          classicCustomButtonsHeightPx,
+          customButtons.size,
+        ) {
+          val h = containerHeightPx.toFloat()
+          if (h <= 0f || areControlsLocked) {
+            0f to 0f
+          } else if (isModern) {
+            (h - modernSeekbarOccupiedPx) to (h - modernBottomOccupiedPx)
+          } else if (isPortrait) {
+            var sTopY = h
+            sTopY -= with(density) { (spacing.extraLarge + tabletBottomOffset).toPx() } + classicBottomRightHeightPx
+            sTopY -= with(density) { spacing.large.toPx() } + classicPauseButtonHeightPx
+            sTopY -= with(density) { spacing.small.toPx() } + classicSeekbarHeightPx
+            var cTopY = sTopY
+            if (customButtons.isNotEmpty() && !areSlidersShown) {
+              cTopY -= with(density) { spacing.small.toPx() } + classicCustomButtonsHeightPx
+            }
+            sTopY to cTopY
+          } else {
+            val sTopY = h - with(density) { (spacing.small + tabletBottomOffset).toPx() } - classicSeekbarHeightPx
+            var cTopY = sTopY
+            if (!areSlidersShown) {
+              cTopY -= with(density) { (spacing.small + tabletBottomOffset).toPx() } + maxOf(classicBottomRightHeightPx, classicBottomLeftHeightPx)
+              if (customButtons.isNotEmpty()) {
+                cTopY -= with(density) { spacing.small.toPx() } + classicCustomButtonsHeightPx
+              }
+            }
+            sTopY to cTopY
+          }
+        }
+
+        DynamicSubtitlePositionEffect(
+          enabled = autoPositionSubtitles,
+          controlsShown = controlsShown,
+          hasSeekbar = !areControlsLocked,
+          seekbarTopY = seekbarTopY,
+          controlsTopY = bottomControlsTopY,
+          gapPx = with(density) { spacing.medium.toPx() },
+          containerWidth = containerWidthPx.toFloat(),
+          containerHeight = containerHeightPx.toFloat(),
+          aspect = aspect,
+          videoZoom = currentZoom,
+          reduceMotion = reduceMotion,
+          subtitlesPreferences = subtitlesPreferences,
+        )
 
         AnimatedVisibility(
           visible = controlsShown && areControlsLocked,
@@ -839,6 +925,7 @@ fun PlayerControls(
           exit = fadeOut(),
           modifier =
             Modifier
+              .onSizeChanged { unlockSliderHeightPx = it.height }
               .constrainAs(unlockControlsButton) {
                 bottom.linkTo(parent.bottom, spacing.extraLarge + tabletBottomOffset)
                 start.linkTo(parent.start)
@@ -905,6 +992,10 @@ fun PlayerControls(
             decoder = decoder,
             playPauseFocusRequester = playPauseFocusRequester,
             customButtons = customButtons,
+            onBottomLayoutChanged = { controlsOccupiedPx, seekbarOccupiedPx ->
+              modernBottomOccupiedPx = controlsOccupiedPx
+              modernSeekbarOccupiedPx = seekbarOccupiedPx
+            },
             modifier = Modifier.fillMaxSize(),
           )
         }
@@ -916,7 +1007,9 @@ fun PlayerControls(
           enter = fadeIn(playerControlsEnterAnimationSpec()),
           exit = fadeOut(playerControlsExitAnimationSpec()),
           modifier =
-            Modifier.constrainAs(playerPauseButton) {
+            Modifier
+              .onSizeChanged { classicPauseButtonHeightPx = it.height }
+              .constrainAs(playerPauseButton) {
               end.linkTo(parent.absoluteRight)
               start.linkTo(parent.absoluteLeft)
               if (isPortrait) {
@@ -1021,6 +1114,7 @@ fun PlayerControls(
                   Modifier
                 }
               )
+              .onSizeChanged { classicSeekbarHeightPx = it.height }
               .constrainAs(seekbar) {
                 // Both layouts share the classic seekbar position: timers and
                 // the track sit in a 48 dp row just inside the bottom edge, so
@@ -1368,6 +1462,7 @@ fun PlayerControls(
                   Modifier
                 }
               )
+              .onSizeChanged { classicBottomRightHeightPx = it.height }
               .constrainAs(bottomRightControls) {
                 if (isPortrait) {
                   bottom.linkTo(parent.bottom, spacing.extraLarge + tabletBottomOffset)
@@ -1448,6 +1543,7 @@ fun PlayerControls(
                   Modifier
                 }
               )
+              .onSizeChanged { classicBottomLeftHeightPx = it.height }
               .constrainAs(bottomLeftControls) {
                 bottom.linkTo(seekbar.top, spacing.small + tabletBottomOffset)
                 start.linkTo(parent.start, spacing.large)
@@ -1480,7 +1576,9 @@ fun PlayerControls(
             enter = fadeIn(playerControlsEnterAnimationSpec()),
             exit = fadeOut(playerControlsExitAnimationSpec()),
             modifier =
-              Modifier.constrainAs(customButtonsRef) {
+              Modifier
+                .onSizeChanged { classicCustomButtonsHeightPx = it.height }
+                .constrainAs(customButtonsRef) {
                 if (isPortrait) {
                   bottom.linkTo(seekbar.top, spacing.small)
                 } else {
@@ -1521,29 +1619,29 @@ fun PlayerControls(
       audioTracks = audioTracks.toImmutableList(),
       onAddAudio = viewModel::addAudio,
       onSelectAudio = {
-        if (MPVLib.getPropertyInt("aid") == it.id) {
-          MPVLib.setPropertyBoolean("aid", false)
+        if (MpvPlayer.mpv.getPropertyInt("aid") == it.id) {
+          MpvPlayer.mpv.setPropertyBoolean("aid", false)
         } else {
-          MPVLib.setPropertyInt("aid", it.id)
+          MpvPlayer.mpv.setPropertyInt("aid", it.id)
         }
       },
       chapter = chapters.getOrNull(currentChapter ?: 0),
       chapters = chapters.toImmutableList(),
       onSeekToChapter = {
-        MPVLib.setPropertyInt("chapter", it)
+        MpvPlayer.mpv.setPropertyInt("chapter", it)
         viewModel.unpause()
       },
       decoder = decoder,
       onUpdateDecoder = viewModel::updateDecoder,
       speed = playbackSpeed ?: playerPreferences.defaultSpeed.get(),
-      onSpeedChange = { MPVLib.setPropertyFloat("speed", it.toFixed(2)) },
+      onSpeedChange = { MpvPlayer.mpv.setPropertyFloat("speed", it.toFixed(2)) },
       onMakeDefaultSpeed = { playerPreferences.defaultSpeed.set(it.toFixed(2)) },
       onAddSpeedPreset = { playerPreferences.speedPresets += it.toFixed(2).toString() },
       onRemoveSpeedPreset = { playerPreferences.speedPresets -= it.toFixed(2).toString() },
       onResetSpeedPresets = playerPreferences.speedPresets::delete,
       speedPresets = speedPresets.map { it.toFloat() }.sorted(),
       onResetDefaultSpeed = {
-        MPVLib.setPropertyFloat("speed", playerPreferences.defaultSpeed.deleteAndGet().toFixed(2))
+        MpvPlayer.mpv.setPropertyFloat("speed", playerPreferences.defaultSpeed.deleteAndGet().toFixed(2))
       },
       sleepTimerTimeRemaining = sleepTimerTimeRemaining,
       onStartSleepTimer = viewModel::startTimer,

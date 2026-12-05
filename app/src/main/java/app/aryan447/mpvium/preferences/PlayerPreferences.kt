@@ -9,6 +9,7 @@ import app.aryan447.mpvium.ui.player.PlayerOrientation
 import app.aryan447.mpvium.ui.player.PlayerTitleMode
 import app.aryan447.mpvium.ui.player.RepeatMode
 import app.aryan447.mpvium.ui.player.SavePositionInterval
+import app.aryan447.mpvium.ui.player.StreamQuality
 import app.aryan447.mpvium.ui.player.VideoAspect
 
 class PlayerPreferences(
@@ -26,6 +27,7 @@ class PlayerPreferences(
 
   val brightnessGesture = preferenceStore.getBoolean("gestures_brightness", true)
   val volumeGesture = preferenceStore.getBoolean("volume_brightness", true)
+  val usePreciseVolume = preferenceStore.getBoolean("use_precise_volume", true)
   val pinchToZoomGesture = preferenceStore.getBoolean("pinch_to_zoom_gesture", true)
   val pinchToResizeSubtitles = preferenceStore.getBoolean("pinch_to_resize_subtitles_gesture", true)
   val horizontalSwipeToSeek = preferenceStore.getBoolean("horizontal_swipe_to_seek", true)
@@ -97,5 +99,7 @@ class PlayerPreferences(
     serializer = { it.toString() },
     deserializer = { it.toDoubleOrNull() ?: -1.0 }
   )
+
+  val defaultStreamQuality = preferenceStore.getEnum("default_stream_quality", StreamQuality.Auto)
 
 }

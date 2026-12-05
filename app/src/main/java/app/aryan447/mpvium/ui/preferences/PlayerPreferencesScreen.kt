@@ -95,6 +95,7 @@ object PlayerPreferencesScreen : Screen {
         "player.use_precise_seeking" to 7,
         "player.gestures.brightness" to 9,
         "player.gestures.volume" to 9,
+        "player.gestures.precise_volume" to 9,
         "player.gestures.pinch_to_zoom" to 9,
         "player.gestures.pinch_to_resize_subtitles" to 9,
         "player.gestures.horizontal_swipe_to_seek" to 9,
@@ -461,6 +462,24 @@ object PlayerPreferencesScreen : Screen {
                 icon = { PreferenceRowIcon(icon = Icons.Outlined.VolumeUp) },
                 title = { Text(stringResource(R.string.pref_player_gestures_volume)) },
                 modifier = Modifier.settingsHighlightTarget(highlightState, "player.gestures.volume"),
+              )
+
+              PreferenceDivider()
+
+              val usePreciseVolume by preferences.usePreciseVolume.collectAsState()
+              HapticSwitchPreference(
+                value = usePreciseVolume,
+                onValueChange = preferences.usePreciseVolume::set,
+                enabled = volumeGesture,
+                icon = { PreferenceRowIcon(icon = Icons.Outlined.Tune) },
+                title = { Text(stringResource(R.string.pref_player_use_precise_volume)) },
+                summary = {
+                  Text(
+                    stringResource(R.string.pref_player_use_precise_volume_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.gestures.precise_volume"),
               )
 
               PreferenceDivider()

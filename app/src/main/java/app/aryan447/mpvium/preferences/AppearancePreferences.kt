@@ -22,7 +22,7 @@ class AppearancePreferences(
       deserializer = { decodeCustomThemes(it) },
     )
   val selectedCustomThemeId = preferenceStore.getString("selected_custom_theme_id", "")
-  val amoledMode = preferenceStore.getBoolean("amoled_mode", false)
+  val amoledMode = preferenceStore.getBoolean("amoled_mode", true)
   val playerFullColors = preferenceStore.getBoolean("full_player_colors", false)
   val playerLayout =
     preferenceStore.getObject(

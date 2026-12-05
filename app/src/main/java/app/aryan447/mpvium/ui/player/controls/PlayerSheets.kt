@@ -23,6 +23,7 @@ import app.aryan447.mpvium.ui.player.controls.components.sheets.PlaybackSpeedShe
 import app.aryan447.mpvium.ui.player.controls.components.sheets.PlaylistSheet
 import app.aryan447.mpvium.ui.player.controls.components.sheets.SubtitlesSheet
 import app.aryan447.mpvium.ui.player.controls.components.sheets.OnlineSubtitleSearchSheet
+import app.aryan447.mpvium.ui.player.controls.components.sheets.StreamQualitySheet
 import app.aryan447.mpvium.ui.player.controls.components.sheets.VideoZoomSheet
 import app.aryan447.mpvium.utils.media.MediaInfoParser
 import dev.vivvvek.seeker.Segment
@@ -37,11 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.ui.player.PlayerUpdates
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import app.aryan447.mpvium.ui.player.MpvPlayer
 
 @Composable
 fun PlayerSheets(
@@ -150,16 +152,16 @@ fun PlayerSheets(
           track.externalFilename?.let(viewModel::externalSubtitleLabelFor)
         },
         onForgetSubtitleSettings = {
-          val mediaTitle = viewModel.currentMediaTitle.ifBlank { MPVLib.getPropertyString("media-title") ?: "" }
-          val filePath = viewModel.currentFilePath ?: MPVLib.getPropertyString("path")
+          val mediaTitle = viewModel.currentMediaTitle.ifBlank { MpvPlayer.mpv.getPropertyString("media-title") ?: "" }
+          val filePath = viewModel.currentFilePath ?: MpvPlayer.mpv.getPropertyString("path")
           val key = subtitleProfileRepository.resolveKey(mediaTitle, filePath)
           coroutineScope.launch(Dispatchers.IO) {
             subtitleProfileRepository.deleteProfile(key)
             val defaultPos = subtitlesPreferences.subPos.get()
             val defaultScale = subtitlesPreferences.subScale.get()
-            MPVLib.setPropertyInt("sub-pos", defaultPos)
-            MPVLib.setPropertyInt("secondary-sub-pos", (defaultPos - 10).coerceIn(0, 110))
-            MPVLib.setPropertyFloat("sub-scale", defaultScale)
+            MpvPlayer.mpv.setPropertyInt("sub-pos", defaultPos)
+            MpvPlayer.mpv.setPropertyInt("secondary-sub-pos", (defaultPos - 10).coerceIn(0, 110))
+            MpvPlayer.mpv.setPropertyFloat("sub-scale", defaultScale)
             withContext(Dispatchers.Main) {
               android.widget.Toast.makeText(
                 context,
@@ -272,6 +274,11 @@ fun PlayerSheets(
     }
 
     Sheets.More -> {
+      val isYouTube by viewModel.isYouTubeStream.composeCollectAsState()
+      val isNetwork by viewModel.isNetworkStream.composeCollectAsState()
+      val videoTracks by viewModel.videoTracks.composeCollectAsState()
+      val currentQuality by viewModel.currentStreamQuality.composeCollectAsState()
+      val showStreamQuality = isYouTube || isNetwork || videoTracks.size > 1
       MoreSheet(
         remainingTime = sleepTimerTimeRemaining,
         onStartTimer = onStartSleepTimer,
@@ -279,6 +286,32 @@ fun PlayerSheets(
         onEnterFiltersPanel = { onOpenPanel(Panels.VideoFilters) },
         onAnime4KChanged = { },
         onOpenSheet = onShowSheet,
+        showStreamQuality = showStreamQuality,
+        currentQualityLabel = if (showStreamQuality) {
+          androidx.compose.ui.res.stringResource(currentQuality.titleRes)
+        } else {
+          null
+        },
+      )
+    }
+
+    Sheets.StreamQuality -> {
+      val currentQuality by viewModel.currentStreamQuality.composeCollectAsState()
+      val availableHeights by viewModel.availableYouTubeHeights.composeCollectAsState()
+      val activeHeight by viewModel.activeYouTubeHeight.composeCollectAsState()
+      val isYouTube by viewModel.isYouTubeStream.composeCollectAsState()
+      val videoTracks by viewModel.videoTracks.composeCollectAsState()
+      val trackHeights = remember(videoTracks) {
+        videoTracks.mapNotNull { it.demuxH?.toInt()?.takeIf { h -> h > 0 } }.distinct().sortedDescending()
+      }
+      val effectiveHeights = if (isYouTube) availableHeights else trackHeights
+      StreamQualitySheet(
+        selectedQuality = currentQuality,
+        onSelectQuality = viewModel::selectStreamQuality,
+        onDismissRequest = onDismissRequest,
+        availableHeights = effectiveHeights,
+        activeHeight = activeHeight,
+        hasMultipleQualities = isYouTube || videoTracks.size > 1,
       )
     }
 
