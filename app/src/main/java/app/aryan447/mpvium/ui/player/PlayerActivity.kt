@@ -1367,12 +1367,17 @@ class PlayerActivity :
    * to the maximum allowed value if the system volume is lower than the maximum.
    */
   private fun updateVolume() {
+    val systemVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+    val previousVolume = viewModel.currentVolume.value
     viewModel.currentVolume.update {
-      audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).also { volume ->
-        if (volume < viewModel.maxVolume) {
+      systemVolume.also { volume ->
+        if (volume < viewModel.maxVolume && (systemVolume != previousVolume || viewModel.preciseVolume.value == null)) {
           viewModel.changeMPVVolumeTo(MAX_MPV_VOLUME)
         }
       }
+    }
+    if (systemVolume != previousVolume) {
+      viewModel.preciseVolume.value = null
     }
   }
 
