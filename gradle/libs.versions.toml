@@ -2,7 +2,7 @@
 agp = "9.5.3"
 commonsNet = "3.13.0"
 smbj = "0.15.0"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 composeBom = "2026.11.01"
 activityCompose = "1.13.0"
 koin = "4.2.2"
