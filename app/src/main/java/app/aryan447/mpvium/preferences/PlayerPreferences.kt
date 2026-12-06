@@ -17,6 +17,7 @@ class PlayerPreferences(
 ) {
   val orientation = preferenceStore.getEnum("player_orientation", PlayerOrientation.Video)
   val invertDuration = preferenceStore.getBoolean("invert_duration")
+  val showEndTime = preferenceStore.getBoolean("show_end_time", false)
   val holdForMultipleSpeed = preferenceStore.getFloat("hold_for_multiple_speed", 2f)
   val holdGestureMode = preferenceStore.getEnum("hold_gesture_mode", HoldGestureMode.SpeedBoost)
   val showDynamicSpeedOverlay = preferenceStore.getBoolean("show_dynamic_speed_overlay", true)

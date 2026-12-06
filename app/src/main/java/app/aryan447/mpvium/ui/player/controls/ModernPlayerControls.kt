@@ -180,6 +180,7 @@ fun ModernPlayerControls(
   forwardCacheDuration: Float,
   isLeanSeekCacheEnabled: Boolean,
   invertDuration: Boolean,
+  showEndTime: Boolean = false,
   onToggleInvertDuration: () -> Unit,
   mediaTitle: String = "",
   tmdbEpisodeTitle: String? = null,
@@ -615,6 +616,8 @@ fun ModernPlayerControls(
           },
           onSeekingChanged = onSeekingChanged,
             invertDuration = invertDuration,
+            showEndTime = showEndTime,
+            playbackSpeed = playbackSpeed,
             onToggleInvertDuration = onToggleInvertDuration,
           )
         }
@@ -1489,6 +1492,8 @@ fun ModernSeekbarSection(
   onSeekTo: (Float, Boolean) -> Unit,
   onSeekingChanged: (Boolean) -> Unit,
   invertDuration: Boolean,
+  showEndTime: Boolean = false,
+  playbackSpeed: Float = 1f,
   onToggleInvertDuration: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -1537,9 +1542,18 @@ fun ModernSeekbarSection(
         ),
       )
 
-      // Remaining / total duration timer
+      // Remaining / total duration / end-time timer
+      val context = androidx.compose.ui.platform.LocalContext.current
       val rightTimerValue = if (invertDuration) effectivePosition - duration else duration
-      val durationFormatted = Utils.prettyTime(rightTimerValue.toInt(), invertDuration)
+      val durationFormatted = if (showEndTime && duration > 0f) {
+        app.aryan447.mpvium.ui.player.controls.components.formatPlaybackEndTime(
+          context = context,
+          remainingSeconds = (duration - effectivePosition).coerceAtLeast(0f),
+          playbackSpeed = playbackSpeed,
+        )
+      } else {
+        Utils.prettyTime(rightTimerValue.toInt(), invertDuration)
+      }
 
       Text(
         text = durationFormatted,

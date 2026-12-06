@@ -201,6 +201,22 @@ fun PlayerControls(
   val playerPreferences = koinInject<PlayerPreferences>()
   val decoderPreferences = koinInject<DecoderPreferences>()
   val invertDuration by playerPreferences.invertDuration.collectAsState()
+  val showEndTime by playerPreferences.showEndTime.collectAsState()
+  val cycleDurationTimerMode: () -> Unit = {
+    resetControlsTimestamp = System.currentTimeMillis()
+    when {
+      showEndTime -> {
+        playerPreferences.showEndTime.set(false)
+        playerPreferences.invertDuration.set(false)
+      }
+      invertDuration -> {
+        playerPreferences.showEndTime.set(true)
+      }
+      else -> {
+        playerPreferences.invertDuration.set(true)
+      }
+    }
+  }
   val audioPreferences = koinInject<AudioPreferences>()
   val showSystemStatusBar by playerPreferences.showSystemStatusBar.collectAsState()
   val showSystemNavigationBar by playerPreferences.showSystemNavigationBar.collectAsState()
@@ -957,10 +973,8 @@ fun PlayerControls(
             forwardCacheDuration = forwardCacheDuration,
             isLeanSeekCacheEnabled = leanSeekCache,
             invertDuration = invertDuration,
-            onToggleInvertDuration = {
-              resetControlsTimestamp = System.currentTimeMillis()
-              playerPreferences.invertDuration.set(!invertDuration)
-            },
+            showEndTime = showEndTime,
+            onToggleInvertDuration = cycleDurationTimerMode,
             mediaTitle = lookupRaw,
             tmdbEpisodeTitle = tmdbEpisodeTitle,
             showEpisodeHeader = showEpisodeHeader,
@@ -1164,10 +1178,9 @@ fun PlayerControls(
               viewModel.showControls()
             },
             timersInverted = Pair(false, invertDuration),
-            durationTimerOnCLick = {
-              resetControlsTimestamp = System.currentTimeMillis()
-              playerPreferences.invertDuration.set(!invertDuration)
-            },
+            showEndTime = showEndTime,
+            playbackSpeed = playbackSpeed ?: 1f,
+            durationTimerOnCLick = cycleDurationTimerMode,
             positionTimerOnClick = {},
             chapters = chapters.toImmutableList(),
             paused = paused ?: false,
