@@ -1053,6 +1053,23 @@ fun GestureHandler(
                               lastVolumeValue = viewModel.currentVolume.value
                               lastMPVVolumeValue = MpvPlayer.mpv.getPropertyInt("volume") ?: liveMpvVolume
                             }
+                            val pctRange = viewModel.volumePercentRange()
+                            val unclampedPct = calculateNewVerticalGestureValue(
+                              originalPreciseVolume,
+                              startingY,
+                              currentPosition.y,
+                              preciseVolumeSens,
+                            )
+                            val prevOver = viewModel.volumeOverscroll.value
+                            val nextOver = when {
+                              unclampedPct < pctRange.first -> -((pctRange.first - unclampedPct) / 25f).let { it / (1f + it) }
+                              unclampedPct > pctRange.last && volumeBoostingCap == 0 -> ((unclampedPct - pctRange.last) / 25f).let { it / (1f + it) }
+                              else -> 0f
+                            }
+                            if (prevOver == 0f && nextOver != 0f) {
+                              haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            }
+                            viewModel.updateVolumeOverscroll(nextOver)
                           } else {
                             if (startingY == 0f) {
                               mpvVolumeStartingY = 0f
@@ -1071,6 +1088,17 @@ fun GestureHandler(
                               viewModel.changeVolumeTo(newVolume)
                               lastVolumeValue = newVolume
                             }
+                            val stepRange = viewModel.volumeRangeSteps()
+                            val prevOver = viewModel.volumeOverscroll.value
+                            val nextOver = when {
+                              newVolume < stepRange.first -> -((stepRange.first - newVolume) / 4f).let { it / (1f + it) }
+                              newVolume > stepRange.last && volumeBoostingCap == 0 -> ((newVolume - stepRange.last) / 4f).let { it / (1f + it) }
+                              else -> 0f
+                            }
+                            if (prevOver == 0f && nextOver != 0f) {
+                              haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            }
+                            viewModel.updateVolumeOverscroll(nextOver)
                           }
 
                           viewModel.displayVolumeSlider()
@@ -1088,6 +1116,16 @@ fun GestureHandler(
                             viewModel.changeBrightnessTo(newBrightness)
                             lastBrightnessValue = newBrightness
                           }
+                          val prevOver = viewModel.brightnessOverscroll.value
+                          val nextOver = when {
+                            newBrightness > 1f -> ((newBrightness - 1f) * 2.5f).let { it / (1f + it) }
+                            newBrightness < 0f -> -((-newBrightness) * 2.5f).let { it / (1f + it) }
+                            else -> 0f
+                          }
+                          if (prevOver == 0f && nextOver != 0f) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                          }
+                          viewModel.updateBrightnessOverscroll(nextOver)
 
                           viewModel.displayBrightnessSlider()
                         }
@@ -1133,6 +1171,8 @@ fun GestureHandler(
                 holdPrevY = 0f
                 holdStartingY = 0f
                 holdMpvStartingY = 0f
+                viewModel.updateBrightnessOverscroll(0f)
+                viewModel.updateVolumeOverscroll(0f)
                 if (isLongPressing) {
                   isLongPressing = false
                   viewModel.playerUpdate.update { PlayerUpdates.None }
@@ -1144,6 +1184,8 @@ fun GestureHandler(
                     if (brightnessGesture || volumeGesture) {
                       isVerticalGestureActive = false
                       startingY = 0f
+                      viewModel.updateBrightnessOverscroll(0f)
+                      viewModel.updateVolumeOverscroll(0f)
                       lastVolumeValue = viewModel.currentVolume.value
                       lastPreciseVolume = viewModel.currentVolumePercent()
                       lastMPVVolumeValue = MpvPlayer.mpv.getPropertyInt("volume") ?: 100

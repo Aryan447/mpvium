@@ -495,6 +495,8 @@ fun PlayerControls(
         val brightness by viewModel.currentBrightness.collectAsState()
         val volume by viewModel.currentVolume.collectAsState()
         val preciseVolume by viewModel.preciseVolume.collectAsState()
+        val brightnessOverscroll by viewModel.brightnessOverscroll.collectAsState()
+        val volumeOverscroll by viewModel.volumeOverscroll.collectAsState()
         val mpvVolume by MpvPlayer.mpv.propFlow<Int>("volume").collectAsState()
         val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
         val reduceMotion by playerPreferences.reduceMotion.collectAsState()
@@ -627,7 +629,7 @@ fun PlayerControls(
               top.linkTo(parent.top, spacing.larger)
               bottom.linkTo(parent.bottom, spacing.extraLarge + tabletBottomOffset)
             },
-        ) { BrightnessSlider(brightness, 0f..1f, seekbarStyle = brightnessSliderStyle) }
+        ) { BrightnessSlider(brightness, 0f..1f, seekbarStyle = brightnessSliderStyle, overscroll = brightnessOverscroll) }
 
         AnimatedVisibility(
           isVolumeSliderShown && (!isModern || !controlsShown),
@@ -676,6 +678,7 @@ fun PlayerControls(
             displayAsPercentage = displayVolumeAsPercentage,
             seekbarStyle = volumeSliderStyle,
             preciseVolume = preciseVolume,
+            overscroll = volumeOverscroll,
           )
         }
 

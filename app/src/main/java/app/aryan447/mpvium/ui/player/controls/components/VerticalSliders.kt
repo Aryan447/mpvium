@@ -30,8 +30,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -275,17 +278,30 @@ private fun WavyVerticalBar(
   }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BrightnessSlider(
   brightness: Float,
   range: ClosedFloatingPointRange<Float>,
   modifier: Modifier = Modifier,
   seekbarStyle: SeekbarStyle = SeekbarStyle.Standard,
+  overscroll: Float = 0f,
 ) {
   val coercedBrightness = brightness.coerceIn(range)
   val colors = LocalPlayerColors.current
+  val animatedOverscroll by animateFloatAsState(
+    targetValue = overscroll.coerceIn(-1f, 1f),
+    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    label = "brightnessOverscroll",
+  )
+  val absOverscroll = kotlin.math.abs(animatedOverscroll)
   Surface(
-    modifier = modifier,
+    modifier = modifier.graphicsLayer {
+      scaleY = 1f + absOverscroll * 0.08f
+      scaleX = 1f - absOverscroll * 0.03f
+      translationY = -animatedOverscroll * 10.dp.toPx()
+      transformOrigin = TransformOrigin(0.5f, if (animatedOverscroll >= 0f) 1f else 0f)
+    },
     shape = RoundedCornerShape(20.dp),
     color = colors.controlFill,
     contentColor = colors.controlContent,
@@ -321,6 +337,7 @@ fun BrightnessSlider(
   }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun VolumeSlider(
   volume: Int,
@@ -331,12 +348,24 @@ fun VolumeSlider(
   displayAsPercentage: Boolean = false,
   seekbarStyle: SeekbarStyle = SeekbarStyle.Standard,
   preciseVolume: Int? = null,
+  overscroll: Float = 0f,
 ) {
   val percentage = preciseVolume ?: (percentage(volume, range) * 100).roundToInt()
   val usePercentage = displayAsPercentage || preciseVolume != null
   val colors = LocalPlayerColors.current
+  val animatedOverscroll by animateFloatAsState(
+    targetValue = overscroll.coerceIn(-1f, 1f),
+    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    label = "volumeOverscroll",
+  )
+  val absOverscroll = kotlin.math.abs(animatedOverscroll)
   Surface(
-    modifier = modifier,
+    modifier = modifier.graphicsLayer {
+      scaleY = 1f + absOverscroll * 0.08f
+      scaleX = 1f - absOverscroll * 0.03f
+      translationY = -animatedOverscroll * 10.dp.toPx()
+      transformOrigin = TransformOrigin(0.5f, if (animatedOverscroll >= 0f) 1f else 0f)
+    },
     shape = RoundedCornerShape(20.dp),
     color = colors.controlFill,
     contentColor = colors.controlContent,

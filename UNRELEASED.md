@@ -1,4 +1,5 @@
 ### Added
+- Added elastic rubber-band overscroll and boundary haptic feedback when swiping brightness or volume past 0% or 100%.
 - Added a focusable TV "Now Playing" Resume Pill at the top of the Android TV library Home screen to jump back into your most recently paused video.
 - Added Gentle Sleep Timer Fade-Out, smoothly lowering playback volume over the final 15 seconds before pausing and restoring your volume level afterward.
 - Added double-tap-to-reset on player Speed, Video Zoom, Subtitle Delay/Speed, and Audio Delay controls to snap back to neutral defaults.

@@ -249,6 +249,10 @@ class PlayerViewModel(
   // Audio state
   val currentVolume = MutableStateFlow(host.audioManager.getStreamVolume(AudioManager.STREAM_MUSIC))
   val preciseVolume = MutableStateFlow<Int?>(null)
+  private val _volumeOverscroll = MutableStateFlow(0f)
+  val volumeOverscroll: StateFlow<Float> = _volumeOverscroll.asStateFlow()
+  private val _brightnessOverscroll = MutableStateFlow(0f)
+  val brightnessOverscroll: StateFlow<Float> = _brightnessOverscroll.asStateFlow()
   private val volumeBoostCap by MpvPlayer.mpv.propFlow<Int>("volume-max").collectAsState(viewModelScope)
 
   init {
@@ -2147,6 +2151,14 @@ class PlayerViewModel(
     if (playerPreferences.rememberBrightness.get()) {
       playerPreferences.defaultBrightness.set(coercedBrightness)
     }
+  }
+
+  fun updateBrightnessOverscroll(amount: Float) {
+    _brightnessOverscroll.value = amount.coerceIn(-1f, 1f)
+  }
+
+  fun updateVolumeOverscroll(amount: Float) {
+    _volumeOverscroll.value = amount.coerceIn(-1f, 1f)
   }
 
   fun displayBrightnessSlider() {
