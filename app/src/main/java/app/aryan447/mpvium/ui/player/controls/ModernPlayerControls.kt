@@ -433,6 +433,21 @@ fun ModernPlayerControls(
           // Title Block (Two-line for TV show / subtitle, or single-line for movie / single-line mode / raw title)
           val hasSubtitle = cleanTitle?.subtitle != null
           val showTwoLines = showEpisodeHeader && titleMode == PlayerTitleMode.TwoLine && hasSubtitle
+          val hasPlaylist = viewModel.hasPlaylistSupport()
+          val canOpenTitleSheet = hasPlaylist || chapters.isNotEmpty()
+          val titleRowClickModifier = if (canOpenTitleSheet) {
+            Modifier.clickable {
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              resetControlsTimestamp()
+              if (hasPlaylist) {
+                onOpenSheet(Sheets.Playlist)
+              } else if (chapters.isNotEmpty()) {
+                onOpenSheet(Sheets.Chapters)
+              }
+            }
+          } else {
+            Modifier
+          }
 
           if (showTwoLines && cleanTitle != null && cleanTitle.subtitle != null) {
             Column(
@@ -455,15 +470,7 @@ fun ModernPlayerControls(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
                   .clip(RoundedCornerShape(4.dp))
-                  .clickable {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    resetControlsTimestamp()
-                    if (viewModel.hasPlaylistSupport()) {
-                      onOpenSheet(Sheets.Playlist)
-                    } else {
-                      onOpenSheet(Sheets.Chapters)
-                    }
-                  },
+                  .then(titleRowClickModifier),
               ) {
                 Text(
                   text = cleanTitle.title,
@@ -476,12 +483,14 @@ fun ModernPlayerControls(
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
                 )
-                Icon(
-                  imageVector = Icons.Filled.ChevronRight,
-                  contentDescription = "Episodes / Chapters",
-                  tint = Color.White.copy(alpha = 0.80f),
-                  modifier = Modifier.size(22.dp),
-                )
+                if (canOpenTitleSheet) {
+                  Icon(
+                    imageVector = Icons.Filled.ChevronRight,
+                    contentDescription = "Episodes / Chapters",
+                    tint = Color.White.copy(alpha = 0.80f),
+                    modifier = Modifier.size(22.dp),
+                  )
+                }
               }
             }
           } else {
@@ -499,15 +508,7 @@ fun ModernPlayerControls(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
                   .clip(RoundedCornerShape(4.dp))
-                  .clickable {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    resetControlsTimestamp()
-                    if (viewModel.hasPlaylistSupport()) {
-                      onOpenSheet(Sheets.Playlist)
-                    } else {
-                      onOpenSheet(Sheets.Chapters)
-                    }
-                  },
+                  .then(titleRowClickModifier),
               ) {
                 Text(
                   text = displayText,
@@ -520,12 +521,14 @@ fun ModernPlayerControls(
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
                 )
-                Icon(
-                  imageVector = Icons.Filled.ChevronRight,
-                  contentDescription = "Episodes / Chapters",
-                  tint = Color.White.copy(alpha = 0.80f),
-                  modifier = Modifier.size(22.dp),
-                )
+                if (canOpenTitleSheet) {
+                  Icon(
+                    imageVector = Icons.Filled.ChevronRight,
+                    contentDescription = "Episodes / Chapters",
+                    tint = Color.White.copy(alpha = 0.80f),
+                    modifier = Modifier.size(22.dp),
+                  )
+                }
               }
             }
           }

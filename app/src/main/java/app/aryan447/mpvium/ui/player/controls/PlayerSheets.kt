@@ -259,7 +259,6 @@ fun PlayerSheets(
     }
 
     Sheets.Chapters -> {
-      if (chapter == null) return
       if (shouldUseSidePeekDrawer()) {
         LaunchedEffect(Unit) {
           viewModel.refreshPlaylistItems()
@@ -278,6 +277,10 @@ fun PlayerSheets(
           onSelectPlaylistItem = { item -> viewModel.playPlaylistItem(item.index) },
           onDismissRequest = onDismissRequest,
         )
+      } else if (chapter == null) {
+        LaunchedEffect(Unit) {
+          onDismissRequest()
+        }
       } else {
         ChaptersSheet(
           chapters,
