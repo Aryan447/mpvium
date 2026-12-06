@@ -1500,6 +1500,7 @@ fun ModernSeekbarSection(
   val haptic = LocalHapticFeedback.current
   var isDragging by remember { mutableStateOf(false) }
   var dragPosition by remember { mutableFloatStateOf(position) }
+  var fineScrubMultiplier by remember { mutableFloatStateOf(1f) }
 
   val effectivePosition = if (isDragging) dragPosition else position
 
@@ -1509,6 +1510,27 @@ fun ModernSeekbarSection(
       .systemGestureExclusion(),
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
+    if (isDragging && fineScrubMultiplier < 1f) {
+      val rateLabel = if (fineScrubMultiplier <= 0.25f) "0.25×" else "0.5×"
+      Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+      ) {
+        Surface(
+          shape = RoundedCornerShape(50),
+          color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+          contentColor = MaterialTheme.colorScheme.onSurface,
+          tonalElevation = 4.dp,
+        ) {
+          Text(
+            text = stringResource(R.string.player_fine_scrubbing_label, rateLabel),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+          )
+        }
+      }
+    }
+
     // Progress bar
     ModernSeekbarTrack(
       position = position,
@@ -1519,9 +1541,11 @@ fun ModernSeekbarSection(
       onSeekTo = onSeekTo,
       onSeekingChanged = { seeking ->
         isDragging = seeking
+        if (!seeking) fineScrubMultiplier = 1f
         onSeekingChanged(seeking)
       },
       onDragPositionChange = { dragPosition = it },
+      onScrubMultiplierChange = { fineScrubMultiplier = it },
     )
 
     // Timers row
@@ -1590,6 +1614,7 @@ fun ModernSeekbarTrack(
   onSeekTo: (Float, Boolean) -> Unit,
   onSeekingChanged: (Boolean) -> Unit,
   onDragPositionChange: (Float) -> Unit = {},
+  onScrubMultiplierChange: (Float) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val appearancePreferences = koinInject<AppearancePreferences>()
@@ -1617,6 +1642,7 @@ fun ModernSeekbarTrack(
   val latestOnSeekTo by rememberUpdatedState(onSeekTo)
   val latestOnSeekingChanged by rememberUpdatedState(onSeekingChanged)
   val latestOnDragPositionChange by rememberUpdatedState(onDragPositionChange)
+  val latestOnScrubMultiplierChange by rememberUpdatedState(onScrubMultiplierChange)
 
   val displayPosition = if (isDragging) {
     if (isScrubCancelled) preScrubPosition else dragPosition
@@ -1753,6 +1779,7 @@ fun ModernSeekbarTrack(
             verticalDragPx = 0f
             scrubTier = 0
             dragPosition = dragAnchor
+            latestOnScrubMultiplierChange(1f)
             latestOnDragPositionChange(dragPosition)
             latestOnSeekTo(dragPosition, true)
           },
@@ -1760,6 +1787,7 @@ fun ModernSeekbarTrack(
             isDragging = false
             latestOnSeekingChanged(false)
             scrubTier = 0
+            latestOnScrubMultiplierChange(1f)
             if (isScrubCancelled) {
               isScrubCancelled = false
               dragPosition = preScrubPosition
@@ -1774,6 +1802,7 @@ fun ModernSeekbarTrack(
             isScrubCancelled = false
             latestOnSeekingChanged(false)
             scrubTier = 0
+            latestOnScrubMultiplierChange(1f)
             dragPosition = preScrubPosition
             latestOnDragPositionChange(dragPosition)
           },
@@ -1787,15 +1816,25 @@ fun ModernSeekbarTrack(
               isScrubCancelled = nowCancelled
               haptic.performHapticFeedback(HapticFeedbackType.LongPress)
               if (nowCancelled) {
+                latestOnScrubMultiplierChange(1f)
                 latestOnDragPositionChange(preScrubPosition)
                 latestOnSeekTo(preScrubPosition, true)
                 return@detectDragGestures
               }
             }
             if (isScrubCancelled) return@detectDragGestures
-            val newTier = ((-verticalDragPx) / scrubTierStepPx).toInt().coerceIn(0, 3)
-            if (newTier != scrubTier) scrubTier = newTier
-            scaledDragDxPx += dragAmount.x * (1 shl scrubTier)
+            val newTier = ((-verticalDragPx) / scrubTierStepPx).toInt().coerceIn(0, 2)
+            val multiplier = when (newTier) {
+              1 -> 0.5f
+              2 -> 0.25f
+              else -> 1f
+            }
+            if (newTier != scrubTier) {
+              scrubTier = newTier
+              haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+              latestOnScrubMultiplierChange(multiplier)
+            }
+            scaledDragDxPx += dragAmount.x * multiplier
             val anchorFraction = dragAnchor.toDouble() / currDuration.toDouble()
             val deltaFraction = scaledDragDxPx.toDouble() / trackWidthPx.toDouble()
             dragPosition = ((anchorFraction + deltaFraction) * currDuration.toDouble())
