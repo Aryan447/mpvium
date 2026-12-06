@@ -49,6 +49,25 @@ class AppearancePreferences(
   val showNetworkThumbnails = preferenceStore.getBoolean("show_network_thumbnails", false)
   val showDetailPoster = preferenceStore.getBoolean("show_detail_poster", true)
   val showPosterRatings = preferenceStore.getBoolean("show_poster_ratings", false)
+  val spoilerFreeShowMode = preferenceStore.getBoolean("spoiler_free_show_mode", false)
+  val spoilerFreeSeriesOverrides = preferenceStore.getStringSet("spoiler_free_series_overrides", emptySet())
+
+  fun isSpoilerFreeForSeries(seriesKey: String): Boolean {
+    val overrides = spoilerFreeSeriesOverrides.get()
+    return when {
+      "$seriesKey:true" in overrides -> true
+      "$seriesKey:false" in overrides -> false
+      else -> spoilerFreeShowMode.get()
+    }
+  }
+
+  fun setSpoilerFreeForSeries(seriesKey: String, enabled: Boolean) {
+    val updated = spoilerFreeSeriesOverrides.get()
+      .filterNot { it == "$seriesKey:true" || it == "$seriesKey:false" }
+      .toMutableSet()
+    updated.add("$seriesKey:$enabled")
+    spoilerFreeSeriesOverrides.set(updated)
+  }
   val showSpeedBinge = preferenceStore.getBoolean("show_speed_binge", true)
   val showFeaturedHero = preferenceStore.getBoolean("show_featured_hero", false)
   val homeSectionOrder = preferenceStore.getString("home_section_order", HomeSection.defaultOrderCsv)

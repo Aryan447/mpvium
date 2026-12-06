@@ -719,6 +719,11 @@
   <string name="pref_thumb_arc_action_clarify">Clarify</string>
   <string name="pref_thumb_arc_action_chapters">Chapters</string>
   <string name="pref_thumb_arc_action_dark_room">Dark-Room</string>
+  <string name="pref_appearance_spoiler_free_title">Spoiler-Free Show Mode</string>
+  <string name="pref_appearance_spoiler_free_summary">Blur unwatched episode thumbnails, hide synopses, and mask episode titles until watched</string>
+  <string name="spoiler_free_enable">Enable Spoiler-Free Mode</string>
+  <string name="spoiler_free_disable">Disable Spoiler-Free Mode</string>
+  <string name="spoiler_free_episode_number">Episode %1$02d</string>
   <!-- Folders Preferences -->
   <string name="pref_folders_title">Folders</string>
   <string name="pref_folders_summary">Manage library sources and hidden folders</string>

@@ -88,6 +88,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -155,6 +156,11 @@ data class SeriesDetailScreen(
     val browserPreferences = koinInject<BrowserPreferences>()
     val showDetailPoster by appearancePreferences.showDetailPoster.collectAsState()
     val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
+    val spoilerFreeGlobal by appearancePreferences.spoilerFreeShowMode.collectAsState()
+    val spoilerFreeOverrides by appearancePreferences.spoilerFreeSeriesOverrides.collectAsState()
+    val isSpoilerFree = remember(spoilerFreeGlobal, spoilerFreeOverrides, seriesId) {
+      appearancePreferences.isSpoilerFreeForSeries(seriesId)
+    }
     val layoutEpisodes by browserPreferences.layoutEpisodes.collectAsState()
     val coroutineScope = rememberCoroutineScope()
 
@@ -372,6 +378,25 @@ data class SeriesDetailScreen(
                   onClick = {
                     menuExpanded = false
                     appearancePreferences.showDetailPoster.set(!showDetailPoster)
+                  },
+                )
+                DropdownMenuItem(
+                  text = {
+                    Text(
+                      stringResource(
+                        if (isSpoilerFree) R.string.spoiler_free_disable else R.string.spoiler_free_enable,
+                      ),
+                    )
+                  },
+                  trailingIcon = {
+                    Icon(
+                      if (isSpoilerFree) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+                      contentDescription = null,
+                    )
+                  },
+                  onClick = {
+                    menuExpanded = false
+                    appearancePreferences.setSpoilerFreeForSeries(seriesId, !isSpoilerFree)
                   },
                 )
                 if (!isCustomSeries) {
@@ -658,7 +683,11 @@ data class SeriesDetailScreen(
                   Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(24.dp))
                   Spacer(modifier = Modifier.width(8.dp))
                   Text(
-                    text = "Play ${playNext.formattedEpisodeTag}: ${playNext.displayTitle}",
+                    text = if (isSpoilerFree && !playNext.isWatched) {
+                      "Play ${playNext.formattedEpisodeTag}"
+                    } else {
+                      "Play ${playNext.formattedEpisodeTag}: ${playNext.displayTitle}"
+                    },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -735,6 +764,7 @@ data class SeriesDetailScreen(
                     onClick = { MediaUtils.playFile(episode.video, context, "series_episode_click") },
                     onLongClick = { markAsEpisode = episode },
                     showRating = showPosterRatings,
+                    spoilerFree = isSpoilerFree,
                     modifier = Modifier.weight(1f),
                   )
                 }
@@ -751,6 +781,7 @@ data class SeriesDetailScreen(
                 onDelete = { pendingDeletion = episode.displayTitle to listOf(episode.video) },
                 onLongClick = { markAsEpisode = episode },
                 showRating = showPosterRatings,
+                spoilerFree = isSpoilerFree,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
               )
             }
@@ -1148,8 +1179,10 @@ private fun MatchOptionRow(
 private fun EpisodeThumbnail(
   episode: LocalEpisode,
   showRating: Boolean,
+  spoilerFree: Boolean = false,
   modifier: Modifier = Modifier,
 ) {
+  val hideSpoilers = spoilerFree && !episode.isWatched
   Box(
     modifier = modifier
       .aspectRatio(16f / 9f)
@@ -1162,8 +1195,18 @@ private fun EpisodeThumbnail(
       fallbackVideo = episode.video,
       isSeries = true,
       contentScale = ContentScale.Crop,
-      modifier = Modifier.fillMaxSize(),
+      modifier = Modifier
+        .fillMaxSize()
+        .then(if (hideSpoilers) Modifier.blur(18.dp) else Modifier),
     )
+
+    if (hideSpoilers) {
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .background(Color.Black.copy(alpha = 0.25f)),
+      )
+    }
 
     // Center Play Icon
     Box(
@@ -1246,7 +1289,16 @@ fun EpisodeGridCard(
   modifier: Modifier = Modifier,
   onLongClick: (() -> Unit)? = null,
   showRating: Boolean = false,
+  spoilerFree: Boolean = false,
 ) {
+  val hideSpoilers = spoilerFree && !episode.isWatched
+  val episodeTitle = if (hideSpoilers) {
+    episode.episodeNumber?.let { num ->
+      stringResource(R.string.spoiler_free_episode_number, num)
+    } ?: episode.formattedEpisodeTag
+  } else {
+    episode.displayTitle
+  }
   Card(
     modifier = modifier
       .clip(RoundedCornerShape(14.dp))
@@ -1262,11 +1314,12 @@ fun EpisodeGridCard(
       EpisodeThumbnail(
         episode = episode,
         showRating = showRating,
+        spoilerFree = spoilerFree,
         modifier = Modifier.fillMaxWidth(),
       )
       Spacer(modifier = Modifier.height(6.dp))
       Text(
-        text = "${episode.formattedEpisodeTag} • ${episode.displayTitle}",
+        text = if (hideSpoilers) episodeTitle else "${episode.formattedEpisodeTag} • $episodeTitle",
         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
         color = MaterialTheme.colorScheme.onSurface,
         maxLines = 2,
@@ -1294,7 +1347,16 @@ fun EpisodeItemCard(
   modifier: Modifier = Modifier,
   onLongClick: (() -> Unit)? = null,
   showRating: Boolean = false,
+  spoilerFree: Boolean = false,
 ) {
+  val hideSpoilers = spoilerFree && !episode.isWatched
+  val episodeTitle = if (hideSpoilers) {
+    episode.episodeNumber?.let { num ->
+      stringResource(R.string.spoiler_free_episode_number, num)
+    } ?: episode.formattedEpisodeTag
+  } else {
+    episode.displayTitle
+  }
   Card(
     modifier = modifier
       .fillMaxWidth()
@@ -1316,6 +1378,7 @@ fun EpisodeItemCard(
       EpisodeThumbnail(
         episode = episode,
         showRating = showRating,
+        spoilerFree = spoilerFree,
         modifier = Modifier.width(120.dp),
       )
 
@@ -1334,7 +1397,7 @@ fun EpisodeItemCard(
           )
           Spacer(modifier = Modifier.width(6.dp))
           Text(
-            text = episode.displayTitle,
+            text = episodeTitle,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -1365,16 +1428,18 @@ fun EpisodeItemCard(
           }
         }
 
-        // Overview snippet if present
-        episode.overview?.takeIf { it.isNotBlank() }?.let { epOverview ->
-          Spacer(modifier = Modifier.height(2.dp))
-          Text(
-            text = epOverview,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-          )
+        // Overview snippet if present (hidden when Spoiler-Free Show Mode is active)
+        if (!hideSpoilers) {
+          episode.overview?.takeIf { it.isNotBlank() }?.let { epOverview ->
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+              text = epOverview,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
         }
       }
 

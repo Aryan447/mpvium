@@ -131,6 +131,14 @@ object SearchablePreferences {
                 screen = AppearancePreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "appearance.spoiler_free_show_mode",
+                titleRes = R.string.pref_appearance_spoiler_free_title,
+                summaryRes = R.string.pref_appearance_spoiler_free_summary,
+                keywords = listOf("spoiler", "blur", "hide", "unwatched", "episode", "synopsis", "shows"),
+                category = "Appearance",
+                screen = AppearancePreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "appearance.show_speed_binge",
                 titleRes = R.string.pref_appearance_show_speed_binge_title,
                 summaryRes = R.string.pref_appearance_show_speed_binge_summary,
