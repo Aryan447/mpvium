@@ -1,4 +1,5 @@
 ### Added
+- Added an 80ms audio micro-fade on Play and Pause for click-free transitions on headphones and speakers.
 - Added a morphing aspect-ratio preview pill when cycling Fit, Crop, Stretch, or custom aspect ratios.
 - Added elastic rubber-band overscroll and boundary haptic feedback when swiping brightness or volume past 0% or 100%.
 - Added a focusable TV "Now Playing" Resume Pill at the top of the Android TV library Home screen to jump back into your most recently paused video.

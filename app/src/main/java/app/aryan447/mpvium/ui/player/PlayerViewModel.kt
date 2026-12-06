@@ -509,6 +509,8 @@ class PlayerViewModel(
   private val _remainingTime = MutableStateFlow(0)
   val remainingTime: StateFlow<Int> = _remainingTime.asStateFlow()
   private var sleepFadeBaseVolume: Int? = null
+  private var pauseFadeJob: Job? = null
+  private var preFadePauseVolume: Int? = null
 
   // External subtitle tracking
   private val _externalSubtitles = mutableListOf<String>()
@@ -1597,15 +1599,13 @@ class PlayerViewModel(
   // ==================== Playback Control ====================
 
   fun pauseUnpause() {
-    viewModelScope.launch(Dispatchers.IO) {
+    pauseFadeJob?.cancel()
+    pauseFadeJob = viewModelScope.launch(Dispatchers.IO) {
       val isPaused = MpvPlayer.mpv.getPropertyBoolean("pause") ?: false
       if (isPaused) {
-        // We are about to unpause, so request focus
-        withContext(Dispatchers.Main) { host.requestAudioFocus() }
-        MpvPlayer.mpv.setPropertyBoolean("pause", false)
+        performMicroFadeUnpause()
       } else {
-        // We are about to pause
-        MpvPlayer.mpv.setPropertyBoolean("pause", true)
+        performMicroFadePause()
         withContext(Dispatchers.Main) { host.abandonAudioFocus() }
       }
     }
@@ -1616,19 +1616,59 @@ class PlayerViewModel(
    * Keeps audio focus so resume is instant and other apps don't duck/flap.
    */
   fun pause(transientPause: Boolean = false) {
-    viewModelScope.launch(Dispatchers.IO) {
-      MpvPlayer.mpv.setPropertyBoolean("pause", true)
-      if (!transientPause) {
-        withContext(Dispatchers.Main) { host.abandonAudioFocus() }
+    if (transientPause) {
+      pauseFadeJob?.cancel()
+      viewModelScope.launch(Dispatchers.IO) {
+        MpvPlayer.mpv.setPropertyBoolean("pause", true)
       }
+      return
+    }
+    pauseFadeJob?.cancel()
+    pauseFadeJob = viewModelScope.launch(Dispatchers.IO) {
+      performMicroFadePause()
+      withContext(Dispatchers.Main) { host.abandonAudioFocus() }
     }
   }
 
   fun unpause() {
-    viewModelScope.launch(Dispatchers.IO) {
-      withContext(Dispatchers.Main) { host.requestAudioFocus() }
-      MpvPlayer.mpv.setPropertyBoolean("pause", false)
+    pauseFadeJob?.cancel()
+    pauseFadeJob = viewModelScope.launch(Dispatchers.IO) {
+      performMicroFadeUnpause()
     }
+  }
+
+  private suspend fun performMicroFadePause() {
+    val currentVol = MpvPlayer.mpv.getPropertyInt("volume") ?: 100
+    val restoreVol = preFadePauseVolume ?: currentVol
+    if (restoreVol > 0) {
+      preFadePauseVolume = restoreVol
+      val steps = 4
+      for (i in (steps - 1) downTo 0) {
+        MpvPlayer.mpv.setPropertyInt("volume", (restoreVol * i) / steps)
+        delay(20L)
+      }
+    }
+    MpvPlayer.mpv.setPropertyBoolean("pause", true)
+    MpvPlayer.mpv.setPropertyInt("volume", restoreVol)
+    preFadePauseVolume = null
+  }
+
+  private suspend fun performMicroFadeUnpause() {
+    val targetVol = preFadePauseVolume ?: MpvPlayer.mpv.getPropertyInt("volume") ?: 100
+    preFadePauseVolume = targetVol
+    withContext(Dispatchers.Main) { host.requestAudioFocus() }
+    if (targetVol > 0) {
+      MpvPlayer.mpv.setPropertyInt("volume", 0)
+    }
+    MpvPlayer.mpv.setPropertyBoolean("pause", false)
+    if (targetVol > 0) {
+      val steps = 4
+      for (i in 1..steps) {
+        delay(20L)
+        MpvPlayer.mpv.setPropertyInt("volume", (targetVol * i) / steps)
+      }
+    }
+    preFadePauseVolume = null
   }
 
   // ==================== UI Control ====================
