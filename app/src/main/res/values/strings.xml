@@ -734,6 +734,8 @@
   <string name="pref_subtitles_mute_aware_summary">Automatically show subtitles when volume reaches 0% and restore when raised</string>
   <string name="pref_audio_night_dialogue_title">Night / Clear Dialogue</string>
   <string name="pref_audio_night_dialogue_summary">Tame loud peaks and boost quiet dialogue using dynamic range compression</string>
+  <string name="series_versions_count">%1$d versions</string>
+  <string name="series_choose_version_title">Choose episode version</string>
   <!-- Folders Preferences -->
   <string name="pref_folders_title">Folders</string>
   <string name="pref_folders_summary">Manage library sources and hidden folders</string>

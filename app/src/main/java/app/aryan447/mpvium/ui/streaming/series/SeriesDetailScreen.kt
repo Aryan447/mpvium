@@ -316,6 +316,20 @@ data class SeriesDetailScreen(
       } else {
         val currentSeries = series!!
         val episodesForSeason = currentSeries.seasons[selectedSeason] ?: emptyList()
+        val groupedEpisodes = remember(episodesForSeason) {
+          val unnumbered = mutableListOf<List<LocalEpisode>>()
+          val byEpNum = LinkedHashMap<Int, MutableList<LocalEpisode>>()
+          for (ep in episodesForSeason) {
+            val epNum = ep.episodeNumber
+            if (epNum != null) {
+              byEpNum.getOrPut(epNum) { mutableListOf() }.add(ep)
+            } else {
+              unnumbered.add(listOf(ep))
+            }
+          }
+          byEpNum.values.toList() + unnumbered
+        }
+        var versionPickerEpisodes by remember { mutableStateOf<List<LocalEpisode>?>(null) }
         val backdropUrl = currentSeries.backdropUrl ?: currentSeries.posterUrl
         val fallbackVideo = currentSeries.seasons.values.firstOrNull()?.firstOrNull()?.video
 
@@ -750,18 +764,19 @@ data class SeriesDetailScreen(
           // Episodes List or Grid
           if (layoutEpisodes == MediaLayoutMode.GRID) {
             val gridColumns = episodeGridColumns
-            val episodeRows = episodesForSeason.chunked(gridColumns)
+            val episodeRows = groupedEpisodes.chunked(gridColumns)
             items(
               items = episodeRows,
-              key = { row -> "ep_row_${row.first().video.id}_${row.size}" },
-            ) { rowEpisodes ->
+              key = { row -> "ep_row_${row.first().first().video.id}_${row.size}" },
+            ) { rowGroups ->
               Row(
                 modifier = Modifier
                   .fillMaxWidth()
                   .padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
               ) {
-                rowEpisodes.forEach { episode ->
+                rowGroups.forEach { group ->
+                  val episode = group.firstOrNull { it.progressPercentage > 0f && !it.isWatched } ?: group.first()
                   EpisodeGridCard(
                     episode = episode,
                     onClick = { MediaUtils.playFile(episode.video, context, "series_episode_click") },
@@ -769,29 +784,89 @@ data class SeriesDetailScreen(
                     showRating = showPosterRatings,
                     spoilerFree = isSpoilerFree,
                     motionPreviewEnabled = motionPreviewEnabled,
+                    versionCount = group.size,
+                    onVersionClick = if (group.size > 1) { { versionPickerEpisodes = group } } else null,
                     modifier = Modifier.weight(1f),
                   )
                 }
-                repeat(gridColumns - rowEpisodes.size) {
+                repeat(gridColumns - rowGroups.size) {
                   Spacer(modifier = Modifier.weight(1f))
                 }
               }
             }
           } else {
-            items(episodesForSeason, key = { "ep_${it.video.id}_${it.seasonNumber}_${it.episodeNumber}" }) { episode ->
+            items(groupedEpisodes, key = { group -> "ep_${group.first().video.id}_${group.first().seasonNumber}_${group.first().episodeNumber}" }) { group ->
+              val episode = group.firstOrNull { it.progressPercentage > 0f && !it.isWatched } ?: group.first()
               EpisodeItemCard(
                 episode = episode,
                 onClick = { MediaUtils.playFile(episode.video, context, "series_episode_click") },
-                onDelete = { pendingDeletion = episode.displayTitle to listOf(episode.video) },
+                onDelete = { pendingDeletion = episode.displayTitle to group.map { it.video } },
                 onLongClick = { markAsEpisode = episode },
                 showRating = showPosterRatings,
                 spoilerFree = isSpoilerFree,
                 motionPreviewEnabled = motionPreviewEnabled,
+                versionCount = group.size,
+                onVersionClick = if (group.size > 1) { { versionPickerEpisodes = group } } else null,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
               )
             }
           }
         }
+      }
+
+      versionPickerEpisodes?.let { versions ->
+        AlertDialog(
+          onDismissRequest = { versionPickerEpisodes = null },
+          containerColor = glassSheetContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+          title = {
+            Text(
+              text = stringResource(R.string.series_choose_version_title),
+              style = MaterialTheme.typography.titleMedium,
+            )
+          },
+          text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+              versions.forEach { version ->
+                Surface(
+                  onClick = {
+                    versionPickerEpisodes = null
+                    MediaUtils.playFile(version.video, context, "series_episode_click")
+                  },
+                  shape = RoundedCornerShape(12.dp),
+                  color = MaterialTheme.colorScheme.surfaceContainer,
+                  modifier = Modifier.fillMaxWidth(),
+                ) {
+                  Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                    Text(
+                      text = version.video.displayName,
+                      style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                      maxLines = 2,
+                      overflow = TextOverflow.Ellipsis,
+                    )
+                    val meta = listOfNotNull(
+                      version.video.resolution?.takeIf { it.isNotBlank() },
+                      version.video.sizeFormatted.takeIf { it.isNotBlank() },
+                      version.video.durationFormatted.takeIf { it.isNotBlank() && it != "0s" },
+                    ).joinToString(" • ")
+                    if (meta.isNotBlank()) {
+                      Spacer(modifier = Modifier.height(2.dp))
+                      Text(
+                        text = meta,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                      )
+                    }
+                  }
+                }
+              }
+            }
+          },
+          confirmButton = {
+            TextButton(onClick = { versionPickerEpisodes = null }) {
+              Text(stringResource(R.string.generic_cancel))
+            }
+          },
+        )
       }
     }
 
@@ -1304,6 +1379,8 @@ fun EpisodeGridCard(
   showRating: Boolean = false,
   spoilerFree: Boolean = false,
   motionPreviewEnabled: Boolean = false,
+  versionCount: Int = 1,
+  onVersionClick: (() -> Unit)? = null,
 ) {
   val hideSpoilers = spoilerFree && !episode.isWatched
   val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
@@ -1357,6 +1434,21 @@ fun EpisodeGridCard(
           maxLines = 1,
         )
       }
+      if (versionCount > 1 && onVersionClick != null) {
+        Spacer(modifier = Modifier.height(4.dp))
+        Surface(
+          onClick = onVersionClick,
+          shape = RoundedCornerShape(8.dp),
+          color = MaterialTheme.colorScheme.secondaryContainer,
+          contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ) {
+          Text(
+            text = stringResource(R.string.series_versions_count, versionCount),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+          )
+        }
+      }
     }
   }
 }
@@ -1372,6 +1464,8 @@ fun EpisodeItemCard(
   showRating: Boolean = false,
   spoilerFree: Boolean = false,
   motionPreviewEnabled: Boolean = false,
+  versionCount: Int = 1,
+  onVersionClick: (() -> Unit)? = null,
 ) {
   val hideSpoilers = spoilerFree && !episode.isWatched
   val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
@@ -1458,6 +1552,20 @@ fun EpisodeItemCard(
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+          }
+          if (versionCount > 1 && onVersionClick != null) {
+            Surface(
+              onClick = onVersionClick,
+              shape = RoundedCornerShape(8.dp),
+              color = MaterialTheme.colorScheme.secondaryContainer,
+              contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ) {
+              Text(
+                text = stringResource(R.string.series_versions_count, versionCount),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+              )
+            }
           }
         }
 
