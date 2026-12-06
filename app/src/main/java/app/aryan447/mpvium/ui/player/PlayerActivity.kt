@@ -618,6 +618,15 @@ class PlayerActivity :
       androidx.compose.runtime.CompositionLocalProvider(
         app.aryan447.mpvium.ui.utils.LocalIsTv provides isTv,
       ) {
+        val currentPos by viewModel.pos.collectAsState()
+        val totalDuration by viewModel.duration.collectAsState()
+        androidx.compose.runtime.LaunchedEffect(currentPos, totalDuration) {
+          val p = currentPos ?: 0
+          val d = totalDuration ?: 0
+          if (d > 20 && (d - p) in 1..20) {
+            prewarmNextPlaylistItemIfNeeded()
+          }
+        }
         MpviumTheme {
           PlayerControls(
             viewModel = viewModel,
@@ -3875,6 +3884,61 @@ class PlayerActivity :
     loadPlaylistItemInternal(index)
   }
 
+  private data class PrewarmedPlaylistItem(
+    val index: Int,
+    val uri: Uri,
+    val fileName: String,
+    val mediaIdentifier: String,
+  )
+
+  @Volatile
+  private var prewarmedNextItem: PrewarmedPlaylistItem? = null
+  private var prewarmedForSourceIndex: Int = -1
+
+  private fun prewarmNextPlaylistItemIfNeeded() {
+    if (!hasNext() || playlist.isEmpty()) return
+    if (prewarmedForSourceIndex == playlistIndex) return
+    val nextIdx = resolveNextPlaylistIndex() ?: return
+    val nextUri = playlist.getOrNull(nextIdx) ?: return
+    prewarmedForSourceIndex = playlistIndex
+    lifecycleScope.launch(Dispatchers.IO) {
+      runCatching {
+        val nextName = getFileNameFromUri(nextUri)
+        val nextId = getMediaIdentifierFromUri(nextUri, nextName)
+        playbackStateRepository.getVideoDataByTitle(nextId)
+        prewarmedNextItem = PrewarmedPlaylistItem(
+          index = nextIdx,
+          uri = nextUri,
+          fileName = nextName,
+          mediaIdentifier = nextId,
+        )
+      }
+    }
+  }
+
+  private fun resolveNextPlaylistIndex(): Int? {
+    if (playlist.isEmpty()) return null
+    val effectiveSize = if (playlistTotalCount > 0) playlistTotalCount else playlist.size
+    return if (viewModel.shuffleEnabled.value) {
+      if (shuffledIndices.isEmpty()) return null
+      if (shuffledPosition < shuffledIndices.size - 1) {
+        shuffledIndices[shuffledPosition + 1]
+      } else if (viewModel.shouldRepeatPlaylist()) {
+        shuffledIndices.firstOrNull()
+      } else {
+        null
+      }
+    } else {
+      if (playlistIndex < effectiveSize - 1) {
+        playlistIndex + 1
+      } else if (viewModel.shouldRepeatPlaylist()) {
+        0
+      } else {
+        null
+      }
+    }
+  }
+
   /**
    * Internal method to load a playlist item
    */
@@ -3895,10 +3959,12 @@ class PlayerActivity :
     // Update playlist index
     playlistIndex = index
 
-    // Extract and set the new file name
-    fileName = getFileNameFromUri(uri)
-    // Generate new media identifier for playback state
-    mediaIdentifier = getMediaIdentifierFromUri(uri, fileName)
+    // Reuse pre-warmed metadata if available for instant transition
+    val cached = prewarmedNextItem?.takeIf { it.index == index && it.uri == uri }
+    fileName = cached?.fileName ?: getFileNameFromUri(uri)
+    mediaIdentifier = cached?.mediaIdentifier ?: getMediaIdentifierFromUri(uri, fileName)
+    prewarmedNextItem = null
+    prewarmedForSourceIndex = -1
 
     if (viewModel.isAudioMode.value) {
       viewModel.setAudioMode(
