@@ -128,6 +128,11 @@
   <string name="pref_appearance_unlimited_name_lines_summary">Show full folder and video names without truncation</string>
   <string name="pref_appearance_player_buttons_background_title">Player buttons background</string>
   <string name="pref_appearance_player_buttons_background_summary">Show a background behind player control buttons</string>
+  <string name="pref_appearance_player_ui_background_title">Player UI background</string>
+  <string name="pref_appearance_player_ui_background_summary">Choose Glass, Blur, or None behind player controls</string>
+  <string name="pref_appearance_player_ui_background_solid">Glass</string>
+  <string name="pref_appearance_player_ui_background_blur">Blur</string>
+  <string name="pref_appearance_player_ui_background_none">None</string>
   <string name="pref_player_colors_title">Full player colors</string>
   <string name="pref_player_colors_summary_on">Player icons use the theme accent on neutral controls; the seekbar and sliders match too</string>
   <string name="pref_player_colors_summary_off">Icons stay neutral; only the seekbar, volume and brightness sliders use the theme accent</string>
@@ -245,9 +250,10 @@
   <string name="pref_layout_reset_title">Reset layout?</string>
   <string name="pref_layout_reset_summary">All customized player control layouts will be reset to default positions</string>
   <string name="pref_player_layout_style_title">Layout Style</string>
-  <string name="pref_player_layout_style_summary">Choose between the Modern layout or the Classic glass-pill controls</string>
+  <string name="pref_player_layout_style_summary">Choose between Modern, Zen, or Classic glass-pill controls</string>
   <string name="pref_player_layout_classic">Classic</string>
   <string name="pref_player_layout_modern">Modern</string>
+  <string name="pref_player_layout_zen">Zen</string>
   <string name="pref_player_layout_cinema">Modern</string>
   <string name="pref_player">Player</string>
   <string name="pref_player_summary">Orientation, gestures and controls</string>

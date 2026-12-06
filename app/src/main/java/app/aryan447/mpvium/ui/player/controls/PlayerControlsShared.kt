@@ -119,7 +119,8 @@ fun RenderPlayerButton(
 ) {
   val clickEvent = LocalPlayerButtonsClickEvent.current
   val colors = LocalPlayerColors.current
-  val isModern = LocalPlayerLayout.current == PlayerLayout.MODERN
+  val playerLayout = LocalPlayerLayout.current
+  val isModern = playerLayout == PlayerLayout.MODERN || playerLayout == PlayerLayout.ZEN
   val iconButtonSize = if (isModern) 20.dp else buttonSize
   when (button) {
     PlayerButton.BACK_ARROW -> {
