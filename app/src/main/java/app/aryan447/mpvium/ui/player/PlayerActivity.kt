@@ -188,6 +188,7 @@ class PlayerActivity :
    * Library index repository for resolving series episodes across folders.
    */
   private val libraryIndexRepository: LibraryIndexRepository by inject()
+  private val thumbnailRepository: app.aryan447.mpvium.domain.thumbnail.ThumbnailRepository by inject()
 
   /**
    * Store for audio artwork.
@@ -2439,6 +2440,15 @@ class PlayerActivity :
         // Keep last successfully written value
         lastSavedPositions[snapshotIdentifier] = lastPosition
         lastSavedCheckpointPosition = lastPosition
+
+        // Capture a resume frame snapshot for local files so Continue Watching
+        // cards show the exact scene where the user left off.
+        val snapPath = filePath.ifBlank { intent.data?.toString().orEmpty() }
+        if (snapPath.isNotBlank()) {
+          runCatching {
+            thumbnailRepository.updateResumeSnapshot(snapPath, lastPosition)
+          }
+        }
 
         // Notify after the latest position is persisted so episode/detail
         // screens refresh with the newly saved remaining time instead of

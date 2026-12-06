@@ -1,4 +1,5 @@
 ### Added
+- Added Instant Resume Frame Snapshots so library thumbnails for in-progress local videos reflect the exact scene where you paused or exited.
 - Added Fine-Scrubbing Gear Shift on the seekbar: sliding your finger upward while scrubbing shifts to 0.5× and 0.25× precision with a Fine Scrubbing indicator.
 - Added drag-away seekbar scrub cancellation: sliding your finger downward away from the seekbar snaps back to where you started.
 - Added an 80ms audio micro-fade on Play and Pause for click-free transitions on headphones and speakers.
