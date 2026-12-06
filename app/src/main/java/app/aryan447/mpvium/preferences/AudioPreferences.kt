@@ -18,6 +18,7 @@ class AudioPreferences(
   val volumeMaxLimit = preferenceStore.getInt("audio_volume_max_limit", 100)
   val automaticBackgroundPlayback = preferenceStore.getBoolean("automatic_background_playback", false)
   val volumeNormalization = preferenceStore.getBoolean("audio_volume_normalization", false)
+  val nightDialogueBoost = preferenceStore.getBoolean("audio_night_dialogue_boost", false)
 }
 
 enum class AudioChannels(

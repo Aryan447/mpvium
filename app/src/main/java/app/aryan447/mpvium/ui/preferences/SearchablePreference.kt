@@ -796,6 +796,14 @@ object SearchablePreferences {
                 screen = AudioPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "audio.night_dialogue_boost",
+                titleRes = R.string.pref_audio_night_dialogue_title,
+                summaryRes = R.string.pref_audio_night_dialogue_summary,
+                keywords = listOf("night", "dialogue", "boost", "drc", "compression", "clear", "voice"),
+                category = "Audio",
+                screen = AudioPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "audio.background_playback",
                 titleRes = R.string.background_playback_title,
                 keywords = listOf("background", "playback", "audio", "service", "music"),

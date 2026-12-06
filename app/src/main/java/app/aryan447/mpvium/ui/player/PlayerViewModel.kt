@@ -1807,6 +1807,18 @@ class PlayerViewModel(
     MpvConfigWriter.setPropertyString("secondary-sub-color", targetHex)
   }
 
+  fun setNightDialogueBoost(enabled: Boolean) {
+    audioPreferences.nightDialogueBoost.set(enabled)
+    val filter = when {
+      enabled -> "lavfi=[dynaudnorm=f=150:g=15:p=0.9:m=10.0]"
+      audioPreferences.audioChannels.get() == app.aryan447.mpvium.preferences.AudioChannels.ReverseStereo ->
+        app.aryan447.mpvium.preferences.AudioChannels.ReverseStereo.value
+      audioPreferences.volumeNormalization.get() -> "dynaudnorm"
+      else -> ""
+    }
+    MpvConfigWriter.setPropertyString("af", filter)
+  }
+
   fun showResumeContextRewind(
     savedPosition: Int,
     rewoundSeconds: Int,

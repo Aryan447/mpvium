@@ -338,8 +338,10 @@ class MPVView(
     MpvConfigWriter.setOptionString("audio-pitch-correction", audioPreferences.audioPitchCorrection.get().toString())
     MpvConfigWriter.setOptionString("volume-max", (audioPreferences.volumeBoostCap.get() + 100).toString())
 
-    // Volume normalization using dynamic audio normalization filter
-    if (audioPreferences.volumeNormalization.get()) {
+    // Volume normalization / Night Dialogue Boost using dynamic audio normalization filter
+    if (audioPreferences.nightDialogueBoost.get()) {
+      MpvConfigWriter.setOptionString("af", "lavfi=[dynaudnorm=f=150:g=15:p=0.9:m=10.0]")
+    } else if (audioPreferences.volumeNormalization.get()) {
       MpvConfigWriter.setOptionString("af", "dynaudnorm")
     }
   }
