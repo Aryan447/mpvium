@@ -727,6 +727,8 @@
   <string name="pref_appearance_motion_preview_title">Motion Preview</string>
   <string name="pref_appearance_motion_preview_summary">Show a muted keyframe preview on sustained TV D-Pad focus or long-press</string>
   <string name="library_motion_preview_badge">PREVIEW</string>
+  <string name="pref_subtitles_mute_aware_title">Volume-zero auto-subtitles</string>
+  <string name="pref_subtitles_mute_aware_summary">Automatically show subtitles when volume reaches 0% and restore when raised</string>
   <!-- Folders Preferences -->
   <string name="pref_folders_title">Folders</string>
   <string name="pref_folders_summary">Manage library sources and hidden folders</string>

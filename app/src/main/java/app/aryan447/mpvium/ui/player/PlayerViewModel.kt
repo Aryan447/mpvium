@@ -689,6 +689,9 @@ class PlayerViewModel(
   private var clarifyRewindJob: Job? = null
   private var clarifyRewindState: ClarifyRewindState? = null
 
+  // Volume-zero auto-subtitles state
+  private var muteAutoSubState: ClarifyRewindState? = null
+
   private companion object {
     const val TAG = "PlayerViewModel"
     const val SEEK_COALESCE_DELAY_MS = 60L
@@ -1511,6 +1514,7 @@ class PlayerViewModel(
 
   fun toggleSubtitle(id: Int) {
     cancelClarifyRewind(restoreSubtitles = false)
+    muteAutoSubState = null
     val primarySid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
     val secondarySid = MpvPlayer.mpv.getPropertyInt("secondary-sid") ?: 0
 
@@ -2072,6 +2076,7 @@ class PlayerViewModel(
     val newVolume = volume.coerceIn(volumeRangeSteps())
     host.audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, newVolume, 0)
     currentVolume.value = newVolume
+    evaluateMuteAwareCaptions(newVolume <= 0)
   }
 
   fun volumePercentRange(): IntRange {
@@ -2110,6 +2115,50 @@ class PlayerViewModel(
       currentVolume.value = systemVol
     }
     changeMPVVolumeTo(mpvVol)
+    evaluateMuteAwareCaptions(targetPct <= 0)
+  }
+
+  private fun evaluateMuteAwareCaptions(isMutedOrZero: Boolean) {
+    if (!subtitlesPreferences.muteAwareCaptions.get()) {
+      muteAutoSubState = null
+      return
+    }
+    viewModelScope.launch(Dispatchers.IO) {
+      if (isMutedOrZero) {
+        if (muteAutoSubState == null) {
+          val subVis = MpvPlayer.mpv.getPropertyBoolean("sub-visibility") ?: true
+          val currentSid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
+          if (!subVis || currentSid <= 0) {
+            var activatedId: Int? = null
+            if (!subVis) {
+              MpvPlayer.mpv.setPropertyBoolean("sub-visibility", true)
+            }
+            if (currentSid <= 0) {
+              val firstTrack = subtitleTracks.value.firstOrNull { it.id > 0 }
+              if (firstTrack != null) {
+                MpvPlayer.mpv.setPropertyInt("sid", firstTrack.id)
+                activatedId = firstTrack.id
+              }
+            }
+            muteAutoSubState = ClarifyRewindState(
+              originalPos = 0,
+              previousSid = currentSid,
+              previousSubVisibility = subVis,
+              activatedTrackId = activatedId,
+            )
+          }
+        }
+      } else {
+        val saved = muteAutoSubState ?: return@launch
+        muteAutoSubState = null
+        if (!saved.previousSubVisibility) {
+          MpvPlayer.mpv.setPropertyBoolean("sub-visibility", false)
+        }
+        if (saved.activatedTrackId != null && saved.previousSid <= 0) {
+          MpvPlayer.mpv.setPropertyString("sid", "no")
+        }
+      }
+    }
   }
 
   /**

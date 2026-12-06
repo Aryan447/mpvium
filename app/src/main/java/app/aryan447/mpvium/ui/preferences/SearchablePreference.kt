@@ -740,6 +740,14 @@ object SearchablePreferences {
                 screen = SubtitlesPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "subtitles.mute_aware_captions",
+                titleRes = R.string.pref_subtitles_mute_aware_title,
+                summaryRes = R.string.pref_subtitles_mute_aware_summary,
+                keywords = listOf("subtitle", "mute", "volume", "zero", "auto", "captions"),
+                category = "Subtitles",
+                screen = SubtitlesPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "subtitles.fonts_dir",
                 titleRes = R.string.pref_subtitles_fonts_dir,
                 keywords = listOf("fonts", "directory", "subtitle", "custom", "folder"),

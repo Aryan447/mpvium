@@ -1,4 +1,5 @@
 ### Added
+- Added Volume-Zero Auto-Subtitles in Settings → Subtitles to automatically enable subtitles when volume hits 0% and restore your previous state when raised.
 - Added muted Motion Preview on media cards (after 1.5s D-Pad focus on Android TV or press-and-hold on mobile/tablet), automatically suppressed for unwatched episodes in Spoiler-Free Show Mode, with a toggle in Settings → Appearance.
 - Added Spoiler-Free Show Mode (global toggle in Settings → Appearance and per-series toggle in Series Detail overflow menu) to blur unwatched episode thumbnails, hide synopses, and mask titles to Episode XX until watched.
 - Added an optional touch-only One-Handed Thumb Arc quick menu in Settings → Player Controls, positioned safely inside system gesture insets with customizable corner and up to 5 radial actions.
