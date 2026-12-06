@@ -694,6 +694,8 @@
   <string name="pref_gesture_tv_clarify_long_left">Long-press Left</string>
   <string name="pref_gesture_tv_clarify_long_center">Long-press Select / Center</string>
   <string name="pref_gesture_tv_clarify_captions">Captions / Subtitles button</string>
+  <string name="pref_player_dark_room_comfort">Dark-Room Comfort</string>
+  <string name="pref_player_dark_room_comfort_summary">Softly cap pure-white subtitles and HUD peak brightness without altering video</string>
   <!-- Folders Preferences -->
   <string name="pref_folders_title">Folders</string>
   <string name="pref_folders_summary">Manage library sources and hidden folders</string>

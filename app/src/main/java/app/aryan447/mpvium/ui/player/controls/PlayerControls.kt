@@ -350,8 +350,10 @@ fun PlayerControls(
 
   DoubleTapToSeekOvals(doubleTapSeekAmount, seekText, showDoubleTapOvals, showSeekTime, showSeekTime, interactionSource)
 
+  val darkRoomComfort by playerPreferences.darkRoomComfort.collectAsState()
+
   CompositionLocalProvider(
-    LocalPlayerColors provides playerColorsFor(playerFullColors, modern = isModern),
+    LocalPlayerColors provides playerColorsFor(playerFullColors, modern = isModern, darkRoomComfort = darkRoomComfort),
     LocalPlayerLayout provides playerLayout,
     LocalRippleConfiguration provides playerRippleConfiguration,
     LocalPlayerButtonsClickEvent provides { resetControlsTimestamp = System.currentTimeMillis() },

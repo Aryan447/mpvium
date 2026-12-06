@@ -11,6 +11,7 @@ import android.util.DisplayMetrics
 import android.util.Log
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
+import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -1743,6 +1744,22 @@ class PlayerViewModel(
     accidentalSeekUndoJob?.cancel()
     accidentalSeekUndoJob = null
     _accidentalSeekUndo.value = null
+  }
+
+  fun setDarkRoomComfort(enabled: Boolean) {
+    playerPreferences.darkRoomComfort.set(enabled)
+    val rawTextColor = subtitlesPreferences.textColor.get()
+    val targetHex = if (enabled && androidx.compose.ui.graphics.Color(rawTextColor).luminance() > 0.65f) {
+      "#FFC8C4BC"
+    } else {
+      val a = (rawTextColor ushr 24) and 0xFF
+      val r = (rawTextColor ushr 16) and 0xFF
+      val g = (rawTextColor ushr 8) and 0xFF
+      val b = rawTextColor and 0xFF
+      String.format(java.util.Locale.US, "#%02X%02X%02X%02X", a, r, g, b)
+    }
+    MpvConfigWriter.setPropertyString("sub-color", targetHex)
+    MpvConfigWriter.setPropertyString("secondary-sub-color", targetHex)
   }
 
   fun showResumeContextRewind(

@@ -286,6 +286,7 @@ fun PlayerSheets(
         onEnterFiltersPanel = { onOpenPanel(Panels.VideoFilters) },
         onAnime4KChanged = { },
         onOpenSheet = onShowSheet,
+        onToggleDarkRoomComfort = viewModel::setDarkRoomComfort,
         showStreamQuality = showStreamQuality,
         currentQualityLabel = if (showStreamQuality) {
           androidx.compose.ui.res.stringResource(currentQuality.titleRes)

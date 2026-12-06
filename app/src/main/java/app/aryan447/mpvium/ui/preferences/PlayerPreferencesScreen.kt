@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Animation
 import androidx.compose.material.icons.outlined.AspectRatio
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.BrightnessMedium
 import androidx.compose.material.icons.outlined.Close
@@ -115,6 +116,7 @@ object PlayerPreferencesScreen : Screen {
         "player.display.status_bar" to 13,
         "player.display.navigation_bar" to 13,
         "player.display.reduce_animation" to 13,
+        "player.display.dark_room_comfort" to 13,
       ),
     )
 
@@ -818,6 +820,23 @@ object PlayerPreferencesScreen : Screen {
                 icon = { PreferenceRowIcon(icon = Icons.Outlined.Animation) },
                 title = { Text(stringResource(R.string.pref_player_display_reduce_player_animation)) },
                 modifier = Modifier.settingsHighlightTarget(highlightState, "player.display.reduce_animation"),
+              )
+
+              PreferenceDivider()
+
+              val darkRoomComfort by preferences.darkRoomComfort.collectAsState()
+              HapticSwitchPreference(
+                value = darkRoomComfort,
+                onValueChange = preferences.darkRoomComfort::set,
+                icon = { PreferenceRowIcon(icon = Icons.Outlined.Bedtime) },
+                title = { Text(stringResource(R.string.pref_player_dark_room_comfort)) },
+                summary = {
+                  Text(
+                    text = stringResource(R.string.pref_player_dark_room_comfort_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.display.dark_room_comfort"),
               )
             }
           }

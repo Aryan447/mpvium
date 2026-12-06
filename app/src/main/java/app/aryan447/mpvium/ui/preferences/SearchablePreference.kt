@@ -476,6 +476,13 @@ object SearchablePreferences {
                 category = "Player",
                 screen = PlayerPreferencesScreen,
             ))
+            add(SearchablePreference(
+                key = "player.display.dark_room_comfort",
+                titleRes = R.string.pref_player_dark_room_comfort,
+                keywords = listOf("dark", "room", "comfort", "night", "dim", "luminance", "subtitles", "hud"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
 
             // Gesture preferences
             add(SearchablePreference(

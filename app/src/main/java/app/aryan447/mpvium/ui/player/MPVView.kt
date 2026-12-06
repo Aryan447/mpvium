@@ -10,6 +10,7 @@ import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.Surface
 import android.view.SurfaceHolder
+import androidx.compose.ui.graphics.luminance
 import app.aryan447.mpvium.preferences.AdvancedPreferences
 import app.aryan447.mpvium.preferences.AudioPreferences
 import app.aryan447.mpvium.preferences.DecoderPreferences
@@ -388,7 +389,14 @@ class MPVView(
     val bold = if (subtitlesPreferences.bold.get()) "yes" else "no"
     val italic = if (subtitlesPreferences.italic.get()) "yes" else "no"
     val justify = subtitlesPreferences.justification.get().value
-    val textColor = subtitlesPreferences.textColor.get().toColorHexString()
+    val rawTextColor = subtitlesPreferences.textColor.get()
+    val textColor = if (playerPreferences.darkRoomComfort.get() &&
+      androidx.compose.ui.graphics.Color(rawTextColor).luminance() > 0.65f
+    ) {
+      "#FFC8C4BC"
+    } else {
+      rawTextColor.toColorHexString()
+    }
     val backgroundColor = subtitlesPreferences.backgroundColor.get().toColorHexString()
     val borderColor = subtitlesPreferences.borderColor.get().toColorHexString()
     val borderSize = subtitlesPreferences.borderSize.get().toString()
