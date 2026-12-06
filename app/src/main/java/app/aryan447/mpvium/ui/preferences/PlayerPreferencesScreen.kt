@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Animation
 import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.Bolt
@@ -93,6 +94,7 @@ object PlayerPreferencesScreen : Screen {
         "player.seek_splash_ovals" to 7,
         "player.seek_show_time" to 7,
         "player.use_precise_seeking" to 7,
+        "player.seek_undo" to 7,
         "player.gestures.brightness" to 9,
         "player.gestures.volume" to 9,
         "player.gestures.precise_volume" to 9,
@@ -385,6 +387,23 @@ object PlayerPreferencesScreen : Screen {
                 icon = { PreferenceRowIcon(icon = Icons.Outlined.GpsFixed) },
                 title = { Text(stringResource(R.string.pref_player_use_precise_seeking)) },
                 modifier = Modifier.settingsHighlightTarget(highlightState, "player.use_precise_seeking"),
+              )
+
+              PreferenceDivider()
+
+              val accidentalSeekUndo by preferences.accidentalSeekUndo.collectAsState()
+              HapticSwitchPreference(
+                value = accidentalSeekUndo,
+                onValueChange = preferences.accidentalSeekUndo::set,
+                icon = { PreferenceRowIcon(icon = Icons.AutoMirrored.Outlined.Undo) },
+                title = { Text(stringResource(R.string.pref_player_accidental_seek_undo)) },
+                summary = {
+                  Text(
+                    text = stringResource(R.string.pref_player_accidental_seek_undo_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.seek_undo"),
               )
 
               PreferenceDivider()

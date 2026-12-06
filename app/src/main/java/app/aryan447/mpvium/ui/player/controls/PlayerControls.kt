@@ -37,7 +37,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -121,6 +124,7 @@ import app.aryan447.mpvium.ui.player.controls.components.HoldControlsPlayerUpdat
 import app.aryan447.mpvium.ui.player.controls.components.IntroSkipChip
 import app.aryan447.mpvium.ui.player.controls.components.MultipleSpeedPlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.SeekPlayerUpdate
+import app.aryan447.mpvium.ui.player.controls.components.SeekUndoPill
 import app.aryan447.mpvium.ui.player.controls.components.SeekbarWithTimers
 import app.aryan447.mpvium.ui.player.controls.components.SlideToUnlock
 import app.aryan447.mpvium.ui.player.controls.components.PlayerPlayPauseButton
@@ -456,6 +460,7 @@ fun PlayerControls(
         val (playerUpdates) = createRefs()
         val introSkipButton = createRef()
         val shaderPeekButton = createRef()
+        val seekUndoPill = createRef()
 
         val isBrightnessSliderShown by viewModel.isBrightnessSliderShown.collectAsState()
         val isVolumeSliderShown by viewModel.isVolumeSliderShown.collectAsState()
@@ -1300,6 +1305,45 @@ fun PlayerControls(
         val smartSkip by viewModel.smartSkip.collectAsState()
         val smartSkipRemaining by viewModel.smartSkipRemaining.collectAsState()
         val shaderPeek by viewModel.shaderPeek.collectAsState()
+        val accidentalSeekUndo by viewModel.accidentalSeekUndo.collectAsState()
+
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+        AnimatedVisibility(
+          visible = accidentalSeekUndo != null && !areControlsLocked,
+          enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it / 2 } +
+            fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+          exit = slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { -it / 2 } +
+            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+          modifier =
+            Modifier
+              .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+              .then(
+                if (showSystemStatusBar && (isPortrait || isModern)) {
+                  Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                } else {
+                  Modifier
+                }
+              )
+              .constrainAs(seekUndoPill) {
+                if (isPortrait) {
+                  top.linkTo(parent.top, 96.dp)
+                } else if (isModern) {
+                  top.linkTo(parent.top, if (showSystemStatusBar) 76.dp else 68.dp)
+                } else {
+                  top.linkTo(parent.top, 64.dp)
+                }
+                start.linkTo(parent.start, spacing.large)
+                end.linkTo(parent.end, spacing.large)
+              },
+        ) {
+          val undo = accidentalSeekUndo
+          if (undo != null) {
+            SeekUndoPill(
+              deltaSeconds = undo.deltaSeconds,
+              onUndo = viewModel::undoAccidentalSeek,
+            )
+          }
+        }
 
         AnimatedVisibility(
           visible = smartSkip != null,

@@ -654,9 +654,22 @@ class PlayerViewModel(
   private var seekCoalesceJob: Job? = null
   private var lastScrubSeekUptimeMs = 0L
 
+  // Accidental seek undo state
+  data class AccidentalSeekUndoState(
+    val preJumpPosition: Int,
+    val deltaSeconds: Int,
+  )
+
+  private val _accidentalSeekUndo = MutableStateFlow<AccidentalSeekUndoState?>(null)
+  val accidentalSeekUndo: StateFlow<AccidentalSeekUndoState?> = _accidentalSeekUndo.asStateFlow()
+  private var accidentalSeekUndoJob: Job? = null
+  private var scrubStartPosition: Int? = null
+
   private companion object {
     const val TAG = "PlayerViewModel"
     const val SEEK_COALESCE_DELAY_MS = 60L
+    const val ACCIDENTAL_SEEK_UNDO_THRESHOLD_SECONDS = 25
+    const val ACCIDENTAL_SEEK_UNDO_DURATION_MS = 4000L
 
     /**
      * Minimum gap between intermediate scrub (finger-down) seeks. Drags emit
@@ -1619,7 +1632,29 @@ class PlayerViewModel(
     coalesceSeek(offset)
   }
 
-  fun seekTo(position: Int, isScrubbing: Boolean = false, exact: Boolean = false) {
+  fun seekTo(
+    position: Int,
+    isScrubbing: Boolean = false,
+    exact: Boolean = false,
+  ) {
+    if (isScrubbing) {
+      if (scrubStartPosition == null) {
+        scrubStartPosition = pos ?: position
+      }
+      clearAccidentalSeekUndo()
+    } else {
+      val preJump = scrubStartPosition ?: pos ?: position
+      scrubStartPosition = null
+      recordOrClearSeekUndo(preJump, position)
+    }
+    seekToInternal(position, isScrubbing = isScrubbing, exact = exact)
+  }
+
+  private fun seekToInternal(
+    position: Int,
+    isScrubbing: Boolean = false,
+    exact: Boolean = false,
+  ) {
     registerSeekTarget(position.toFloat())
     if (isScrubbing) {
       val now = android.os.SystemClock.uptimeMillis()
@@ -1633,7 +1668,20 @@ class PlayerViewModel(
     }
   }
 
-  fun seekToAndResume(position: Int, exact: Boolean = false) {
+  fun seekToAndResume(
+    position: Int,
+    exact: Boolean = false,
+  ) {
+    val preJump = scrubStartPosition ?: pos ?: position
+    scrubStartPosition = null
+    recordOrClearSeekUndo(preJump, position)
+    seekToAndResumeInternal(position, exact = exact)
+  }
+
+  private fun seekToAndResumeInternal(
+    position: Int,
+    exact: Boolean = false,
+  ) {
     registerSeekTarget(position.toFloat())
     val sequence = seekSequence.incrementAndGet()
     val cachedDuration = duration
@@ -1647,6 +1695,47 @@ class PlayerViewModel(
       )
       withContext(Dispatchers.Main) { host.requestAudioFocus() }
       MpvPlayer.mpv.setPropertyBoolean("pause", false)
+    }
+  }
+
+  fun undoAccidentalSeek() {
+    val undo = _accidentalSeekUndo.value ?: return
+    clearAccidentalSeekUndo()
+    scrubStartPosition = null
+    if (paused == true) {
+      seekToInternal(undo.preJumpPosition, isScrubbing = false, exact = true)
+    } else {
+      seekToAndResumeInternal(undo.preJumpPosition, exact = true)
+    }
+  }
+
+  fun clearAccidentalSeekUndo() {
+    accidentalSeekUndoJob?.cancel()
+    accidentalSeekUndoJob = null
+    _accidentalSeekUndo.value = null
+  }
+
+  private fun recordOrClearSeekUndo(
+    preJumpPos: Int,
+    targetPos: Int,
+  ) {
+    if (!playerPreferences.accidentalSeekUndo.get()) {
+      clearAccidentalSeekUndo()
+      return
+    }
+    val delta = targetPos - preJumpPos
+    if (kotlin.math.abs(delta) > ACCIDENTAL_SEEK_UNDO_THRESHOLD_SECONDS) {
+      accidentalSeekUndoJob?.cancel()
+      _accidentalSeekUndo.value = AccidentalSeekUndoState(
+        preJumpPosition = preJumpPos,
+        deltaSeconds = delta,
+      )
+      accidentalSeekUndoJob = viewModelScope.launch(Dispatchers.Main) {
+        delay(ACCIDENTAL_SEEK_UNDO_DURATION_MS)
+        _accidentalSeekUndo.value = null
+      }
+    } else {
+      clearAccidentalSeekUndo()
     }
   }
 
@@ -1714,11 +1803,13 @@ class PlayerViewModel(
           val currentPos = cachedPos ?: MpvPlayer.mpv.getPropertyInt("time-pos") ?: 0
 
           if (totalDuration > 0 && currentPos + toApply >= totalDuration) {
+              recordOrClearSeekUndo(currentPos, totalDuration)
               registerSeekTarget(totalDuration.toFloat())
               // If seeking past the end, force seek to 100% absolute to ensure EOF is triggered
               MpvPlayer.mpv.command("seek", "100", "absolute-percent+exact")
           } else {
               val targetPos = (currentPos + toApply).coerceIn(0, totalDuration)
+              recordOrClearSeekUndo(currentPos, targetPos)
               registerSeekTarget(targetPos.toFloat())
               // Use precise seeking for videos shorter than 2 minutes (120 seconds) or if preference is enabled
               val shouldUsePreciseSeeking = playerPreferences.usePreciseSeeking.get() || totalDuration < 120

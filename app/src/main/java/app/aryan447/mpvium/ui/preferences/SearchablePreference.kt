@@ -322,6 +322,13 @@ object SearchablePreferences {
                 screen = PlayerPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "player.seek_undo",
+                titleRes = R.string.pref_player_accidental_seek_undo,
+                keywords = listOf("undo", "accidental", "seek", "jump", "pill", "revert"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "player.gestures.brightness",
                 titleRes = R.string.pref_player_gestures_brightness,
                 keywords = listOf("brightness", "gesture", "swipe", "display", "control"),
