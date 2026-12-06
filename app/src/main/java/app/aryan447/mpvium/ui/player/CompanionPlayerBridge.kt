@@ -3,7 +3,6 @@ package app.aryan447.mpvium.ui.player
 import app.aryan447.mpvium.domain.anime4k.Anime4KManager
 import app.aryan447.mpvium.domain.companion.CompanionChapterInfo
 import app.aryan447.mpvium.domain.companion.CompanionCommand
-import app.aryan447.mpvium.domain.companion.CompanionChapterInfo
 import app.aryan447.mpvium.domain.companion.CompanionCommandResult
 import app.aryan447.mpvium.domain.companion.CompanionManager
 import app.aryan447.mpvium.domain.companion.CompanionMediaInfoSummary
