@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.WrapText
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -143,6 +144,8 @@ object AppearancePreferencesScreen : Screen {
                 "appearance.tap_thumbnail_to_select" to 5,
                 "appearance.show_network_thumbnails" to 5,
                 "appearance.show_poster_ratings" to 5,
+                "appearance.spoiler_free_show_mode" to 5,
+                "appearance.motion_preview" to 5,
                 "appearance.show_featured_hero" to 7,
                 "appearance.home_sections" to 7,
             ),
@@ -568,6 +571,48 @@ object AppearancePreferencesScreen : Screen {
                                     )
                                 },
                                 modifier = Modifier.settingsHighlightTarget(highlightState, "appearance.show_poster_ratings"),
+                            )
+
+                            PreferenceDivider()
+
+                            val spoilerFreeShowMode by preferences.spoilerFreeShowMode.collectAsState()
+                            HapticSwitchPreference(
+                                value = spoilerFreeShowMode,
+                                onValueChange = { preferences.spoilerFreeShowMode.set(it) },
+                                icon = { PreferenceRowIcon(icon = Icons.Filled.VisibilityOff) },
+                                title = {
+                                    Text(
+                                        text = stringResource(id = R.string.pref_appearance_spoiler_free_title),
+                                    )
+                                },
+                                summary = {
+                                    Text(
+                                        text = stringResource(id = R.string.pref_appearance_spoiler_free_summary),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                                modifier = Modifier.settingsHighlightTarget(highlightState, "appearance.spoiler_free_show_mode"),
+                            )
+
+                            PreferenceDivider()
+
+                            val motionPreviewEnabled by preferences.motionPreviewEnabled.collectAsState()
+                            HapticSwitchPreference(
+                                value = motionPreviewEnabled,
+                                onValueChange = { preferences.motionPreviewEnabled.set(it) },
+                                icon = { PreferenceRowIcon(icon = Icons.Outlined.VideoLibrary) },
+                                title = {
+                                    Text(
+                                        text = stringResource(id = R.string.pref_appearance_motion_preview_title),
+                                    )
+                                },
+                                summary = {
+                                    Text(
+                                        text = stringResource(id = R.string.pref_appearance_motion_preview_summary),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                                modifier = Modifier.settingsHighlightTarget(highlightState, "appearance.motion_preview"),
                             )
                         }
                     }

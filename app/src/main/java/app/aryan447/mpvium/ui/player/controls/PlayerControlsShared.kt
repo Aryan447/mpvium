@@ -580,6 +580,16 @@ fun RenderPlayerButton(
       )
     }
 
+    PlayerButton.CLARIFY_REWIND -> {
+      val clarifyActive by viewModel.clarifyRewindActive.collectAsState()
+      ControlsButton(
+        icon = Icons.Default.Subtitles,
+        onClick = viewModel::triggerClarifyRewind,
+        active = clarifyActive,
+        modifier = Modifier.size(iconButtonSize),
+      )
+    }
+
     PlayerButton.SKIP_INTRO,
     PlayerButton.SKIP_RECAP -> {
       val playerPreferences = org.koin.compose.koinInject<app.aryan447.mpvium.preferences.PlayerPreferences>()

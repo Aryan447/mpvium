@@ -214,6 +214,8 @@ fun SeekbarWithTimers(
   chapters: ImmutableList<Segment>,
   paused: Boolean,
   seekbarStyle: SeekbarStyle = SeekbarStyle.Wavy,
+  showEndTime: Boolean = false,
+  playbackSpeed: Float = 1f,
   loopStart: Float? = null,
   loopEnd: Float? = null,
   chaptersInSeekbar: Boolean? = null,
@@ -578,14 +580,25 @@ fun SeekbarWithTimers(
       )
   }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val endTimeText = if (showEndTime && duration > 0f) {
+      formatPlaybackEndTime(
+        context = context,
+        remainingSeconds = (duration - visualPosition).coerceAtLeast(0f),
+        playbackSpeed = playbackSpeed,
+      )
+    } else {
+      null
+    }
     VideoTimer(
       value = if (timersInverted.second) visualPosition - duration else duration,
       isInverted = timersInverted.second,
+      overrideText = endTimeText,
       onClick = {
         clickEvent()
         durationTimerOnCLick()
       },
-      modifier = Modifier.width(92.dp),
+      modifier = Modifier.width(if (endTimeText != null) 108.dp else 92.dp),
     )
   }
 }
@@ -1023,6 +1036,7 @@ fun VideoTimer(
   value: Float,
   isInverted: Boolean,
   modifier: Modifier = Modifier,
+  overrideText: String? = null,
   onClick: () -> Unit = {},
 ) {
   val interactionSource = remember { MutableInteractionSource() }
@@ -1052,11 +1066,22 @@ fun VideoTimer(
           onClick = onClick,
         )
         .wrapContentHeight(Alignment.CenterVertically),
-    text = Utils.prettyTime(value.toInt(), isInverted),
+    text = overrideText ?: Utils.prettyTime(value.toInt(), isInverted),
     style = timerStyle,
     color = LocalPlayerColors.current.timerContent,
     textAlign = TextAlign.Center,
   )
+}
+
+fun formatPlaybackEndTime(
+  context: android.content.Context,
+  remainingSeconds: Float,
+  playbackSpeed: Float,
+): String {
+  val speed = playbackSpeed.coerceAtLeast(0.1f)
+  val etaMillis = System.currentTimeMillis() + ((remainingSeconds / speed) * 1000f).toLong()
+  val timeStr = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(etaMillis))
+  return context.getString(app.aryan447.mpvium.R.string.player_ends_at_time, timeStr)
 }
 
 @Composable

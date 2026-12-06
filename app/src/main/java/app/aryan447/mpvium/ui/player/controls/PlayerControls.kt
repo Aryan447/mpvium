@@ -24,6 +24,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -37,7 +38,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -98,6 +102,7 @@ import app.aryan447.mpvium.R
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.AudioPreferences
 import app.aryan447.mpvium.preferences.CustomScriptButton
+import app.aryan447.mpvium.preferences.GesturePreferences
 import app.aryan447.mpvium.preferences.PlayerLayout
 import app.aryan447.mpvium.preferences.PlayerPreferences
 import app.aryan447.mpvium.preferences.SubtitlesPreferences
@@ -112,6 +117,7 @@ import app.aryan447.mpvium.ui.player.PlayerUpdates
 import app.aryan447.mpvium.ui.player.PlayerViewModel
 import app.aryan447.mpvium.ui.player.ShaderPeekState
 import app.aryan447.mpvium.ui.player.Sheets
+import app.aryan447.mpvium.ui.player.ThumbArcAction
 import app.aryan447.mpvium.ui.player.VideoAspect
 import app.aryan447.mpvium.ui.player.controls.components.BrightnessSlider
 import app.aryan447.mpvium.ui.player.controls.components.CompactSpeedIndicator
@@ -120,7 +126,12 @@ import app.aryan447.mpvium.ui.player.controls.components.CustomButtonsRow
 import app.aryan447.mpvium.ui.player.controls.components.HoldControlsPlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.IntroSkipChip
 import app.aryan447.mpvium.ui.player.controls.components.MultipleSpeedPlayerUpdate
+import app.aryan447.mpvium.ui.player.controls.components.AspectRatioMorphUpdate
+import app.aryan447.mpvium.ui.player.controls.components.AudioDisconnectPill
+import app.aryan447.mpvium.ui.player.controls.components.ClarifyRewindPill
+import app.aryan447.mpvium.ui.player.controls.components.ResumeContextPill
 import app.aryan447.mpvium.ui.player.controls.components.SeekPlayerUpdate
+import app.aryan447.mpvium.ui.player.controls.components.SeekUndoPill
 import app.aryan447.mpvium.ui.player.controls.components.SeekbarWithTimers
 import app.aryan447.mpvium.ui.player.controls.components.SlideToUnlock
 import app.aryan447.mpvium.ui.player.controls.components.PlayerPlayPauseButton
@@ -129,6 +140,8 @@ import app.aryan447.mpvium.ui.player.controls.components.SpeedControlSlider
 import app.aryan447.mpvium.ui.player.controls.components.SubtitlePositionPlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.SubtitleScalePlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.TextPlayerUpdate
+import app.aryan447.mpvium.ui.player.controls.components.ThumbArcMenu
+import app.aryan447.mpvium.ui.player.controls.components.TvChapterPreviewStrip
 import app.aryan447.mpvium.ui.player.controls.components.VolumeSlider
 import app.aryan447.mpvium.ui.player.controls.components.sheets.toFixed
 import app.aryan447.mpvium.ui.theme.LocalGlass
@@ -192,6 +205,7 @@ fun PlayerControls(
   val playerPreferences = koinInject<PlayerPreferences>()
   val decoderPreferences = koinInject<DecoderPreferences>()
   val invertDuration by playerPreferences.invertDuration.collectAsState()
+  val showEndTime by playerPreferences.showEndTime.collectAsState()
   val audioPreferences = koinInject<AudioPreferences>()
   val showSystemStatusBar by playerPreferences.showSystemStatusBar.collectAsState()
   val showSystemNavigationBar by playerPreferences.showSystemNavigationBar.collectAsState()
@@ -228,6 +242,21 @@ fun PlayerControls(
   val showSeekTime by playerPreferences.showSeekTimeWhileSeeking.collectAsState()
   var isSeeking by remember { mutableStateOf(false) }
   var resetControlsTimestamp by remember { mutableStateOf(0L) }
+  val cycleDurationTimerMode: () -> Unit = {
+    resetControlsTimestamp = System.currentTimeMillis()
+    when {
+      showEndTime -> {
+        playerPreferences.showEndTime.set(false)
+        playerPreferences.invertDuration.set(false)
+      }
+      invertDuration -> {
+        playerPreferences.showEndTime.set(true)
+      }
+      else -> {
+        playerPreferences.invertDuration.set(true)
+      }
+    }
+  }
   val seekText by viewModel.seekText.collectAsState()
   val currentChapterRaw by MpvPlayer.mpv.propFlow<Int>("chapter").collectAsState()
   val chapters by viewModel.chapters.collectAsState(persistentListOf())
@@ -307,6 +336,8 @@ fun PlayerControls(
     }
   }
 
+  val lastManualSeekUptimeMs by viewModel.lastManualSeekUptimeMs.collectAsState()
+
   LaunchedEffect(
     controlsShown,
     paused,
@@ -317,23 +348,33 @@ fun PlayerControls(
     isUnlockSliderDragging,
     playerLayout,
     isTv,
+    lastManualSeekUptimeMs,
   ) {
     if (controlsShown && paused == false && !isSeeking && !isUnlockSliderDragging) {
-      // Use 5s on TV for remote accessibility, 2s when locked, 2.5s in Modern, otherwise user pref
-      val delayTime = when {
+      val justSeeked = !isTv && !areControlsLocked &&
+        (android.os.SystemClock.uptimeMillis() - lastManualSeekUptimeMs) < 500L
+      // Use 5s on TV for remote accessibility, 2s when locked, ~1.2s right after a seek, 2.5s in Modern, otherwise user pref
+      val baseDelay = when {
         areControlsLocked -> 2000L
         isTv -> 5000L
         isModern -> 2500L
         else -> playerTimeToDisappear.toLong()
       }
+      val delayTime = if (justSeeked) minOf(baseDelay, 1200L) else baseDelay
       delay(delayTime)
       viewModel.hideControls()
     }
   }
 
+  @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+  val scrimSpec = if (controlsShown && !areControlsLocked) {
+    MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+  } else {
+    MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+  }
   val transparentOverlay by animateFloatAsState(
     if (controlsShown && !areControlsLocked) .8f else 0f,
-    animationSpec = playerControlsExitAnimationSpec(),
+    animationSpec = scrimSpec,
     label = "controls_transparent_overlay",
   )
 
@@ -344,8 +385,10 @@ fun PlayerControls(
 
   DoubleTapToSeekOvals(doubleTapSeekAmount, seekText, showDoubleTapOvals, showSeekTime, showSeekTime, interactionSource)
 
+  val darkRoomComfort by playerPreferences.darkRoomComfort.collectAsState()
+
   CompositionLocalProvider(
-    LocalPlayerColors provides playerColorsFor(playerFullColors, modern = isModern),
+    LocalPlayerColors provides playerColorsFor(playerFullColors, modern = isModern, darkRoomComfort = darkRoomComfort),
     LocalPlayerLayout provides playerLayout,
     LocalRippleConfiguration provides playerRippleConfiguration,
     LocalPlayerButtonsClickEvent provides { resetControlsTimestamp = System.currentTimeMillis() },
@@ -456,12 +499,18 @@ fun PlayerControls(
         val (playerUpdates) = createRefs()
         val introSkipButton = createRef()
         val shaderPeekButton = createRef()
+        val seekUndoPill = createRef()
+        val resumeContextPill = createRef()
+        val clarifyRewindPill = createRef()
+        val audioDisconnectPill = createRef()
 
         val isBrightnessSliderShown by viewModel.isBrightnessSliderShown.collectAsState()
         val isVolumeSliderShown by viewModel.isVolumeSliderShown.collectAsState()
         val brightness by viewModel.currentBrightness.collectAsState()
         val volume by viewModel.currentVolume.collectAsState()
         val preciseVolume by viewModel.preciseVolume.collectAsState()
+        val brightnessOverscroll by viewModel.brightnessOverscroll.collectAsState()
+        val volumeOverscroll by viewModel.volumeOverscroll.collectAsState()
         val mpvVolume by MpvPlayer.mpv.propFlow<Int>("volume").collectAsState()
         val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
         val reduceMotion by playerPreferences.reduceMotion.collectAsState()
@@ -594,7 +643,7 @@ fun PlayerControls(
               top.linkTo(parent.top, spacing.larger)
               bottom.linkTo(parent.bottom, spacing.extraLarge + tabletBottomOffset)
             },
-        ) { BrightnessSlider(brightness, 0f..1f, seekbarStyle = brightnessSliderStyle) }
+        ) { BrightnessSlider(brightness, 0f..1f, seekbarStyle = brightnessSliderStyle, overscroll = brightnessOverscroll) }
 
         AnimatedVisibility(
           isVolumeSliderShown && (!isModern || !controlsShown),
@@ -643,6 +692,7 @@ fun PlayerControls(
             displayAsPercentage = displayVolumeAsPercentage,
             seekbarStyle = volumeSliderStyle,
             preciseVolume = preciseVolume,
+            overscroll = volumeOverscroll,
           )
         }
 
@@ -763,7 +813,11 @@ fun PlayerControls(
                 // Standard mode (Fit/Crop/Stretch)
                 stringResource(aspectRatio.titleRes)
               }
-              TextPlayerUpdate(displayText)
+              AspectRatioMorphUpdate(
+                label = displayText,
+                aspect = aspectRatio,
+                customRatio = currentAspectRatio,
+              )
             }
             is PlayerUpdates.ShowText ->
               TextPlayerUpdate(
@@ -784,6 +838,7 @@ fun PlayerControls(
               SubtitleScalePlayerUpdate(
                 scalePercent = update.scalePercent,
                 isReset = update.isReset,
+                onReset = viewModel::resetSubtitleScale,
                 modifier = Modifier.widthIn(min = 120.dp),
               )
             }
@@ -943,10 +998,8 @@ fun PlayerControls(
             forwardCacheDuration = forwardCacheDuration,
             isLeanSeekCacheEnabled = leanSeekCache,
             invertDuration = invertDuration,
-            onToggleInvertDuration = {
-              resetControlsTimestamp = System.currentTimeMillis()
-              playerPreferences.invertDuration.set(!invertDuration)
-            },
+            showEndTime = showEndTime,
+            onToggleInvertDuration = cycleDurationTimerMode,
             mediaTitle = lookupRaw,
             tmdbEpisodeTitle = tmdbEpisodeTitle,
             showEpisodeHeader = showEpisodeHeader,
@@ -1150,10 +1203,9 @@ fun PlayerControls(
               viewModel.showControls()
             },
             timersInverted = Pair(false, invertDuration),
-            durationTimerOnCLick = {
-              resetControlsTimestamp = System.currentTimeMillis()
-              playerPreferences.invertDuration.set(!invertDuration)
-            },
+            showEndTime = showEndTime,
+            playbackSpeed = playbackSpeed ?: 1f,
+            durationTimerOnCLick = cycleDurationTimerMode,
             positionTimerOnClick = {},
             chapters = chapters.toImmutableList(),
             paused = paused ?: false,
@@ -1300,6 +1352,158 @@ fun PlayerControls(
         val smartSkip by viewModel.smartSkip.collectAsState()
         val smartSkipRemaining by viewModel.smartSkipRemaining.collectAsState()
         val shaderPeek by viewModel.shaderPeek.collectAsState()
+        val accidentalSeekUndo by viewModel.accidentalSeekUndo.collectAsState()
+        val resumeContextRewind by viewModel.resumeContextRewind.collectAsState()
+        val clarifyRewindActive by viewModel.clarifyRewindActive.collectAsState()
+        val audioDisconnectedNotice by viewModel.audioDisconnectedNotice.collectAsState()
+
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+        AnimatedVisibility(
+          visible = accidentalSeekUndo != null && !areControlsLocked,
+          enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it / 2 } +
+            fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+          exit = slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { -it / 2 } +
+            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+          modifier =
+            Modifier
+              .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+              .then(
+                if (showSystemStatusBar && (isPortrait || isModern)) {
+                  Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                } else {
+                  Modifier
+                }
+              )
+              .constrainAs(seekUndoPill) {
+                if (isPortrait) {
+                  top.linkTo(parent.top, 96.dp)
+                } else if (isModern) {
+                  top.linkTo(parent.top, if (showSystemStatusBar) 76.dp else 68.dp)
+                } else {
+                  top.linkTo(parent.top, 64.dp)
+                }
+                start.linkTo(parent.start, spacing.large)
+                end.linkTo(parent.end, spacing.large)
+              },
+        ) {
+          val undo = accidentalSeekUndo
+          if (undo != null) {
+            SeekUndoPill(
+              deltaSeconds = undo.deltaSeconds,
+              onUndo = viewModel::undoAccidentalSeek,
+            )
+          }
+        }
+
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+        AnimatedVisibility(
+          visible = resumeContextRewind != null && accidentalSeekUndo == null && !areControlsLocked,
+          enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it / 2 } +
+            fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+          exit = slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { -it / 2 } +
+            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+          modifier =
+            Modifier
+              .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+              .then(
+                if (showSystemStatusBar && (isPortrait || isModern)) {
+                  Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                } else {
+                  Modifier
+                }
+              )
+              .constrainAs(resumeContextPill) {
+                if (isPortrait) {
+                  top.linkTo(parent.top, 96.dp)
+                } else if (isModern) {
+                  top.linkTo(parent.top, if (showSystemStatusBar) 76.dp else 68.dp)
+                } else {
+                  top.linkTo(parent.top, 64.dp)
+                }
+                start.linkTo(parent.start, spacing.large)
+                end.linkTo(parent.end, spacing.large)
+              },
+        ) {
+          val resume = resumeContextRewind
+          if (resume != null) {
+            ResumeContextPill(
+              rewoundSeconds = resume.rewoundSeconds,
+              onJumpToSavedPosition = viewModel::jumpToSavedResumePosition,
+            )
+          }
+        }
+
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+        AnimatedVisibility(
+          visible = clarifyRewindActive && accidentalSeekUndo == null && resumeContextRewind == null && !areControlsLocked,
+          enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it / 2 } +
+            fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+          exit = slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { -it / 2 } +
+            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+          modifier =
+            Modifier
+              .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+              .then(
+                if (showSystemStatusBar && (isPortrait || isModern)) {
+                  Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                } else {
+                  Modifier
+                }
+              )
+              .constrainAs(clarifyRewindPill) {
+                if (isPortrait) {
+                  top.linkTo(parent.top, 96.dp)
+                } else if (isModern) {
+                  top.linkTo(parent.top, if (showSystemStatusBar) 76.dp else 68.dp)
+                } else {
+                  top.linkTo(parent.top, 64.dp)
+                }
+                start.linkTo(parent.start, spacing.large)
+                end.linkTo(parent.end, spacing.large)
+              },
+        ) {
+          ClarifyRewindPill(
+            onDismiss = { viewModel.cancelClarifyRewind(restoreSubtitles = false) },
+          )
+        }
+
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+        AnimatedVisibility(
+          visible = audioDisconnectedNotice &&
+            accidentalSeekUndo == null &&
+            resumeContextRewind == null &&
+            !clarifyRewindActive &&
+            !areControlsLocked,
+          enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it / 2 } +
+            fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+          exit = slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { -it / 2 } +
+            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+          modifier =
+            Modifier
+              .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+              .then(
+                if (showSystemStatusBar && (isPortrait || isModern)) {
+                  Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                } else {
+                  Modifier
+                }
+              )
+              .constrainAs(audioDisconnectPill) {
+                if (isPortrait) {
+                  top.linkTo(parent.top, 96.dp)
+                } else if (isModern) {
+                  top.linkTo(parent.top, if (showSystemStatusBar) 76.dp else 68.dp)
+                } else {
+                  top.linkTo(parent.top, 64.dp)
+                }
+                start.linkTo(parent.start, spacing.large)
+                end.linkTo(parent.end, spacing.large)
+              },
+        ) {
+          AudioDisconnectPill(
+            onResume = viewModel::resumeFromAudioDisconnect,
+          )
+        }
 
         AnimatedVisibility(
           visible = smartSkip != null,
@@ -1568,6 +1772,65 @@ fun PlayerControls(
           }
         }
 
+      }
+
+      val gesturePreferences = koinInject<GesturePreferences>()
+      val thumbArcEnabled by gesturePreferences.thumbArcEnabled.collectAsState()
+      val thumbArcCorner by gesturePreferences.thumbArcCorner.collectAsState()
+      val thumbArcActionsRaw by gesturePreferences.thumbArcActions.collectAsState()
+      val currentSheet by viewModel.sheetShown.collectAsState()
+      val currentPanel by viewModel.panelShown.collectAsState()
+      val tvChapterStripIndex by viewModel.tvChapterStripIndex.collectAsState()
+
+      Box(modifier = Modifier.fillMaxSize()) {
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+        AnimatedVisibility(
+          visible = isTv && tvChapterStripIndex != null && chapters.isNotEmpty() && !areControlsLocked,
+          enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it } +
+            fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+          exit = slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
+            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+          modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+          val selectedChapterIdx = tvChapterStripIndex ?: 0
+          TvChapterPreviewStrip(
+            chapters = chapters.toImmutableList(),
+            selectedIndex = selectedChapterIdx,
+            currentChapterIndex = currentChapter,
+            onSelectChapter = { idx ->
+              viewModel.hideTvChapterStrip()
+              viewModel.jumpToChapter(idx)
+            },
+            onDismiss = viewModel::hideTvChapterStrip,
+          )
+        }
+      }
+
+      if (!isTv && thumbArcEnabled && !areControlsLocked && currentSheet == Sheets.None && currentPanel == Panels.None) {
+        val thumbArcActions = remember(thumbArcActionsRaw) { gesturePreferences.parsedThumbArcActions() }
+        ThumbArcMenu(
+          corner = thumbArcCorner,
+          actions = thumbArcActions,
+          onAction = { action ->
+            resetControlsTimestamp = System.currentTimeMillis()
+            when (action) {
+              ThumbArcAction.Speed -> onOpenSheet(Sheets.PlaybackSpeed)
+              ThumbArcAction.Subtitles -> onOpenSheet(Sheets.SubtitleTracks)
+              ThumbArcAction.Audio -> onOpenSheet(Sheets.AudioTracks)
+              ThumbArcAction.Aspect -> viewModel.changeVideoAspect(
+                when (viewModel.videoAspect.value) {
+                  VideoAspect.Fit -> VideoAspect.Crop
+                  VideoAspect.Crop -> VideoAspect.Stretch
+                  VideoAspect.Stretch -> VideoAspect.Fit
+                },
+              )
+              ThumbArcAction.Lock -> viewModel.lockControls()
+              ThumbArcAction.ClarifyRewind -> viewModel.triggerClarifyRewind()
+              ThumbArcAction.Chapters -> onOpenSheet(Sheets.Chapters)
+              ThumbArcAction.DarkRoomComfort -> viewModel.setDarkRoomComfort(!darkRoomComfort)
+            }
+          },
+        )
       }
     }
 

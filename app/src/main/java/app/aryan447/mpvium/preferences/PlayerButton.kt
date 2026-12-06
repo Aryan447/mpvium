@@ -64,6 +64,7 @@ enum class PlayerButton(
   EXPLAIN(Icons.Outlined.Translate),
   HOLD_GESTURE_TOGGLE(Icons.Outlined.SwapVert),
   STREAM_QUALITY(Icons.Outlined.HighQuality),
+  CLARIFY_REWIND(Icons.Outlined.Subtitles),
   NONE(Icons.Outlined.Bookmarks),
 }
 
@@ -112,5 +113,6 @@ fun getPlayerButtonLabel(button: PlayerButton): String =
     PlayerButton.EXPLAIN -> "Explain"
     PlayerButton.HOLD_GESTURE_TOGGLE -> "Hold Gesture Mode"
     PlayerButton.STREAM_QUALITY -> "Stream Quality"
+    PlayerButton.CLARIFY_REWIND -> "Clarify Rewind (-8s)"
     PlayerButton.NONE -> "None"
   }

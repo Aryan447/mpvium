@@ -26,9 +26,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -58,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.preferences.AppearancePreferences
+import app.aryan447.mpvium.preferences.GesturePreferences
 import app.aryan447.mpvium.preferences.PlayerButton
 import app.aryan447.mpvium.preferences.PlayerLayout
 import app.aryan447.mpvium.presentation.components.ExpressiveChoiceRow
@@ -65,6 +68,8 @@ import app.aryan447.mpvium.preferences.PlayerPreferences
 import app.aryan447.mpvium.preferences.SeekbarStyle
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.Screen
+import app.aryan447.mpvium.ui.player.ThumbArcAction
+import app.aryan447.mpvium.ui.player.ThumbArcCorner
 import app.aryan447.mpvium.ui.preferences.components.PlayerButtonChip
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 import app.aryan447.mpvium.ui.theme.spacing
@@ -143,6 +148,7 @@ object PlayerControlsPreferencesScreen : Screen {
         "player.controls.buttons_background" to 13,
         "player.controls.hide_buttons_background" to 13,
         "player.controls.hide_control_time" to 13,
+        "player.controls.thumb_arc" to 15,
       ),
     )
 
@@ -478,6 +484,95 @@ object PlayerControlsPreferencesScreen : Screen {
                   }
                 },
               )
+            }
+          }
+
+          if (!isTv) {
+            item {
+              PreferenceSectionHeader(title = stringResource(R.string.pref_thumb_arc_section_title), count = 3)
+            }
+
+            item {
+              val gesturePrefs = koinInject<GesturePreferences>()
+              val thumbArcEnabled by gesturePrefs.thumbArcEnabled.collectAsState()
+              val thumbArcCorner by gesturePrefs.thumbArcCorner.collectAsState()
+              val thumbArcActionsRaw by gesturePrefs.thumbArcActions.collectAsState()
+              val selectedActions = remember(thumbArcActionsRaw) { gesturePrefs.parsedThumbArcActions() }
+
+              PreferenceCard(
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.thumb_arc", isCard = true),
+              ) {
+                HapticSwitchPreference(
+                  value = thumbArcEnabled,
+                  onValueChange = gesturePrefs.thumbArcEnabled::set,
+                  icon = { PreferenceRowIcon(icon = Icons.Outlined.TouchApp) },
+                  title = { Text(text = stringResource(R.string.pref_thumb_arc_title)) },
+                  summary = {
+                    Text(
+                      text = stringResource(R.string.pref_thumb_arc_summary),
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  },
+                )
+
+                if (thumbArcEnabled) {
+                  PreferenceDivider()
+
+                  ExpressiveListPreference(
+                    value = thumbArcCorner,
+                    onValueChange = gesturePrefs.thumbArcCorner::set,
+                    values = ThumbArcCorner.entries,
+                    valueToText = { AnnotatedString(stringResource(it.titleRes)) },
+                    icon = { PreferenceRowIcon(icon = Icons.Outlined.Edit) },
+                    title = { Text(text = stringResource(R.string.pref_thumb_arc_corner_title)) },
+                    summary = {
+                      Text(
+                        text = stringResource(thumbArcCorner.titleRes),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                      )
+                    },
+                  )
+
+                  PreferenceDivider()
+
+                  Column(
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
+                  ) {
+                    Text(
+                      text = stringResource(R.string.pref_thumb_arc_actions_title),
+                      style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                      text = stringResource(R.string.pref_thumb_arc_actions_summary),
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(MaterialTheme.spacing.smaller))
+                    FlowRow(
+                      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+                      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+                    ) {
+                      ThumbArcAction.entries.forEach { action ->
+                        val isSelected = action in selectedActions
+                        FilterChip(
+                          selected = isSelected,
+                          onClick = {
+                            val updated = if (isSelected) {
+                              if (selectedActions.size > 1) selectedActions - action else selectedActions
+                            } else {
+                              if (selectedActions.size < 5) selectedActions + action else selectedActions.drop(1) + action
+                            }
+                            gesturePrefs.thumbArcActions.set(updated.joinToString(",") { it.name })
+                          },
+                          label = { Text(stringResource(action.titleRes)) },
+                        )
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         }

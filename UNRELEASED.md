@@ -1,4 +1,32 @@
 ### Added
+- Added a 4-second Marked Watched · Undo pill in Series Detail when returning from a video that just crossed the watched threshold.
+- Added Quiet Next Episode Pre-Warm during the last 20 seconds of playback to resolve the next playlist item's metadata and saved state in the background for hitch-free transitions.
+- Added subtle edge scrim breathing so player gradient scrims glide in slightly before controls and fade out softly afterward.
+- Added Smart Controls Auto-Fade so player controls dismiss ~1.2s after finishing a seek instead of lingering for the full timeout.
+- Added Instant Resume Frame Snapshots so library thumbnails for in-progress local videos reflect the exact scene where you paused or exited.
+- Added Fine-Scrubbing Gear Shift on the seekbar: sliding your finger upward while scrubbing shifts to 0.5× and 0.25× precision with a Fine Scrubbing indicator.
+- Added drag-away seekbar scrub cancellation: sliding your finger downward away from the seekbar snaps back to where you started.
+- Added an 80ms audio micro-fade on Play and Pause for click-free transitions on headphones and speakers.
+- Added a morphing aspect-ratio preview pill when cycling Fit, Crop, Stretch, or custom aspect ratios.
+- Added elastic rubber-band overscroll and boundary haptic feedback when swiping brightness or volume past 0% or 100%.
+- Added a focusable TV "Now Playing" Resume Pill at the top of the Android TV library Home screen to jump back into your most recently paused video.
+- Added Gentle Sleep Timer Fade-Out, smoothly lowering playback volume over the final 15 seconds before pausing and restoring your volume level afterward.
+- Added double-tap-to-reset on player Speed, Video Zoom, Subtitle Delay/Speed, and Audio Delay controls to snap back to neutral defaults.
+- Added a TV "Jump to Chapter" D-Pad Preview Strip: pressing Up on Android TV while controls are hidden peeks a scrubbable chapter strip.
+- Added Multi-Version Episode Grouping in Series Detail to collapse duplicate episode files into a single card with a version picker pill.
+- Added a Night / Clear Dialogue audio preset (in the Audio sheet and Settings → Audio) using libmpv dynamic range compression to boost quiet dialogue and tame loud peaks.
+- Added a 3-second Audio Disconnected · Resume pill when headphones unplug or Bluetooth disconnects and pauses playback.
+- Added a live subtitle scale multiplier (`1.15×`) and one-tap Reset chip to the pinch-to-resize subtitle preview pill.
+- Added Tap-to-Peek End-Time Clock: tapping the player duration timer now cycles through Total, Remaining, and speed-adjusted "Ends HH:MM" wall-clock time.
+- Added Volume-Zero Auto-Subtitles in Settings → Subtitles to automatically enable subtitles when volume hits 0% and restore your previous state when raised.
+- Added muted Motion Preview on media cards (after 1.5s D-Pad focus on Android TV or press-and-hold on mobile/tablet), automatically suppressed for unwatched episodes in Spoiler-Free Show Mode, with a toggle in Settings → Appearance.
+- Added Spoiler-Free Show Mode (global toggle in Settings → Appearance and per-series toggle in Series Detail overflow menu) to blur unwatched episode thumbnails, hide synopses, and mask titles to Episode XX until watched.
+- Added an optional touch-only One-Handed Thumb Arc quick menu in Settings → Player Controls, positioned safely inside system gesture insets with customizable corner and up to 5 radial actions.
+- Added a non-blocking translucent glass Side-Peek Drawer for Chapters and Up-Next Queue on landscape phones, tablets, and Android TV.
+- Added Dark-Room Comfort mode (in the player More sheet and Settings → Player → Display) to softly cap pure-white subtitle luminance and HUD brightness without altering video playback.
+- Added "What Did They Say?" Clarify Rewind, a customizable button, gesture, and TV remote mapping that rewinds 8 seconds and temporarily enables subtitles for 10 seconds.
+- Added Time-Aware Resume Context Rewind, stepping back 3–10 seconds based on how long ago you last watched a video, with a 2-second pill to jump back to the exact saved spot and a toggle in Settings → Player.
+- Added an Undo pill for 4 seconds after jumping more than 25 seconds via seekbar tap, scrub, or gesture, with a toggle in Settings → Player → Seek.
 - Added an optional Support link in About that opens the website's support page.
 - Added four keyless subtitle sources — SubtitleCat, Moviesubtitles.org, Tvsubtitles, and MySubs — to online subtitle search, with a Keyless Sources filter in Settings → Subtitles.
 
@@ -11,6 +39,8 @@
 
 ### Fixed
 
+- Fixed single-episode series pulling unrelated videos from the same folder into the Now Playing queue.
+- Fixed player UI freezing when tapping the title chevron on a single-episode series with no chapters.
 - Reduced battery drain during video playback by stopping background position polling, overlay recompositions, and 1 Hz notification updates while controls are hidden, and matching the display refresh rate to the video on Android 11+.
 ## Added
 - Added a Stream Quality selector (Auto, Highest, Data Saver, 4K, 2K, 1080p, 720p, 480p, 240p, 144p) in the player menu for YouTube and network streams.

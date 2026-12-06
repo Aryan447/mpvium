@@ -11,6 +11,7 @@ import android.util.DisplayMetrics
 import android.util.Log
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
+import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -107,6 +108,7 @@ class PlayerViewModel(
   private val decoderPreferences: app.aryan447.mpvium.preferences.DecoderPreferences by inject()
   private val anime4kManager: app.aryan447.mpvium.domain.anime4k.Anime4KManager by inject()
   private val browserPreferences: app.aryan447.mpvium.preferences.BrowserPreferences by inject()
+  private val subtitleProfileRepository: app.aryan447.mpvium.repository.subtitle.SubtitleProfileRepository by inject()
 
   // Playlist items for the playlist sheet
   private val _playlistItems = kotlinx.coroutines.flow.MutableStateFlow<List<app.aryan447.mpvium.ui.player.controls.components.sheets.PlaylistItem>>(emptyList())
@@ -247,6 +249,10 @@ class PlayerViewModel(
   // Audio state
   val currentVolume = MutableStateFlow(host.audioManager.getStreamVolume(AudioManager.STREAM_MUSIC))
   val preciseVolume = MutableStateFlow<Int?>(null)
+  private val _volumeOverscroll = MutableStateFlow(0f)
+  val volumeOverscroll: StateFlow<Float> = _volumeOverscroll.asStateFlow()
+  private val _brightnessOverscroll = MutableStateFlow(0f)
+  val brightnessOverscroll: StateFlow<Float> = _brightnessOverscroll.asStateFlow()
   private val volumeBoostCap by MpvPlayer.mpv.propFlow<Int>("volume-max").collectAsState(viewModelScope)
 
   init {
@@ -502,6 +508,9 @@ class PlayerViewModel(
   private var timerJob: Job? = null
   private val _remainingTime = MutableStateFlow(0)
   val remainingTime: StateFlow<Int> = _remainingTime.asStateFlow()
+  private var sleepFadeBaseVolume: Int? = null
+  private var pauseFadeJob: Job? = null
+  private var preFadePauseVolume: Int? = null
 
   // External subtitle tracking
   private val _externalSubtitles = mutableListOf<String>()
@@ -654,9 +663,60 @@ class PlayerViewModel(
   private var seekCoalesceJob: Job? = null
   private var lastScrubSeekUptimeMs = 0L
 
+  // Accidental seek undo state
+  data class AccidentalSeekUndoState(
+    val preJumpPosition: Int,
+    val deltaSeconds: Int,
+  )
+
+  private val _accidentalSeekUndo = MutableStateFlow<AccidentalSeekUndoState?>(null)
+  val accidentalSeekUndo: StateFlow<AccidentalSeekUndoState?> = _accidentalSeekUndo.asStateFlow()
+  private var accidentalSeekUndoJob: Job? = null
+  private var scrubStartPosition: Int? = null
+  private val _lastManualSeekUptimeMs = MutableStateFlow(0L)
+  val lastManualSeekUptimeMs: StateFlow<Long> = _lastManualSeekUptimeMs.asStateFlow()
+
+  // Time-aware resume context rewind state
+  data class ResumeContextRewindState(
+    val savedPosition: Int,
+    val rewoundSeconds: Int,
+  )
+
+  private val _resumeContextRewind = MutableStateFlow<ResumeContextRewindState?>(null)
+  val resumeContextRewind: StateFlow<ResumeContextRewindState?> = _resumeContextRewind.asStateFlow()
+  private var resumeContextRewindJob: Job? = null
+
+  // "What Did They Say?" Clarify Rewind state
+  private data class ClarifyRewindState(
+    val originalPos: Int,
+    val previousSid: Int,
+    val previousSubVisibility: Boolean,
+    val activatedTrackId: Int?,
+  )
+
+  private val _clarifyRewindActive = MutableStateFlow(false)
+  val clarifyRewindActive: StateFlow<Boolean> = _clarifyRewindActive.asStateFlow()
+  private var clarifyRewindJob: Job? = null
+  private var clarifyRewindState: ClarifyRewindState? = null
+
+  private val _audioDisconnectedNotice = MutableStateFlow(false)
+  val audioDisconnectedNotice: StateFlow<Boolean> = _audioDisconnectedNotice.asStateFlow()
+  private var audioDisconnectJob: Job? = null
+
+  private val _tvChapterStripIndex = MutableStateFlow<Int?>(null)
+  val tvChapterStripIndex: StateFlow<Int?> = _tvChapterStripIndex.asStateFlow()
+
+  // Volume-zero auto-subtitles state
+  private var muteAutoSubState: ClarifyRewindState? = null
+
   private companion object {
     const val TAG = "PlayerViewModel"
     const val SEEK_COALESCE_DELAY_MS = 60L
+    const val ACCIDENTAL_SEEK_UNDO_THRESHOLD_SECONDS = 25
+    const val ACCIDENTAL_SEEK_UNDO_DURATION_MS = 4000L
+    const val RESUME_CONTEXT_REWIND_DURATION_MS = 2000L
+    const val CLARIFY_REWIND_SECONDS = 8
+    const val CLARIFY_REWIND_MAX_DURATION_MS = 10_000L
 
     /**
      * Minimum gap between intermediate scrub (finger-down) seeks. Drags emit
@@ -707,16 +767,33 @@ class PlayerViewModel(
 
   fun startTimer(seconds: Int) {
     timerJob?.cancel()
+    sleepFadeBaseVolume?.let { baseVol ->
+      MpvPlayer.mpv.setPropertyInt("volume", baseVol)
+      sleepFadeBaseVolume = null
+    }
     _remainingTime.value = seconds
     if (seconds < 1) return
 
     timerJob =
       viewModelScope.launch {
+        val fadeSeconds = 15
         for (time in seconds downTo 0) {
           _remainingTime.value = time
+          if (time in 1..fadeSeconds) {
+            if (sleepFadeBaseVolume == null) {
+              sleepFadeBaseVolume = MpvPlayer.mpv.getPropertyInt("volume") ?: 100
+            }
+            val baseVol = sleepFadeBaseVolume ?: 100
+            val fadedVol = ((baseVol * time) / fadeSeconds.toFloat()).roundToInt().coerceAtLeast(0)
+            MpvPlayer.mpv.setPropertyInt("volume", fadedVol)
+          }
           delay(1000)
         }
         MpvPlayer.mpv.setPropertyBoolean("pause", true)
+        sleepFadeBaseVolume?.let { baseVol ->
+          MpvPlayer.mpv.setPropertyInt("volume", baseVol)
+          sleepFadeBaseVolume = null
+        }
         showToast(host.context.getString(R.string.toast_sleep_timer_ended))
       }
   }
@@ -1470,6 +1547,8 @@ class PlayerViewModel(
 
 
   fun toggleSubtitle(id: Int) {
+    cancelClarifyRewind(restoreSubtitles = false)
+    muteAutoSubState = null
     val primarySid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
     val secondarySid = MpvPlayer.mpv.getPropertyInt("secondary-sid") ?: 0
 
@@ -1486,6 +1565,22 @@ class PlayerViewModel(
     val primarySid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
     val secondarySid = MpvPlayer.mpv.getPropertyInt("secondary-sid") ?: 0
     return (id == primarySid && primarySid > 0) || (id == secondarySid && secondarySid > 0)
+  }
+
+  fun resetSubtitleScale() {
+    viewModelScope.launch(Dispatchers.IO) {
+      MpvPlayer.mpv.setPropertyFloat("sub-scale", 1f)
+      if (subtitlesPreferences.subtitleScope.get() == app.aryan447.mpvium.preferences.SubtitleScope.PER_TITLE) {
+        val title = currentMediaTitle.ifBlank { MpvPlayer.mpv.getPropertyString("media-title") ?: "" }
+        val filePath = currentFilePath ?: MpvPlayer.mpv.getPropertyString("path")
+        val key = subtitleProfileRepository.resolveKey(title, filePath)
+        val currentPos = MpvPlayer.mpv.getPropertyInt("sub-pos") ?: subtitlesPreferences.subPos.get()
+        subtitleProfileRepository.saveProfile(key, subPos = currentPos, subScale = 1f)
+      } else {
+        subtitlesPreferences.subScale.set(1f)
+      }
+      playerUpdate.update { PlayerUpdates.SubtitleScale(100, isReset = true) }
+    }
   }
 
   private fun getFileNameFromUri(uri: Uri): String? =
@@ -1506,15 +1601,13 @@ class PlayerViewModel(
   // ==================== Playback Control ====================
 
   fun pauseUnpause() {
-    viewModelScope.launch(Dispatchers.IO) {
+    pauseFadeJob?.cancel()
+    pauseFadeJob = viewModelScope.launch(Dispatchers.IO) {
       val isPaused = MpvPlayer.mpv.getPropertyBoolean("pause") ?: false
       if (isPaused) {
-        // We are about to unpause, so request focus
-        withContext(Dispatchers.Main) { host.requestAudioFocus() }
-        MpvPlayer.mpv.setPropertyBoolean("pause", false)
+        performMicroFadeUnpause()
       } else {
-        // We are about to pause
-        MpvPlayer.mpv.setPropertyBoolean("pause", true)
+        performMicroFadePause()
         withContext(Dispatchers.Main) { host.abandonAudioFocus() }
       }
     }
@@ -1525,19 +1618,59 @@ class PlayerViewModel(
    * Keeps audio focus so resume is instant and other apps don't duck/flap.
    */
   fun pause(transientPause: Boolean = false) {
-    viewModelScope.launch(Dispatchers.IO) {
-      MpvPlayer.mpv.setPropertyBoolean("pause", true)
-      if (!transientPause) {
-        withContext(Dispatchers.Main) { host.abandonAudioFocus() }
+    if (transientPause) {
+      pauseFadeJob?.cancel()
+      viewModelScope.launch(Dispatchers.IO) {
+        MpvPlayer.mpv.setPropertyBoolean("pause", true)
       }
+      return
+    }
+    pauseFadeJob?.cancel()
+    pauseFadeJob = viewModelScope.launch(Dispatchers.IO) {
+      performMicroFadePause()
+      withContext(Dispatchers.Main) { host.abandonAudioFocus() }
     }
   }
 
   fun unpause() {
-    viewModelScope.launch(Dispatchers.IO) {
-      withContext(Dispatchers.Main) { host.requestAudioFocus() }
-      MpvPlayer.mpv.setPropertyBoolean("pause", false)
+    pauseFadeJob?.cancel()
+    pauseFadeJob = viewModelScope.launch(Dispatchers.IO) {
+      performMicroFadeUnpause()
     }
+  }
+
+  private suspend fun performMicroFadePause() {
+    val currentVol = MpvPlayer.mpv.getPropertyInt("volume") ?: 100
+    val restoreVol = preFadePauseVolume ?: currentVol
+    if (restoreVol > 0) {
+      preFadePauseVolume = restoreVol
+      val steps = 4
+      for (i in (steps - 1) downTo 0) {
+        MpvPlayer.mpv.setPropertyInt("volume", (restoreVol * i) / steps)
+        delay(20L)
+      }
+    }
+    MpvPlayer.mpv.setPropertyBoolean("pause", true)
+    MpvPlayer.mpv.setPropertyInt("volume", restoreVol)
+    preFadePauseVolume = null
+  }
+
+  private suspend fun performMicroFadeUnpause() {
+    val targetVol = preFadePauseVolume ?: MpvPlayer.mpv.getPropertyInt("volume") ?: 100
+    preFadePauseVolume = targetVol
+    withContext(Dispatchers.Main) { host.requestAudioFocus() }
+    if (targetVol > 0) {
+      MpvPlayer.mpv.setPropertyInt("volume", 0)
+    }
+    MpvPlayer.mpv.setPropertyBoolean("pause", false)
+    if (targetVol > 0) {
+      val steps = 4
+      for (i in 1..steps) {
+        delay(20L)
+        MpvPlayer.mpv.setPropertyInt("volume", (targetVol * i) / steps)
+      }
+    }
+    preFadePauseVolume = null
   }
 
   // ==================== UI Control ====================
@@ -1616,10 +1749,35 @@ class PlayerViewModel(
   private val seekSequence = AtomicInteger(0)
 
   fun seekBy(offset: Int) {
+    cancelClarifyRewind(restoreSubtitles = false)
     coalesceSeek(offset)
   }
 
-  fun seekTo(position: Int, isScrubbing: Boolean = false, exact: Boolean = false) {
+  fun seekTo(
+    position: Int,
+    isScrubbing: Boolean = false,
+    exact: Boolean = false,
+  ) {
+    cancelClarifyRewind(restoreSubtitles = false)
+    if (isScrubbing) {
+      if (scrubStartPosition == null) {
+        scrubStartPosition = pos ?: position
+      }
+      clearAccidentalSeekUndo()
+    } else {
+      val preJump = scrubStartPosition ?: pos ?: position
+      scrubStartPosition = null
+      recordOrClearSeekUndo(preJump, position)
+      _lastManualSeekUptimeMs.value = android.os.SystemClock.uptimeMillis()
+    }
+    seekToInternal(position, isScrubbing = isScrubbing, exact = exact)
+  }
+
+  private fun seekToInternal(
+    position: Int,
+    isScrubbing: Boolean = false,
+    exact: Boolean = false,
+  ) {
     registerSeekTarget(position.toFloat())
     if (isScrubbing) {
       val now = android.os.SystemClock.uptimeMillis()
@@ -1633,7 +1791,22 @@ class PlayerViewModel(
     }
   }
 
-  fun seekToAndResume(position: Int, exact: Boolean = false) {
+  fun seekToAndResume(
+    position: Int,
+    exact: Boolean = false,
+  ) {
+    cancelClarifyRewind(restoreSubtitles = false)
+    val preJump = scrubStartPosition ?: pos ?: position
+    scrubStartPosition = null
+    recordOrClearSeekUndo(preJump, position)
+    _lastManualSeekUptimeMs.value = android.os.SystemClock.uptimeMillis()
+    seekToAndResumeInternal(position, exact = exact)
+  }
+
+  private fun seekToAndResumeInternal(
+    position: Int,
+    exact: Boolean = false,
+  ) {
     registerSeekTarget(position.toFloat())
     val sequence = seekSequence.incrementAndGet()
     val cachedDuration = duration
@@ -1647,6 +1820,229 @@ class PlayerViewModel(
       )
       withContext(Dispatchers.Main) { host.requestAudioFocus() }
       MpvPlayer.mpv.setPropertyBoolean("pause", false)
+    }
+  }
+
+  fun undoAccidentalSeek() {
+    val undo = _accidentalSeekUndo.value ?: return
+    clearAccidentalSeekUndo()
+    scrubStartPosition = null
+    if (paused == true) {
+      seekToInternal(undo.preJumpPosition, isScrubbing = false, exact = true)
+    } else {
+      seekToAndResumeInternal(undo.preJumpPosition, exact = true)
+    }
+  }
+
+  fun clearAccidentalSeekUndo() {
+    accidentalSeekUndoJob?.cancel()
+    accidentalSeekUndoJob = null
+    _accidentalSeekUndo.value = null
+  }
+
+  fun onAudioBecomingNoisy() {
+    val wasPlaying = paused != true
+    pause()
+    if (wasPlaying) {
+      audioDisconnectJob?.cancel()
+      _audioDisconnectedNotice.value = true
+      audioDisconnectJob = viewModelScope.launch(Dispatchers.Main) {
+        delay(3000L)
+        _audioDisconnectedNotice.value = false
+      }
+    }
+  }
+
+  fun resumeFromAudioDisconnect() {
+    audioDisconnectJob?.cancel()
+    audioDisconnectJob = null
+    _audioDisconnectedNotice.value = false
+    unpause()
+  }
+
+  fun showTvChapterStrip(): Boolean {
+    val list = chapters.value
+    if (list.isEmpty()) return false
+    val current = (MpvPlayer.mpv.getPropertyInt("chapter") ?: 0).coerceIn(0, list.lastIndex)
+    _tvChapterStripIndex.value = current
+    return true
+  }
+
+  fun moveTvChapterStripSelection(delta: Int) {
+    val list = chapters.value
+    if (list.isEmpty()) {
+      _tvChapterStripIndex.value = null
+      return
+    }
+    val current = _tvChapterStripIndex.value ?: 0
+    _tvChapterStripIndex.value = (current + delta).coerceIn(0, list.lastIndex)
+  }
+
+  fun confirmTvChapterStripSelection() {
+    val idx = _tvChapterStripIndex.value ?: return
+    _tvChapterStripIndex.value = null
+    jumpToChapter(idx)
+  }
+
+  fun jumpToChapter(index: Int) {
+    MpvPlayer.mpv.setPropertyInt("chapter", index)
+    unpause()
+  }
+
+  fun hideTvChapterStrip() {
+    _tvChapterStripIndex.value = null
+  }
+
+  fun setDarkRoomComfort(enabled: Boolean) {
+    playerPreferences.darkRoomComfort.set(enabled)
+    val rawTextColor = subtitlesPreferences.textColor.get()
+    val targetHex = if (enabled && androidx.compose.ui.graphics.Color(rawTextColor).luminance() > 0.65f) {
+      "#FFC8C4BC"
+    } else {
+      val a = (rawTextColor ushr 24) and 0xFF
+      val r = (rawTextColor ushr 16) and 0xFF
+      val g = (rawTextColor ushr 8) and 0xFF
+      val b = rawTextColor and 0xFF
+      String.format(java.util.Locale.US, "#%02X%02X%02X%02X", a, r, g, b)
+    }
+    MpvConfigWriter.setPropertyString("sub-color", targetHex)
+    MpvConfigWriter.setPropertyString("secondary-sub-color", targetHex)
+  }
+
+  fun setNightDialogueBoost(enabled: Boolean) {
+    audioPreferences.nightDialogueBoost.set(enabled)
+    val filter = when {
+      enabled -> "lavfi=[dynaudnorm=f=150:g=15:p=0.9:m=10.0]"
+      audioPreferences.audioChannels.get() == app.aryan447.mpvium.preferences.AudioChannels.ReverseStereo ->
+        app.aryan447.mpvium.preferences.AudioChannels.ReverseStereo.value
+      audioPreferences.volumeNormalization.get() -> "dynaudnorm"
+      else -> ""
+    }
+    MpvConfigWriter.setPropertyString("af", filter)
+  }
+
+  fun showResumeContextRewind(
+    savedPosition: Int,
+    rewoundSeconds: Int,
+  ) {
+    if (rewoundSeconds <= 0) return
+    resumeContextRewindJob?.cancel()
+    _resumeContextRewind.value = ResumeContextRewindState(
+      savedPosition = savedPosition,
+      rewoundSeconds = rewoundSeconds,
+    )
+    resumeContextRewindJob = viewModelScope.launch(Dispatchers.Main) {
+      delay(RESUME_CONTEXT_REWIND_DURATION_MS)
+      _resumeContextRewind.value = null
+    }
+  }
+
+  fun clearResumeContextRewind() {
+    resumeContextRewindJob?.cancel()
+    resumeContextRewindJob = null
+    _resumeContextRewind.value = null
+  }
+
+  fun jumpToSavedResumePosition() {
+    val state = _resumeContextRewind.value ?: return
+    clearResumeContextRewind()
+    if (paused == true) {
+      seekToInternal(state.savedPosition, isScrubbing = false, exact = true)
+    } else {
+      seekToAndResumeInternal(state.savedPosition, exact = true)
+    }
+  }
+
+  fun triggerClarifyRewind() {
+    viewModelScope.launch(Dispatchers.IO) {
+      val currentPos = pos ?: MpvPlayer.mpv.getPropertyInt("time-pos") ?: 0
+      val target = (currentPos - CLARIFY_REWIND_SECONDS).coerceAtLeast(0)
+      val subVis = MpvPlayer.mpv.getPropertyBoolean("sub-visibility") ?: true
+      val currentSid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
+
+      if (clarifyRewindState == null) {
+        var activatedId: Int? = null
+        if (!subVis) {
+          MpvPlayer.mpv.setPropertyBoolean("sub-visibility", true)
+        }
+        if (currentSid <= 0) {
+          val firstTrack = subtitleTracks.value.firstOrNull { it.id > 0 }
+          if (firstTrack != null) {
+            MpvPlayer.mpv.setPropertyInt("sid", firstTrack.id)
+            activatedId = firstTrack.id
+          }
+        }
+        clarifyRewindState = ClarifyRewindState(
+          originalPos = currentPos,
+          previousSid = currentSid,
+          previousSubVisibility = subVis,
+          activatedTrackId = activatedId,
+        )
+      }
+
+      _clarifyRewindActive.value = true
+      if (paused == true) {
+        seekToInternal(target, isScrubbing = false, exact = true)
+      } else {
+        seekToAndResumeInternal(target, exact = true)
+      }
+
+      clarifyRewindJob?.cancel()
+      clarifyRewindJob = viewModelScope.launch(Dispatchers.Main) {
+        val startMs = android.os.SystemClock.uptimeMillis()
+        while (isActive) {
+          delay(250L)
+          val state = clarifyRewindState ?: break
+          val elapsed = android.os.SystemClock.uptimeMillis() - startMs
+          val current = pos ?: 0
+          if (elapsed >= CLARIFY_REWIND_MAX_DURATION_MS || current > state.originalPos) {
+            cancelClarifyRewind(restoreSubtitles = true)
+            break
+          }
+        }
+      }
+    }
+  }
+
+  fun cancelClarifyRewind(restoreSubtitles: Boolean = false) {
+    clarifyRewindJob?.cancel()
+    clarifyRewindJob = null
+    val state = clarifyRewindState
+    clarifyRewindState = null
+    _clarifyRewindActive.value = false
+    if (restoreSubtitles && state != null) {
+      viewModelScope.launch(Dispatchers.IO) {
+        if (!state.previousSubVisibility) {
+          MpvPlayer.mpv.setPropertyBoolean("sub-visibility", false)
+        }
+        if (state.activatedTrackId != null && state.previousSid <= 0) {
+          MpvPlayer.mpv.setPropertyString("sid", "no")
+        }
+      }
+    }
+  }
+
+  private fun recordOrClearSeekUndo(
+    preJumpPos: Int,
+    targetPos: Int,
+  ) {
+    if (!playerPreferences.accidentalSeekUndo.get()) {
+      clearAccidentalSeekUndo()
+      return
+    }
+    val delta = targetPos - preJumpPos
+    if (kotlin.math.abs(delta) > ACCIDENTAL_SEEK_UNDO_THRESHOLD_SECONDS) {
+      accidentalSeekUndoJob?.cancel()
+      _accidentalSeekUndo.value = AccidentalSeekUndoState(
+        preJumpPosition = preJumpPos,
+        deltaSeconds = delta,
+      )
+      accidentalSeekUndoJob = viewModelScope.launch(Dispatchers.Main) {
+        delay(ACCIDENTAL_SEEK_UNDO_DURATION_MS)
+        _accidentalSeekUndo.value = null
+      }
+    } else {
+      clearAccidentalSeekUndo()
     }
   }
 
@@ -1714,11 +2110,13 @@ class PlayerViewModel(
           val currentPos = cachedPos ?: MpvPlayer.mpv.getPropertyInt("time-pos") ?: 0
 
           if (totalDuration > 0 && currentPos + toApply >= totalDuration) {
+              recordOrClearSeekUndo(currentPos, totalDuration)
               registerSeekTarget(totalDuration.toFloat())
               // If seeking past the end, force seek to 100% absolute to ensure EOF is triggered
               MpvPlayer.mpv.command("seek", "100", "absolute-percent+exact")
           } else {
               val targetPos = (currentPos + toApply).coerceIn(0, totalDuration)
+              recordOrClearSeekUndo(currentPos, targetPos)
               registerSeekTarget(targetPos.toFloat())
               // Use precise seeking for videos shorter than 2 minutes (120 seconds) or if preference is enabled
               val shouldUsePreciseSeeking = playerPreferences.usePreciseSeeking.get() || totalDuration < 120
@@ -1799,6 +2197,14 @@ class PlayerViewModel(
     }
   }
 
+  fun updateBrightnessOverscroll(amount: Float) {
+    _brightnessOverscroll.value = amount.coerceIn(-1f, 1f)
+  }
+
+  fun updateVolumeOverscroll(amount: Float) {
+    _volumeOverscroll.value = amount.coerceIn(-1f, 1f)
+  }
+
   fun displayBrightnessSlider() {
     isVolumeSliderShown.value = false
     isBrightnessSliderShown.value = true
@@ -1833,6 +2239,7 @@ class PlayerViewModel(
     val newVolume = volume.coerceIn(volumeRangeSteps())
     host.audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, newVolume, 0)
     currentVolume.value = newVolume
+    evaluateMuteAwareCaptions(newVolume <= 0)
   }
 
   fun volumePercentRange(): IntRange {
@@ -1871,6 +2278,50 @@ class PlayerViewModel(
       currentVolume.value = systemVol
     }
     changeMPVVolumeTo(mpvVol)
+    evaluateMuteAwareCaptions(targetPct <= 0)
+  }
+
+  private fun evaluateMuteAwareCaptions(isMutedOrZero: Boolean) {
+    if (!subtitlesPreferences.muteAwareCaptions.get()) {
+      muteAutoSubState = null
+      return
+    }
+    viewModelScope.launch(Dispatchers.IO) {
+      if (isMutedOrZero) {
+        if (muteAutoSubState == null) {
+          val subVis = MpvPlayer.mpv.getPropertyBoolean("sub-visibility") ?: true
+          val currentSid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
+          if (!subVis || currentSid <= 0) {
+            var activatedId: Int? = null
+            if (!subVis) {
+              MpvPlayer.mpv.setPropertyBoolean("sub-visibility", true)
+            }
+            if (currentSid <= 0) {
+              val firstTrack = subtitleTracks.value.firstOrNull { it.id > 0 }
+              if (firstTrack != null) {
+                MpvPlayer.mpv.setPropertyInt("sid", firstTrack.id)
+                activatedId = firstTrack.id
+              }
+            }
+            muteAutoSubState = ClarifyRewindState(
+              originalPos = 0,
+              previousSid = currentSid,
+              previousSubVisibility = subVis,
+              activatedTrackId = activatedId,
+            )
+          }
+        }
+      } else {
+        val saved = muteAutoSubState ?: return@launch
+        muteAutoSubState = null
+        if (!saved.previousSubVisibility) {
+          MpvPlayer.mpv.setPropertyBoolean("sub-visibility", false)
+        }
+        if (saved.activatedTrackId != null && saved.previousSid <= 0) {
+          MpvPlayer.mpv.setPropertyString("sid", "no")
+        }
+      }
+    }
   }
 
   /**
@@ -1994,6 +2445,7 @@ class PlayerViewModel(
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
         MpvPlayer.mpv.command("keypress", CustomKeyCodes.DoubleTapLeft.keyCode)
       }
+      SingleActionGesture.ClarifyRewind -> triggerClarifyRewind()
       SingleActionGesture.None -> {}
     }
   }
@@ -2004,6 +2456,7 @@ class PlayerViewModel(
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
         MpvPlayer.mpv.command("keypress", CustomKeyCodes.DoubleTapCenter.keyCode)
       }
+      SingleActionGesture.ClarifyRewind -> triggerClarifyRewind()
       SingleActionGesture.Seek, SingleActionGesture.None -> {}
     }
   }
@@ -2014,6 +2467,7 @@ class PlayerViewModel(
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
         MpvPlayer.mpv.command("keypress", CustomKeyCodes.DoubleTapCenter.keyCode)
       }
+      SingleActionGesture.ClarifyRewind -> triggerClarifyRewind()
       SingleActionGesture.Seek, SingleActionGesture.None -> {}
     }
   }
@@ -2025,6 +2479,7 @@ class PlayerViewModel(
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
         MpvPlayer.mpv.command("keypress", CustomKeyCodes.DoubleTapRight.keyCode)
       }
+      SingleActionGesture.ClarifyRewind -> triggerClarifyRewind()
       SingleActionGesture.None -> {}
     }
   }
@@ -2036,6 +2491,7 @@ class PlayerViewModel(
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
         MpvPlayer.mpv.command("keypress", CustomKeyCodes.MediaPrevious.keyCode)
       }
+      SingleActionGesture.ClarifyRewind -> triggerClarifyRewind()
       SingleActionGesture.None -> {}
     }
   }
@@ -2046,6 +2502,7 @@ class PlayerViewModel(
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
         MpvPlayer.mpv.command("keypress", CustomKeyCodes.MediaPlay.keyCode)
       }
+      SingleActionGesture.ClarifyRewind -> triggerClarifyRewind()
       SingleActionGesture.Seek, SingleActionGesture.None -> {}
     }
   }
@@ -2057,6 +2514,7 @@ class PlayerViewModel(
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
         MpvPlayer.mpv.command("keypress", CustomKeyCodes.MediaNext.keyCode)
       }
+      SingleActionGesture.ClarifyRewind -> triggerClarifyRewind()
       SingleActionGesture.None -> {}
     }
   }

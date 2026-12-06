@@ -109,6 +109,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import app.aryan447.mpvium.R
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -180,6 +182,7 @@ fun ModernPlayerControls(
   forwardCacheDuration: Float,
   isLeanSeekCacheEnabled: Boolean,
   invertDuration: Boolean,
+  showEndTime: Boolean = false,
   onToggleInvertDuration: () -> Unit,
   mediaTitle: String = "",
   tmdbEpisodeTitle: String? = null,
@@ -433,6 +436,21 @@ fun ModernPlayerControls(
           // Title Block (Two-line for TV show / subtitle, or single-line for movie / single-line mode / raw title)
           val hasSubtitle = cleanTitle?.subtitle != null
           val showTwoLines = showEpisodeHeader && titleMode == PlayerTitleMode.TwoLine && hasSubtitle
+          val hasPlaylist = viewModel.hasPlaylistSupport()
+          val canOpenTitleSheet = hasPlaylist || chapters.isNotEmpty()
+          val titleRowClickModifier = if (canOpenTitleSheet) {
+            Modifier.clickable {
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              resetControlsTimestamp()
+              if (hasPlaylist) {
+                onOpenSheet(Sheets.Playlist)
+              } else if (chapters.isNotEmpty()) {
+                onOpenSheet(Sheets.Chapters)
+              }
+            }
+          } else {
+            Modifier
+          }
 
           if (showTwoLines && cleanTitle != null && cleanTitle.subtitle != null) {
             Column(
@@ -455,15 +473,7 @@ fun ModernPlayerControls(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
                   .clip(RoundedCornerShape(4.dp))
-                  .clickable {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    resetControlsTimestamp()
-                    if (viewModel.hasPlaylistSupport()) {
-                      onOpenSheet(Sheets.Playlist)
-                    } else {
-                      onOpenSheet(Sheets.Chapters)
-                    }
-                  },
+                  .then(titleRowClickModifier),
               ) {
                 Text(
                   text = cleanTitle.title,
@@ -476,12 +486,14 @@ fun ModernPlayerControls(
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
                 )
-                Icon(
-                  imageVector = Icons.Filled.ChevronRight,
-                  contentDescription = "Episodes / Chapters",
-                  tint = Color.White.copy(alpha = 0.80f),
-                  modifier = Modifier.size(22.dp),
-                )
+                if (canOpenTitleSheet) {
+                  Icon(
+                    imageVector = Icons.Filled.ChevronRight,
+                    contentDescription = "Episodes / Chapters",
+                    tint = Color.White.copy(alpha = 0.80f),
+                    modifier = Modifier.size(22.dp),
+                  )
+                }
               }
             }
           } else {
@@ -499,15 +511,7 @@ fun ModernPlayerControls(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
                   .clip(RoundedCornerShape(4.dp))
-                  .clickable {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    resetControlsTimestamp()
-                    if (viewModel.hasPlaylistSupport()) {
-                      onOpenSheet(Sheets.Playlist)
-                    } else {
-                      onOpenSheet(Sheets.Chapters)
-                    }
-                  },
+                  .then(titleRowClickModifier),
               ) {
                 Text(
                   text = displayText,
@@ -520,12 +524,14 @@ fun ModernPlayerControls(
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
                 )
-                Icon(
-                  imageVector = Icons.Filled.ChevronRight,
-                  contentDescription = "Episodes / Chapters",
-                  tint = Color.White.copy(alpha = 0.80f),
-                  modifier = Modifier.size(22.dp),
-                )
+                if (canOpenTitleSheet) {
+                  Icon(
+                    imageVector = Icons.Filled.ChevronRight,
+                    contentDescription = "Episodes / Chapters",
+                    tint = Color.White.copy(alpha = 0.80f),
+                    modifier = Modifier.size(22.dp),
+                  )
+                }
               }
             }
           }
@@ -612,6 +618,8 @@ fun ModernPlayerControls(
           },
           onSeekingChanged = onSeekingChanged,
             invertDuration = invertDuration,
+            showEndTime = showEndTime,
+            playbackSpeed = playbackSpeed,
             onToggleInvertDuration = onToggleInvertDuration,
           )
         }
@@ -1486,12 +1494,15 @@ fun ModernSeekbarSection(
   onSeekTo: (Float, Boolean) -> Unit,
   onSeekingChanged: (Boolean) -> Unit,
   invertDuration: Boolean,
+  showEndTime: Boolean = false,
+  playbackSpeed: Float = 1f,
   onToggleInvertDuration: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val haptic = LocalHapticFeedback.current
   var isDragging by remember { mutableStateOf(false) }
   var dragPosition by remember { mutableFloatStateOf(position) }
+  var fineScrubMultiplier by remember { mutableFloatStateOf(1f) }
 
   val effectivePosition = if (isDragging) dragPosition else position
 
@@ -1501,6 +1512,27 @@ fun ModernSeekbarSection(
       .systemGestureExclusion(),
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
+    if (isDragging && fineScrubMultiplier < 1f) {
+      val rateLabel = if (fineScrubMultiplier <= 0.25f) "0.25×" else "0.5×"
+      Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+      ) {
+        Surface(
+          shape = RoundedCornerShape(50),
+          color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+          contentColor = MaterialTheme.colorScheme.onSurface,
+          tonalElevation = 4.dp,
+        ) {
+          Text(
+            text = stringResource(R.string.player_fine_scrubbing_label, rateLabel),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+          )
+        }
+      }
+    }
+
     // Progress bar
     ModernSeekbarTrack(
       position = position,
@@ -1511,9 +1543,11 @@ fun ModernSeekbarSection(
       onSeekTo = onSeekTo,
       onSeekingChanged = { seeking ->
         isDragging = seeking
+        if (!seeking) fineScrubMultiplier = 1f
         onSeekingChanged(seeking)
       },
       onDragPositionChange = { dragPosition = it },
+      onScrubMultiplierChange = { fineScrubMultiplier = it },
     )
 
     // Timers row
@@ -1534,9 +1568,18 @@ fun ModernSeekbarSection(
         ),
       )
 
-      // Remaining / total duration timer
+      // Remaining / total duration / end-time timer
+      val context = androidx.compose.ui.platform.LocalContext.current
       val rightTimerValue = if (invertDuration) effectivePosition - duration else duration
-      val durationFormatted = Utils.prettyTime(rightTimerValue.toInt(), invertDuration)
+      val durationFormatted = if (showEndTime && duration > 0f) {
+        app.aryan447.mpvium.ui.player.controls.components.formatPlaybackEndTime(
+          context = context,
+          remainingSeconds = (duration - effectivePosition).coerceAtLeast(0f),
+          playbackSpeed = playbackSpeed,
+        )
+      } else {
+        Utils.prettyTime(rightTimerValue.toInt(), invertDuration)
+      }
 
       Text(
         text = durationFormatted,
@@ -1573,6 +1616,7 @@ fun ModernSeekbarTrack(
   onSeekTo: (Float, Boolean) -> Unit,
   onSeekingChanged: (Boolean) -> Unit,
   onDragPositionChange: (Float) -> Unit = {},
+  onScrubMultiplierChange: (Float) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val appearancePreferences = koinInject<AppearancePreferences>()
@@ -1585,6 +1629,10 @@ fun ModernSeekbarTrack(
 
   val density = LocalDensity.current
   val scrubTierStepPx = with(density) { 48.dp.toPx() }
+  val cancelThresholdPx = with(density) { 72.dp.toPx() }
+  val haptic = LocalHapticFeedback.current
+  var preScrubPosition by remember { mutableFloatStateOf(position) }
+  var isScrubCancelled by remember { mutableStateOf(false) }
   var scrubTier by remember { mutableIntStateOf(0) }
   var dragAnchor by remember { mutableFloatStateOf(0f) }
   var scaledDragDxPx by remember { mutableFloatStateOf(0f) }
@@ -1596,8 +1644,13 @@ fun ModernSeekbarTrack(
   val latestOnSeekTo by rememberUpdatedState(onSeekTo)
   val latestOnSeekingChanged by rememberUpdatedState(onSeekingChanged)
   val latestOnDragPositionChange by rememberUpdatedState(onDragPositionChange)
+  val latestOnScrubMultiplierChange by rememberUpdatedState(onScrubMultiplierChange)
 
-  val displayPosition = if (isDragging) dragPosition else position
+  val displayPosition = if (isDragging) {
+    if (isScrubCancelled) preScrubPosition else dragPosition
+  } else {
+    position
+  }
   val playedFraction = if (duration > 0f) (displayPosition / duration).coerceIn(0f, 1f) else 0f
 
   val isWavy = seekbarStyle == SeekbarStyle.Wavy
@@ -1720,12 +1773,15 @@ fun ModernSeekbarTrack(
             val currDuration = latestDuration
             if (currDuration <= 0f || trackWidthPx <= 0) return@detectDragGestures
             isDragging = true
+            isScrubCancelled = false
+            preScrubPosition = latestPosition
             latestOnSeekingChanged(true)
             dragAnchor = (offset.x / trackWidthPx.toFloat()).coerceIn(0f, 1f) * currDuration
             scaledDragDxPx = 0f
             verticalDragPx = 0f
             scrubTier = 0
             dragPosition = dragAnchor
+            latestOnScrubMultiplierChange(1f)
             latestOnDragPositionChange(dragPosition)
             latestOnSeekTo(dragPosition, true)
           },
@@ -1733,13 +1789,23 @@ fun ModernSeekbarTrack(
             isDragging = false
             latestOnSeekingChanged(false)
             scrubTier = 0
-            latestOnSeekTo(dragPosition, false)
+            latestOnScrubMultiplierChange(1f)
+            if (isScrubCancelled) {
+              isScrubCancelled = false
+              dragPosition = preScrubPosition
+              latestOnDragPositionChange(preScrubPosition)
+              latestOnSeekTo(preScrubPosition, false)
+            } else {
+              latestOnSeekTo(dragPosition, false)
+            }
           },
           onDragCancel = {
             isDragging = false
+            isScrubCancelled = false
             latestOnSeekingChanged(false)
             scrubTier = 0
-            dragPosition = latestPosition
+            latestOnScrubMultiplierChange(1f)
+            dragPosition = preScrubPosition
             latestOnDragPositionChange(dragPosition)
           },
           onDrag = { change, dragAmount ->
@@ -1747,9 +1813,30 @@ fun ModernSeekbarTrack(
             val currDuration = latestDuration
             if (currDuration <= 0f || trackWidthPx <= 0) return@detectDragGestures
             verticalDragPx += dragAmount.y
-            val newTier = ((-verticalDragPx) / scrubTierStepPx).toInt().coerceIn(0, 3)
-            if (newTier != scrubTier) scrubTier = newTier
-            scaledDragDxPx += dragAmount.x * (1 shl scrubTier)
+            val nowCancelled = verticalDragPx > cancelThresholdPx
+            if (nowCancelled != isScrubCancelled) {
+              isScrubCancelled = nowCancelled
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              if (nowCancelled) {
+                latestOnScrubMultiplierChange(1f)
+                latestOnDragPositionChange(preScrubPosition)
+                latestOnSeekTo(preScrubPosition, true)
+                return@detectDragGestures
+              }
+            }
+            if (isScrubCancelled) return@detectDragGestures
+            val newTier = ((-verticalDragPx) / scrubTierStepPx).toInt().coerceIn(0, 2)
+            val multiplier = when (newTier) {
+              1 -> 0.5f
+              2 -> 0.25f
+              else -> 1f
+            }
+            if (newTier != scrubTier) {
+              scrubTier = newTier
+              haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+              latestOnScrubMultiplierChange(multiplier)
+            }
+            scaledDragDxPx += dragAmount.x * multiplier
             val anchorFraction = dragAnchor.toDouble() / currDuration.toDouble()
             val deltaFraction = scaledDragDxPx.toDouble() / trackWidthPx.toDouble()
             dragPosition = ((anchorFraction + deltaFraction) * currDuration.toDouble())

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.VerticalAlignTop
@@ -379,6 +380,28 @@ object SubtitlesPreferencesScreen : Screen {
                 },
                 icon = {
                   PreferenceRowIcon(icon = Icons.Outlined.VerticalAlignTop)
+                },
+              )
+
+              PreferenceDivider()
+
+              val muteAwareCaptions by preferences.muteAwareCaptions.collectAsState()
+              HapticSwitchPreference(
+                modifier = Modifier.settingsHighlightTarget(
+                  state = highlightState,
+                  key = "subtitles.mute_aware_captions",
+                ),
+                value = muteAwareCaptions,
+                onValueChange = { preferences.muteAwareCaptions.set(it) },
+                title = { Text(stringResource(R.string.pref_subtitles_mute_aware_title)) },
+                summary = {
+                  Text(
+                    stringResource(R.string.pref_subtitles_mute_aware_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                icon = {
+                  PreferenceRowIcon(icon = Icons.Outlined.Subtitles)
                 },
               )
 

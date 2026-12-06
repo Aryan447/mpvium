@@ -17,6 +17,7 @@ class PlayerPreferences(
 ) {
   val orientation = preferenceStore.getEnum("player_orientation", PlayerOrientation.Video)
   val invertDuration = preferenceStore.getBoolean("invert_duration")
+  val showEndTime = preferenceStore.getBoolean("show_end_time", false)
   val holdForMultipleSpeed = preferenceStore.getFloat("hold_for_multiple_speed", 2f)
   val holdGestureMode = preferenceStore.getEnum("hold_gesture_mode", HoldGestureMode.SpeedBoost)
   val showDynamicSpeedOverlay = preferenceStore.getBoolean("show_dynamic_speed_overlay", true)
@@ -24,6 +25,7 @@ class PlayerPreferences(
   val showDoubleTapOvals = preferenceStore.getBoolean("show_double_tap_ovals", true)
   val showSeekTimeWhileSeeking = preferenceStore.getBoolean("show_seek_time_while_seeking", true)
   val usePreciseSeeking = preferenceStore.getBoolean("use_precise_seeking", false)
+  val accidentalSeekUndo = preferenceStore.getBoolean("accidental_seek_undo", true)
 
   val brightnessGesture = preferenceStore.getBoolean("gestures_brightness", true)
   val volumeGesture = preferenceStore.getBoolean("volume_brightness", true)
@@ -49,6 +51,7 @@ class PlayerPreferences(
   val showVignette = preferenceStore.getBoolean("show_vignette", true)
   val savePositionOnQuit = preferenceStore.getBoolean("save_position", true)
   val savePositionInterval = preferenceStore.getEnum("save_position_interval", SavePositionInterval.ThirtySeconds)
+  val timeAwareResumeRewind = preferenceStore.getBoolean("time_aware_resume_rewind", true)
 
   val closeAfterReachingEndOfVideo = preferenceStore.getBoolean("close_after_eof", true)
 
@@ -59,6 +62,7 @@ class PlayerPreferences(
   val showSystemStatusBar = preferenceStore.getBoolean("show_system_status_bar")
   val showSystemNavigationBar = preferenceStore.getBoolean("show_system_navigation_bar")
   val reduceMotion = preferenceStore.getBoolean("reduce_motion", true)
+  val darkRoomComfort = preferenceStore.getBoolean("dark_room_comfort", false)
   val playerTimeToDisappear = preferenceStore.getInt("player_time_to_disappear", 4000)
 
   val defaultVideoZoom = preferenceStore.getFloat("default_video_zoom", 0f)

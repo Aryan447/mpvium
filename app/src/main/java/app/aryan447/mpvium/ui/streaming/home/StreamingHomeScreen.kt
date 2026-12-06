@@ -10,6 +10,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,6 +43,7 @@ import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.GridView
@@ -499,6 +502,7 @@ object StreamingHomeScreen : Screen {
               if (speedBingeItems.isEmpty()) 0 else (speedBingeItems.size + speedBingeItemsPerPage - 1) / speedBingeItemsPerPage
             }
             val speedBingePagerState = rememberPagerState(pageCount = { speedBingePageCount })
+            val tvResumeHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
             LazyColumn(
               state = listState,
               modifier = Modifier.fillMaxSize(),
@@ -515,6 +519,66 @@ object StreamingHomeScreen : Screen {
 
               // Home sections in user order (Appearance > Home). A hidden
               // section stays hidden everywhere, including category filters.
+              if (isTv) {
+                val resumeCandidate = state.continueWatching.firstOrNull {
+                  it.progressPercentage > 0f && it.progressPercentage < 0.98f
+                }
+                if (resumeCandidate != null) {
+                  item(key = "tv_now_playing_resume_pill") {
+                    val remainingSec = ((resumeCandidate.totalDurationMs - resumeCandidate.playbackPositionMs)
+                      .coerceAtLeast(0L) / 1000L).toInt()
+                    val remainingFormatted = `is`.xyz.mpv.Utils.prettyTime(remainingSec)
+                    val interaction = remember { MutableInteractionSource() }
+                    val isFocused by interaction.collectIsFocusedAsState()
+                    val scheme = MaterialTheme.colorScheme
+                    Box(
+                      modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    ) {
+                      Surface(
+                        onClick = {
+                          tvResumeHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                          MediaUtils.playFile(resumeCandidate.video, context, "tv_now_playing_pill")
+                        },
+                        interactionSource = interaction,
+                        shape = RoundedCornerShape(50),
+                        color = if (isFocused) scheme.primaryContainer else scheme.surfaceContainerHigh,
+                        contentColor = if (isFocused) scheme.onPrimaryContainer else scheme.onSurface,
+                        border = BorderStroke(
+                          width = if (isFocused) 2.5.dp else 1.dp,
+                          color = if (isFocused) scheme.primary else scheme.outlineVariant.copy(alpha = 0.4f),
+                        ),
+                        tonalElevation = 4.dp,
+                      ) {
+                        Row(
+                          verticalAlignment = Alignment.CenterVertically,
+                          horizontalArrangement = Arrangement.spacedBy(8.dp),
+                          modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        ) {
+                          Icon(
+                            imageVector = Icons.Filled.PlayArrow,
+                            contentDescription = null,
+                            tint = scheme.primary,
+                            modifier = Modifier.size(18.dp),
+                          )
+                          Text(
+                            text = stringResource(
+                              R.string.tv_library_resume_pill,
+                              resumeCandidate.title,
+                              remainingFormatted,
+                            ),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                          )
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+
               homeSections.forEach { section ->
                 when (section) {
                   HomeSection.SPEED_BINGE -> {

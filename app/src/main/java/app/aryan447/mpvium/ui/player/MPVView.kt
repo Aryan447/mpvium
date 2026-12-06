@@ -10,6 +10,7 @@ import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.Surface
 import android.view.SurfaceHolder
+import androidx.compose.ui.graphics.luminance
 import app.aryan447.mpvium.preferences.AdvancedPreferences
 import app.aryan447.mpvium.preferences.AudioPreferences
 import app.aryan447.mpvium.preferences.DecoderPreferences
@@ -337,8 +338,10 @@ class MPVView(
     MpvConfigWriter.setOptionString("audio-pitch-correction", audioPreferences.audioPitchCorrection.get().toString())
     MpvConfigWriter.setOptionString("volume-max", (audioPreferences.volumeBoostCap.get() + 100).toString())
 
-    // Volume normalization using dynamic audio normalization filter
-    if (audioPreferences.volumeNormalization.get()) {
+    // Volume normalization / Night Dialogue Boost using dynamic audio normalization filter
+    if (audioPreferences.nightDialogueBoost.get()) {
+      MpvConfigWriter.setOptionString("af", "lavfi=[dynaudnorm=f=150:g=15:p=0.9:m=10.0]")
+    } else if (audioPreferences.volumeNormalization.get()) {
       MpvConfigWriter.setOptionString("af", "dynaudnorm")
     }
   }
@@ -388,7 +391,14 @@ class MPVView(
     val bold = if (subtitlesPreferences.bold.get()) "yes" else "no"
     val italic = if (subtitlesPreferences.italic.get()) "yes" else "no"
     val justify = subtitlesPreferences.justification.get().value
-    val textColor = subtitlesPreferences.textColor.get().toColorHexString()
+    val rawTextColor = subtitlesPreferences.textColor.get()
+    val textColor = if (playerPreferences.darkRoomComfort.get() &&
+      androidx.compose.ui.graphics.Color(rawTextColor).luminance() > 0.65f
+    ) {
+      "#FFC8C4BC"
+    } else {
+      rawTextColor.toColorHexString()
+    }
     val backgroundColor = subtitlesPreferences.backgroundColor.get().toColorHexString()
     val borderColor = subtitlesPreferences.borderColor.get().toColorHexString()
     val borderSize = subtitlesPreferences.borderSize.get().toString()
