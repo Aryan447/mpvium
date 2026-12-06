@@ -101,6 +101,7 @@ import app.aryan447.mpvium.R
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.AudioPreferences
 import app.aryan447.mpvium.preferences.CustomScriptButton
+import app.aryan447.mpvium.preferences.GesturePreferences
 import app.aryan447.mpvium.preferences.PlayerLayout
 import app.aryan447.mpvium.preferences.PlayerPreferences
 import app.aryan447.mpvium.preferences.SubtitlesPreferences
@@ -115,6 +116,7 @@ import app.aryan447.mpvium.ui.player.PlayerUpdates
 import app.aryan447.mpvium.ui.player.PlayerViewModel
 import app.aryan447.mpvium.ui.player.ShaderPeekState
 import app.aryan447.mpvium.ui.player.Sheets
+import app.aryan447.mpvium.ui.player.ThumbArcAction
 import app.aryan447.mpvium.ui.player.VideoAspect
 import app.aryan447.mpvium.ui.player.controls.components.BrightnessSlider
 import app.aryan447.mpvium.ui.player.controls.components.CompactSpeedIndicator
@@ -135,6 +137,7 @@ import app.aryan447.mpvium.ui.player.controls.components.SpeedControlSlider
 import app.aryan447.mpvium.ui.player.controls.components.SubtitlePositionPlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.SubtitleScalePlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.TextPlayerUpdate
+import app.aryan447.mpvium.ui.player.controls.components.ThumbArcMenu
 import app.aryan447.mpvium.ui.player.controls.components.VolumeSlider
 import app.aryan447.mpvium.ui.player.controls.components.sheets.toFixed
 import app.aryan447.mpvium.ui.theme.LocalGlass
@@ -1692,6 +1695,39 @@ fun PlayerControls(
           }
         }
 
+      }
+
+      val gesturePreferences = koinInject<GesturePreferences>()
+      val thumbArcEnabled by gesturePreferences.thumbArcEnabled.collectAsState()
+      val thumbArcCorner by gesturePreferences.thumbArcCorner.collectAsState()
+      val thumbArcActionsRaw by gesturePreferences.thumbArcActions.collectAsState()
+      val currentSheet by viewModel.sheetShown.collectAsState()
+
+      if (!isTv && thumbArcEnabled && !areControlsLocked && currentSheet == Sheets.None && panelShown == Panels.None) {
+        val thumbArcActions = remember(thumbArcActionsRaw) { gesturePreferences.parsedThumbArcActions() }
+        ThumbArcMenu(
+          corner = thumbArcCorner,
+          actions = thumbArcActions,
+          onAction = { action ->
+            resetControlsTimestamp = System.currentTimeMillis()
+            when (action) {
+              ThumbArcAction.Speed -> onOpenSheet(Sheets.PlaybackSpeed)
+              ThumbArcAction.Subtitles -> onOpenSheet(Sheets.SubtitleTracks)
+              ThumbArcAction.Audio -> onOpenSheet(Sheets.AudioTracks)
+              ThumbArcAction.Aspect -> viewModel.changeVideoAspect(
+                when (viewModel.videoAspect.value) {
+                  VideoAspect.Fit -> VideoAspect.Crop
+                  VideoAspect.Crop -> VideoAspect.Stretch
+                  VideoAspect.Stretch -> VideoAspect.Fit
+                },
+              )
+              ThumbArcAction.Lock -> viewModel.lockControls()
+              ThumbArcAction.ClarifyRewind -> viewModel.triggerClarifyRewind()
+              ThumbArcAction.Chapters -> onOpenSheet(Sheets.Chapters)
+              ThumbArcAction.DarkRoomComfort -> viewModel.setDarkRoomComfort(!darkRoomComfort)
+            }
+          },
+        )
       }
     }
 

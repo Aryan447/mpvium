@@ -1,0 +1,226 @@
+package app.aryan447.mpvium.ui.player.controls.components
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AspectRatio
+import androidx.compose.material.icons.outlined.Audiotrack
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Replay10
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Subtitles
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import app.aryan447.mpvium.ui.player.ThumbArcAction
+import app.aryan447.mpvium.ui.player.ThumbArcCorner
+import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
+import app.aryan447.mpvium.ui.theme.spacing
+import app.aryan447.mpvium.ui.utils.LocalIsTv
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * Touch-only one-handed radial/arc quick menu positioned strictly inside
+ * [WindowInsets.systemGestures] so it never conflicts with Android Back or Home gestures.
+ * Automatically hidden on Android TV.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ThumbArcMenu(
+  corner: ThumbArcCorner,
+  actions: List<ThumbArcAction>,
+  onAction: (ThumbArcAction) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  if (LocalIsTv.current || actions.isEmpty()) return
+
+  var expanded by remember { mutableStateOf(false) }
+  val haptic = LocalHapticFeedback.current
+  val colors = LocalPlayerColors.current
+  val density = LocalDensity.current
+  val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+
+  BackHandler(enabled = expanded) {
+    expanded = false
+  }
+
+  val progress by animateFloatAsState(
+    targetValue = if (expanded) 1f else 0f,
+    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+    label = "thumbArcProgress",
+  )
+  val triggerRotation by animateFloatAsState(
+    targetValue = if (expanded) 90f else 0f,
+    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    label = "thumbArcTriggerRotation",
+  )
+
+  val safeInsets = WindowInsets.systemGestures
+    .union(WindowInsets.navigationBars)
+    .union(WindowInsets.displayCutout)
+
+  val alignment = when (corner) {
+    ThumbArcCorner.BottomEnd -> Alignment.BottomEnd
+    ThumbArcCorner.BottomStart -> Alignment.BottomStart
+  }
+  val isEndCorner = (corner == ThumbArcCorner.BottomEnd) xor isRtl
+  val horizontalSign = if (isEndCorner) -1f else 1f
+
+  Box(modifier = modifier.fillMaxSize()) {
+    // Outside-tap dismissal overlay when expanded
+    AnimatedVisibility(
+      visible = expanded,
+      enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+      exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+    ) {
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            onClick = { expanded = false },
+          ),
+      )
+    }
+
+    // Anchor box strictly inside systemGestures + extra 20.dp safe margin
+    Box(
+      modifier = Modifier
+        .align(alignment)
+        .windowInsetsPadding(safeInsets)
+        .padding(
+          horizontal = MaterialTheme.spacing.large,
+          vertical = MaterialTheme.spacing.large,
+        ),
+      contentAlignment = Alignment.Center,
+    ) {
+      val radiusPx = with(density) { 112.dp.toPx() }
+      val visibleActions = actions.take(5)
+
+      if (progress > 0.02f) {
+        visibleActions.forEachIndexed { index, action ->
+          val count = visibleActions.size
+          // Fan evenly across 0..90 degrees (from horizontal inward to vertical upward)
+          val fraction = if (count == 1) 0.5f else index.toFloat() / (count - 1).toFloat()
+          val angleRad = (fraction * (PI / 2.0))
+          val dx = (cos(angleRad) * radiusPx * progress * horizontalSign).roundToInt()
+          val dy = (-sin(angleRad) * radiusPx * progress).roundToInt()
+
+          Surface(
+            onClick = {
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              expanded = false
+              onAction(action)
+            },
+            shape = CircleShape,
+            color = colors.chipFill,
+            contentColor = colors.chipIconContent,
+            tonalElevation = 6.dp,
+            shadowElevation = 4.dp,
+            border = BorderStroke(1.dp, colors.controlBorder),
+            modifier = Modifier
+              .offset { IntOffset(dx, dy) }
+              .scale(0.5f + 0.5f * progress)
+              .alpha(progress.coerceIn(0f, 1f))
+              .size(46.dp)
+              .clip(CircleShape),
+          ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+              Icon(
+                imageVector = action.icon(),
+                contentDescription = stringResource(action.titleRes),
+                modifier = Modifier.size(22.dp),
+              )
+            }
+          }
+        }
+      }
+
+      // Trigger button
+      Surface(
+        onClick = {
+          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+          expanded = !expanded
+        },
+        shape = CircleShape,
+        color = if (expanded) colors.activeFill else colors.controlFill,
+        contentColor = if (expanded) colors.activeContent else colors.controlIconContent,
+        tonalElevation = 4.dp,
+        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, colors.controlBorder),
+        modifier = Modifier
+          .size(44.dp)
+          .clip(CircleShape),
+      ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+          Icon(
+            imageVector = if (expanded) Icons.Outlined.Close else Icons.Outlined.TouchApp,
+            contentDescription = stringResource(app.aryan447.mpvium.R.string.player_thumb_arc_cd),
+            modifier = Modifier
+              .size(22.dp)
+              .rotate(triggerRotation),
+          )
+        }
+      }
+    }
+  }
+}
+
+private fun ThumbArcAction.icon(): ImageVector =
+  when (this) {
+    ThumbArcAction.Speed -> Icons.Outlined.Speed
+    ThumbArcAction.Subtitles -> Icons.Outlined.Subtitles
+    ThumbArcAction.Audio -> Icons.Outlined.Audiotrack
+    ThumbArcAction.Aspect -> Icons.Outlined.AspectRatio
+    ThumbArcAction.Lock -> Icons.Outlined.Lock
+    ThumbArcAction.ClarifyRewind -> Icons.Outlined.Replay10
+    ThumbArcAction.Chapters -> Icons.Outlined.Bookmarks
+    ThumbArcAction.DarkRoomComfort -> Icons.Outlined.Bedtime
+  }

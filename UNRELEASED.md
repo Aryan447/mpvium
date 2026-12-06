@@ -1,4 +1,5 @@
 ### Added
+- Added an optional touch-only One-Handed Thumb Arc quick menu in Settings → Player Controls, positioned safely inside system gesture insets with customizable corner and up to 5 radial actions.
 - Added a non-blocking translucent glass Side-Peek Drawer for Chapters and Up-Next Queue on landscape phones, tablets, and Android TV.
 - Added Dark-Room Comfort mode (in the player More sheet and Settings → Player → Display) to softly cap pure-white subtitle luminance and HUD brightness without altering video playback.
 - Added "What Did They Say?" Clarify Rewind, a customizable button, gesture, and TV remote mapping that rewinds 8 seconds and temporarily enables subtitles for 10 seconds.

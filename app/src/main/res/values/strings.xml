@@ -273,6 +273,7 @@
   <string name="player_side_peek_no_chapters">No chapters</string>
   <string name="player_side_peek_empty_queue">Queue is empty</string>
   <string name="player_sheets_unnamed_chapter">Chapter %1$d</string>
+  <string name="player_thumb_arc_cd">Thumb Arc quick menu</string>
   <string name="generic_close">Close</string>
   <string name="player_skip_recap">Skip recap</string>
   <string name="pref_player_seeking_title">Seeking</string>
@@ -702,6 +703,22 @@
   <string name="pref_gesture_tv_clarify_captions">Captions / Subtitles button</string>
   <string name="pref_player_dark_room_comfort">Dark-Room Comfort</string>
   <string name="pref_player_dark_room_comfort_summary">Softly cap pure-white subtitles and HUD peak brightness without altering video</string>
+  <string name="pref_thumb_arc_section_title">One-Handed Thumb Arc</string>
+  <string name="pref_thumb_arc_title">Thumb Arc quick menu</string>
+  <string name="pref_thumb_arc_summary">Show a corner radial menu safely inside system gesture insets (touch devices only)</string>
+  <string name="pref_thumb_arc_corner_title">Thumb Arc corner</string>
+  <string name="pref_thumb_arc_corner_end">Bottom trailing</string>
+  <string name="pref_thumb_arc_corner_start">Bottom leading</string>
+  <string name="pref_thumb_arc_actions_title">Quick actions (up to 5)</string>
+  <string name="pref_thumb_arc_actions_summary">Choose which actions fan out from the Thumb Arc</string>
+  <string name="pref_thumb_arc_action_speed">Speed</string>
+  <string name="pref_thumb_arc_action_subtitles">Subtitles</string>
+  <string name="pref_thumb_arc_action_audio">Audio</string>
+  <string name="pref_thumb_arc_action_aspect">Aspect</string>
+  <string name="pref_thumb_arc_action_lock">Lock</string>
+  <string name="pref_thumb_arc_action_clarify">Clarify</string>
+  <string name="pref_thumb_arc_action_chapters">Chapters</string>
+  <string name="pref_thumb_arc_action_dark_room">Dark-Room</string>
   <!-- Folders Preferences -->
   <string name="pref_folders_title">Folders</string>
   <string name="pref_folders_summary">Manage library sources and hidden folders</string>

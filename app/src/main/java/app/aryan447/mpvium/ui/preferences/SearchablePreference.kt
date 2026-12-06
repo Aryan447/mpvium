@@ -223,6 +223,13 @@ object SearchablePreferences {
                 category = "Appearance",
                 screen = PlayerControlsPreferencesScreen,
             ))
+            add(SearchablePreference(
+                key = "player.controls.thumb_arc",
+                titleRes = R.string.pref_thumb_arc_title,
+                keywords = listOf("thumb", "arc", "radial", "one-handed", "quick", "menu", "corner"),
+                category = "Appearance",
+                screen = PlayerControlsPreferencesScreen,
+            ))
 
             // Player preferences
             add(SearchablePreference(
