@@ -125,6 +125,7 @@ import app.aryan447.mpvium.ui.player.controls.components.CustomButtonsRow
 import app.aryan447.mpvium.ui.player.controls.components.HoldControlsPlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.IntroSkipChip
 import app.aryan447.mpvium.ui.player.controls.components.MultipleSpeedPlayerUpdate
+import app.aryan447.mpvium.ui.player.controls.components.AudioDisconnectPill
 import app.aryan447.mpvium.ui.player.controls.components.ClarifyRewindPill
 import app.aryan447.mpvium.ui.player.controls.components.ResumeContextPill
 import app.aryan447.mpvium.ui.player.controls.components.SeekPlayerUpdate
@@ -486,6 +487,7 @@ fun PlayerControls(
         val seekUndoPill = createRef()
         val resumeContextPill = createRef()
         val clarifyRewindPill = createRef()
+        val audioDisconnectPill = createRef()
 
         val isBrightnessSliderShown by viewModel.isBrightnessSliderShown.collectAsState()
         val isVolumeSliderShown by viewModel.isVolumeSliderShown.collectAsState()
@@ -1331,6 +1333,7 @@ fun PlayerControls(
         val accidentalSeekUndo by viewModel.accidentalSeekUndo.collectAsState()
         val resumeContextRewind by viewModel.resumeContextRewind.collectAsState()
         val clarifyRewindActive by viewModel.clarifyRewindActive.collectAsState()
+        val audioDisconnectedNotice by viewModel.audioDisconnectedNotice.collectAsState()
 
         @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
         AnimatedVisibility(
@@ -1439,6 +1442,44 @@ fun PlayerControls(
         ) {
           ClarifyRewindPill(
             onDismiss = { viewModel.cancelClarifyRewind(restoreSubtitles = false) },
+          )
+        }
+
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+        AnimatedVisibility(
+          visible = audioDisconnectedNotice &&
+            accidentalSeekUndo == null &&
+            resumeContextRewind == null &&
+            !clarifyRewindActive &&
+            !areControlsLocked,
+          enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it / 2 } +
+            fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+          exit = slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { -it / 2 } +
+            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+          modifier =
+            Modifier
+              .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+              .then(
+                if (showSystemStatusBar && (isPortrait || isModern)) {
+                  Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                } else {
+                  Modifier
+                }
+              )
+              .constrainAs(audioDisconnectPill) {
+                if (isPortrait) {
+                  top.linkTo(parent.top, 96.dp)
+                } else if (isModern) {
+                  top.linkTo(parent.top, if (showSystemStatusBar) 76.dp else 68.dp)
+                } else {
+                  top.linkTo(parent.top, 64.dp)
+                }
+                start.linkTo(parent.start, spacing.large)
+                end.linkTo(parent.end, spacing.large)
+              },
+        ) {
+          AudioDisconnectPill(
+            onResume = viewModel::resumeFromAudioDisconnect,
           )
         }
 

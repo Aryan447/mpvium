@@ -690,6 +690,10 @@ class PlayerViewModel(
   private var clarifyRewindJob: Job? = null
   private var clarifyRewindState: ClarifyRewindState? = null
 
+  private val _audioDisconnectedNotice = MutableStateFlow(false)
+  val audioDisconnectedNotice: StateFlow<Boolean> = _audioDisconnectedNotice.asStateFlow()
+  private var audioDisconnectJob: Job? = null
+
   // Volume-zero auto-subtitles state
   private var muteAutoSubState: ClarifyRewindState? = null
 
@@ -1765,6 +1769,26 @@ class PlayerViewModel(
     accidentalSeekUndoJob?.cancel()
     accidentalSeekUndoJob = null
     _accidentalSeekUndo.value = null
+  }
+
+  fun onAudioBecomingNoisy() {
+    val wasPlaying = paused != true
+    pause()
+    if (wasPlaying) {
+      audioDisconnectJob?.cancel()
+      _audioDisconnectedNotice.value = true
+      audioDisconnectJob = viewModelScope.launch(Dispatchers.Main) {
+        delay(3000L)
+        _audioDisconnectedNotice.value = false
+      }
+    }
+  }
+
+  fun resumeFromAudioDisconnect() {
+    audioDisconnectJob?.cancel()
+    audioDisconnectJob = null
+    _audioDisconnectedNotice.value = false
+    unpause()
   }
 
   fun setDarkRoomComfort(enabled: Boolean) {
