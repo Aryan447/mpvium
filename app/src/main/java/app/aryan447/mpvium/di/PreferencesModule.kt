@@ -5,6 +5,7 @@ import app.aryan447.mpvium.preferences.AdvancedPreferences
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.AudioPreferences
 import app.aryan447.mpvium.preferences.BrowserPreferences
+import app.aryan447.mpvium.preferences.CompanionPreferences
 import app.aryan447.mpvium.preferences.DecoderPreferences
 import app.aryan447.mpvium.preferences.FoldersPreferences
 import app.aryan447.mpvium.preferences.GesturePreferences
@@ -31,6 +32,7 @@ val PreferencesModule =
     singleOf(::AudioPreferences)
     singleOf(::AdvancedPreferences)
     single { BrowserPreferences(get(), androidContext()) }
+    single { CompanionPreferences(get(), androidContext()) }
     singleOf(::FoldersPreferences)
     singleOf(::StreamingPreferences)
     singleOf(::SettingsManager)

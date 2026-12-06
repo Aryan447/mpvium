@@ -50,6 +50,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.outlined.ViewQuilt
 import androidx.compose.material.icons.outlined.Audiotrack
+import androidx.compose.material.icons.outlined.CastConnected
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Code
@@ -424,6 +425,14 @@ private fun rememberDashboardSections(isTv: Boolean = LocalIsTv.current): List<D
             screen = AudioPreferencesScreen,
             container = { scheme.secondaryContainer },
             content = { scheme.onSecondaryContainer },
+          ),
+          DashboardEntry(
+            icon = Icons.Outlined.CastConnected,
+            titleRes = R.string.pref_companion_title,
+            summaryRes = R.string.pref_companion_summary,
+            screen = CompanionPreferencesScreen,
+            container = { scheme.tertiaryContainer },
+            content = { scheme.onTertiaryContainer },
           ),
         ),
       ),

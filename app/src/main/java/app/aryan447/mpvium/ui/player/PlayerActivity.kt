@@ -2041,6 +2041,18 @@ class PlayerActivity :
       // Apply track selection logic (defaults only apply when no saved state)
       trackSelector.onFileLoaded(hasState)
 
+      // Apply Companion Mode handoff start position if provided
+      val companionStartSec = intent.getDoubleExtra(
+        app.aryan447.mpvium.domain.companion.CompanionManager.EXTRA_COMPANION_START_SEC,
+        -1.0,
+      )
+      if (companionStartSec > 0.0) {
+        intent.removeExtra(app.aryan447.mpvium.domain.companion.CompanionManager.EXTRA_COMPANION_START_SEC)
+        withContext(Dispatchers.Main) {
+          viewModel.seekTo(companionStartSec.toInt(), exact = true)
+        }
+      }
+
       // Apply default zoom only if there's no saved state
       if (!hasState) {
         withContext(Dispatchers.Main) {
