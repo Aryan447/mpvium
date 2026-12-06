@@ -3175,13 +3175,46 @@ class PlayerActivity :
   ): Boolean {
     val isNoSheetOpen = viewModel.sheetShown.value == Sheets.None && viewModel.panelShown.value == Panels.None
     val areControlsVisible = viewModel.controlsShown.value
+    val isTv = app.aryan447.mpvium.utils.DeviceUtils.isTv(this)
+
+    if (viewModel.tvChapterStripIndex.value != null) {
+      when (keyCode) {
+        KeyEvent.KEYCODE_DPAD_LEFT -> {
+          viewModel.moveTvChapterStripSelection(-1)
+          return true
+        }
+        KeyEvent.KEYCODE_DPAD_RIGHT -> {
+          viewModel.moveTvChapterStripSelection(1)
+          return true
+        }
+        KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+          viewModel.confirmTvChapterStripSelection()
+          return true
+        }
+        KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> {
+          viewModel.hideTvChapterStrip()
+          return true
+        }
+      }
+    }
 
     if (areControlsVisible) {
       viewModel.keepControlsAlive()
     }
 
     when (keyCode) {
-      KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
+      KeyEvent.KEYCODE_DPAD_UP -> {
+        if (!areControlsVisible && isNoSheetOpen) {
+          if (isTv && viewModel.showTvChapterStrip()) {
+            return true
+          }
+          viewModel.showControls()
+          return true
+        }
+        return super.onKeyDown(keyCode, event)
+      }
+
+      KeyEvent.KEYCODE_DPAD_DOWN -> {
         if (!areControlsVisible && isNoSheetOpen) {
           viewModel.showControls()
           return true

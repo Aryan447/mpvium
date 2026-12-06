@@ -694,6 +694,9 @@ class PlayerViewModel(
   val audioDisconnectedNotice: StateFlow<Boolean> = _audioDisconnectedNotice.asStateFlow()
   private var audioDisconnectJob: Job? = null
 
+  private val _tvChapterStripIndex = MutableStateFlow<Int?>(null)
+  val tvChapterStripIndex: StateFlow<Int?> = _tvChapterStripIndex.asStateFlow()
+
   // Volume-zero auto-subtitles state
   private var muteAutoSubState: ClarifyRewindState? = null
 
@@ -1789,6 +1792,39 @@ class PlayerViewModel(
     audioDisconnectJob = null
     _audioDisconnectedNotice.value = false
     unpause()
+  }
+
+  fun showTvChapterStrip(): Boolean {
+    val list = chapters.value
+    if (list.isEmpty()) return false
+    val current = currentChapter.value?.coerceIn(0, list.lastIndex) ?: 0
+    _tvChapterStripIndex.value = current
+    return true
+  }
+
+  fun moveTvChapterStripSelection(delta: Int) {
+    val list = chapters.value
+    if (list.isEmpty()) {
+      _tvChapterStripIndex.value = null
+      return
+    }
+    val current = _tvChapterStripIndex.value ?: 0
+    _tvChapterStripIndex.value = (current + delta).coerceIn(0, list.lastIndex)
+  }
+
+  fun confirmTvChapterStripSelection() {
+    val idx = _tvChapterStripIndex.value ?: return
+    _tvChapterStripIndex.value = null
+    jumpToChapter(idx)
+  }
+
+  fun jumpToChapter(index: Int) {
+    MpvPlayer.mpv.setPropertyInt("chapter", index)
+    unpause()
+  }
+
+  fun hideTvChapterStrip() {
+    _tvChapterStripIndex.value = null
   }
 
   fun setDarkRoomComfort(enabled: Boolean) {

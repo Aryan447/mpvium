@@ -139,6 +139,7 @@ import app.aryan447.mpvium.ui.player.controls.components.SubtitlePositionPlayerU
 import app.aryan447.mpvium.ui.player.controls.components.SubtitleScalePlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.TextPlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.ThumbArcMenu
+import app.aryan447.mpvium.ui.player.controls.components.TvChapterPreviewStrip
 import app.aryan447.mpvium.ui.player.controls.components.VolumeSlider
 import app.aryan447.mpvium.ui.player.controls.components.sheets.toFixed
 import app.aryan447.mpvium.ui.theme.LocalGlass
@@ -1757,6 +1758,31 @@ fun PlayerControls(
       val thumbArcCorner by gesturePreferences.thumbArcCorner.collectAsState()
       val thumbArcActionsRaw by gesturePreferences.thumbArcActions.collectAsState()
       val currentSheet by viewModel.sheetShown.collectAsState()
+      val tvChapterStripIndex by viewModel.tvChapterStripIndex.collectAsState()
+
+      Box(modifier = Modifier.fillMaxSize()) {
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+        AnimatedVisibility(
+          visible = isTv && tvChapterStripIndex != null && chapters.isNotEmpty() && !areControlsLocked,
+          enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it } +
+            fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+          exit = slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
+            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+          modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+          val selectedChapterIdx = tvChapterStripIndex ?: 0
+          TvChapterPreviewStrip(
+            chapters = chapters.toImmutableList(),
+            selectedIndex = selectedChapterIdx,
+            currentChapterIndex = currentChapter,
+            onSelectChapter = { idx ->
+              viewModel.hideTvChapterStrip()
+              viewModel.jumpToChapter(idx)
+            },
+            onDismiss = viewModel::hideTvChapterStrip,
+          )
+        }
+      }
 
       if (!isTv && thumbArcEnabled && !areControlsLocked && currentSheet == Sheets.None && panelShown == Panels.None) {
         val thumbArcActions = remember(thumbArcActionsRaw) { gesturePreferences.parsedThumbArcActions() }

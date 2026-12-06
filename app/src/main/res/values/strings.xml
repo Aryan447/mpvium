@@ -277,6 +277,8 @@
   <string name="player_ends_at_time">Ends %1$s</string>
   <string name="subtitle_size_multiplier_format">Subtitles: %1$s</string>
   <string name="player_audio_disconnected_resume">Audio disconnected · Resume</string>
+  <string name="player_tv_chapter_strip_title">Chapters</string>
+  <string name="player_tv_chapter_strip_hint">Left / Right to scrub · Select to jump</string>
   <string name="generic_close">Close</string>
   <string name="player_skip_recap">Skip recap</string>
   <string name="pref_player_seeking_title">Seeking</string>

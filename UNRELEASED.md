@@ -1,4 +1,5 @@
 ### Added
+- Added a TV "Jump to Chapter" D-Pad Preview Strip: pressing Up on Android TV while controls are hidden peeks a scrubbable chapter strip.
 - Added Multi-Version Episode Grouping in Series Detail to collapse duplicate episode files into a single card with a version picker pill.
 - Added a Night / Clear Dialogue audio preset (in the Audio sheet and Settings → Audio) using libmpv dynamic range compression to boost quiet dialogue and tame loud peaks.
 - Added a 3-second Audio Disconnected · Resume pill when headphones unplug or Bluetooth disconnects and pauses playback.
