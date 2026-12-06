@@ -18,6 +18,7 @@
 
 ### Fixed
 
+- Fixed single-episode series pulling unrelated videos from the same folder into the Now Playing queue.
 - Fixed player UI freezing when tapping the title chevron on a single-episode series with no chapters.
 - Reduced battery drain during video playback by stopping background position polling, overlay recompositions, and 1 Hz notification updates while controls are hidden, and matching the display refresh rate to the video on Android 11+.
 ## Added

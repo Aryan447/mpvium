@@ -4320,6 +4320,7 @@ class PlayerActivity :
                 return@runCatching
               }
             }
+            return@runCatching
           }
         }
 
