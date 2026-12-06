@@ -85,6 +85,7 @@ object PlayerPreferencesScreen : Screen {
         "player.orientation" to 1,
         "player.save_position_on_quit" to 1,
         "player.save_position_interval" to 1,
+        "player.time_aware_resume_rewind" to 1,
         "player.close_after_eof" to 1,
         "player.autoplay" to 3,
         "player.autoplay_next" to 1,
@@ -191,6 +192,24 @@ object PlayerPreferencesScreen : Screen {
                 },
                 enabled = savePositionOnQuit,
                 modifier = Modifier.settingsHighlightTarget(highlightState, "player.save_position_interval"),
+              )
+
+              PreferenceDivider()
+
+              val timeAwareResumeRewind by preferences.timeAwareResumeRewind.collectAsState()
+              HapticSwitchPreference(
+                value = timeAwareResumeRewind,
+                onValueChange = preferences.timeAwareResumeRewind::set,
+                enabled = savePositionOnQuit,
+                icon = { PreferenceRowIcon(icon = Icons.Outlined.Replay) },
+                title = { Text(stringResource(R.string.pref_player_time_aware_resume_rewind)) },
+                summary = {
+                  Text(
+                    text = stringResource(R.string.pref_player_time_aware_resume_rewind_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.time_aware_resume_rewind"),
               )
 
               PreferenceDivider()

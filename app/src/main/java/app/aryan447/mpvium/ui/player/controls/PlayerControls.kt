@@ -123,6 +123,7 @@ import app.aryan447.mpvium.ui.player.controls.components.CustomButtonsRow
 import app.aryan447.mpvium.ui.player.controls.components.HoldControlsPlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.IntroSkipChip
 import app.aryan447.mpvium.ui.player.controls.components.MultipleSpeedPlayerUpdate
+import app.aryan447.mpvium.ui.player.controls.components.ResumeContextPill
 import app.aryan447.mpvium.ui.player.controls.components.SeekPlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.SeekUndoPill
 import app.aryan447.mpvium.ui.player.controls.components.SeekbarWithTimers
@@ -461,6 +462,7 @@ fun PlayerControls(
         val introSkipButton = createRef()
         val shaderPeekButton = createRef()
         val seekUndoPill = createRef()
+        val resumeContextPill = createRef()
 
         val isBrightnessSliderShown by viewModel.isBrightnessSliderShown.collectAsState()
         val isVolumeSliderShown by viewModel.isVolumeSliderShown.collectAsState()
@@ -1306,6 +1308,7 @@ fun PlayerControls(
         val smartSkipRemaining by viewModel.smartSkipRemaining.collectAsState()
         val shaderPeek by viewModel.shaderPeek.collectAsState()
         val accidentalSeekUndo by viewModel.accidentalSeekUndo.collectAsState()
+        val resumeContextRewind by viewModel.resumeContextRewind.collectAsState()
 
         @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
         AnimatedVisibility(
@@ -1341,6 +1344,44 @@ fun PlayerControls(
             SeekUndoPill(
               deltaSeconds = undo.deltaSeconds,
               onUndo = viewModel::undoAccidentalSeek,
+            )
+          }
+        }
+
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+        AnimatedVisibility(
+          visible = resumeContextRewind != null && accidentalSeekUndo == null && !areControlsLocked,
+          enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it / 2 } +
+            fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+          exit = slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { -it / 2 } +
+            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+          modifier =
+            Modifier
+              .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+              .then(
+                if (showSystemStatusBar && (isPortrait || isModern)) {
+                  Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                } else {
+                  Modifier
+                }
+              )
+              .constrainAs(resumeContextPill) {
+                if (isPortrait) {
+                  top.linkTo(parent.top, 96.dp)
+                } else if (isModern) {
+                  top.linkTo(parent.top, if (showSystemStatusBar) 76.dp else 68.dp)
+                } else {
+                  top.linkTo(parent.top, 64.dp)
+                }
+                start.linkTo(parent.start, spacing.large)
+                end.linkTo(parent.end, spacing.large)
+              },
+        ) {
+          val resume = resumeContextRewind
+          if (resume != null) {
+            ResumeContextPill(
+              rewoundSeconds = resume.rewoundSeconds,
+              onJumpToSavedPosition = viewModel::jumpToSavedResumePosition,
             )
           }
         }

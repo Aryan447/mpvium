@@ -665,11 +665,22 @@ class PlayerViewModel(
   private var accidentalSeekUndoJob: Job? = null
   private var scrubStartPosition: Int? = null
 
+  // Time-aware resume context rewind state
+  data class ResumeContextRewindState(
+    val savedPosition: Int,
+    val rewoundSeconds: Int,
+  )
+
+  private val _resumeContextRewind = MutableStateFlow<ResumeContextRewindState?>(null)
+  val resumeContextRewind: StateFlow<ResumeContextRewindState?> = _resumeContextRewind.asStateFlow()
+  private var resumeContextRewindJob: Job? = null
+
   private companion object {
     const val TAG = "PlayerViewModel"
     const val SEEK_COALESCE_DELAY_MS = 60L
     const val ACCIDENTAL_SEEK_UNDO_THRESHOLD_SECONDS = 25
     const val ACCIDENTAL_SEEK_UNDO_DURATION_MS = 4000L
+    const val RESUME_CONTEXT_REWIND_DURATION_MS = 2000L
 
     /**
      * Minimum gap between intermediate scrub (finger-down) seeks. Drags emit
@@ -1713,6 +1724,38 @@ class PlayerViewModel(
     accidentalSeekUndoJob?.cancel()
     accidentalSeekUndoJob = null
     _accidentalSeekUndo.value = null
+  }
+
+  fun showResumeContextRewind(
+    savedPosition: Int,
+    rewoundSeconds: Int,
+  ) {
+    if (rewoundSeconds <= 0) return
+    resumeContextRewindJob?.cancel()
+    _resumeContextRewind.value = ResumeContextRewindState(
+      savedPosition = savedPosition,
+      rewoundSeconds = rewoundSeconds,
+    )
+    resumeContextRewindJob = viewModelScope.launch(Dispatchers.Main) {
+      delay(RESUME_CONTEXT_REWIND_DURATION_MS)
+      _resumeContextRewind.value = null
+    }
+  }
+
+  fun clearResumeContextRewind() {
+    resumeContextRewindJob?.cancel()
+    resumeContextRewindJob = null
+    _resumeContextRewind.value = null
+  }
+
+  fun jumpToSavedResumePosition() {
+    val state = _resumeContextRewind.value ?: return
+    clearResumeContextRewind()
+    if (paused == true) {
+      seekToInternal(state.savedPosition, isScrubbing = false, exact = true)
+    } else {
+      seekToAndResumeInternal(state.savedPosition, exact = true)
+    }
   }
 
   private fun recordOrClearSeekUndo(

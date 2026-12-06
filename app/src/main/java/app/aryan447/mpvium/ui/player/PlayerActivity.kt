@@ -2431,6 +2431,7 @@ class PlayerActivity :
 
               isCurrentlyWatched || isFinished || wasWatchedThisSession || (oldState?.hasBeenWatched == true)
             },
+            lastWatchedAt = System.currentTimeMillis(),
           ),
         )
 
@@ -2621,7 +2622,40 @@ class PlayerActivity :
     viewModel.setVideoZoom(state.videoZoom)
 
     if (playerPreferences.savePositionOnQuit.get() && state.lastPosition != 0) {
-      MpvPlayer.mpv.setPropertyInt("time-pos", state.lastPosition)
+      val savedPos = state.lastPosition
+      val rewindSeconds = if (playerPreferences.timeAwareResumeRewind.get()) {
+        calculateContextRewindSeconds(
+          lastPosition = savedPos,
+          lastWatchedAtMs = state.lastWatchedAt,
+          nowMs = System.currentTimeMillis(),
+        )
+      } else {
+        0
+      }
+      val resumedPos = (savedPos - rewindSeconds).coerceAtLeast(0)
+      val actualRewind = savedPos - resumedPos
+      MpvPlayer.mpv.setPropertyInt("time-pos", resumedPos)
+      if (actualRewind > 0) {
+        viewModel.showResumeContextRewind(
+          savedPosition = savedPos,
+          rewoundSeconds = actualRewind,
+        )
+      }
+    }
+  }
+
+  private fun calculateContextRewindSeconds(
+    lastPosition: Int,
+    lastWatchedAtMs: Long,
+    nowMs: Long,
+  ): Int {
+    if (lastPosition <= 0 || lastWatchedAtMs <= 0L) return 0
+    val elapsedMs = (nowMs - lastWatchedAtMs).coerceAtLeast(0L)
+    return when {
+      elapsedMs < 60_000L -> 0
+      elapsedMs < 3_600_000L -> 3
+      elapsedMs < 86_400_000L -> 5
+      else -> 10
     }
   }
 

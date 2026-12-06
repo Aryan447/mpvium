@@ -50,6 +50,7 @@ class PlayerPreferences(
   val showVignette = preferenceStore.getBoolean("show_vignette", true)
   val savePositionOnQuit = preferenceStore.getBoolean("save_position", true)
   val savePositionInterval = preferenceStore.getEnum("save_position_interval", SavePositionInterval.ThirtySeconds)
+  val timeAwareResumeRewind = preferenceStore.getBoolean("time_aware_resume_rewind", true)
 
   val closeAfterReachingEndOfVideo = preferenceStore.getBoolean("close_after_eof", true)
 

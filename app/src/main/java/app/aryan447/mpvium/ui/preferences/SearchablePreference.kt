@@ -255,6 +255,13 @@ object SearchablePreferences {
                 screen = PlayerPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "player.time_aware_resume_rewind",
+                titleRes = R.string.pref_player_time_aware_resume_rewind,
+                keywords = listOf("resume", "rewind", "context", "last", "watched", "step back"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "player.close_after_eof",
                 titleRes = R.string.pref_player_close_after_eof,
                 keywords = listOf("close", "end", "playback", "quit", "finish"),
