@@ -1,4 +1,5 @@
 ### Added
+- Added drag-away seekbar scrub cancellation: sliding your finger downward away from the seekbar snaps back to where you started.
 - Added an 80ms audio micro-fade on Play and Pause for click-free transitions on headphones and speakers.
 - Added a morphing aspect-ratio preview pill when cycling Fit, Crop, Stretch, or custom aspect ratios.
 - Added elastic rubber-band overscroll and boundary haptic feedback when swiping brightness or volume past 0% or 100%.

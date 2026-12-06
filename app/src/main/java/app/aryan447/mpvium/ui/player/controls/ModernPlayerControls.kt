@@ -1602,6 +1602,10 @@ fun ModernSeekbarTrack(
 
   val density = LocalDensity.current
   val scrubTierStepPx = with(density) { 48.dp.toPx() }
+  val cancelThresholdPx = with(density) { 72.dp.toPx() }
+  val haptic = LocalHapticFeedback.current
+  var preScrubPosition by remember { mutableFloatStateOf(position) }
+  var isScrubCancelled by remember { mutableStateOf(false) }
   var scrubTier by remember { mutableIntStateOf(0) }
   var dragAnchor by remember { mutableFloatStateOf(0f) }
   var scaledDragDxPx by remember { mutableFloatStateOf(0f) }
@@ -1614,7 +1618,11 @@ fun ModernSeekbarTrack(
   val latestOnSeekingChanged by rememberUpdatedState(onSeekingChanged)
   val latestOnDragPositionChange by rememberUpdatedState(onDragPositionChange)
 
-  val displayPosition = if (isDragging) dragPosition else position
+  val displayPosition = if (isDragging) {
+    if (isScrubCancelled) preScrubPosition else dragPosition
+  } else {
+    position
+  }
   val playedFraction = if (duration > 0f) (displayPosition / duration).coerceIn(0f, 1f) else 0f
 
   val isWavy = seekbarStyle == SeekbarStyle.Wavy
@@ -1737,6 +1745,8 @@ fun ModernSeekbarTrack(
             val currDuration = latestDuration
             if (currDuration <= 0f || trackWidthPx <= 0) return@detectDragGestures
             isDragging = true
+            isScrubCancelled = false
+            preScrubPosition = latestPosition
             latestOnSeekingChanged(true)
             dragAnchor = (offset.x / trackWidthPx.toFloat()).coerceIn(0f, 1f) * currDuration
             scaledDragDxPx = 0f
@@ -1750,13 +1760,21 @@ fun ModernSeekbarTrack(
             isDragging = false
             latestOnSeekingChanged(false)
             scrubTier = 0
-            latestOnSeekTo(dragPosition, false)
+            if (isScrubCancelled) {
+              isScrubCancelled = false
+              dragPosition = preScrubPosition
+              latestOnDragPositionChange(preScrubPosition)
+              latestOnSeekTo(preScrubPosition, false)
+            } else {
+              latestOnSeekTo(dragPosition, false)
+            }
           },
           onDragCancel = {
             isDragging = false
+            isScrubCancelled = false
             latestOnSeekingChanged(false)
             scrubTier = 0
-            dragPosition = latestPosition
+            dragPosition = preScrubPosition
             latestOnDragPositionChange(dragPosition)
           },
           onDrag = { change, dragAmount ->
@@ -1764,6 +1782,17 @@ fun ModernSeekbarTrack(
             val currDuration = latestDuration
             if (currDuration <= 0f || trackWidthPx <= 0) return@detectDragGestures
             verticalDragPx += dragAmount.y
+            val nowCancelled = verticalDragPx > cancelThresholdPx
+            if (nowCancelled != isScrubCancelled) {
+              isScrubCancelled = nowCancelled
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              if (nowCancelled) {
+                latestOnDragPositionChange(preScrubPosition)
+                latestOnSeekTo(preScrubPosition, true)
+                return@detectDragGestures
+              }
+            }
+            if (isScrubCancelled) return@detectDragGestures
             val newTier = ((-verticalDragPx) / scrubTierStepPx).toInt().coerceIn(0, 3)
             if (newTier != scrubTier) scrubTier = newTier
             scaledDragDxPx += dragAmount.x * (1 shl scrubTier)
