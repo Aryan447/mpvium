@@ -1,4 +1,5 @@
 ### Added
+- Added "What Did They Say?" Clarify Rewind, a customizable button, gesture, and TV remote mapping that rewinds 8 seconds and temporarily enables subtitles for 10 seconds.
 - Added Time-Aware Resume Context Rewind, stepping back 3–10 seconds based on how long ago you last watched a video, with a 2-second pill to jump back to the exact saved spot and a toggle in Settings → Player.
 - Added an Undo pill for 4 seconds after jumping more than 25 seconds via seekbar tap, scrub, or gesture, with a toggle in Settings → Player → Seek.
 - Added an optional Support link in About that opens the website's support page.

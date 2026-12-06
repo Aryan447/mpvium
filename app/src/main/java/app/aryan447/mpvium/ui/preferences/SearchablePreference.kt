@@ -552,6 +552,13 @@ object SearchablePreferences {
                 screen = GesturePreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "gestures.tv_clarify_key",
+                titleRes = R.string.pref_gesture_tv_clarify_title,
+                keywords = listOf("clarify", "rewind", "subtitles", "what did they say", "remote", "tv"),
+                category = "Gestures",
+                screen = GesturePreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "appearance.tap_thumbnail_to_select",
                 titleRes = R.string.pref_gesture_tap_thumbnail_to_select_title,
                 summaryRes = R.string.pref_gesture_tap_thumbnail_to_select_summary,

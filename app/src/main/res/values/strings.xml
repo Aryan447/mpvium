@@ -267,6 +267,7 @@
   <string name="player_skip_intro">Skip intro</string>
   <string name="player_seek_undo_label">Jumped %1$s · Undo</string>
   <string name="player_resume_context_rewind">Resumed · -%1$ds</string>
+  <string name="player_clarify_rewind_active">Clarify · -8s</string>
   <string name="player_skip_recap">Skip recap</string>
   <string name="pref_player_seeking_title">Seeking</string>
   <string name="pref_player_close_after_eof">Close after the end of playback</string>
@@ -685,6 +686,14 @@
   <string name="pref_player_accidental_seek_undo_summary">Show an Undo pill for 4 seconds after jumping more than 25 seconds</string>
   <string name="pref_player_time_aware_resume_rewind">Time-aware resume rewind</string>
   <string name="pref_player_time_aware_resume_rewind_summary">Step back 3–10 seconds when resuming a video after a break</string>
+  <string name="pref_gesture_clarify_rewind">Clarify rewind (-8s + subtitles)</string>
+  <string name="pref_gesture_clarify_section_title">Clarify Rewind</string>
+  <string name="pref_gesture_tv_clarify_title">TV remote Clarify Rewind</string>
+  <string name="pref_gesture_tv_clarify_summary">Rewinds 8 seconds and temporarily shows subtitles for 10 seconds</string>
+  <string name="pref_gesture_tv_clarify_off">Off</string>
+  <string name="pref_gesture_tv_clarify_long_left">Long-press Left</string>
+  <string name="pref_gesture_tv_clarify_long_center">Long-press Select / Center</string>
+  <string name="pref_gesture_tv_clarify_captions">Captions / Subtitles button</string>
   <!-- Folders Preferences -->
   <string name="pref_folders_title">Folders</string>
   <string name="pref_folders_summary">Manage library sources and hidden folders</string>

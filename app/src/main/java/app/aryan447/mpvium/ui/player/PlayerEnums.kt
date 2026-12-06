@@ -33,6 +33,16 @@ enum class SingleActionGesture(
   Seek(R.string.pref_gesture_double_tap_seek),
   PlayPause(R.string.pref_gesture_double_tap_play),
   Custom(R.string.pref_gesture_double_tap_custom),
+  ClarifyRewind(R.string.pref_gesture_clarify_rewind),
+}
+
+enum class TvClarifyKey(
+  @StringRes val titleRes: Int,
+) {
+  Off(R.string.pref_gesture_tv_clarify_off),
+  LongPressLeft(R.string.pref_gesture_tv_clarify_long_left),
+  LongPressCenter(R.string.pref_gesture_tv_clarify_long_center),
+  CaptionsButton(R.string.pref_gesture_tv_clarify_captions),
 }
 
 enum class HoldGestureMode(

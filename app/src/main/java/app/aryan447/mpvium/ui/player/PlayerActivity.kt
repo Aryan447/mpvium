@@ -142,6 +142,7 @@ class PlayerActivity :
    * Preferences for player settings.
    */
   private val playerPreferences: PlayerPreferences by inject()
+  private val gesturePreferences: app.aryan447.mpvium.preferences.GesturePreferences by inject()
 
   /**
    * Preferences for audio settings.
@@ -3143,7 +3144,29 @@ class PlayerActivity :
   /**
    * System-volume steps per hardware key press (Settings > Audio).
    */
+  private var clarifyLongPressConsumed = false
+
   private fun volumeStep(): Int = audioPreferences.volumeStep.get().coerceAtLeast(1)
+
+  override fun onKeyLongPress(
+    keyCode: Int,
+    event: KeyEvent?,
+  ): Boolean {
+    val isNoSheetOpen = viewModel.sheetShown.value == Sheets.None && viewModel.panelShown.value == Panels.None
+    val areControlsVisible = viewModel.controlsShown.value
+    if (!areControlsVisible && isNoSheetOpen) {
+      val clarifyKey = gesturePreferences.tvRemoteClarifyKey.get()
+      if ((keyCode == KeyEvent.KEYCODE_DPAD_LEFT && clarifyKey == TvClarifyKey.LongPressLeft) ||
+        ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) &&
+          clarifyKey == TvClarifyKey.LongPressCenter)
+      ) {
+        clarifyLongPressConsumed = true
+        viewModel.triggerClarifyRewind()
+        return true
+      }
+    }
+    return super.onKeyLongPress(keyCode, event)
+  }
 
   @Suppress("ReturnCount", "CyclomaticComplexMethod", "LongMethod")
   override fun onKeyDown(
@@ -3184,6 +3207,13 @@ class PlayerActivity :
         }
 
         if (!areControlsVisible) {
+          if (gesturePreferences.tvRemoteClarifyKey.get() == TvClarifyKey.LongPressLeft) {
+            if (event?.repeatCount == 0) {
+              clarifyLongPressConsumed = false
+              event.startTracking()
+            }
+            return true
+          }
           viewModel.handleLeftDoubleTap()
           return true
         }
@@ -3195,8 +3225,23 @@ class PlayerActivity :
           return super.onKeyDown(keyCode, event)
         }
         if (!areControlsVisible) {
+          if (gesturePreferences.tvRemoteClarifyKey.get() == TvClarifyKey.LongPressCenter) {
+            if (event?.repeatCount == 0) {
+              clarifyLongPressConsumed = false
+              event.startTracking()
+            }
+            return true
+          }
           viewModel.pauseUnpause()
           viewModel.showControls()
+          return true
+        }
+        return super.onKeyDown(keyCode, event)
+      }
+
+      KeyEvent.KEYCODE_CAPTIONS -> {
+        if (isNoSheetOpen && gesturePreferences.tvRemoteClarifyKey.get() == TvClarifyKey.CaptionsButton) {
+          viewModel.triggerClarifyRewind()
           return true
         }
         return super.onKeyDown(keyCode, event)
@@ -3313,6 +3358,24 @@ class PlayerActivity :
         // Prevent key release from triggering mpv bindings (like seek 10 on RIGHT) while navigating sheets or controls
         if (!isNoSheetOpen || (areControlsVisible && isDpadKey)) {
           return super.onKeyUp(keyCode, event)
+        }
+        val clarifyKey = gesturePreferences.tvRemoteClarifyKey.get()
+        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && clarifyKey == TvClarifyKey.LongPressLeft) {
+          if (event?.isCanceled != true && !clarifyLongPressConsumed) {
+            viewModel.handleLeftDoubleTap()
+          }
+          clarifyLongPressConsumed = false
+          return true
+        }
+        if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) &&
+          clarifyKey == TvClarifyKey.LongPressCenter
+        ) {
+          if (event?.isCanceled != true && !clarifyLongPressConsumed) {
+            viewModel.pauseUnpause()
+            viewModel.showControls()
+          }
+          clarifyLongPressConsumed = false
+          return true
         }
         event?.let {
           if (player.onKey(it)) return true

@@ -3,6 +3,7 @@ package app.aryan447.mpvium.preferences
 import app.aryan447.mpvium.preferences.preference.PreferenceStore
 import app.aryan447.mpvium.preferences.preference.getEnum
 import app.aryan447.mpvium.ui.player.SingleActionGesture
+import app.aryan447.mpvium.ui.player.TvClarifyKey
 
 class GesturePreferences(
   preferenceStore: PreferenceStore,
@@ -28,4 +29,5 @@ class GesturePreferences(
   val mediaPlayGesture = preferenceStore.getEnum("media_play_gesture", SingleActionGesture.PlayPause)
   val mediaNextGesture = preferenceStore.getEnum("media_next_gesture", SingleActionGesture.Seek)
   val tapThumbnailToSelect = preferenceStore.getBoolean("tap_thumbnail_to_select", false)
+  val tvRemoteClarifyKey = preferenceStore.getEnum("tv_remote_clarify_key", TvClarifyKey.LongPressLeft)
 }

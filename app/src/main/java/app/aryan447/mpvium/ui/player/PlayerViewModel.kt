@@ -675,12 +675,27 @@ class PlayerViewModel(
   val resumeContextRewind: StateFlow<ResumeContextRewindState?> = _resumeContextRewind.asStateFlow()
   private var resumeContextRewindJob: Job? = null
 
+  // "What Did They Say?" Clarify Rewind state
+  private data class ClarifyRewindState(
+    val originalPos: Int,
+    val previousSid: Int,
+    val previousSubVisibility: Boolean,
+    val activatedTrackId: Int?,
+  )
+
+  private val _clarifyRewindActive = MutableStateFlow(false)
+  val clarifyRewindActive: StateFlow<Boolean> = _clarifyRewindActive.asStateFlow()
+  private var clarifyRewindJob: Job? = null
+  private var clarifyRewindState: ClarifyRewindState? = null
+
   private companion object {
     const val TAG = "PlayerViewModel"
     const val SEEK_COALESCE_DELAY_MS = 60L
     const val ACCIDENTAL_SEEK_UNDO_THRESHOLD_SECONDS = 25
     const val ACCIDENTAL_SEEK_UNDO_DURATION_MS = 4000L
     const val RESUME_CONTEXT_REWIND_DURATION_MS = 2000L
+    const val CLARIFY_REWIND_SECONDS = 8
+    const val CLARIFY_REWIND_MAX_DURATION_MS = 10_000L
 
     /**
      * Minimum gap between intermediate scrub (finger-down) seeks. Drags emit
@@ -1494,6 +1509,7 @@ class PlayerViewModel(
 
 
   fun toggleSubtitle(id: Int) {
+    cancelClarifyRewind(restoreSubtitles = false)
     val primarySid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
     val secondarySid = MpvPlayer.mpv.getPropertyInt("secondary-sid") ?: 0
 
@@ -1640,6 +1656,7 @@ class PlayerViewModel(
   private val seekSequence = AtomicInteger(0)
 
   fun seekBy(offset: Int) {
+    cancelClarifyRewind(restoreSubtitles = false)
     coalesceSeek(offset)
   }
 
@@ -1648,6 +1665,7 @@ class PlayerViewModel(
     isScrubbing: Boolean = false,
     exact: Boolean = false,
   ) {
+    cancelClarifyRewind(restoreSubtitles = false)
     if (isScrubbing) {
       if (scrubStartPosition == null) {
         scrubStartPosition = pos ?: position
@@ -1683,6 +1701,7 @@ class PlayerViewModel(
     position: Int,
     exact: Boolean = false,
   ) {
+    cancelClarifyRewind(restoreSubtitles = false)
     val preJump = scrubStartPosition ?: pos ?: position
     scrubStartPosition = null
     recordOrClearSeekUndo(preJump, position)
@@ -1755,6 +1774,75 @@ class PlayerViewModel(
       seekToInternal(state.savedPosition, isScrubbing = false, exact = true)
     } else {
       seekToAndResumeInternal(state.savedPosition, exact = true)
+    }
+  }
+
+  fun triggerClarifyRewind() {
+    viewModelScope.launch(Dispatchers.IO) {
+      val currentPos = pos ?: MpvPlayer.mpv.getPropertyInt("time-pos") ?: 0
+      val target = (currentPos - CLARIFY_REWIND_SECONDS).coerceAtLeast(0)
+      val subVis = MpvPlayer.mpv.getPropertyBoolean("sub-visibility") ?: true
+      val currentSid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
+
+      if (clarifyRewindState == null) {
+        var activatedId: Int? = null
+        if (!subVis) {
+          MpvPlayer.mpv.setPropertyBoolean("sub-visibility", true)
+        }
+        if (currentSid <= 0) {
+          val firstTrack = subtitleTracks.value.firstOrNull { it.id > 0 }
+          if (firstTrack != null) {
+            MpvPlayer.mpv.setPropertyInt("sid", firstTrack.id)
+            activatedId = firstTrack.id
+          }
+        }
+        clarifyRewindState = ClarifyRewindState(
+          originalPos = currentPos,
+          previousSid = currentSid,
+          previousSubVisibility = subVis,
+          activatedTrackId = activatedId,
+        )
+      }
+
+      _clarifyRewindActive.value = true
+      if (paused == true) {
+        seekToInternal(target, isScrubbing = false, exact = true)
+      } else {
+        seekToAndResumeInternal(target, exact = true)
+      }
+
+      clarifyRewindJob?.cancel()
+      clarifyRewindJob = viewModelScope.launch(Dispatchers.Main) {
+        val startMs = android.os.SystemClock.uptimeMillis()
+        while (isActive) {
+          delay(250L)
+          val state = clarifyRewindState ?: break
+          val elapsed = android.os.SystemClock.uptimeMillis() - startMs
+          val current = pos ?: 0
+          if (elapsed >= CLARIFY_REWIND_MAX_DURATION_MS || current > state.originalPos) {
+            cancelClarifyRewind(restoreSubtitles = true)
+            break
+          }
+        }
+      }
+    }
+  }
+
+  fun cancelClarifyRewind(restoreSubtitles: Boolean = false) {
+    clarifyRewindJob?.cancel()
+    clarifyRewindJob = null
+    val state = clarifyRewindState
+    clarifyRewindState = null
+    _clarifyRewindActive.value = false
+    if (restoreSubtitles && state != null) {
+      viewModelScope.launch(Dispatchers.IO) {
+        if (!state.previousSubVisibility) {
+          MpvPlayer.mpv.setPropertyBoolean("sub-visibility", false)
+        }
+        if (state.activatedTrackId != null && state.previousSid <= 0) {
+          MpvPlayer.mpv.setPropertyString("sid", "no")
+        }
+      }
     }
   }
 
@@ -2128,6 +2216,7 @@ class PlayerViewModel(
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
         MpvPlayer.mpv.command("keypress", CustomKeyCodes.DoubleTapLeft.keyCode)
       }
+      SingleActionGesture.ClarifyRewind -> triggerClarifyRewind()
       SingleActionGesture.None -> {}
     }
   }
@@ -2138,6 +2227,7 @@ class PlayerViewModel(
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
         MpvPlayer.mpv.command("keypress", CustomKeyCodes.DoubleTapCenter.keyCode)
       }
+      SingleActionGesture.ClarifyRewind -> triggerClarifyRewind()
       SingleActionGesture.Seek, SingleActionGesture.None -> {}
     }
   }
@@ -2148,6 +2238,7 @@ class PlayerViewModel(
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
         MpvPlayer.mpv.command("keypress", CustomKeyCodes.DoubleTapCenter.keyCode)
       }
+      SingleActionGesture.ClarifyRewind -> triggerClarifyRewind()
       SingleActionGesture.Seek, SingleActionGesture.None -> {}
     }
   }
@@ -2159,6 +2250,7 @@ class PlayerViewModel(
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
         MpvPlayer.mpv.command("keypress", CustomKeyCodes.DoubleTapRight.keyCode)
       }
+      SingleActionGesture.ClarifyRewind -> triggerClarifyRewind()
       SingleActionGesture.None -> {}
     }
   }
@@ -2170,6 +2262,7 @@ class PlayerViewModel(
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
         MpvPlayer.mpv.command("keypress", CustomKeyCodes.MediaPrevious.keyCode)
       }
+      SingleActionGesture.ClarifyRewind -> triggerClarifyRewind()
       SingleActionGesture.None -> {}
     }
   }
@@ -2180,6 +2273,7 @@ class PlayerViewModel(
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
         MpvPlayer.mpv.command("keypress", CustomKeyCodes.MediaPlay.keyCode)
       }
+      SingleActionGesture.ClarifyRewind -> triggerClarifyRewind()
       SingleActionGesture.Seek, SingleActionGesture.None -> {}
     }
   }
@@ -2191,6 +2285,7 @@ class PlayerViewModel(
       SingleActionGesture.Custom -> viewModelScope.launch(Dispatchers.IO) {
         MpvPlayer.mpv.command("keypress", CustomKeyCodes.MediaNext.keyCode)
       }
+      SingleActionGesture.ClarifyRewind -> triggerClarifyRewind()
       SingleActionGesture.None -> {}
     }
   }
