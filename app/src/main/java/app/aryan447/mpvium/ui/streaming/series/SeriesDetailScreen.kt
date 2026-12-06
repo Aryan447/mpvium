@@ -58,6 +58,8 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.browser.components.MotionPreviewOverlay
+import app.aryan447.mpvium.ui.browser.components.rememberMotionPreviewActive
 import app.aryan447.mpvium.ui.theme.glassButtonContainerColor
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
 import app.aryan447.mpvium.ui.theme.glassFilterChipColors
@@ -158,6 +160,7 @@ data class SeriesDetailScreen(
     val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
     val spoilerFreeGlobal by appearancePreferences.spoilerFreeShowMode.collectAsState()
     val spoilerFreeOverrides by appearancePreferences.spoilerFreeSeriesOverrides.collectAsState()
+    val motionPreviewEnabled by appearancePreferences.motionPreviewEnabled.collectAsState()
     val isSpoilerFree = remember(spoilerFreeGlobal, spoilerFreeOverrides, seriesId) {
       appearancePreferences.isSpoilerFreeForSeries(seriesId)
     }
@@ -765,6 +768,7 @@ data class SeriesDetailScreen(
                     onLongClick = { markAsEpisode = episode },
                     showRating = showPosterRatings,
                     spoilerFree = isSpoilerFree,
+                    motionPreviewEnabled = motionPreviewEnabled,
                     modifier = Modifier.weight(1f),
                   )
                 }
@@ -782,6 +786,7 @@ data class SeriesDetailScreen(
                 onLongClick = { markAsEpisode = episode },
                 showRating = showPosterRatings,
                 spoilerFree = isSpoilerFree,
+                motionPreviewEnabled = motionPreviewEnabled,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
               )
             }
@@ -1180,6 +1185,7 @@ private fun EpisodeThumbnail(
   episode: LocalEpisode,
   showRating: Boolean,
   spoilerFree: Boolean = false,
+  motionPreviewActive: Boolean = false,
   modifier: Modifier = Modifier,
 ) {
   val hideSpoilers = spoilerFree && !episode.isWatched
@@ -1198,6 +1204,13 @@ private fun EpisodeThumbnail(
       modifier = Modifier
         .fillMaxSize()
         .then(if (hideSpoilers) Modifier.blur(18.dp) else Modifier),
+    )
+
+    MotionPreviewOverlay(
+      video = episode.video,
+      active = motionPreviewActive,
+      spoilerSuppressed = hideSpoilers,
+      modifier = Modifier.fillMaxSize(),
     )
 
     if (hideSpoilers) {
@@ -1290,8 +1303,15 @@ fun EpisodeGridCard(
   onLongClick: (() -> Unit)? = null,
   showRating: Boolean = false,
   spoilerFree: Boolean = false,
+  motionPreviewEnabled: Boolean = false,
 ) {
   val hideSpoilers = spoilerFree && !episode.isWatched
+  val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+  val motionPreviewActive = rememberMotionPreviewActive(
+    interactionSource = interactionSource,
+    enabled = motionPreviewEnabled,
+    spoilerSuppressed = hideSpoilers,
+  )
   val episodeTitle = if (hideSpoilers) {
     episode.episodeNumber?.let { num ->
       stringResource(R.string.spoiler_free_episode_number, num)
@@ -1303,6 +1323,8 @@ fun EpisodeGridCard(
     modifier = modifier
       .clip(RoundedCornerShape(14.dp))
       .combinedClickable(
+        interactionSource = interactionSource,
+        indication = androidx.compose.material3.ripple(),
         onClick = onClick,
         onLongClick = onLongClick,
       ),
@@ -1315,6 +1337,7 @@ fun EpisodeGridCard(
         episode = episode,
         showRating = showRating,
         spoilerFree = spoilerFree,
+        motionPreviewActive = motionPreviewActive,
         modifier = Modifier.fillMaxWidth(),
       )
       Spacer(modifier = Modifier.height(6.dp))
@@ -1348,8 +1371,15 @@ fun EpisodeItemCard(
   onLongClick: (() -> Unit)? = null,
   showRating: Boolean = false,
   spoilerFree: Boolean = false,
+  motionPreviewEnabled: Boolean = false,
 ) {
   val hideSpoilers = spoilerFree && !episode.isWatched
+  val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+  val motionPreviewActive = rememberMotionPreviewActive(
+    interactionSource = interactionSource,
+    enabled = motionPreviewEnabled,
+    spoilerSuppressed = hideSpoilers,
+  )
   val episodeTitle = if (hideSpoilers) {
     episode.episodeNumber?.let { num ->
       stringResource(R.string.spoiler_free_episode_number, num)
@@ -1362,6 +1392,8 @@ fun EpisodeItemCard(
       .fillMaxWidth()
       .clip(RoundedCornerShape(16.dp))
       .combinedClickable(
+        interactionSource = interactionSource,
+        indication = androidx.compose.material3.ripple(),
         onClick = onClick,
         onLongClick = onLongClick,
       ),
@@ -1379,6 +1411,7 @@ fun EpisodeItemCard(
         episode = episode,
         showRating = showRating,
         spoilerFree = spoilerFree,
+        motionPreviewActive = motionPreviewActive,
         modifier = Modifier.width(120.dp),
       )
 

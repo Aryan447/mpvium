@@ -51,6 +51,7 @@ class AppearancePreferences(
   val showPosterRatings = preferenceStore.getBoolean("show_poster_ratings", false)
   val spoilerFreeShowMode = preferenceStore.getBoolean("spoiler_free_show_mode", false)
   val spoilerFreeSeriesOverrides = preferenceStore.getStringSet("spoiler_free_series_overrides", emptySet())
+  val motionPreviewEnabled = preferenceStore.getBoolean("motion_preview_enabled", true)
 
   fun isSpoilerFreeForSeries(seriesKey: String): Boolean {
     val overrides = spoilerFreeSeriesOverrides.get()

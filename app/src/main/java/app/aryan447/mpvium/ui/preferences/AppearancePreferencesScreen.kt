@@ -145,6 +145,7 @@ object AppearancePreferencesScreen : Screen {
                 "appearance.show_network_thumbnails" to 5,
                 "appearance.show_poster_ratings" to 5,
                 "appearance.spoiler_free_show_mode" to 5,
+                "appearance.motion_preview" to 5,
                 "appearance.show_featured_hero" to 7,
                 "appearance.home_sections" to 7,
             ),
@@ -591,6 +592,27 @@ object AppearancePreferencesScreen : Screen {
                                     )
                                 },
                                 modifier = Modifier.settingsHighlightTarget(highlightState, "appearance.spoiler_free_show_mode"),
+                            )
+
+                            PreferenceDivider()
+
+                            val motionPreviewEnabled by preferences.motionPreviewEnabled.collectAsState()
+                            HapticSwitchPreference(
+                                value = motionPreviewEnabled,
+                                onValueChange = { preferences.motionPreviewEnabled.set(it) },
+                                icon = { PreferenceRowIcon(icon = Icons.Outlined.VideoLibrary) },
+                                title = {
+                                    Text(
+                                        text = stringResource(id = R.string.pref_appearance_motion_preview_title),
+                                    )
+                                },
+                                summary = {
+                                    Text(
+                                        text = stringResource(id = R.string.pref_appearance_motion_preview_summary),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                                modifier = Modifier.settingsHighlightTarget(highlightState, "appearance.motion_preview"),
                             )
                         }
                     }

@@ -139,6 +139,14 @@ object SearchablePreferences {
                 screen = AppearancePreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "appearance.motion_preview",
+                titleRes = R.string.pref_appearance_motion_preview_title,
+                summaryRes = R.string.pref_appearance_motion_preview_summary,
+                keywords = listOf("motion", "preview", "focus", "long press", "tv", "hover", "thumbnail"),
+                category = "Appearance",
+                screen = AppearancePreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "appearance.show_speed_binge",
                 titleRes = R.string.pref_appearance_show_speed_binge_title,
                 summaryRes = R.string.pref_appearance_show_speed_binge_summary,
