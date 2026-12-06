@@ -1,4 +1,5 @@
 ### Added
+- Added a morphing aspect-ratio preview pill when cycling Fit, Crop, Stretch, or custom aspect ratios.
 - Added elastic rubber-band overscroll and boundary haptic feedback when swiping brightness or volume past 0% or 100%.
 - Added a focusable TV "Now Playing" Resume Pill at the top of the Android TV library Home screen to jump back into your most recently paused video.
 - Added Gentle Sleep Timer Fade-Out, smoothly lowering playback volume over the final 15 seconds before pausing and restoring your volume level afterward.

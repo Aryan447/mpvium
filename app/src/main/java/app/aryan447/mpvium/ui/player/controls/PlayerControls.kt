@@ -125,6 +125,7 @@ import app.aryan447.mpvium.ui.player.controls.components.CustomButtonsRow
 import app.aryan447.mpvium.ui.player.controls.components.HoldControlsPlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.IntroSkipChip
 import app.aryan447.mpvium.ui.player.controls.components.MultipleSpeedPlayerUpdate
+import app.aryan447.mpvium.ui.player.controls.components.AspectRatioMorphUpdate
 import app.aryan447.mpvium.ui.player.controls.components.AudioDisconnectPill
 import app.aryan447.mpvium.ui.player.controls.components.ClarifyRewindPill
 import app.aryan447.mpvium.ui.player.controls.components.ResumeContextPill
@@ -799,7 +800,11 @@ fun PlayerControls(
                 // Standard mode (Fit/Crop/Stretch)
                 stringResource(aspectRatio.titleRes)
               }
-              TextPlayerUpdate(displayText)
+              AspectRatioMorphUpdate(
+                label = displayText,
+                aspect = aspectRatio,
+                customRatio = currentAspectRatio,
+              )
             }
             is PlayerUpdates.ShowText ->
               TextPlayerUpdate(
