@@ -2,6 +2,10 @@ package app.aryan447.mpvium.domain.companion
 
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
 import android.util.Log
 import app.aryan447.mpvium.domain.media.model.Video
@@ -62,6 +66,7 @@ class CompanionManager(
 
   private var server: CompanionServer? = null
   private var sseJob: Job? = null
+  private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
   @Volatile
   private var hostController: CompanionHostController? = null
@@ -108,6 +113,13 @@ class CompanionManager(
   private val _isPairing = MutableStateFlow(false)
   val isPairing: StateFlow<Boolean> = _isPairing.asStateFlow()
 
+  private val _bookmarks = MutableStateFlow<List<CompanionBookmark>>(
+    runCatching {
+      json.decodeFromString<List<CompanionBookmark>>(preferences.bookmarksJson.get())
+    }.getOrDefault(emptyList()),
+  )
+  val bookmarks: StateFlow<List<CompanionBookmark>> = _bookmarks.asStateFlow()
+
   private val trustedPeerTokens: MutableMap<String, String> by lazy {
     runCatching {
       json.decodeFromString<MutableMap<String, String>>(preferences.trustedPeersJson.get())
@@ -123,6 +135,7 @@ class CompanionManager(
       stop()
       return
     }
+    registerNetworkCallback()
     refreshNetworkStatus()
     if (!CompanionNetworkUtils.isOnLocalNetwork(context)) {
       _isRunning.value = false
@@ -165,6 +178,7 @@ class CompanionManager(
   }
 
   fun stop() {
+    unregisterNetworkCallback()
     disconnectPeer()
     discovery.stopDiscovery()
     discovery.stopAdvertising()
@@ -348,6 +362,67 @@ class CompanionManager(
       title = state.title.ifBlank { "Companion Playback" },
       startPositionSec = state.positionSec,
     )
+  }
+
+  /**
+   * Watch Together: opens the peer's active stream on this device at the current timestamp
+   * without pausing the TV/Tablet so both screens play in sync.
+   */
+  fun syncWatchWithPeer() {
+    val peer = _connectedPeer.value ?: return
+    val state = _remoteState.value ?: return
+    val token = trustedPeerTokens[peer.deviceId]
+    val url = when {
+      state.activeStreamUrl.startsWith("http://") || state.activeStreamUrl.startsWith("https://") -> state.activeStreamUrl
+      state.mediaId.isNotBlank() -> client.buildStreamUrl(peer, state.mediaId, token)
+      else -> return
+    }
+    launchLocalPlayer(
+      uri = Uri.parse(url),
+      title = state.title.ifBlank { "Sync Watch" },
+      startPositionSec = state.positionSec,
+    )
+  }
+
+  fun addBookmarkFromRemoteState(note: String = "") {
+    val state = _remoteState.value ?: return
+    if (!state.hasActiveMedia) return
+    val entry = CompanionBookmark(
+      id = UUID.randomUUID().toString().take(8),
+      title = state.title.ifBlank { "Untitled" },
+      mediaId = state.mediaId,
+      positionSec = state.positionSec,
+      note = note.trim(),
+    )
+    val updated = listOf(entry) + _bookmarks.value.take(49)
+    _bookmarks.value = updated
+    preferences.bookmarksJson.set(json.encodeToString(updated))
+  }
+
+  fun deleteBookmark(id: String) {
+    val updated = _bookmarks.value.filterNot { it.id == id }
+    _bookmarks.value = updated
+    preferences.bookmarksJson.set(json.encodeToString(updated))
+  }
+
+  fun jumpToBookmark(bookmark: CompanionBookmark) {
+    val currentMediaId = _remoteState.value?.mediaId
+    if (bookmark.mediaId.isNotBlank() && bookmark.mediaId != currentMediaId) {
+      sendCommand(
+        CompanionCommand(
+          action = CompanionCommand.ACTION_PLAY_LOCAL_ID,
+          stringValue = bookmark.mediaId,
+          doubleValue = bookmark.positionSec,
+        ),
+      )
+    } else {
+      sendCommand(
+        CompanionCommand(
+          action = CompanionCommand.ACTION_SEEK_TO,
+          intValue = bookmark.positionSec.toInt(),
+        ),
+      )
+    }
   }
 
   fun playPeerLibraryItemLocally(peer: CompanionDeviceInfo, item: CompanionLibraryItem) {
@@ -593,4 +668,43 @@ class CompanionManager(
   }
 
   private fun generatePin(): String = Random.nextInt(1000, 10000).toString()
+
+  private fun registerNetworkCallback() {
+    if (networkCallback != null) return
+    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+    val request = NetworkRequest.Builder()
+      .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+      .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
+      .build()
+    val callback = object : ConnectivityManager.NetworkCallback() {
+      override fun onAvailable(network: Network) {
+        scope.launch {
+          delay(400)
+          if (preferences.enabled.get()) {
+            refreshNetworkStatus()
+            if (server == null) start() else discovery.startDiscovery(preferences.deviceId.get())
+          }
+        }
+      }
+
+      override fun onLost(network: Network) {
+        scope.launch {
+          delay(300)
+          refreshNetworkStatus()
+          if (!CompanionNetworkUtils.isOnLocalNetwork(context)) {
+            discovery.clearPeers()
+          }
+        }
+      }
+    }
+    networkCallback = callback
+    runCatching { cm.registerNetworkCallback(request, callback) }
+  }
+
+  private fun unregisterNetworkCallback() {
+    val callback = networkCallback ?: return
+    networkCallback = null
+    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+    runCatching { cm.unregisterNetworkCallback(callback) }
+  }
 }

@@ -1,7 +1,9 @@
 package app.aryan447.mpvium.ui.player
 
 import app.aryan447.mpvium.domain.anime4k.Anime4KManager
+import app.aryan447.mpvium.domain.companion.CompanionChapterInfo
 import app.aryan447.mpvium.domain.companion.CompanionCommand
+import app.aryan447.mpvium.domain.companion.CompanionChapterInfo
 import app.aryan447.mpvium.domain.companion.CompanionCommandResult
 import app.aryan447.mpvium.domain.companion.CompanionManager
 import app.aryan447.mpvium.domain.companion.CompanionMediaInfoSummary
@@ -31,12 +33,15 @@ class CompanionPlayerBridge(
 ) : CompanionManager.CompanionHostController {
 
   private var publishJob: Job? = null
+  private var sleepTimerJob: Job? = null
   private val queue = mutableListOf<CompanionQueueItem>()
   private var activeTitle: String = ""
   private var activeSubtitle: String = ""
   private var activeMediaId: String = ""
   private var activeStreamUrl: String = ""
   private var privateAudioActive: Boolean = false
+  @Volatile
+  private var sleepTimerRemainingSec: Int = 0
 
   fun attach() {
     companionManager.registerHostController(this)
@@ -71,6 +76,9 @@ class CompanionPlayerBridge(
   fun detach() {
     publishJob?.cancel()
     publishJob = null
+    sleepTimerJob?.cancel()
+    sleepTimerJob = null
+    sleepTimerRemainingSec = 0
     companionManager.unregisterHostController(this)
   }
 
@@ -177,6 +185,14 @@ class CompanionPlayerBridge(
         CompanionCommand.ACTION_STOP_PLAYBACK -> {
           MpvPlayer.mpv.command("stop")
         }
+        CompanionCommand.ACTION_JUMP_CHAPTER -> {
+          val index = command.intValue ?: 0
+          MpvPlayer.mpv.setPropertyInt("chapter", index)
+        }
+        CompanionCommand.ACTION_SET_SLEEP_TIMER -> {
+          val minutes = command.intValue ?: 0
+          startOrCancelSleepTimer(minutes)
+        }
       }
       companionManager.updateHostPlaybackState(buildPlaybackState())
     }
@@ -271,8 +287,52 @@ class CompanionPlayerBridge(
       subtitleTracks = subList,
       mediaInfo = mediaInfo,
       queue = queue.toList(),
+      chapters = viewModel.chapters.value.mapIndexed { idx, seg ->
+        CompanionChapterInfo(
+          index = idx,
+          title = seg.name,
+          timeSec = seg.start.toDouble(),
+        )
+      },
+      sleepTimerRemainingSec = sleepTimerRemainingSec,
       privateAudioActive = privateAudioActive,
       activeStreamUrl = activeStreamUrl.ifBlank { path },
     )
+  }
+
+  private fun startOrCancelSleepTimer(minutes: Int) {
+    sleepTimerJob?.cancel()
+    sleepTimerJob = null
+    if (minutes == 0) {
+      sleepTimerRemainingSec = 0
+      return
+    }
+    if (minutes < 0) {
+      sleepTimerRemainingSec = -1
+      sleepTimerJob = scope.launch(Dispatchers.Main) {
+        while (MpvPlayer.isReady) {
+          val pos = MpvPlayer.mpv.getPropertyDouble("time-pos") ?: 0.0
+          val dur = MpvPlayer.mpv.getPropertyDouble("duration") ?: 0.0
+          if (dur > 10.0 && pos >= dur - 1.5) {
+            MpvPlayer.mpv.setPropertyBoolean("pause", true)
+            sleepTimerRemainingSec = 0
+            break
+          }
+          delay(1000)
+        }
+      }
+      return
+    }
+    sleepTimerRemainingSec = minutes * 60
+    sleepTimerJob = scope.launch(Dispatchers.Main) {
+      while (sleepTimerRemainingSec > 0) {
+        delay(1000)
+        sleepTimerRemainingSec -= 1
+      }
+      if (MpvPlayer.isReady) {
+        MpvPlayer.mpv.setPropertyBoolean("pause", true)
+      }
+      sleepTimerRemainingSec = 0
+    }
   }
 }

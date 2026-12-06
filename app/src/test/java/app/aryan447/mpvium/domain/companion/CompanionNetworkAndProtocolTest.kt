@@ -41,6 +41,8 @@ class CompanionNetworkAndProtocolTest {
       maxVolume = 100,
       anime4kMode = "A_PLUS",
       privateAudioActive = true,
+      sleepTimerRemainingSec = 900,
+      chapters = listOf(CompanionChapterInfo(index = 0, title = "Intro", timeSec = 0.0)),
       audioTracks = listOf(CompanionTrackInfo(id = 1, title = "Japanese", lang = "jpn", isSelected = true)),
       subtitleTracks = listOf(CompanionTrackInfo(id = 2, title = "English", lang = "eng", isSelected = true)),
       mediaInfo = CompanionMediaInfoSummary(resolution = "1920x1080", videoCodec = "HEVC", hdrFormat = "HDR10 / PQ"),
@@ -57,5 +59,15 @@ class CompanionNetworkAndProtocolTest {
     )
     val decodedCmd = json.decodeFromString<CompanionCommand>(json.encodeToString(cmd))
     assertEquals(cmd, decodedCmd)
+
+    val bookmark = CompanionBookmark(
+      id = "bm1",
+      title = "Sample Movie",
+      mediaId = "42",
+      positionSec = 254.0,
+      note = "Opening scene",
+    )
+    val decodedBm = json.decodeFromString<CompanionBookmark>(json.encodeToString(bookmark))
+    assertEquals(bookmark, decodedBm)
   }
 }

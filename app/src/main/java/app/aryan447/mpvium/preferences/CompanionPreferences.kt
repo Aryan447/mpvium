@@ -34,4 +34,9 @@ class CompanionPreferences(
    * JSON-encoded map of trusted peer deviceId -> auth token.
    */
   val trustedPeersJson = preferenceStore.getString("companion_trusted_peers", "{}")
+
+  /**
+   * JSON-encoded list of saved Companion moment bookmarks.
+   */
+  val bookmarksJson = preferenceStore.getString("companion_bookmarks", "[]")
 }

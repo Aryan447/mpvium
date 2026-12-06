@@ -26,12 +26,18 @@ import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Hotel
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -89,6 +95,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.domain.anime4k.Anime4KManager
+import app.aryan447.mpvium.domain.companion.CompanionBookmark
 import app.aryan447.mpvium.domain.companion.CompanionCommand
 import app.aryan447.mpvium.domain.companion.CompanionDeviceInfo
 import app.aryan447.mpvium.domain.companion.CompanionDeviceType
@@ -134,6 +141,7 @@ object CompanionScreen : Screen {
     val connectionError by companionManager.connectionError.collectAsState()
     val isPairing by companionManager.isPairing.collectAsState()
     val privateAudioActive by companionManager.privateAudioPlayer.isActive.collectAsState()
+    val bookmarks by companionManager.bookmarks.collectAsState()
     val deviceName by companionPrefs.deviceName.collectAsState()
     val localLibrary by libraryRepo.library.collectAsState()
 
@@ -396,6 +404,14 @@ object CompanionScreen : Screen {
                   haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                   companionManager.pullPlaybackFromPeer()
                 },
+                onSyncWatch = {
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  companionManager.syncWatchWithPeer()
+                },
+                onBookmarkMoment = {
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  companionManager.addBookmarkFromRemoteState()
+                },
               )
 
               1 -> PeerLibraryTab(
@@ -448,9 +464,18 @@ object CompanionScreen : Screen {
               4 -> ProExtrasTab(
                 state = remoteState ?: CompanionPlaybackState(),
                 privateAudioActive = privateAudioActive,
+                bookmarks = bookmarks,
                 onTogglePrivateAudio = { enable ->
                   haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                   companionManager.togglePrivateAudio(enable)
+                },
+                onJumpBookmark = { bm ->
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  companionManager.jumpToBookmark(bm)
+                },
+                onDeleteBookmark = { id ->
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  companionManager.deleteBookmark(id)
                 },
                 onCommand = { companionManager.sendCommand(it) },
               )
@@ -675,6 +700,7 @@ private fun PeerDeviceCard(
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PeerTitlesBrowserCard(
   peer: CompanionDeviceInfo,
@@ -683,6 +709,21 @@ private fun PeerTitlesBrowserCard(
   onPlayLocally: (CompanionLibraryItem) -> Unit,
 ) {
   val spacing = MaterialTheme.spacing
+  val isTv = LocalIsTv.current
+  val tvState = rememberTvTextFieldState(isTv)
+  var query by remember { mutableStateOf("") }
+  var kindFilter by remember { mutableStateOf("all") }
+
+  val filtered = remember(items, query, kindFilter) {
+    items.filter { item ->
+      val matchesKind = kindFilter == "all" || item.kind == kindFilter
+      val matchesQuery = query.isBlank() ||
+        item.title.contains(query, ignoreCase = true) ||
+        item.subtitle.contains(query, ignoreCase = true)
+      matchesKind && matchesQuery
+    }
+  }
+
   ElevatedCard(
     shape = RoundedCornerShape(24.dp),
     modifier = Modifier.fillMaxWidth(),
@@ -704,14 +745,39 @@ private fun PeerTitlesBrowserCard(
           Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close))
         }
       }
-      if (items.isEmpty()) {
+      if (items.isNotEmpty()) {
+        OutlinedTextField(
+          value = query,
+          onValueChange = { query = it },
+          placeholder = { Text(stringResource(R.string.companion_search_library, peer.name)) },
+          leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+          singleLine = true,
+          modifier = Modifier
+            .fillMaxWidth()
+            .tvTextFieldControl(tvState),
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.smaller)) {
+          listOf(
+            "all" to R.string.companion_filter_all,
+            "movie" to R.string.companion_filter_movies,
+            "episode" to R.string.companion_filter_shows,
+          ).forEach { (key, labelRes) ->
+            FilterChip(
+              selected = kindFilter == key,
+              onClick = { kindFilter = key },
+              label = { Text(stringResource(labelRes)) },
+            )
+          }
+        }
+      }
+      if (filtered.isEmpty()) {
         Text(
           text = stringResource(R.string.companion_library_empty),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       } else {
-        items.take(25).forEach { item ->
+        filtered.forEach { item ->
           Surface(
             onClick = { onPlayLocally(item) },
             shape = RoundedCornerShape(16.dp),
@@ -800,6 +866,8 @@ private fun RemoteControlTab(
   state: CompanionPlaybackState,
   onCommand: (CompanionCommand) -> Unit,
   onPullToPhone: () -> Unit,
+  onSyncWatch: () -> Unit,
+  onBookmarkMoment: () -> Unit,
 ) {
   val spacing = MaterialTheme.spacing
   val haptic = LocalHapticFeedback.current
@@ -958,17 +1026,42 @@ private fun RemoteControlTab(
             )
           }
 
-          // Seamless Handoff button
+          // Seamless Handoff, Sync Watch & Bookmark Moment
           if (state.hasActiveMedia) {
-            OutlinedButton(
-              onClick = onPullToPhone,
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(spacing.smaller),
+            ) {
+              OutlinedButton(
+                onClick = onPullToPhone,
+                modifier = Modifier
+                  .weight(1f)
+                  .tvFocusHighlight(),
+              ) {
+                Icon(Icons.Filled.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.companion_pull_to_phone), maxLines = 1, overflow = TextOverflow.Ellipsis)
+              }
+              FilledTonalButton(
+                onClick = onSyncWatch,
+                modifier = Modifier
+                  .weight(1f)
+                  .tvFocusHighlight(),
+              ) {
+                Icon(Icons.Filled.Groups, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.companion_sync_watch), maxLines = 1, overflow = TextOverflow.Ellipsis)
+              }
+            }
+            TextButton(
+              onClick = onBookmarkMoment,
               modifier = Modifier
                 .fillMaxWidth()
                 .tvFocusHighlight(),
             ) {
-              Icon(Icons.Filled.SwapHoriz, contentDescription = null)
-              Spacer(Modifier.width(8.dp))
-              Text(stringResource(R.string.companion_pull_to_phone))
+              Icon(Icons.Filled.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(Modifier.width(6.dp))
+              Text(stringResource(R.string.companion_bookmark_moment))
             }
           }
         }
@@ -1311,6 +1404,45 @@ private fun TracksAndSubtitlesTab(
         }
       }
     }
+
+    if (state.chapters.isNotEmpty()) {
+      item {
+        Text(stringResource(R.string.companion_chapters_title), style = MaterialTheme.typography.titleMedium)
+      }
+      items(state.chapters, key = { it.index }) { chapter ->
+        Surface(
+          onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            onCommand(CompanionCommand(action = CompanionCommand.ACTION_JUMP_CHAPTER, intValue = chapter.index))
+          },
+          shape = RoundedCornerShape(16.dp),
+          color = MaterialTheme.colorScheme.surfaceContainerLow,
+          modifier = Modifier
+            .fillMaxWidth()
+            .tvFocusHighlight(),
+        ) {
+          Row(
+            modifier = Modifier.padding(spacing.small),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Row(
+              horizontalArrangement = Arrangement.spacedBy(spacing.smaller),
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier.weight(1f),
+            ) {
+              Icon(Icons.Filled.List, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+              Text(chapter.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(
+              text = formatSeconds(chapter.timeSec.toLong()),
+              style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
+      }
+    }
   }
 }
 
@@ -1319,7 +1451,10 @@ private fun TracksAndSubtitlesTab(
 private fun ProExtrasTab(
   state: CompanionPlaybackState,
   privateAudioActive: Boolean,
+  bookmarks: List<CompanionBookmark>,
   onTogglePrivateAudio: (Boolean) -> Unit,
+  onJumpBookmark: (CompanionBookmark) -> Unit,
+  onDeleteBookmark: (String) -> Unit,
   onCommand: (CompanionCommand) -> Unit,
 ) {
   val spacing = MaterialTheme.spacing
@@ -1362,6 +1497,100 @@ private fun ProExtrasTab(
             checked = privateAudioActive || state.privateAudioActive,
             onCheckedChange = onTogglePrivateAudio,
           )
+        }
+      }
+    }
+
+    // Sleep Timer
+    item {
+      ElevatedCard(shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(spacing.medium), verticalArrangement = Arrangement.spacedBy(spacing.smaller)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              Icon(Icons.Filled.Hotel, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+              Text(stringResource(R.string.companion_sleep_timer_title), style = MaterialTheme.typography.titleSmall)
+            }
+            if (state.sleepTimerRemainingSec != 0) {
+              val label = if (state.sleepTimerRemainingSec < 0) {
+                stringResource(R.string.companion_sleep_end_of_video)
+              } else {
+                formatSeconds(state.sleepTimerRemainingSec.toLong())
+              }
+              Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+                color = MaterialTheme.colorScheme.primary,
+              )
+            }
+          }
+          FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.smaller), verticalArrangement = Arrangement.spacedBy(spacing.extraSmall)) {
+            listOf(
+              0 to R.string.companion_sleep_off,
+              15 to R.string.companion_sleep_15m,
+              30 to R.string.companion_sleep_30m,
+              45 to R.string.companion_sleep_45m,
+              60 to R.string.companion_sleep_60m,
+              -1 to R.string.companion_sleep_end_of_video,
+            ).forEach { (mins, labelRes) ->
+              val selected = when {
+                mins == 0 -> state.sleepTimerRemainingSec == 0
+                mins < 0 -> state.sleepTimerRemainingSec < 0
+                else -> state.sleepTimerRemainingSec > 0 && (state.sleepTimerRemainingSec + 59) / 60 == mins
+              }
+              FilterChip(
+                selected = selected,
+                onClick = {
+                  haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                  onCommand(CompanionCommand(action = CompanionCommand.ACTION_SET_SLEEP_TIMER, intValue = mins))
+                },
+                label = { Text(stringResource(labelRes)) },
+              )
+            }
+          }
+        }
+      }
+    }
+
+    // Saved Moment Bookmarks
+    if (bookmarks.isNotEmpty()) {
+      item {
+        ElevatedCard(shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+          Column(modifier = Modifier.padding(spacing.medium), verticalArrangement = Arrangement.spacedBy(spacing.smaller)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              Icon(Icons.Filled.Bookmarks, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+              Text(stringResource(R.string.companion_bookmarks_title), style = MaterialTheme.typography.titleSmall)
+            }
+            bookmarks.forEach { bm ->
+              Surface(
+                onClick = { onJumpBookmark(bm) },
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                Row(
+                  modifier = Modifier.padding(horizontal = spacing.small, vertical = spacing.smaller),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Column(modifier = Modifier.weight(1f)) {
+                    Text(bm.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                      text = formatSeconds(bm.positionSec.toLong()),
+                      style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                      color = MaterialTheme.colorScheme.primary,
+                    )
+                  }
+                  IconButton(onClick = { onDeleteBookmark(bm.id) }) {
+                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.generic_cancel))
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }

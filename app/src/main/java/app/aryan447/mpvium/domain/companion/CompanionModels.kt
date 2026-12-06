@@ -72,6 +72,23 @@ data class CompanionQueueItem(
 )
 
 @Serializable
+data class CompanionChapterInfo(
+  val index: Int,
+  val title: String,
+  val timeSec: Double,
+)
+
+@Serializable
+data class CompanionBookmark(
+  val id: String,
+  val title: String,
+  val mediaId: String = "",
+  val positionSec: Double,
+  val note: String = "",
+  val createdAtMs: Long = System.currentTimeMillis(),
+)
+
+@Serializable
 data class CompanionPlaybackState(
   val isPlaying: Boolean = false,
   val isPaused: Boolean = true,
@@ -93,6 +110,8 @@ data class CompanionPlaybackState(
   val subtitleTracks: List<CompanionTrackInfo> = emptyList(),
   val mediaInfo: CompanionMediaInfoSummary? = null,
   val queue: List<CompanionQueueItem> = emptyList(),
+  val chapters: List<CompanionChapterInfo> = emptyList(),
+  val sleepTimerRemainingSec: Int = 0,
   val privateAudioActive: Boolean = false,
   val activeStreamUrl: String = "",
   val updatedAtMs: Long = System.currentTimeMillis(),
@@ -159,6 +178,8 @@ data class CompanionCommand(
     const val ACTION_PRIVATE_AUDIO_START = "private_audio_start"
     const val ACTION_PRIVATE_AUDIO_STOP = "private_audio_stop"
     const val ACTION_STOP_PLAYBACK = "stop_playback"
+    const val ACTION_JUMP_CHAPTER = "jump_chapter"
+    const val ACTION_SET_SLEEP_TIMER = "set_sleep_timer"
   }
 }
 

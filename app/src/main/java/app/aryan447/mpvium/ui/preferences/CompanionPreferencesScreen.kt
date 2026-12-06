@@ -44,6 +44,7 @@ import app.aryan447.mpvium.ui.utils.rememberTvTextFieldState
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 import app.aryan447.mpvium.ui.utils.tvTextFieldControl
 import kotlinx.serialization.Serializable
+import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import org.koin.compose.koinInject
 
 @Serializable
@@ -73,13 +74,14 @@ object CompanionPreferencesScreen : Screen {
         )
       },
     ) { padding ->
-      Box(
-        modifier = Modifier
-          .fillMaxSize()
-          .padding(padding),
-        contentAlignment = Alignment.TopCenter,
-      ) {
-        LazyColumn(
+      ProvidePreferenceLocals {
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .padding(padding),
+          contentAlignment = Alignment.TopCenter,
+        ) {
+          LazyColumn(
           modifier = Modifier
             .fillMaxSize()
             .then(if (isTv) Modifier.widthIn(max = 840.dp) else Modifier),
@@ -182,6 +184,7 @@ object CompanionPreferencesScreen : Screen {
             }
           }
         }
+      }
       }
     }
   }

@@ -1138,4 +1138,18 @@
   <string name="pref_companion_require_pin_summary">Protect control and library access with a 4-digit PIN</string>
   <string name="pref_companion_device_name">Device name</string>
   <string name="pref_companion_open">Open Companion Mode</string>
+  <string name="companion_filter_all">All</string>
+  <string name="companion_filter_movies">Movies</string>
+  <string name="companion_filter_shows">Shows</string>
+  <string name="companion_sync_watch">Watch together</string>
+  <string name="companion_bookmark_moment">Bookmark this moment</string>
+  <string name="companion_chapters_title">Chapters</string>
+  <string name="companion_sleep_timer_title">Sleep timer</string>
+  <string name="companion_sleep_off">Off</string>
+  <string name="companion_sleep_15m">15m</string>
+  <string name="companion_sleep_30m">30m</string>
+  <string name="companion_sleep_45m">45m</string>
+  <string name="companion_sleep_60m">60m</string>
+  <string name="companion_sleep_end_of_video">End of video</string>
+  <string name="companion_bookmarks_title">Moment bookmarks</string>
 </resources>
