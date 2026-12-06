@@ -268,6 +268,12 @@
   <string name="player_seek_undo_label">Jumped %1$s · Undo</string>
   <string name="player_resume_context_rewind">Resumed · -%1$ds</string>
   <string name="player_clarify_rewind_active">Clarify · -8s</string>
+  <string name="player_side_peek_chapters">Chapters</string>
+  <string name="player_side_peek_queue">Queue</string>
+  <string name="player_side_peek_no_chapters">No chapters</string>
+  <string name="player_side_peek_empty_queue">Queue is empty</string>
+  <string name="player_sheets_unnamed_chapter">Chapter %1$d</string>
+  <string name="generic_close">Close</string>
   <string name="player_skip_recap">Skip recap</string>
   <string name="pref_player_seeking_title">Seeking</string>
   <string name="pref_player_close_after_eof">Close after the end of playback</string>

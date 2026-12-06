@@ -15,6 +15,9 @@ import app.aryan447.mpvium.ui.player.TrackNode
 import app.aryan447.mpvium.ui.player.controls.components.sheets.AspectRatioSheet
 import app.aryan447.mpvium.ui.player.controls.components.sheets.AudioTracksSheet
 import app.aryan447.mpvium.ui.player.controls.components.sheets.ChaptersSheet
+import app.aryan447.mpvium.ui.player.controls.components.sheets.SidePeekDrawer
+import app.aryan447.mpvium.ui.player.controls.components.sheets.SidePeekTab
+import app.aryan447.mpvium.ui.player.controls.components.sheets.shouldUseSidePeekDrawer
 import app.aryan447.mpvium.ui.player.controls.components.sheets.DecodersSheet
 import app.aryan447.mpvium.ui.player.controls.components.sheets.ExplainSheet
 import app.aryan447.mpvium.ui.player.controls.components.sheets.FrameNavigationSheet
@@ -257,12 +260,32 @@ fun PlayerSheets(
 
     Sheets.Chapters -> {
       if (chapter == null) return
-      ChaptersSheet(
-        chapters,
-        currentChapter = chapter,
-        onClick = { onSeekToChapter(chapters.indexOf(it)) },
-        onDismissRequest,
-      )
+      if (shouldUseSidePeekDrawer()) {
+        LaunchedEffect(Unit) {
+          viewModel.refreshPlaylistItems()
+        }
+        val playlist by viewModel.playlistItems.collectAsState()
+        val currentPos by viewModel.pos.collectAsState()
+        val totalDuration by viewModel.duration.collectAsState()
+        SidePeekDrawer(
+          initialTab = SidePeekTab.Chapters,
+          chapters = chapters,
+          currentChapter = chapter,
+          currentPositionSeconds = currentPos ?: 0,
+          durationSeconds = totalDuration ?: 0,
+          playlist = playlist.toImmutableList(),
+          onSelectChapter = onSeekToChapter,
+          onSelectPlaylistItem = { item -> viewModel.playPlaylistItem(item.index) },
+          onDismissRequest = onDismissRequest,
+        )
+      } else {
+        ChaptersSheet(
+          chapters,
+          currentChapter = chapter,
+          onClick = { onSeekToChapter(chapters.indexOf(it)) },
+          onDismissRequest,
+        )
+      }
     }
 
     Sheets.Decoders -> {
@@ -419,7 +442,21 @@ fun PlayerSheets(
       val playlist by viewModel.playlistItems.collectAsState()
       val playerPreferences = koinInject<app.aryan447.mpvium.preferences.PlayerPreferences>()
 
-      if (playlist.isNotEmpty()) {
+      if (shouldUseSidePeekDrawer()) {
+        val currentPos by viewModel.pos.collectAsState()
+        val totalDuration by viewModel.duration.collectAsState()
+        SidePeekDrawer(
+          initialTab = SidePeekTab.Queue,
+          chapters = chapters,
+          currentChapter = chapter,
+          currentPositionSeconds = currentPos ?: 0,
+          durationSeconds = totalDuration ?: 0,
+          playlist = playlist.toImmutableList(),
+          onSelectChapter = onSeekToChapter,
+          onSelectPlaylistItem = { item -> viewModel.playPlaylistItem(item.index) },
+          onDismissRequest = onDismissRequest,
+        )
+      } else if (playlist.isNotEmpty()) {
         val playlistImmutable = playlist.toImmutableList()
         val totalCount = viewModel.getPlaylistTotalCount()
         val isM3U = viewModel.isPlaylistM3U()

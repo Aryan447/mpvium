@@ -1,4 +1,5 @@
 ### Added
+- Added a non-blocking translucent glass Side-Peek Drawer for Chapters and Up-Next Queue on landscape phones, tablets, and Android TV.
 - Added Dark-Room Comfort mode (in the player More sheet and Settings → Player → Display) to softly cap pure-white subtitle luminance and HUD brightness without altering video playback.
 - Added "What Did They Say?" Clarify Rewind, a customizable button, gesture, and TV remote mapping that rewinds 8 seconds and temporarily enables subtitles for 10 seconds.
 - Added Time-Aware Resume Context Rewind, stepping back 3–10 seconds based on how long ago you last watched a video, with a 2-second pill to jump back to the exact saved spot and a toggle in Settings → Player.
