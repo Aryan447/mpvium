@@ -1,4 +1,5 @@
 ### Added
+- Added a live subtitle scale multiplier (`1.15×`) and one-tap Reset chip to the pinch-to-resize subtitle preview pill.
 - Added Tap-to-Peek End-Time Clock: tapping the player duration timer now cycles through Total, Remaining, and speed-adjusted "Ends HH:MM" wall-clock time.
 - Added Volume-Zero Auto-Subtitles in Settings → Subtitles to automatically enable subtitles when volume hits 0% and restore your previous state when raised.
 - Added muted Motion Preview on media cards (after 1.5s D-Pad focus on Android TV or press-and-hold on mobile/tablet), automatically suppressed for unwatched episodes in Spoiler-Free Show Mode, with a toggle in Settings → Appearance.

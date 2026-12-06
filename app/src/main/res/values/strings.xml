@@ -275,6 +275,8 @@
   <string name="player_sheets_unnamed_chapter">Chapter %1$d</string>
   <string name="player_thumb_arc_cd">Thumb Arc quick menu</string>
   <string name="player_ends_at_time">Ends %1$s</string>
+  <string name="subtitle_size_multiplier_format">Subtitles: %1$s</string>
+  <string name="generic_reset">Reset</string>
   <string name="generic_close">Close</string>
   <string name="player_skip_recap">Skip recap</string>
   <string name="pref_player_seeking_title">Seeking</string>

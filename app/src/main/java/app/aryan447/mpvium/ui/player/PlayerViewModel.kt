@@ -108,6 +108,7 @@ class PlayerViewModel(
   private val decoderPreferences: app.aryan447.mpvium.preferences.DecoderPreferences by inject()
   private val anime4kManager: app.aryan447.mpvium.domain.anime4k.Anime4KManager by inject()
   private val browserPreferences: app.aryan447.mpvium.preferences.BrowserPreferences by inject()
+  private val subtitleProfileRepository: app.aryan447.mpvium.repository.SubtitleProfileRepository by inject()
 
   // Playlist items for the playlist sheet
   private val _playlistItems = kotlinx.coroutines.flow.MutableStateFlow<List<app.aryan447.mpvium.ui.player.controls.components.sheets.PlaylistItem>>(emptyList())
@@ -1531,6 +1532,22 @@ class PlayerViewModel(
     val primarySid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
     val secondarySid = MpvPlayer.mpv.getPropertyInt("secondary-sid") ?: 0
     return (id == primarySid && primarySid > 0) || (id == secondarySid && secondarySid > 0)
+  }
+
+  fun resetSubtitleScale() {
+    viewModelScope.launch(Dispatchers.IO) {
+      MpvPlayer.mpv.setPropertyFloat("sub-scale", 1f)
+      if (subtitlesPreferences.subtitleScope.get() == app.aryan447.mpvium.preferences.SubtitleScope.PER_TITLE) {
+        val title = currentMediaTitle.ifBlank { MpvPlayer.mpv.getPropertyString("media-title") ?: "" }
+        val filePath = currentFilePath ?: MpvPlayer.mpv.getPropertyString("path")
+        val key = subtitleProfileRepository.resolveKey(title, filePath)
+        val currentPos = MpvPlayer.mpv.getPropertyInt("sub-pos") ?: subtitlesPreferences.subPos.get()
+        subtitleProfileRepository.saveProfile(key, subPos = currentPos, subScale = 1f)
+      } else {
+        subtitlesPreferences.subScale.set(1f)
+      }
+      playerUpdate.update { PlayerUpdates.SubtitleScale(100, isReset = true) }
+    }
   }
 
   private fun getFileNameFromUri(uri: Uri): String? =

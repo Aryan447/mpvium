@@ -130,8 +130,11 @@ fun SubtitlePositionPlayerUpdate(
 fun SubtitleScalePlayerUpdate(
   scalePercent: Int,
   isReset: Boolean = false,
+  onReset: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
+  val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+  val scaleMultiplier = java.lang.String.format(java.util.Locale.US, "%.2f×", scalePercent / 100f)
   PlayerUpdate(
     shape = RoundedCornerShape(20.dp),
     modifier = modifier,
@@ -155,7 +158,7 @@ fun SubtitleScalePlayerUpdate(
           text = if (isReset) {
             stringResource(R.string.subtitle_size_reset, scalePercent)
           } else {
-            stringResource(R.string.subtitle_size_format, scalePercent)
+            stringResource(R.string.subtitle_size_multiplier_format, scaleMultiplier)
           },
           fontFamily = FontFamily.Monospace,
           fontWeight = FontWeight.Bold,
@@ -163,6 +166,23 @@ fun SubtitleScalePlayerUpdate(
           color = MaterialTheme.colorScheme.onSurface,
           style = MaterialTheme.typography.bodyMedium,
         )
+        if (!isReset && scalePercent != 100 && onReset != null) {
+          androidx.compose.material3.Surface(
+            onClick = {
+              haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+              onReset()
+            },
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+          ) {
+            Text(
+              text = stringResource(R.string.generic_reset),
+              style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+          }
+        }
       }
       if (!isReset) {
         Text(

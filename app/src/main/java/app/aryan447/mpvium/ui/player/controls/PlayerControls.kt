@@ -814,6 +814,7 @@ fun PlayerControls(
               SubtitleScalePlayerUpdate(
                 scalePercent = update.scalePercent,
                 isReset = update.isReset,
+                onReset = viewModel::resetSubtitleScale,
                 modifier = Modifier.widthIn(min = 120.dp),
               )
             }
