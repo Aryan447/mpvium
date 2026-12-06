@@ -2,7 +2,9 @@ package app.aryan447.mpvium.ui.player.controls.components.panels
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -114,8 +116,21 @@ private fun SubtitleDelayCardContent(
       onReset = onReset,
       delayType = DelayType.Subtitle,
       extraSettings = {
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+        @OptIn(ExperimentalFoundationApi::class)
         OutlinedNumericChooser(
-          label = { Text(stringResource(R.string.player_sheets_sub_delay_card_speed)) },
+          label = {
+            Text(
+              text = stringResource(R.string.player_sheets_sub_delay_card_speed),
+              modifier = Modifier.combinedClickable(
+                onClick = {},
+                onDoubleClick = {
+                  haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                  onSpeedChange(1f)
+                },
+              ),
+            )
+          },
           value = speed,
           onChange = onSpeedChange,
           max = 10f,
@@ -140,12 +155,25 @@ fun DelayCardContent( // Renamed from DelayCard and removed the Card wrapper
   extraSettings: @Composable ColumnScope.() -> Unit = {},
 ) {
     // Note: verticalScroll is now handled by DraggablePanel
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Column(
        Modifier.padding(MaterialTheme.spacing.medium),
        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
     ) {
+       @OptIn(ExperimentalFoundationApi::class)
        OutlinedNumericChooser(
-         label = { Text(stringResource(R.string.player_sheets_sub_delay_card_delay)) },
+         label = {
+           Text(
+             text = stringResource(R.string.player_sheets_sub_delay_card_delay),
+             modifier = Modifier.combinedClickable(
+               onClick = {},
+               onDoubleClick = {
+                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                 onDelayChange(0f)
+               },
+             ),
+           )
+         },
          value = delay,
          onChange = onDelayChange,
          step = 0.1f,

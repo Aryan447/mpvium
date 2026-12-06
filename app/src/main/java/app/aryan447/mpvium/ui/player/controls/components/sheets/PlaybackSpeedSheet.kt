@@ -1,7 +1,9 @@
 package app.aryan447.mpvium.ui.player.controls.components.sheets
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -132,9 +134,19 @@ fun PlaybackSpeedSheet(
         return p1 + (p2 - p1) * fraction
       }
 
-      // Speed Label and Value
+      // Speed Label and Value (double-tap to reset to 1.00x)
+      @OptIn(ExperimentalFoundationApi::class)
       Column(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium),
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaterialTheme.spacing.medium)
+            .combinedClickable(
+              onClick = {},
+              onDoubleClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onSpeedChange(1f)
+              },
+            ),
           horizontalAlignment = Alignment.CenterHorizontally
       ) {
           Text(text = stringResource(R.string.player_sheets_speed_slider_label), style = MaterialTheme.typography.bodyMedium)
