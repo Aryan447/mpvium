@@ -435,7 +435,7 @@ private fun SidePeekQueueList(
 
   val listState = rememberLazyListState()
   val haptic = LocalHapticFeedback.current
-  val currentIndex = remember(playlist) { playlist.indexOfFirst { it.isCurrentlyPlaying } }
+  val currentIndex = remember(playlist) { playlist.indexOfFirst { it.isPlaying } }
 
   LaunchedEffect(currentIndex) {
     if (currentIndex >= 0) {
@@ -450,7 +450,7 @@ private fun SidePeekQueueList(
     modifier = Modifier.fillMaxSize(),
   ) {
     itemsIndexed(playlist, key = { _, item -> item.index }) { _, item ->
-      val isPlaying = item.isCurrentlyPlaying
+      val isPlaying = item.isPlaying
       val interactionSource = remember { MutableInteractionSource() }
       val isFocused by interactionSource.collectIsFocusedAsState()
       val scheme = MaterialTheme.colorScheme

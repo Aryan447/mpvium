@@ -108,7 +108,7 @@ class PlayerViewModel(
   private val decoderPreferences: app.aryan447.mpvium.preferences.DecoderPreferences by inject()
   private val anime4kManager: app.aryan447.mpvium.domain.anime4k.Anime4KManager by inject()
   private val browserPreferences: app.aryan447.mpvium.preferences.BrowserPreferences by inject()
-  private val subtitleProfileRepository: app.aryan447.mpvium.repository.SubtitleProfileRepository by inject()
+  private val subtitleProfileRepository: app.aryan447.mpvium.repository.subtitle.SubtitleProfileRepository by inject()
 
   // Playlist items for the playlist sheet
   private val _playlistItems = kotlinx.coroutines.flow.MutableStateFlow<List<app.aryan447.mpvium.ui.player.controls.components.sheets.PlaylistItem>>(emptyList())
@@ -1863,7 +1863,7 @@ class PlayerViewModel(
   fun showTvChapterStrip(): Boolean {
     val list = chapters.value
     if (list.isEmpty()) return false
-    val current = currentChapter.value?.coerceIn(0, list.lastIndex) ?: 0
+    val current = (MpvPlayer.mpv.getPropertyInt("chapter") ?: 0).coerceIn(0, list.lastIndex)
     _tvChapterStripIndex.value = current
     return true
   }

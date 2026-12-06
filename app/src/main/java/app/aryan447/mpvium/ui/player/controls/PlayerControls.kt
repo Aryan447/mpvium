@@ -24,6 +24,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -205,21 +206,6 @@ fun PlayerControls(
   val decoderPreferences = koinInject<DecoderPreferences>()
   val invertDuration by playerPreferences.invertDuration.collectAsState()
   val showEndTime by playerPreferences.showEndTime.collectAsState()
-  val cycleDurationTimerMode: () -> Unit = {
-    resetControlsTimestamp = System.currentTimeMillis()
-    when {
-      showEndTime -> {
-        playerPreferences.showEndTime.set(false)
-        playerPreferences.invertDuration.set(false)
-      }
-      invertDuration -> {
-        playerPreferences.showEndTime.set(true)
-      }
-      else -> {
-        playerPreferences.invertDuration.set(true)
-      }
-    }
-  }
   val audioPreferences = koinInject<AudioPreferences>()
   val showSystemStatusBar by playerPreferences.showSystemStatusBar.collectAsState()
   val showSystemNavigationBar by playerPreferences.showSystemNavigationBar.collectAsState()
@@ -256,6 +242,21 @@ fun PlayerControls(
   val showSeekTime by playerPreferences.showSeekTimeWhileSeeking.collectAsState()
   var isSeeking by remember { mutableStateOf(false) }
   var resetControlsTimestamp by remember { mutableStateOf(0L) }
+  val cycleDurationTimerMode: () -> Unit = {
+    resetControlsTimestamp = System.currentTimeMillis()
+    when {
+      showEndTime -> {
+        playerPreferences.showEndTime.set(false)
+        playerPreferences.invertDuration.set(false)
+      }
+      invertDuration -> {
+        playerPreferences.showEndTime.set(true)
+      }
+      else -> {
+        playerPreferences.invertDuration.set(true)
+      }
+    }
+  }
   val seekText by viewModel.seekText.collectAsState()
   val currentChapterRaw by MpvPlayer.mpv.propFlow<Int>("chapter").collectAsState()
   val chapters by viewModel.chapters.collectAsState(persistentListOf())
@@ -1778,6 +1779,7 @@ fun PlayerControls(
       val thumbArcCorner by gesturePreferences.thumbArcCorner.collectAsState()
       val thumbArcActionsRaw by gesturePreferences.thumbArcActions.collectAsState()
       val currentSheet by viewModel.sheetShown.collectAsState()
+      val currentPanel by viewModel.panelShown.collectAsState()
       val tvChapterStripIndex by viewModel.tvChapterStripIndex.collectAsState()
 
       Box(modifier = Modifier.fillMaxSize()) {
@@ -1804,7 +1806,7 @@ fun PlayerControls(
         }
       }
 
-      if (!isTv && thumbArcEnabled && !areControlsLocked && currentSheet == Sheets.None && panelShown == Panels.None) {
+      if (!isTv && thumbArcEnabled && !areControlsLocked && currentSheet == Sheets.None && currentPanel == Panels.None) {
         val thumbArcActions = remember(thumbArcActionsRaw) { gesturePreferences.parsedThumbArcActions() }
         ThumbArcMenu(
           corner = thumbArcCorner,

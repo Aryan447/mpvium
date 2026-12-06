@@ -264,8 +264,8 @@ fun PlayerSheets(
           viewModel.refreshPlaylistItems()
         }
         val playlist by viewModel.playlistItems.collectAsState()
-        val currentPos by viewModel.pos.collectAsState()
-        val totalDuration by viewModel.duration.collectAsState()
+        val currentPos = viewModel.pos
+        val totalDuration = viewModel.duration
         SidePeekDrawer(
           initialTab = SidePeekTab.Chapters,
           chapters = chapters,
@@ -446,8 +446,8 @@ fun PlayerSheets(
       val playerPreferences = koinInject<app.aryan447.mpvium.preferences.PlayerPreferences>()
 
       if (shouldUseSidePeekDrawer()) {
-        val currentPos by viewModel.pos.collectAsState()
-        val totalDuration by viewModel.duration.collectAsState()
+        val currentPos = viewModel.pos
+        val totalDuration = viewModel.duration
         SidePeekDrawer(
           initialTab = SidePeekTab.Queue,
           chapters = chapters,

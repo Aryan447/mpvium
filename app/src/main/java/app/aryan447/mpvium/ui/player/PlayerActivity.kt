@@ -618,8 +618,8 @@ class PlayerActivity :
       androidx.compose.runtime.CompositionLocalProvider(
         app.aryan447.mpvium.ui.utils.LocalIsTv provides isTv,
       ) {
-        val currentPos by viewModel.pos.collectAsState()
-        val totalDuration by viewModel.duration.collectAsState()
+        val currentPos = viewModel.pos
+        val totalDuration = viewModel.duration
         androidx.compose.runtime.LaunchedEffect(currentPos, totalDuration) {
           val p = currentPos ?: 0
           val d = totalDuration ?: 0
@@ -2452,7 +2452,7 @@ class PlayerActivity :
 
         // Capture a resume frame snapshot for local files so Continue Watching
         // cards show the exact scene where the user left off.
-        val snapPath = filePath.ifBlank { intent.data?.toString().orEmpty() }
+        val snapPath = viewModel.currentFilePath.orEmpty().ifBlank { intent.data?.toString().orEmpty() }
         if (snapPath.isNotBlank()) {
           runCatching {
             thumbnailRepository.updateResumeSnapshot(snapPath, lastPosition)

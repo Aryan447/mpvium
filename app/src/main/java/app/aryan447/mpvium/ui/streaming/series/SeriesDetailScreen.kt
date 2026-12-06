@@ -188,6 +188,7 @@ data class SeriesDetailScreen(
     var markAsEpisode by remember { mutableStateOf<LocalEpisode?>(null) }
     // Show-level Mark as: applies to all episodes (e.g. mark whole show finished)
     var markShowAsOpen by remember { mutableStateOf(false) }
+    var versionPickerEpisodes by remember { mutableStateOf<List<LocalEpisode>?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }
 
     val currentTheme = LocalAppTheme.current
@@ -330,7 +331,6 @@ data class SeriesDetailScreen(
           }
           byEpNum.values.toList() + unnumbered
         }
-        var versionPickerEpisodes by remember { mutableStateOf<List<LocalEpisode>?>(null) }
         val backdropUrl = currentSeries.backdropUrl ?: currentSeries.posterUrl
         val fallbackVideo = currentSeries.seasons.values.firstOrNull()?.firstOrNull()?.video
 
