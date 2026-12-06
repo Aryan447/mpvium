@@ -1,4 +1,5 @@
 ### Added
+- Added Smart Controls Auto-Fade so player controls dismiss ~1.2s after finishing a seek instead of lingering for the full timeout.
 - Added Instant Resume Frame Snapshots so library thumbnails for in-progress local videos reflect the exact scene where you paused or exited.
 - Added Fine-Scrubbing Gear Shift on the seekbar: sliding your finger upward while scrubbing shifts to 0.5× and 0.25× precision with a Fine Scrubbing indicator.
 - Added drag-away seekbar scrub cancellation: sliding your finger downward away from the seekbar snaps back to where you started.

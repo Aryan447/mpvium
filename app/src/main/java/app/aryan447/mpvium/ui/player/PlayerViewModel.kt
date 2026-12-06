@@ -673,6 +673,8 @@ class PlayerViewModel(
   val accidentalSeekUndo: StateFlow<AccidentalSeekUndoState?> = _accidentalSeekUndo.asStateFlow()
   private var accidentalSeekUndoJob: Job? = null
   private var scrubStartPosition: Int? = null
+  private val _lastManualSeekUptimeMs = MutableStateFlow(0L)
+  val lastManualSeekUptimeMs: StateFlow<Long> = _lastManualSeekUptimeMs.asStateFlow()
 
   // Time-aware resume context rewind state
   data class ResumeContextRewindState(
@@ -1766,6 +1768,7 @@ class PlayerViewModel(
       val preJump = scrubStartPosition ?: pos ?: position
       scrubStartPosition = null
       recordOrClearSeekUndo(preJump, position)
+      _lastManualSeekUptimeMs.value = android.os.SystemClock.uptimeMillis()
     }
     seekToInternal(position, isScrubbing = isScrubbing, exact = exact)
   }
@@ -1796,6 +1799,7 @@ class PlayerViewModel(
     val preJump = scrubStartPosition ?: pos ?: position
     scrubStartPosition = null
     recordOrClearSeekUndo(preJump, position)
+    _lastManualSeekUptimeMs.value = android.os.SystemClock.uptimeMillis()
     seekToAndResumeInternal(position, exact = exact)
   }
 

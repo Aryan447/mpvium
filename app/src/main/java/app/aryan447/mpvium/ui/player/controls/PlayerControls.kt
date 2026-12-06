@@ -335,6 +335,8 @@ fun PlayerControls(
     }
   }
 
+  val lastManualSeekUptimeMs by viewModel.lastManualSeekUptimeMs.collectAsState()
+
   LaunchedEffect(
     controlsShown,
     paused,
@@ -345,15 +347,19 @@ fun PlayerControls(
     isUnlockSliderDragging,
     playerLayout,
     isTv,
+    lastManualSeekUptimeMs,
   ) {
     if (controlsShown && paused == false && !isSeeking && !isUnlockSliderDragging) {
-      // Use 5s on TV for remote accessibility, 2s when locked, 2.5s in Modern, otherwise user pref
-      val delayTime = when {
+      val justSeeked = !isTv && !areControlsLocked &&
+        (android.os.SystemClock.uptimeMillis() - lastManualSeekUptimeMs) < 500L
+      // Use 5s on TV for remote accessibility, 2s when locked, ~1.2s right after a seek, 2.5s in Modern, otherwise user pref
+      val baseDelay = when {
         areControlsLocked -> 2000L
         isTv -> 5000L
         isModern -> 2500L
         else -> playerTimeToDisappear.toLong()
       }
+      val delayTime = if (justSeeked) minOf(baseDelay, 1200L) else baseDelay
       delay(delayTime)
       viewModel.hideControls()
     }
