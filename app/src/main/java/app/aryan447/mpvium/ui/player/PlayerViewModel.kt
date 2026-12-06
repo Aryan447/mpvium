@@ -504,6 +504,7 @@ class PlayerViewModel(
   private var timerJob: Job? = null
   private val _remainingTime = MutableStateFlow(0)
   val remainingTime: StateFlow<Int> = _remainingTime.asStateFlow()
+  private var sleepFadeBaseVolume: Int? = null
 
   // External subtitle tracking
   private val _externalSubtitles = mutableListOf<String>()
@@ -758,16 +759,33 @@ class PlayerViewModel(
 
   fun startTimer(seconds: Int) {
     timerJob?.cancel()
+    sleepFadeBaseVolume?.let { baseVol ->
+      MpvPlayer.mpv.setPropertyInt("volume", baseVol)
+      sleepFadeBaseVolume = null
+    }
     _remainingTime.value = seconds
     if (seconds < 1) return
 
     timerJob =
       viewModelScope.launch {
+        val fadeSeconds = 15
         for (time in seconds downTo 0) {
           _remainingTime.value = time
+          if (time in 1..fadeSeconds) {
+            if (sleepFadeBaseVolume == null) {
+              sleepFadeBaseVolume = MpvPlayer.mpv.getPropertyInt("volume") ?: 100
+            }
+            val baseVol = sleepFadeBaseVolume ?: 100
+            val fadedVol = ((baseVol * time) / fadeSeconds.toFloat()).roundToInt().coerceAtLeast(0)
+            MpvPlayer.mpv.setPropertyInt("volume", fadedVol)
+          }
           delay(1000)
         }
         MpvPlayer.mpv.setPropertyBoolean("pause", true)
+        sleepFadeBaseVolume?.let { baseVol ->
+          MpvPlayer.mpv.setPropertyInt("volume", baseVol)
+          sleepFadeBaseVolume = null
+        }
         showToast(host.context.getString(R.string.toast_sleep_timer_ended))
       }
   }

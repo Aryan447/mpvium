@@ -1,4 +1,5 @@
 ### Added
+- Added Gentle Sleep Timer Fade-Out, smoothly lowering playback volume over the final 15 seconds before pausing and restoring your volume level afterward.
 - Added double-tap-to-reset on player Speed, Video Zoom, Subtitle Delay/Speed, and Audio Delay controls to snap back to neutral defaults.
 - Added a TV "Jump to Chapter" D-Pad Preview Strip: pressing Up on Android TV while controls are hidden peeks a scrubbable chapter strip.
 - Added Multi-Version Episode Grouping in Series Detail to collapse duplicate episode files into a single card with a version picker pill.
