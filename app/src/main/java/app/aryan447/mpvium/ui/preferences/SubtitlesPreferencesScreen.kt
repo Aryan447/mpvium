@@ -76,6 +76,7 @@ import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.repository.wyzie.WyzieEncodings
 import app.aryan447.mpvium.repository.wyzie.WyzieFormats
+import app.aryan447.mpvium.repository.wyzie.SubtitleSiteSources
 import app.aryan447.mpvium.repository.wyzie.WyzieLanguages
 import app.aryan447.mpvium.repository.wyzie.WyzieSources
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
@@ -157,6 +158,7 @@ object SubtitlesPreferencesScreen : Screen {
         val subtitleSaveFolder by preferences.subtitleSaveFolder.collectAsState()
         val wyzieHearingImpaired by preferences.wyzieHearingImpaired.collectAsState()
         val wyzieSources by preferences.wyzieSources.collectAsState()
+        val keylessSources by preferences.keylessSources.collectAsState()
         val wyzieFormats by preferences.wyzieFormats.collectAsState()
         val wyzieEncodings by preferences.wyzieEncodings.collectAsState()
 
@@ -517,7 +519,7 @@ object SubtitlesPreferencesScreen : Screen {
 
           // === ONLINE SUBTITLE SECTION ===
           item {
-            PreferenceSectionHeader(title = "Subtitle Search", count = 7)
+            PreferenceSectionHeader(title = "Subtitle Search", count = 8)
           }
 
           item {
@@ -582,6 +584,28 @@ object SubtitlesPreferencesScreen : Screen {
                 hasAllOption = true,
                 icon = {
                   PreferenceRowIcon(icon = Icons.Outlined.CloudDownload)
+                },
+              )
+
+              PreferenceDivider()
+
+              // Keyless subtitle websites (scraped, no API key)
+              MultiChoicePreference(
+                title = { Text("Keyless Sources") },
+                summary = {
+                  val summaryText = if (keylessSources.isEmpty() || keylessSources.contains("all")) {
+                    "All"
+                  } else {
+                    keylessSources.mapNotNull { SubtitleSiteSources.ALL[it] }.joinToString(", ")
+                  }
+                  Text(summaryText, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                },
+                values = SubtitleSiteSources.ALL,
+                selectedValues = keylessSources,
+                onValuesChange = { preferences.keylessSources.set(it) },
+                hasAllOption = true,
+                icon = {
+                  PreferenceRowIcon(icon = Icons.Outlined.Language)
                 },
               )
 

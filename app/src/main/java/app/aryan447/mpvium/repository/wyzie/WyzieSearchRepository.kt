@@ -325,7 +325,8 @@ class WyzieSearchRepository(
     private val client: OkHttpClient,
     private val json: Json,
     private val preferences: SubtitlesPreferences,
-    private val subsource: SubsourceProvider
+    private val subsource: SubsourceProvider,
+    private val sites: SubtitleSites
 ) {
     // Primary keyless provider: Stremio / Cinemeta + OpenSubtitles v3
     private val cinemetaBase = "https://v3-cinemeta.strem.io"
@@ -383,14 +384,28 @@ class WyzieSearchRepository(
             // Resolve the IMDb id once so both keyless providers can share it.
             val imdbId = runCatching { resolveImdbId(query, year, preferSeries = isSeries) }.getOrNull()
 
-            // Keyless Stremio (OpenSubtitles v3) plus SubSource when its key is set.
+            // Keyless Stremio (OpenSubtitles v3) plus SubSource when its key is set,
+            // plus the keyless subtitle websites that need no key at all.
             val stremioDeferred = async {
                 runCatching { stremioSearch(query, season, episode, year, imdbId) }.getOrNull()
+            }
+            val sitesDeferred = async {
+                runCatching {
+                    sites.searchAll(
+                        query = query,
+                        imdbId = imdbId,
+                        season = season,
+                        episode = episode,
+                        year = year,
+                        enabled = preferences.keylessSources.get(),
+                    )
+                }.getOrNull()
             }
             val subsourceDeferred = if (subsource.isConfigured) {
                 async { runCatching { subsource.search(query, imdbId, season, episode, year) } }
             } else null
             val stremioResult = stremioDeferred.await()
+            val siteResults = sitesDeferred.await()
             val subsourceAttempt = subsourceDeferred?.await()
             val subsourceResult = subsourceAttempt?.getOrNull()
             val subsourceFailure = subsourceAttempt?.exceptionOrNull()
@@ -398,7 +413,9 @@ class WyzieSearchRepository(
                 Log.w("WyzieSearchRepository", "SubSource search failed: ${subsourceFailure.message}")
             }
 
-            val keylessResults = (stremioResult ?: emptyList()) + (subsourceResult ?: emptyList())
+            val keylessResults = (stremioResult ?: emptyList()) +
+                (subsourceResult ?: emptyList()) +
+                (siteResults ?: emptyList())
             if (keylessResults.isNotEmpty()) {
                 return@withContext Result.success(filterAndSort(keylessResults, query))
             }
@@ -409,9 +426,11 @@ class WyzieSearchRepository(
                 if (subsourceFailure is SubsourceAuthException && stremioResult.isNullOrEmpty()) {
                     return@withContext Result.failure(subsourceFailure)
                 }
-                if (stremioResult != null || subsourceResult != null) return@withContext Result.success(emptyList())
+                if (stremioResult != null || subsourceResult != null) {
+                    return@withContext Result.success(emptyList())
+                }
                 // Try Wyzie without key to give better error? It will 401, so return friendly error
-                return@withContext Result.failure(IOException("No subtitles found. Try a different title or check language filters. (Stremio keyless search)"))
+                return@withContext Result.failure(IOException("No subtitles found. Try a different title or check the language filters."))
             }
             // Fallback to Wyzie with key
             var searchId = query
@@ -704,16 +723,22 @@ class WyzieSearchRepository(
 
     suspend fun download(subtitle: WyzieSubtitle, mediaTitle: String): Result<Uri> = withContext(Dispatchers.IO) {
         try {
-            val (bytes, extension) = if (subsource.isSubsourceHandle(subtitle.url)) {
-                // SubSource serves a ZIP archive that may contain several files.
-                subsource.downloadAndExtract(subtitle.url)
-            } else {
-                val response = client.newCall(Request.Builder().url(subtitle.url).build()).execute()
-                if (!response.isSuccessful) return@withContext Result.failure(Exception("Download failed: ${response.code}"))
+            val (bytes, extension) = when {
+                subsource.isSubsourceHandle(subtitle.url) ->
+                    // SubSource serves a ZIP archive that may contain several files.
+                    subsource.downloadAndExtract(subtitle.url)
+                sites.handles(subtitle.url) ->
+                    // Website scrapers resolve their own handle into a file, and
+                    // unpack an archive when the site wraps it in a ZIP.
+                    sites.download(subtitle.url)
+                else -> {
+                    val response = client.newCall(Request.Builder().url(subtitle.url).build()).execute()
+                    if (!response.isSuccessful) return@withContext Result.failure(Exception("Download failed: ${response.code}"))
 
-                val body = response.body?.bytes() ?: return@withContext Result.failure(Exception("Empty body"))
-                val urlExtension = subtitle.url.substringAfterLast("/", "").substringBefore("?").substringAfterLast(".", "")
-                body to (subtitle.format?.lowercase() ?: urlExtension.takeIf { it.isNotEmpty() } ?: "srt")
+                    val body = response.body?.bytes() ?: return@withContext Result.failure(Exception("Empty body"))
+                    val urlExtension = subtitle.url.substringAfterLast("/", "").substringBefore("?").substringAfterLast(".", "")
+                    body to (subtitle.format?.lowercase() ?: urlExtension.takeIf { it.isNotEmpty() } ?: "srt")
+                }
             }
 
             val saveFolderUri = preferences.subtitleSaveFolder.get()
