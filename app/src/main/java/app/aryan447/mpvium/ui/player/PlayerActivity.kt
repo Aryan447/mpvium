@@ -2459,6 +2459,24 @@ class PlayerActivity :
           }
         }
 
+        val newlyWatched = run {
+          val watchedThreshold = snapshotWatchedThreshold
+          val durationSeconds = duration.toFloat()
+          val currentPos = snapshotPos
+          val isFinished = (durationSeconds > 0) && (currentPos >= durationSeconds - 1)
+          val progress = if (durationSeconds > 0) currentPos.toFloat() / durationSeconds else 0f
+          val isCurrentlyWatched = progress >= (watchedThreshold / 100f)
+          val oldProgress = if (durationSeconds > 0) lastPosition.toFloat() / durationSeconds else 0f
+          val wasWatchedThisSession = oldProgress >= (watchedThreshold / 100f)
+          (isCurrentlyWatched || isFinished || wasWatchedThisSession) && (oldState?.hasBeenWatched != true)
+        }
+        if (newlyWatched) {
+          MediaLibraryEvents.postRecentlyMarkedWatched(
+            mediaIdentifier = snapshotIdentifier,
+            previousPosition = previousPosition ?: 0,
+          )
+        }
+
         // Notify after the latest position is persisted so episode/detail
         // screens refresh with the newly saved remaining time instead of
         // racing ahead with a stale read.

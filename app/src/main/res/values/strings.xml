@@ -280,6 +280,7 @@
   <string name="player_tv_chapter_strip_title">Chapters</string>
   <string name="player_tv_chapter_strip_hint">Left / Right to scrub · Select to jump</string>
   <string name="tv_library_resume_pill">Resume: %1$s · %2$s left</string>
+  <string name="library_marked_watched_undo">Marked watched · Undo</string>
   <string name="player_fine_scrubbing_label">Fine Scrubbing · %1$s</string>
   <string name="generic_close">Close</string>
   <string name="player_skip_recap">Skip recap</string>

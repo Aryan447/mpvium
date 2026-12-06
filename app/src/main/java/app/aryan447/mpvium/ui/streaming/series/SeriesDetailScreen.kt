@@ -59,6 +59,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.browser.components.MotionPreviewOverlay
+import app.aryan447.mpvium.ui.browser.components.WatchedUndoPill
 import app.aryan447.mpvium.ui.browser.components.rememberMotionPreviewActive
 import app.aryan447.mpvium.ui.theme.glassButtonContainerColor
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
@@ -868,6 +869,10 @@ data class SeriesDetailScreen(
           },
         )
       }
+
+      WatchedUndoPill(
+        onUndone = { reloadKey++ },
+      )
     }
 
     MarkAsDialog(
