@@ -1,4 +1,5 @@
 ### Added
+- Added subtle edge scrim breathing so player gradient scrims glide in slightly before controls and fade out softly afterward.
 - Added Smart Controls Auto-Fade so player controls dismiss ~1.2s after finishing a seek instead of lingering for the full timeout.
 - Added Instant Resume Frame Snapshots so library thumbnails for in-progress local videos reflect the exact scene where you paused or exited.
 - Added Fine-Scrubbing Gear Shift on the seekbar: sliding your finger upward while scrubbing shifts to 0.5× and 0.25× precision with a Fine Scrubbing indicator.

@@ -365,9 +365,15 @@ fun PlayerControls(
     }
   }
 
+  @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+  val scrimSpec = if (controlsShown && !areControlsLocked) {
+    MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+  } else {
+    MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+  }
   val transparentOverlay by animateFloatAsState(
     if (controlsShown && !areControlsLocked) .8f else 0f,
-    animationSpec = playerControlsExitAnimationSpec(),
+    animationSpec = scrimSpec,
     label = "controls_transparent_overlay",
   )
 
