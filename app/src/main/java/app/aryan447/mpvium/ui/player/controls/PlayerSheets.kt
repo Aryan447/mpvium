@@ -190,6 +190,7 @@ fun PlayerSheets(
       val isSearchingMedia by viewModel.isSearchingMedia.composeCollectAsState()
 
       // TV Show / Seasons / Episodes
+      val selectedMedia by viewModel.selectedMedia.composeCollectAsState()
       val selectedTvShow by viewModel.selectedTvShow.composeCollectAsState()
       val isFetchingTvDetails by viewModel.isFetchingTvDetails.composeCollectAsState()
       val selectedSeason by viewModel.selectedSeason.composeCollectAsState()
@@ -220,12 +221,19 @@ fun PlayerSheets(
           viewModel.searchMedia(searchTitle)
 
           // Priority: TMDB selection > query parsed > file parsed
-          val s = selectedSeason?.season_number ?: queryInfo.season ?: fileInfo.season
-          val e = selectedEpisode?.episode_number ?: queryInfo.episode ?: fileInfo.episode
-          val y = queryInfo.year ?: fileInfo.year
+          val s = selectedSeason?.season_number
+            ?: queryInfo.season
+            ?: if (selectedMedia == null) fileInfo.season else null
+          val e = selectedEpisode?.episode_number
+            ?: queryInfo.episode
+            ?: if (selectedMedia == null) fileInfo.episode else null
+          val y = queryInfo.year
+            ?: selectedMedia?.releaseYear
+            ?: if (selectedMedia == null) fileInfo.year else null
           viewModel.searchSubtitles(searchTitle, s, e, y)
         },
         onSelectMedia = { viewModel.selectMedia(it) },
+        selectedMedia = selectedMedia,
         selectedTvShow = selectedTvShow,
         isFetchingTvDetails = isFetchingTvDetails,
         selectedSeason = selectedSeason,

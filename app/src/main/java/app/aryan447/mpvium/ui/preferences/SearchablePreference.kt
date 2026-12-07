@@ -336,6 +336,14 @@ object SearchablePreferences {
                 screen = PlayerPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "player.gestures.precise_volume",
+                titleRes = R.string.pref_player_use_precise_volume,
+                summaryRes = R.string.pref_player_use_precise_volume_summary,
+                keywords = listOf("precise", "volume", "gesture", "percent", "fine", "step", "audio"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "player.gestures.pinch_to_zoom",
                 titleRes = R.string.pref_player_gestures_pinch_to_zoom,
                 keywords = listOf("zoom", "pinch", "gesture", "scale", "crop", "video"),
@@ -673,6 +681,14 @@ object SearchablePreferences {
                 screen = SubtitlesPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "subtitles.auto_position",
+                titleRes = R.string.pref_subtitles_auto_position_title,
+                summaryRes = R.string.pref_subtitles_auto_position_summary,
+                keywords = listOf("subtitle", "position", "seekbar", "overlap", "controls", "auto", "move"),
+                category = "Subtitles",
+                screen = SubtitlesPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "subtitles.fonts_dir",
                 titleRes = R.string.pref_subtitles_fonts_dir,
                 keywords = listOf("fonts", "directory", "subtitle", "custom", "folder"),
@@ -896,6 +912,14 @@ object SearchablePreferences {
                 titleRes = R.string.pref_about_title,
                 summaryRes = R.string.pref_about_summary,
                 keywords = listOf("about", "version", "licenses", "acknowledgments", "info", "app"),
+                category = "About",
+                screen = AboutScreen,
+            ))
+            add(SearchablePreference(
+                key = "about.support",
+                titleRes = R.string.pref_about_support_title,
+                summaryRes = R.string.pref_about_support_summary,
+                keywords = listOf("support", "donate", "coffee", "star", "github"),
                 category = "About",
                 screen = AboutScreen,
             ))

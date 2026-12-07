@@ -36,6 +36,7 @@ class SubtitlesPreferences(
   val justification = preferenceStore.getEnum("sub_justify", SubtitleJustification.Auto)
   val subPos = preferenceStore.getInt("sub_pos", 100)
   val persistSubPos = preferenceStore.getBoolean("sub_persist_pos", false)
+  val autoPositionAboveSeekbar = preferenceStore.getBoolean("sub_auto_position_above_seekbar", true)
   val subtitleScope = preferenceStore.getEnum("sub_scope", SubtitleScope.PER_TITLE)
 
   val overrideAssSubs = preferenceStore.getBoolean("sub_override_ass")
@@ -53,6 +54,7 @@ class SubtitlesPreferences(
   val subdlLanguages = preferenceStore.getStringSet("subdl_languages", setOf("en"))
 
   val wyzieSources = preferenceStore.getStringSet("wyzie_sources", setOf("all"))
+  val keylessSources = preferenceStore.getStringSet("keyless_sources", setOf("all"))
   val wyzieFormats = preferenceStore.getStringSet("wyzie_formats", setOf("srt", "ass"))
   val wyzieEncodings = preferenceStore.getStringSet("wyzie_encodings", setOf("utf-8"))
   val wyzieHearingImpaired = preferenceStore.getBoolean("wyzie_hi", false)
