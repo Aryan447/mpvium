@@ -233,10 +233,10 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                key = "player.controls.hide_control_time",
+                key = "player.behavior.hide_controls",
                 titleRes = R.string.pref_player_display_hide_player_control_time,
-                keywords = listOf("time", "hide", "controls", "disappear", "timeout", "ms"),
-                category = "Appearance",
+                keywords = listOf("time", "hide", "controls", "disappear", "timeout", "delay", "ms", "automatic", "never"),
+                category = "Behavior",
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(

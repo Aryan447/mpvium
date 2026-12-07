@@ -15,9 +15,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi
-import androidx.compose.animation.graphics.res.animatedVectorResource
-import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
-import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -31,42 +28,31 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -91,14 +77,13 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import kotlin.math.roundToInt
 import app.aryan447.mpvium.R
+import app.aryan447.mpvium.domain.player.ControlsHideDelay
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.AudioPreferences
 import app.aryan447.mpvium.preferences.CustomScriptButton
@@ -121,7 +106,6 @@ import app.aryan447.mpvium.ui.player.ThumbArcAction
 import app.aryan447.mpvium.ui.player.VideoAspect
 import app.aryan447.mpvium.ui.player.controls.components.BrightnessSlider
 import app.aryan447.mpvium.ui.player.controls.components.CompactSpeedIndicator
-import app.aryan447.mpvium.ui.player.controls.components.ControlsButton
 import app.aryan447.mpvium.ui.player.controls.components.CustomButtonsRow
 import app.aryan447.mpvium.ui.player.controls.components.HoldControlsPlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.IntroSkipChip
@@ -155,6 +139,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import org.koin.compose.koinInject
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 import app.aryan447.mpvium.ui.player.MpvPlayer
 import `is`.xyz.mpv.propFlow
 
@@ -276,7 +261,6 @@ fun PlayerControls(
     derivedStateOf { abs((playbackSpeed ?: 1f) - 1f) > 0.001f }
   }
   val playerTimeToDisappear by playerPreferences.playerTimeToDisappear.collectAsState()
-  val playlistMode by playerPreferences.playlistMode.collectAsState()
 
   val abLoopA by viewModel.abLoopA.collectAsState()
   val abLoopB by viewModel.abLoopB.collectAsState()
@@ -339,6 +323,7 @@ fun PlayerControls(
   val lastManualSeekUptimeMs by viewModel.lastManualSeekUptimeMs.collectAsState()
 
   LaunchedEffect(
+    playerTimeToDisappear,
     controlsShown,
     paused,
     isSeeking,
@@ -353,16 +338,22 @@ fun PlayerControls(
     if (controlsShown && paused == false && !isSeeking && !isUnlockSliderDragging) {
       val justSeeked = !isTv && !areControlsLocked &&
         (android.os.SystemClock.uptimeMillis() - lastManualSeekUptimeMs) < 500L
-      // Use 5s on TV for remote accessibility, 2s when locked, ~1.2s right after a seek, 2.5s in Modern, otherwise user pref
       val baseDelay = when {
-        areControlsLocked -> 2000L
-        isTv -> 5000L
-        isModern -> 2500L
-        else -> playerTimeToDisappear.toLong()
+        areControlsLocked -> ControlsHideDelay.Defaults.LOCKED // Always hide the unlock slider
+        playerTimeToDisappear == ControlsHideDelay.NEVER -> 0
+        playerTimeToDisappear == ControlsHideDelay.DEFAULT -> when {
+          isTv -> ControlsHideDelay.Defaults.TV
+          isModern -> ControlsHideDelay.Defaults.MODERN
+          else -> ControlsHideDelay.Defaults.CLASSIC
+        }
+        else -> playerTimeToDisappear
       }
-      val delayTime = if (justSeeked) minOf(baseDelay, 1200L) else baseDelay
-      delay(delayTime)
-      viewModel.hideControls()
+      val delayTime = if (justSeeked && baseDelay > 0) minOf(baseDelay, 1200) else baseDelay
+
+      if (delayTime > 0) {
+        delay(delayTime.milliseconds)
+        viewModel.hideControls()
+      }
     }
   }
 
@@ -866,7 +857,7 @@ fun PlayerControls(
                 app.aryan447.mpvium.ui.player.RepeatMode.OFF -> "Repeat: Off"
                 app.aryan447.mpvium.ui.player.RepeatMode.ONE -> "Repeat: Current file"
                 app.aryan447.mpvium.ui.player.RepeatMode.ALL -> {
-                  if (playlistMode && viewModel.hasPlaylistSupport()) {
+                  if (viewModel.hasPlaylistSupport()) {
                     "Repeat: All playlist"
                   } else {
                     "Repeat: Current file"
@@ -879,7 +870,7 @@ fun PlayerControls(
             is PlayerUpdates.Shuffle -> {
               val enabled = update.enabled
               val text = if (enabled) {
-                if (playlistMode && viewModel.hasPlaylistSupport()) {
+                if (viewModel.hasPlaylistSupport()) {
                   "Shuffle: On"
                 } else {
                   "Shuffle: Not available"
@@ -1053,7 +1044,7 @@ fun PlayerControls(
             }
 
             else -> {
-              if (playlistMode && viewModel.hasPlaylistSupport()) {
+              if (viewModel.hasPlaylistSupport()) {
                 androidx.compose.foundation.layout.Row(
                   horizontalArrangement = Arrangement.spacedBy(if (isModern) 32.dp else 24.dp),
                   verticalAlignment = Alignment.CenterVertically,

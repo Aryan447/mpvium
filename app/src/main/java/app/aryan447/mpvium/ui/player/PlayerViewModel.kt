@@ -128,6 +128,9 @@ class PlayerViewModel(
   private val _isSearchingSub = MutableStateFlow(false)
   val isSearchingSub: StateFlow<Boolean> = _isSearchingSub.asStateFlow()
 
+  /** Only the newest subtitle search may publish results or clear the spinner. */
+  private var subtitleSearchGeneration = 0
+
   private val _isOnlineSectionExpanded = MutableStateFlow(true)
   val isOnlineSectionExpanded: StateFlow<Boolean> = _isOnlineSectionExpanded.asStateFlow()
 
@@ -139,6 +142,9 @@ class PlayerViewModel(
   val isSearchingMedia: StateFlow<Boolean> = _isSearchingMedia.asStateFlow()
 
   // TV Show Details
+  private val _selectedMedia = MutableStateFlow<app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult?>(null)
+  val selectedMedia: StateFlow<app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult?> = _selectedMedia.asStateFlow()
+
   private val _selectedTvShow = MutableStateFlow<app.aryan447.mpvium.repository.wyzie.WyzieTvShowDetails?>(null)
   val selectedTvShow: StateFlow<app.aryan447.mpvium.repository.wyzie.WyzieTvShowDetails?> = _selectedTvShow.asStateFlow()
 
@@ -1430,14 +1436,19 @@ class PlayerViewModel(
 
   fun selectMedia(result: app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult) {
     _mediaSearchResults.value = emptyList() // Clear results after selection
-    _wyzieSearchResults.value = emptyList() // Clear old subtitle results
+    // A search already in flight belongs to the previous title.
+    subtitleSearchGeneration++
+    _wyzieSearchResults.value = emptyList()
+    _selectedMedia.value = result
+    _selectedTvShow.value = null
+    _selectedSeason.value = null
+    _seasonEpisodes.value = emptyList()
+    _selectedEpisode.value = null
 
     if (result.mediaType == "tv") {
       fetchTvShowDetails(result.id)
     } else {
-      // For movies, just search subtitles directly with the TMDB ID
-      searchSubtitles(result.title)
-      // Ideally we should pass the TMDB ID to searchSubtitles too if the API supports it
+      searchSubtitles(result.title, year = result.releaseYear)
     }
   }
 
@@ -1460,6 +1471,8 @@ class PlayerViewModel(
 
   fun selectSeason(season: app.aryan447.mpvium.repository.wyzie.WyzieSeason) {
     val tvShowId = _selectedTvShow.value?.id ?: return
+    subtitleSearchGeneration++
+    _wyzieSearchResults.value = emptyList()
     _selectedSeason.value = season
 
     viewModelScope.launch {
@@ -1480,10 +1493,16 @@ class PlayerViewModel(
   fun selectEpisode(episode: app.aryan447.mpvium.repository.wyzie.WyzieEpisode) {
     _selectedEpisode.value = episode
     val tvShowName = _selectedTvShow.value?.name ?: currentMediaTitle
-    searchSubtitles(tvShowName, episode.season_number, episode.episode_number)
+    searchSubtitles(
+      tvShowName,
+      episode.season_number,
+      episode.episode_number,
+      _selectedMedia.value?.releaseYear,
+    )
   }
 
   fun clearMediaSelection() {
+    _selectedMedia.value = null
     _selectedTvShow.value = null
     _selectedSeason.value = null
     _seasonEpisodes.value = emptyList()
@@ -1492,16 +1511,20 @@ class PlayerViewModel(
 
   // --- Subtitle Search ---
   fun searchSubtitles(query: String, season: Int? = null, episode: Int? = null, year: String? = null) {
+     val generation = ++subtitleSearchGeneration
+     // Never leave the previous query's tracks on screen while this one runs.
+     _wyzieSearchResults.value = emptyList()
      viewModelScope.launch {
          _isSearchingSub.value = true
          wyzieRepository.search(query, season, episode, year)
              .onSuccess { results ->
-                 _wyzieSearchResults.value = results
+                 // A slower earlier search must not overwrite a newer query's results.
+                 if (generation == subtitleSearchGeneration) _wyzieSearchResults.value = results
              }
              .onFailure {
-                 showToast("Search failed: ${it.message}")
+                 if (generation == subtitleSearchGeneration) showToast("Search failed: ${it.message}")
              }
-         _isSearchingSub.value = false
+         if (generation == subtitleSearchGeneration) _isSearchingSub.value = false
      }
   }
 
@@ -2766,8 +2789,11 @@ class PlayerViewModel(
   // ==================== Playlist Management ====================
 
   fun hasPlaylistSupport(): Boolean {
-    val playlistModeEnabled = playerPreferences.playlistMode.get()
-    return playlistModeEnabled && ((host as? PlayerActivity)?.playlist?.isNotEmpty() ?: false)
+    val activity = host as? PlayerActivity ?: return false
+    if (activity.playlist.isEmpty()) return false
+    // A YouTube playlist always gets transport controls; folder playlists
+    // still depend on the playlist mode setting.
+    return playerPreferences.playlistMode.get() || activity.isCurrentPlaylistYouTube()
   }
 
   fun getPlaylistInfo(): String? {

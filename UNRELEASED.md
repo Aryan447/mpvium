@@ -27,13 +27,19 @@
 - Added "What Did They Say?" Clarify Rewind, a customizable button, gesture, and TV remote mapping that rewinds 8 seconds and temporarily enables subtitles for 10 seconds.
 - Added Time-Aware Resume Context Rewind, stepping back 3–10 seconds based on how long ago you last watched a video, with a 2-second pill to jump back to the exact saved spot and a toggle in Settings → Player.
 - Added an Undo pill for 4 seconds after jumping more than 25 seconds via seekbar tap, scrub, or gesture, with a toggle in Settings → Player → Seek.
+- YouTube playlist links now load every video into the player queue, so next, previous, shuffle, and repeat work across the playlist.
 - Added an optional Support link in About that opens the website's support page.
+- Added four keyless subtitle sources — SubtitleCat, Moviesubtitles.org, Tvsubtitles, and MySubs — to online subtitle search, with a Keyless Sources filter in Settings → Subtitles.
 
 - Automatically lift subtitles above the seekbar and playback controls when the player UI is visible and subtitles fall below the seekbar, with a toggle in Settings → Subtitles → Avoid seekbar overlap.
 - Added an optional Precise volume setting (on by default) under Player → Gestures so touch gestures can adjust volume in 1% steps while hardware volume buttons keep using system volume steps.
 
+- Added a Stream Quality selector (Auto, Highest, Data Saver, 4K, 2K, 1080p, 720p, 480p, 240p, 144p) in the player menu for YouTube and network streams.
+- A unified slider to configure the player controls auto-hide delay, including a "Never" option to keep controls visible until manually toggled.
+
 ### Changed
 
+- Online subtitle results now show the season and episode (or season, for a pack) instead of video tags like 1080p, NF, and x264, which do not describe a subtitle.
 - Enabled AMOLED Black Mode by default for dark themes.
 - Positioned the Modern player's Seek Undo pill between the top-left and top-right pills when no top custom buttons are present, or just above the bottom-right action shortcuts pill matching its height and shape.
 - Updated the "What Did They Say?" Clarify Rewind icon to an ear icon so it is distinct from Captions and Rewind 10s.
@@ -46,5 +52,5 @@
 - Fixed single-episode series pulling unrelated videos from the same folder into the Now Playing queue.
 - Fixed player UI freezing when tapping the title chevron on a single-episode series with no chapters.
 - Reduced battery drain during video playback by stopping background position polling, overlay recompositions, and 1 Hz notification updates while controls are hidden, and matching the display refresh rate to the video on Android 11+.
-## Added
-- Added a Stream Quality selector (Auto, Highest, Data Saver, 4K, 2K, 1080p, 720p, 480p, 240p, 144p) in the player menu for YouTube and network streams.
+- Modern and TV layouts now respect the configured controls auto-hide delay setting instead of using hardcoded values.
+- Fixed incorrect settings search navigation in TV layout, where results could lead to the wrong settings (Player Layout screen only).
