@@ -349,6 +349,5 @@ class MainActivity : AppCompatActivity() {
           else -> {}
         }
       }
-    }
   }
 }

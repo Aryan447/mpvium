@@ -362,7 +362,7 @@ fun ModernPlayerControls(
               .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
           ) {
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
               visible = accidentalSeekUndo != null,
               enter = fadeIn(playerControlsEnterAnimationSpec()),
               exit = fadeOut(playerControlsExitAnimationSpec()),
