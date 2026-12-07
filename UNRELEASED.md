@@ -1,4 +1,5 @@
 ### Added
+- YouTube playlist links now load every video into the player queue, so next, previous, shuffle, and repeat work across the playlist.
 - Added an optional Support link in About that opens the website's support page.
 - Added four keyless subtitle sources — SubtitleCat, Moviesubtitles.org, Tvsubtitles, and MySubs — to online subtitle search, with a Keyless Sources filter in Settings → Subtitles.
 
