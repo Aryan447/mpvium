@@ -1225,7 +1225,7 @@ class PlayerActivity :
         playPlaylistItem(0)
       }
       else -> {
-        finishWithAnimation()
+        finishAndRemoveTask()
       }
     }
   }

@@ -142,7 +142,7 @@ class Media3PlayerView @JvmOverloads constructor(
   private val _videoTracks = MutableStateFlow<List<TrackNode>>(emptyList())
   val videoTracks: StateFlow<List<TrackNode>> = _videoTracks.asStateFlow()
 
-  private val _audioTracks = MutableStateFlow<List<TrackNode>> = MutableStateFlow(emptyList())
+  private val _audioTracks = MutableStateFlow<List<TrackNode>>(emptyList())
   val audioTracks: StateFlow<List<TrackNode>> = _audioTracks.asStateFlow()
 
   private val _subtitleTracks = MutableStateFlow<List<TrackNode>>(emptyList())
@@ -366,7 +366,7 @@ class Media3PlayerView @JvmOverloads constructor(
     selector.setParameters(params)
   }
 
-  fun disableTrackType(@C.TrackType trackType: Int) {
+  fun disableTrackType(trackType: @C.TrackType Int) {
     val selector = trackSelector ?: return
     val params = selector.buildUponParameters()
       .setTrackTypeDisabled(trackType, true)
