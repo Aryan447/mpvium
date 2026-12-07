@@ -227,6 +227,20 @@ class PlayerActivity :
   private var youtubeResolveJob: kotlinx.coroutines.Job? = null
 
   /**
+   * True while the player playlist was populated from a YouTube playlist.
+   * YouTube playlists show transport controls even when folder playlist mode
+   * is disabled.
+   */
+  private var isYouTubePlaylist: Boolean = false
+  private var currentYouTubePlaylistUrl: String? = null
+  private var youtubePlaylistJob: Job? = null
+
+  /**
+   * Display titles for YouTube playlist entries, keyed by canonical watch URL.
+   */
+  private val youTubePlaylistTitles = mutableMapOf<String, String>()
+
+  /**
    * Playlist of URIs for sequential playback
    */
   internal var playlist: List<Uri> = emptyList()
@@ -496,7 +510,18 @@ class PlayerActivity :
 
     getPlayableUri(intent)?.let { uri ->
       applyDecoderOptionsBeforeLoadfile()
-      if (YouTubeExtractor.isYouTubeUrl(uri)) {
+      val youtubePlaylistUrl = if (playlistId == null && playlist.isEmpty()) {
+        YouTubeExtractor.playlistUrl(uri)
+      } else {
+        null
+      }
+      if (youtubePlaylistUrl != null) {
+        loadYouTubePlaylist(
+          playlistUrl = youtubePlaylistUrl,
+          currentVideoUrl = YouTubeExtractor.videoUrl(uri),
+          isInitialPlay = true,
+        )
+      } else if (YouTubeExtractor.isYouTubeUrl(uri)) {
         resolveAndPlayYouTube(uri, isInitialPlay = true)
       } else {
         youtubeResolveJob?.cancel()
@@ -1603,6 +1628,8 @@ class PlayerActivity :
    * @return The display name/title of the file
    */
   internal fun getPlaylistItemTitle(uri: Uri): String {
+    youTubePlaylistTitles[uri.toString()]?.let { return it }
+
     // Try content resolver first for content:// URIs
     getDisplayNameFromUri(uri)?.let { return it }
 
@@ -2784,6 +2811,10 @@ class PlayerActivity :
     // Update the intent first so getFileName uses the new intent data
     setIntent(intent)
 
+    val incomingPath = parsePathFromIntent(intent)
+    val incomingPlaylistUrl = YouTubeExtractor.playlistUrl(incomingPath)
+    val incomingVideoUrl = YouTubeExtractor.videoUrl(incomingPath)
+
     // Check if this intent has playlist information
     val hasPlaylistExtras = intent.hasExtra("playlist_id") ||
       intent.hasExtra("playlist")
@@ -2799,12 +2830,19 @@ class PlayerActivity :
     // Only update playlist state if we have new playlist information
     // This prevents losing the playlist when coming back from notification/PiP
     if (hasPlaylistExtras || playlistFromIntent.isNotEmpty()) {
+      clearYouTubePlaylistState()
       val newPlaylistId = intent.getIntExtra("playlist_id", -1).takeIf { it != -1 }
       playlistId = newPlaylistId
       playlistIndex = intent.getIntExtra("playlist_index", 0)
       playlistWindowOffset = 0
       playlistTotalCount = -1
       playlist = playlistFromIntent
+    }
+
+    // A YouTube playlist link replaces any playlist the player was showing.
+    if (incomingPlaylistUrl != null) {
+      playlistId = null
+      isM3uPlaylist = false
     }
 
     // If playlist is empty but playlist_id is provided, load from database
@@ -2869,9 +2907,17 @@ class PlayerActivity :
     // Load the new file
     getPlayableUri(intent)?.let { uri ->
       applyDecoderOptionsBeforeLoadfile()
-      if (YouTubeExtractor.isYouTubeUrl(uri)) {
+      if (incomingPlaylistUrl != null) {
+        loadYouTubePlaylist(
+          playlistUrl = incomingPlaylistUrl,
+          currentVideoUrl = incomingVideoUrl,
+          isInitialPlay = false,
+        )
+      } else if (YouTubeExtractor.isYouTubeUrl(uri)) {
+        resetYouTubePlaylistStateIfNeeded()
         resolveAndPlayYouTube(uri, isInitialPlay = false)
       } else {
+        resetYouTubePlaylistStateIfNeeded()
         youtubeResolveJob?.cancel()
         pendingYouTubeAudioUrl = null
         isCurrentStreamYouTube = false
@@ -2966,6 +3012,137 @@ class PlayerActivity :
         }
       }
     }
+  }
+
+  /**
+   * Loads a YouTube playlist into the player queue and starts playback.
+   *
+   * Pages are appended as they arrive so the first video can start without
+   * waiting for a long playlist to finish resolving. When [currentVideoUrl] is
+   * provided (a watch link with a `list` parameter) that video plays at its
+   * place in the playlist; otherwise the first entry starts.
+   */
+  private fun loadYouTubePlaylist(
+    playlistUrl: String,
+    currentVideoUrl: String?,
+    isInitialPlay: Boolean,
+  ) {
+    if (currentYouTubePlaylistUrl == playlistUrl && playlist.isNotEmpty()) {
+      // Same playlist delivered again (notification, PiP return): keep the
+      // queue and position instead of refetching and restarting.
+      if (currentVideoUrl != null) {
+        val index = playlist.indexOfFirst {
+          YouTubeExtractor.isSameVideo(it.toString(), currentVideoUrl)
+        }
+        if (index >= 0) playlistIndex = index
+        resolveAndPlayYouTube(currentVideoUrl, isInitialPlay)
+      }
+      return
+    }
+
+    youtubePlaylistJob?.cancel()
+    isYouTubePlaylist = true
+    currentYouTubePlaylistUrl = playlistUrl
+    youTubePlaylistTitles.clear()
+    playlist = emptyList()
+    playlistIndex = 0
+    playlistTotalCount = 0
+    shuffledIndices = emptyList()
+    shuffledPosition = 0
+
+    if (currentVideoUrl != null) {
+      resolveAndPlayYouTube(currentVideoUrl, isInitialPlay)
+    }
+
+    youtubePlaylistJob = lifecycleScope.launch {
+      var startedPlayback = currentVideoUrl != null
+      try {
+        YouTubeExtractor.playlistPages(playlistUrl).collect { page ->
+          val entries = page.entries
+          if (entries.isEmpty()) return@collect
+
+          entries.forEach { entry ->
+            youTubePlaylistTitles[entry.url] = entry.title
+          }
+          playlist = playlist + entries.map { it.url.toUri() }
+          playlistTotalCount = playlist.size
+
+          if (currentVideoUrl != null) {
+            val index = playlist.indexOfFirst {
+              YouTubeExtractor.isSameVideo(it.toString(), currentVideoUrl)
+            }
+            if (index >= 0) playlistIndex = index
+          }
+
+          if (!startedPlayback) {
+            startedPlayback = true
+            playlistIndex = 0
+            resolveAndPlayYouTube(playlist[0].toString(), isInitialPlay = true)
+          }
+
+          viewModel.refreshPlaylistItems()
+        }
+      } catch (e: Exception) {
+        Log.e(TAG, "Failed to load YouTube playlist: $playlistUrl", e)
+      }
+
+      if (playlist.isEmpty()) {
+        if (!startedPlayback) {
+          Toast.makeText(
+            this@PlayerActivity,
+            R.string.youtube_playlist_failed,
+            Toast.LENGTH_LONG,
+          ).show()
+          if (isInitialPlay) finish()
+        }
+      } else {
+        if (viewModel.shuffleEnabled.value) {
+          onShuffleToggled(true)
+        }
+        viewModel.refreshPlaylistItems()
+      }
+    }
+  }
+
+  /**
+   * Starts a YouTube video selected from the player queue.
+   *
+   * Resolving a watch URL is asynchronous, so the regular playlist path that
+   * hands a URI straight to libmpv cannot be used here.
+   */
+  private fun loadYouTubePlaylistItem(uri: Uri) {
+    val url = uri.toString()
+    fileName = youTubePlaylistTitles[url] ?: getString(R.string.youtube_stream_title)
+    mediaIdentifier = getMediaIdentifierFromUri(uri, fileName)
+    viewModel.setMediaTitle(fileName)
+    applyDecoderOptionsBeforeLoadfile()
+    resolveAndPlayYouTube(url, isInitialPlay = false)
+    viewModel.refreshPlaylistItems()
+  }
+
+  /**
+   * Clears YouTube playlist bookkeeping without touching the queue. Used when
+   * another playlist (custom, M3U, folder) becomes authoritative.
+   */
+  private fun clearYouTubePlaylistState() {
+    youtubePlaylistJob?.cancel()
+    youtubePlaylistJob = null
+    currentYouTubePlaylistUrl = null
+    isYouTubePlaylist = false
+    youTubePlaylistTitles.clear()
+  }
+
+  /**
+   * Drops a YouTube queue when a standalone video or local file replaces it.
+   */
+  private fun resetYouTubePlaylistStateIfNeeded() {
+    if (!isYouTubePlaylist) return
+    clearYouTubePlaylistState()
+    playlist = emptyList()
+    playlistIndex = 0
+    playlistTotalCount = -1
+    shuffledIndices = emptyList()
+    shuffledPosition = 0
   }
 
   // ==================== Picture-in-Picture Management ====================
@@ -3750,10 +3927,16 @@ class PlayerActivity :
     }
 
     val uri = playlist[index]
-    val playableUri = uri.openContentFd(this) ?: uri.toString()
 
     // Update playlist index
     playlistIndex = index
+
+    if (YouTubeExtractor.isYouTubeUrl(uri.toString())) {
+      loadYouTubePlaylistItem(uri)
+      return
+    }
+
+    val playableUri = uri.openContentFd(this) ?: uri.toString()
 
     // Extract and set the new file name
     fileName = getFileNameFromUri(uri)
@@ -3876,6 +4059,7 @@ class PlayerActivity :
    * Get file name from URI (used for playlist items)
    */
   private fun getFileNameFromUri(uri: Uri): String {
+    youTubePlaylistTitles[uri.toString()]?.let { return it }
     getDisplayNameFromUri(uri)?.let { return it }
     return extractFileNameFromUri(uri)
   }
@@ -4278,6 +4462,11 @@ class PlayerActivity :
    * Check if the current playlist is an M3U playlist (sourced from database).
    */
   fun isCurrentPlaylistM3U(): Boolean = isM3uPlaylist
+
+  /**
+   * Check if the current playlist was built from a YouTube playlist link.
+   */
+  fun isCurrentPlaylistYouTube(): Boolean = isYouTubePlaylist
 
 
   companion object {

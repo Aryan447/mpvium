@@ -247,7 +247,6 @@ fun PlayerControls(
     derivedStateOf { abs((playbackSpeed ?: 1f) - 1f) > 0.001f }
   }
   val playerTimeToDisappear by playerPreferences.playerTimeToDisappear.collectAsState()
-  val playlistMode by playerPreferences.playlistMode.collectAsState()
 
   val abLoopA by viewModel.abLoopA.collectAsState()
   val abLoopB by viewModel.abLoopB.collectAsState()
@@ -811,7 +810,7 @@ fun PlayerControls(
                 app.aryan447.mpvium.ui.player.RepeatMode.OFF -> "Repeat: Off"
                 app.aryan447.mpvium.ui.player.RepeatMode.ONE -> "Repeat: Current file"
                 app.aryan447.mpvium.ui.player.RepeatMode.ALL -> {
-                  if (playlistMode && viewModel.hasPlaylistSupport()) {
+                  if (viewModel.hasPlaylistSupport()) {
                     "Repeat: All playlist"
                   } else {
                     "Repeat: Current file"
@@ -824,7 +823,7 @@ fun PlayerControls(
             is PlayerUpdates.Shuffle -> {
               val enabled = update.enabled
               val text = if (enabled) {
-                if (playlistMode && viewModel.hasPlaylistSupport()) {
+                if (viewModel.hasPlaylistSupport()) {
                   "Shuffle: On"
                 } else {
                   "Shuffle: Not available"
@@ -1000,7 +999,7 @@ fun PlayerControls(
             }
 
             else -> {
-              if (playlistMode && viewModel.hasPlaylistSupport()) {
+              if (viewModel.hasPlaylistSupport()) {
                 androidx.compose.foundation.layout.Row(
                   horizontalArrangement = Arrangement.spacedBy(if (isModern) 32.dp else 24.dp),
                   verticalAlignment = Alignment.CenterVertically,

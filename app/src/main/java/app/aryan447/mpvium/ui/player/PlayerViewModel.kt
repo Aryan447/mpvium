@@ -2331,8 +2331,11 @@ class PlayerViewModel(
   // ==================== Playlist Management ====================
 
   fun hasPlaylistSupport(): Boolean {
-    val playlistModeEnabled = playerPreferences.playlistMode.get()
-    return playlistModeEnabled && ((host as? PlayerActivity)?.playlist?.isNotEmpty() ?: false)
+    val activity = host as? PlayerActivity ?: return false
+    if (activity.playlist.isEmpty()) return false
+    // A YouTube playlist always gets transport controls; folder playlists
+    // still depend on the playlist mode setting.
+    return playerPreferences.playlistMode.get() || activity.isCurrentPlaylistYouTube()
   }
 
   fun getPlaylistInfo(): String? {
