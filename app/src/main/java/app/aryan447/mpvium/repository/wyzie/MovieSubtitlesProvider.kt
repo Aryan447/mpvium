@@ -48,6 +48,8 @@ internal class MovieSubtitlesProvider(
     year: String?,
   ): List<WyzieSubtitle> = withContext(Dispatchers.IO) {
     if (query.isBlank()) return@withContext emptyList()
+    // This site only has movies; an episode request belongs to the TV sources.
+    if (season != null) return@withContext emptyList()
     val searchHtml = fetch("$BASE/search.php?q=${encode(query)}")
     val movie = pickMovie(parseSearchResults(searchHtml), query, year)
       ?: return@withContext emptyList()
@@ -60,7 +62,7 @@ internal class MovieSubtitlesProvider(
   override suspend fun download(handle: String): Pair<ByteArray, String> = withContext(Dispatchers.IO) {
     val subtitleId = handle.removePrefix(HANDLE_PREFIX).substringBefore("?").toIntOrNull()
       ?: throw IOException("Invalid Moviesubtitles link")
-    val (bytes, contentType) = fetchBytes("$BASE/download-$subtitleId.html")
+    val (bytes, contentType) = fetchBytes("$BASE/download-$subtitleId.html", SubtitleSiteText.MAX_FILE_BYTES)
     if (contentType?.startsWith("text/html") == true && looksLikeHtml(bytes)) {
       throw IOException("Moviesubtitles.org did not return a subtitle archive")
     }
@@ -149,17 +151,17 @@ internal class MovieSubtitlesProvider(
   }
 
   private fun fetch(url: String): String {
-    val (bytes, _) = fetchBytes(url)
+    val (bytes, _) = fetchBytes(url, SubtitleSiteText.MAX_PAGE_BYTES)
     return String(bytes, Charsets.UTF_8)
   }
 
-  private fun fetchBytes(url: String): Pair<ByteArray, String?> {
+  private fun fetchBytes(url: String, limit: Int): Pair<ByteArray, String?> {
     val request = Request.Builder()
       .url(url)
       .header("User-Agent", SubtitleSiteText.USER_AGENT)
       .build()
     client.newCall(request).execute().use { response ->
-      val body = response.body?.bytes() ?: throw IOException("Empty Moviesubtitles response")
+      val body = SubtitleSiteText.readBody(response.body, limit)
       // The search endpoint sometimes answers 500 while still rendering results.
       if (!response.isSuccessful && body.isEmpty()) {
         throw IOException("Moviesubtitles request failed: HTTP ${response.code}")

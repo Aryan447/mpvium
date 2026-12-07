@@ -126,6 +126,9 @@ class PlayerViewModel(
   private val _isSearchingSub = MutableStateFlow(false)
   val isSearchingSub: StateFlow<Boolean> = _isSearchingSub.asStateFlow()
 
+  /** Only the newest subtitle search may publish results or clear the spinner. */
+  private var subtitleSearchGeneration = 0
+
   private val _isOnlineSectionExpanded = MutableStateFlow(true)
   val isOnlineSectionExpanded: StateFlow<Boolean> = _isOnlineSectionExpanded.asStateFlow()
 
@@ -1415,16 +1418,18 @@ class PlayerViewModel(
 
   // --- Subtitle Search ---
   fun searchSubtitles(query: String, season: Int? = null, episode: Int? = null, year: String? = null) {
+     val generation = ++subtitleSearchGeneration
      viewModelScope.launch {
          _isSearchingSub.value = true
          wyzieRepository.search(query, season, episode, year)
              .onSuccess { results ->
-                 _wyzieSearchResults.value = results
+                 // A slower earlier search must not overwrite a newer query's results.
+                 if (generation == subtitleSearchGeneration) _wyzieSearchResults.value = results
              }
              .onFailure {
-                 showToast("Search failed: ${it.message}")
+                 if (generation == subtitleSearchGeneration) showToast("Search failed: ${it.message}")
              }
-         _isSearchingSub.value = false
+         if (generation == subtitleSearchGeneration) _isSearchingSub.value = false
      }
   }
 

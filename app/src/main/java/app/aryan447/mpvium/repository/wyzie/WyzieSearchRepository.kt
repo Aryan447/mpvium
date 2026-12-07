@@ -277,6 +277,7 @@ object WyzieLanguages {
         "el" to "Greek", "hu" to "Hungarian", "sv" to "Swedish", "cs" to "Czech",
         "ro" to "Romanian", "da" to "Danish", "fi" to "Finnish", "no" to "Norwegian",
         "he" to "Hebrew", "id" to "Indonesian", "ms" to "Malay", "th" to "Thai",
+        "tl" to "Filipino",
         "fa" to "Persian", "sk" to "Slovak", "bg" to "Bulgarian", "hr" to "Croatian",
         "sr" to "Serbian", "sl" to "Slovenian", "et" to "Estonian", "lv" to "Latvian",
         "lt" to "Lithuanian", "af" to "Afrikaans", "sq" to "Albanian", "am" to "Amharic",
@@ -303,6 +304,7 @@ private val ISO3_TO_ISO2 = mapOf(
     "gre" to "el", "ell" to "el", "hun" to "hu", "swe" to "sv", "cze" to "cs", "ces" to "cs",
     "rum" to "ro", "ron" to "ro", "dan" to "da", "fin" to "fi", "nor" to "no", "heb" to "he",
     "ind" to "id", "may" to "ms", "msa" to "ms", "tha" to "th", "per" to "fa", "fas" to "fa",
+    "tgl" to "tl", "fil" to "tl",
     "slo" to "sk", "slk" to "sk", "bul" to "bg", "hrv" to "hr", "scr" to "hr", "srp" to "sr",
     "scc" to "sr", "slv" to "sl", "est" to "et", "lav" to "lv", "lit" to "lt", "afr" to "af",
     "alb" to "sq", "sqi" to "sq", "amh" to "am", "arm" to "hy", "hye" to "hy", "aze" to "az",
@@ -416,8 +418,11 @@ class WyzieSearchRepository(
             val keylessResults = (stremioResult ?: emptyList()) +
                 (subsourceResult ?: emptyList()) +
                 (siteResults ?: emptyList())
-            if (keylessResults.isNotEmpty()) {
-                return@withContext Result.success(filterAndSort(keylessResults, query))
+            // Apply the language filter first: results in languages the user
+            // turned off must not stop the keyed search from running.
+            val filteredKeyless = filterAndSort(keylessResults, query)
+            if (filteredKeyless.isNotEmpty()) {
+                return@withContext Result.success(filteredKeyless)
             }
             // If no keyless provider returned results and we have no Wyzie key, return empty (no 401)
             val wyzieKey = preferences.wyzieApiKey.get().trim()
@@ -426,7 +431,9 @@ class WyzieSearchRepository(
                 if (subsourceFailure is SubsourceAuthException && stremioResult.isNullOrEmpty()) {
                     return@withContext Result.failure(subsourceFailure)
                 }
-                if (stremioResult != null || subsourceResult != null) {
+                // A search that ran and found nothing is an empty result, not
+                // a failure, so the sheet does not show a "Search failed" toast.
+                if (stremioResult != null || subsourceResult != null || siteResults != null) {
                     return@withContext Result.success(emptyList())
                 }
                 // Try Wyzie without key to give better error? It will 401, so return friendly error

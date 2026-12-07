@@ -23,6 +23,44 @@ class SubtitleSitesTest {
     assertEquals("el", SubtitleSiteLanguages.fromName("greek"))
     assertEquals("Greek", SubtitleSiteLanguages.displayName("el"))
     assertEquals("Unknown", SubtitleSiteLanguages.displayName(null))
+    // Tvsubtitles labels Danish with the country code, not the language code.
+    assertEquals("da", SubtitleSiteLanguages.fromFlag("dk"))
+  }
+
+  @Test
+  fun `subtitlecat fallback only accepts the requested episode`() {
+    val provider = SubtitleCatProvider(client)
+
+    assertTrue(
+      provider.matchesEpisode(
+        SubtitleCatProvider.SubtitleCatRelease("subs/1/Show.S05E01.720p.html", "Show S05E01 720p"),
+        5,
+        1,
+      ),
+    )
+    assertTrue(
+      provider.matchesEpisode(
+        SubtitleCatProvider.SubtitleCatRelease("subs/2/Show.5x01.html", "Show 5x01"),
+        5,
+        1,
+      ),
+    )
+    assertEquals(
+      false,
+      provider.matchesEpisode(
+        SubtitleCatProvider.SubtitleCatRelease("subs/3/Show.S05E02.html", "Show S05E02"),
+        5,
+        1,
+      ),
+    )
+    assertEquals(
+      false,
+      provider.matchesEpisode(
+        SubtitleCatProvider.SubtitleCatRelease("subs/4/Show.S04E01.html", "Show S04E01"),
+        5,
+        1,
+      ),
+    )
   }
 
   @Test
@@ -197,6 +235,21 @@ class SubtitleSitesTest {
   }
 
   @Test
+  fun `tvsubtitles prefers the show whose start year matches`() {
+    val provider = TvSubtitlesProvider(client)
+    val shows = provider.parseSearchResults(
+      """
+        <a href="/tvshow-1.html">Battlestar Galactica (1978-1979)</a>
+        <a href="/tvshow-2.html">Battlestar Galactica (2004-2009)</a>
+      """.trimIndent(),
+    )
+
+    assertEquals("2", provider.pickShow(shows, "Battlestar Galactica", "2004")?.id)
+    assertEquals("1", provider.pickShow(shows, "Battlestar Galactica", "1978")?.id)
+    assertEquals("1", provider.pickShow(shows, "Battlestar Galactica")?.id)
+  }
+
+  @Test
   fun `mysubs picks a movie and keeps its direct srt link`() {
     val provider = MySubsProvider(client, json)
     val titles = listOf(
@@ -221,6 +274,46 @@ class SubtitleSitesTest {
     assertEquals("Inception 2010", subtitle?.release)
     assertEquals("MySubs", subtitle?.source)
     assertEquals(26, subtitle?.downloadCount)
+  }
+
+  @Test
+  fun `mysubs derives the format from the url and rejects foreign hosts`() {
+    val provider = MySubsProvider(client, json)
+    val title = MySubsTitleData(slug = "inception-2010", name = "Inception", year = 2010, type = "movie")
+
+    val vtt = provider.mapEntry(
+      MySubsEntry(
+        id = 7,
+        language = MySubsLanguage("en", "English"),
+        urls = MySubsUrls(vtt = "https://mysubs.org/s/7.vtt"),
+      ),
+      title,
+    )
+    assertEquals("vtt", vtt?.format)
+
+    val foreign = provider.mapEntry(
+      MySubsEntry(
+        id = 8,
+        language = MySubsLanguage("en", "English"),
+        urls = MySubsUrls(srt = "http://127.0.0.1:8080/x.srt"),
+      ),
+      title,
+    )
+    assertNull(foreign)
+  }
+
+  @Test
+  fun `mysubs refuses a title of the opposite media type`() {
+    val provider = MySubsProvider(client, json)
+    val movies = listOf(
+      MySubsTitleData(slug = "inception-2010", name = "Inception", year = 2010, type = "movie"),
+    )
+    assertNull(provider.pickTitle(movies, "Inception", season = 1, year = null))
+
+    val shows = listOf(
+      MySubsTitleData(slug = "inception-series", name = "Inception", year = 2020, type = "tv-series"),
+    )
+    assertNull(provider.pickTitle(shows, "Inception", season = null, year = null))
   }
 
   @Test

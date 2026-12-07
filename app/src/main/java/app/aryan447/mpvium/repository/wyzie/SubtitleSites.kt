@@ -5,7 +5,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
+import okhttp3.ResponseBody
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -43,7 +47,6 @@ object SubtitleSiteSources {
   const val ALL_KEY = "all"
 
   val ALL = mapOf(
-    ALL_KEY to "All",
     "subtitlecat" to "SubtitleCat",
     "moviesubtitles" to "Moviesubtitles.org",
     "tvsubtitles" to "Tvsubtitles",
@@ -130,10 +133,48 @@ internal object SubtitleSiteText {
     "&nbsp;" to " ",
   )
 
+  /** Search, show, and movie pages are a few hundred KB at most. */
+  const val MAX_PAGE_BYTES = 2 * 1024 * 1024
+
+  /** A subtitle file or archive has no business being larger than this. */
+  const val MAX_FILE_BYTES = 8 * 1024 * 1024
+
   fun unescapeHtml(value: String): String {
     var result = value
     ENTITIES.forEach { (entity, replacement) -> result = result.replace(entity, replacement) }
     return result.trim()
+  }
+
+  /**
+   * Reads a response body but refuses to buffer more than [limit] bytes, so a
+   * broken or hostile server cannot exhaust the process's memory.
+   */
+  fun readBody(body: ResponseBody?, limit: Int = MAX_PAGE_BYTES): ByteArray {
+    val stream = body?.byteStream() ?: throw IOException("Empty response body")
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(16 * 1024)
+    var total = 0
+    stream.use {
+      while (true) {
+        val read = it.read(buffer)
+        if (read < 0) break
+        total += read
+        if (total > limit) throw IOException("Response exceeded ${limit / 1024} KB")
+        out.write(buffer, 0, read)
+      }
+    }
+    return out.toByteArray()
+  }
+
+  /**
+   * True when [url] is HTTPS and belongs to one of [hosts]. Download links are
+   * rebuilt from remote pages, so they must never point at loopback, a LAN
+   * address, or an unrelated host.
+   */
+  fun isAllowedDownloadUrl(url: String, vararg hosts: String): Boolean {
+    val parsed = url.toHttpUrlOrNull() ?: return false
+    if (!parsed.isHttps) return false
+    return hosts.any { host -> parsed.host == host || parsed.host.endsWith(".$host") }
   }
 
   /** Decodes a percent-encoded path segment without touching literal `+`. */
@@ -166,7 +207,7 @@ internal object SubtitleSiteLanguages {
    */
   private val FLAG_TO_ISO = mapOf(
     "ar" to "ar", "bg" to "bg", "br" to "pt", "cn" to "zh", "cz" to "cs",
-    "da" to "da", "de" to "de", "en" to "en", "es" to "es", "fi" to "fi",
+    "da" to "da", "dk" to "da", "de" to "de", "en" to "en", "es" to "es", "fi" to "fi",
     "fr" to "fr", "gr" to "el", "hu" to "hu", "it" to "it", "jp" to "ja",
     "ko" to "ko", "nl" to "nl", "pl" to "pl", "pt" to "pt", "ro" to "ro",
     "ru" to "ru", "sv" to "sv", "tr" to "tr", "ua" to "uk",

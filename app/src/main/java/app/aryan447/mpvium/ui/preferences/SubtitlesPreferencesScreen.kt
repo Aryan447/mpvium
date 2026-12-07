@@ -590,17 +590,18 @@ object SubtitlesPreferencesScreen : Screen {
               PreferenceDivider()
 
               // Keyless subtitle websites (scraped, no API key)
+              val allSourcesLabel = stringResource(R.string.subtitle_sources_all)
               MultiChoicePreference(
-                title = { Text("Keyless Sources") },
+                title = { Text(stringResource(R.string.pref_subtitles_keyless_sources)) },
                 summary = {
                   val summaryText = if (keylessSources.isEmpty() || keylessSources.contains("all")) {
-                    "All"
+                    allSourcesLabel
                   } else {
                     keylessSources.mapNotNull { SubtitleSiteSources.ALL[it] }.joinToString(", ")
                   }
                   Text(summaryText, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 },
-                values = SubtitleSiteSources.ALL,
+                values = mapOf(SubtitleSiteSources.ALL_KEY to allSourcesLabel) + SubtitleSiteSources.ALL,
                 selectedValues = keylessSources,
                 onValuesChange = { preferences.keylessSources.set(it) },
                 hasAllOption = true,

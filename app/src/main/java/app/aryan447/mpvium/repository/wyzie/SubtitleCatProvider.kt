@@ -54,7 +54,10 @@ internal class SubtitleCatProvider(
 
     var releases = parseSearchResults(fetch("$BASE/index.php?search=${encode(scopedQuery)}"))
     if (releases.isEmpty() && scopedQuery != query) {
+      // The site ignored the episode code. A title-only search can surface
+      // other episodes, so only releases that name this episode are kept.
       releases = parseSearchResults(fetch("$BASE/index.php?search=${encode(query)}"))
+        .filter { matchesEpisode(it, season, episode) }
     }
     if (releases.isEmpty()) return@withContext emptyList()
 
@@ -76,6 +79,9 @@ internal class SubtitleCatProvider(
       throw IOException("Invalid SubtitleCat link")
     }
     val url = if (path.startsWith("/")) "$BASE$path" else "$BASE/$path"
+    if (!path.startsWith("/subs/") || !SubtitleSiteText.isAllowedDownloadUrl(url, "subtitlecat.com")) {
+      throw IOException("Refusing an unexpected SubtitleCat download link")
+    }
     val bytes = fetchBytes(url)
     if (looksLikeHtml(bytes)) {
       throw IOException("SubtitleCat returned a web page instead of a subtitle file")
@@ -131,6 +137,15 @@ internal class SubtitleCatProvider(
     path.substringAfterLast(".", "").lowercase().takeIf { it in setOf("srt", "vtt", "ass", "ssa", "sub") }
       ?: "srt"
 
+  /** True when the release names the requested episode as `S05E01` or `5x01`. */
+  internal fun matchesEpisode(release: SubtitleCatRelease, season: Int?, episode: Int?): Boolean {
+    if (season == null || episode == null) return true
+    val haystack = (release.title + " " + SubtitleSiteText.decodePathSegment(release.path)).lowercase()
+    val seasonEpisode = Regex("""s0*$season[\s._-]*e0*$episode""")
+    val cross = Regex("""\b$season\s*x\s*$episode\b""")
+    return seasonEpisode.containsMatchIn(haystack) || cross.containsMatchIn(haystack)
+  }
+
   private fun fetch(url: String): String {
     val request = Request.Builder()
       .url(url)
@@ -138,7 +153,7 @@ internal class SubtitleCatProvider(
       .build()
     client.newCall(request).execute().use { response ->
       if (!response.isSuccessful) throw IOException("SubtitleCat request failed: HTTP ${response.code}")
-      return response.body?.string() ?: throw IOException("Empty SubtitleCat response")
+      return String(SubtitleSiteText.readBody(response.body), Charsets.UTF_8)
     }
   }
 
@@ -150,7 +165,7 @@ internal class SubtitleCatProvider(
       .build()
     client.newCall(request).execute().use { response ->
       if (!response.isSuccessful) throw IOException("SubtitleCat download failed: HTTP ${response.code}")
-      return response.body?.bytes() ?: throw IOException("Empty SubtitleCat file")
+      return SubtitleSiteText.readBody(response.body, SubtitleSiteText.MAX_FILE_BYTES)
     }
   }
 

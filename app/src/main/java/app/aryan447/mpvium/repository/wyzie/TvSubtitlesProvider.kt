@@ -56,13 +56,11 @@ internal class TvSubtitlesProvider(
     year: String?,
   ): List<WyzieSubtitle> = withContext(Dispatchers.IO) {
     if (query.isBlank()) return@withContext emptyList()
-    val show = pickShow(parseSearchResults(postSearch(query)), query)
+    // Without a season this is a movie search, and this site only has episodes.
+    if (season == null) return@withContext emptyList()
+    val show = pickShow(parseSearchResults(postSearch(query)), query, year)
       ?: return@withContext emptyList()
-    val seasonPage = if (season != null) {
-      fetchText("$BASE/tvshow-${show.id}-$season.html")
-    } else {
-      fetchText("$BASE/tvshow-${show.id}.html")
-    }
+    val seasonPage = fetchText("$BASE/tvshow-${show.id}-$season.html")
     parseSeasonPage(seasonPage, show.name, season, episode)
   }
 
@@ -82,7 +80,10 @@ internal class TvSubtitlesProvider(
     // concatenates string pieces, so the pieces are reassembled here.
     val target = parseDownloadTarget(String(payload, Charsets.ISO_8859_1))
       ?: throw IOException("Tvsubtitles did not expose a download link")
-    val (archive, _) = requestBytes(target, downloadPage)
+    if (!SubtitleSiteText.isAllowedDownloadUrl(target, "tvsubtitles.net")) {
+      throw IOException("Refusing an unexpected Tvsubtitles download link")
+    }
+    val (archive, _) = requestBytes(target, downloadPage, SubtitleSiteText.MAX_FILE_BYTES)
     if (looksLikeHtml(archive)) {
       throw IOException("Tvsubtitles returned a web page instead of a subtitle archive")
     }
@@ -91,23 +92,29 @@ internal class TvSubtitlesProvider(
 
   // ---- parsing (pure, unit tested) ----
 
-  internal data class TvShow(val id: String, val name: String)
+  internal data class TvShow(val id: String, val name: String, val startYear: Int? = null)
 
   internal fun parseSearchResults(html: String): List<TvShow> =
     SHOW_LINK.findAll(html)
       .map { match ->
         val raw = SubtitleSiteText.unescapeHtml(match.groupValues[2])
-        TvShow(match.groupValues[1], raw.replace(TITLE_YEARS, "").trim())
+        val startYear = TITLE_YEARS.find(raw)?.groupValues?.get(1)?.toIntOrNull()
+        TvShow(match.groupValues[1], raw.replace(TITLE_YEARS, "").trim(), startYear)
       }
       .filter { it.name.isNotBlank() }
       .distinctBy { it.id }
       .toList()
 
-  internal fun pickShow(shows: List<TvShow>, query: String): TvShow? {
+  internal fun pickShow(shows: List<TvShow>, query: String, year: String? = null): TvShow? {
     if (shows.isEmpty()) return null
     val wanted = SubtitleSiteText.normalizedTitle(query)
     if (wanted.isBlank()) return null
-    return shows.firstOrNull { SubtitleSiteText.normalizedTitle(it.name) == wanted }
+    val exact = shows.filter { SubtitleSiteText.normalizedTitle(it.name) == wanted }
+    // A remake shares the title, so the year picks the right one when known.
+    year?.toIntOrNull()?.let { wantedYear ->
+      exact.firstOrNull { it.startYear == wantedYear }?.let { return it }
+    }
+    return exact.firstOrNull()
       ?: shows.firstOrNull { SubtitleSiteText.normalizedTitle(it.name).startsWith(wanted) }
       ?: shows.firstOrNull { SubtitleSiteText.normalizedTitle(it.name).contains(wanted) }
   }
@@ -188,8 +195,7 @@ internal class TvSubtitlesProvider(
       .build()
     client.newCall(request).execute().use { response ->
       if (!response.isSuccessful) throw IOException("Tvsubtitles search failed: HTTP ${response.code}")
-      val bytes = response.body?.bytes() ?: throw IOException("Empty Tvsubtitles search response")
-      return decode(bytes, response.header("Content-Type"))
+      return decode(SubtitleSiteText.readBody(response.body), response.header("Content-Type"))
     }
   }
 
@@ -198,13 +204,17 @@ internal class TvSubtitlesProvider(
     return decode(bytes, contentType)
   }
 
-  private fun requestBytes(url: String, referer: String?): Pair<ByteArray, String?> {
+  private fun requestBytes(
+    url: String,
+    referer: String?,
+    limit: Int = SubtitleSiteText.MAX_PAGE_BYTES,
+  ): Pair<ByteArray, String?> {
     val builder = Request.Builder()
       .url(url)
       .header("User-Agent", SubtitleSiteText.USER_AGENT)
     referer?.let { builder.header("Referer", it) }
     client.newCall(builder.build()).execute().use { response ->
-      val bytes = response.body?.bytes() ?: throw IOException("Empty Tvsubtitles response")
+      val bytes = SubtitleSiteText.readBody(response.body, limit)
       if (!response.isSuccessful) {
         Log.w(TAG, "Tvsubtitles answered HTTP ${response.code} for $url")
         throw IOException("Tvsubtitles request failed: HTTP ${response.code}")

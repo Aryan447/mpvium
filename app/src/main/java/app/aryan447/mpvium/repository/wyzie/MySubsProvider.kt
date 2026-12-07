@@ -63,7 +63,7 @@ internal data class MySubsEpisode(
 @Serializable
 internal data class MySubsFile(
   val name: String = "",
-  val format: String = "srt",
+  val format: String = "",
 )
 
 @Serializable
@@ -88,6 +88,7 @@ internal class MySubsProvider(
     const val API_BASE = "https://mysubs.org/api/v1"
     private const val MAX_PAGES = 2
     private const val PAGE_SIZE = 50
+    private val FORMATS = setOf("srt", "vtt", "ass", "ssa", "sub")
   }
 
   private val client = baseClient
@@ -138,10 +139,13 @@ internal class MySubsProvider(
     }
     if (named.isEmpty()) return null
     val wantSeries = season != null
+    // Never hand a movie result to an episode search (or the reverse): the
+    // shared title is not evidence that the work is the same.
     val typed = named.filter { candidate ->
       val type = candidate.type.lowercase()
       if (wantSeries) type.contains("series") || type.contains("anime") else type.contains("movie")
-    }.ifEmpty { named }
+    }
+    if (typed.isEmpty()) return null
     if (year != null) {
       typed.firstOrNull { it.year?.toString() == year }?.let { return it }
     }
@@ -150,7 +154,16 @@ internal class MySubsProvider(
 
   internal fun mapEntry(entry: MySubsEntry, title: MySubsTitleData): WyzieSubtitle? {
     if (entry.id <= 0) return null
-    val url = entry.urls?.srt ?: entry.urls?.vtt ?: return null
+    // Only MySubs' own HTTPS links are downloaded; anything else could point
+    // the app at a local or unrelated host.
+    val url = listOfNotNull(entry.urls?.srt, entry.urls?.vtt)
+      .firstOrNull { SubtitleSiteText.isAllowedDownloadUrl(it, "mysubs.org") }
+      ?: return null
+    val format = url.substringAfterLast('/').substringBefore('?').substringAfterLast('.', "")
+      .lowercase()
+      .takeIf { it in FORMATS }
+      ?: entry.file?.format?.lowercase()?.takeIf { it in FORMATS }
+      ?: "srt"
     val code = entry.language?.code?.lowercase()?.substringBefore('-')?.takeIf { it.isNotBlank() }
     val episodeCode = entry.episode?.let { SubtitleSiteText.episodeCode(it.season, it.number) }
     val release = listOfNotNull(
@@ -161,7 +174,7 @@ internal class MySubsProvider(
     return WyzieSubtitle(
       id = "mysubs-${entry.id}",
       url = url,
-      format = entry.file?.format?.takeIf { it.isNotBlank() } ?: "srt",
+      format = format,
       language = code,
       display = SubtitleSiteLanguages.displayName(code, entry.language?.name),
       release = release,
@@ -179,9 +192,11 @@ internal class MySubsProvider(
     season: Int?,
     year: String?,
   ): MySubsTitleData? {
+    // A failed IMDb lookup is a miss, not the end of the search: the text
+    // search below can still find the title.
     val fromImdb = imdbId
       ?.takeIf { it.startsWith("tt", ignoreCase = true) }
-      ?.let { fetchTitle(it) }
+      ?.let { runCatching { fetchTitle(it) }.getOrNull() }
       ?.takeIf { candidate -> matchesWantedType(candidate, season) }
     if (fromImdb != null) return fromImdb
     return pickTitle(searchTitles(query), query, season, year)
@@ -215,7 +230,8 @@ internal class MySubsProvider(
         }
         addQueryParameter("page", page.toString())
       }.build().toString()
-      val body = get(url) ?: break
+      // A failing later page ends pagination but keeps what page one found.
+      val body = runCatching { get(url) }.getOrNull() ?: break
       val pageEntries = runCatching {
         json.decodeFromString<MySubsSubtitlesResponse>(body).data
       }.getOrDefault(emptyList())
@@ -239,7 +255,7 @@ internal class MySubsProvider(
         return null
       }
       if (!response.isSuccessful) throw IOException("MySubs request failed: HTTP ${response.code}")
-      return response.body?.string()
+      return String(SubtitleSiteText.readBody(response.body), Charsets.UTF_8)
     }
   }
 
