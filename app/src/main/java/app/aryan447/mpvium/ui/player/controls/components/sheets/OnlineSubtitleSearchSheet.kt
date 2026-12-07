@@ -46,6 +46,7 @@ import app.aryan447.mpvium.utils.media.MediaInfoParser
 import app.aryan447.mpvium.utils.media.SubtitleReleaseParser
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import java.util.Locale
 
 sealed class OnlineSubtitleItem {
   data class OnlineTrack(val subtitle: WyzieSubtitle) : OnlineSubtitleItem()
@@ -104,6 +105,18 @@ fun OnlineSubtitleSearchSheet(
     }
   }
 
+  // The episode being searched, used when a result's own name carries no
+  // season or episode marker.
+  val contextEpisodeTag = remember(mediaInfo, selectedSeason, selectedEpisode) {
+    val season = selectedSeason?.season_number ?: mediaInfo.season
+    val episode = selectedEpisode?.episode_number ?: mediaInfo.episode
+    when {
+      season != null && episode != null -> String.format(Locale.US, "S%02dE%02d", season, episode)
+      season != null -> String.format(Locale.US, "S%02d", season)
+      else -> null
+    }
+  }
+
   // Auto-trigger search on open
   LaunchedEffect(mediaInfo) {
     if (mediaInfo.title.isNotBlank()) {
@@ -117,6 +130,7 @@ fun OnlineSubtitleSearchSheet(
       searchQuery = searchQuery,
       onSearchQueryChange = { searchQuery = it },
       mediaInfoTitle = mediaInfo.title,
+      contextEpisodeTag = contextEpisodeTag,
       isSearching = isSearching,
       isDownloading = isDownloading,
       downloadingUrls = downloadingUrls,
@@ -240,6 +254,7 @@ fun OnlineSubtitleSearchSheet(
                 subtitle = item.subtitle,
                 onDownload = { onDownloadOnline(item.subtitle) },
                 isDownloading = item.subtitle.url in downloadingUrls,
+                fallbackEpisodeTag = contextEpisodeTag,
                 modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = 2.dp)
             )
         }
@@ -292,6 +307,7 @@ private fun TwoPaneSubtitleSearch(
   searchQuery: String,
   onSearchQueryChange: (String) -> Unit,
   mediaInfoTitle: String,
+  contextEpisodeTag: String?,
   isSearching: Boolean,
   isDownloading: Boolean,
   downloadingUrls: Set<String>,
@@ -443,6 +459,7 @@ private fun TwoPaneSubtitleSearch(
                       subtitle = subtitle,
                       onDownload = { onDownloadOnline(subtitle) },
                       isDownloading = subtitle.url in downloadingUrls,
+                      fallbackEpisodeTag = contextEpisodeTag,
                       modifier = Modifier.padding(
                         horizontal = MaterialTheme.spacing.small,
                         vertical = 2.dp
@@ -583,18 +600,29 @@ fun WyzieSubtitleRow(
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
     isDownloading: Boolean = false,
+    fallbackEpisodeTag: String? = null,
 ) {
     val parsed = remember(subtitle.displayName) {
         SubtitleReleaseParser.parse(subtitle.displayName)
     }
     val haptic = LocalHapticFeedback.current
     val hearingImpairedLabel = stringResource(R.string.player_sheets_subtitle_hearing_impaired)
+    val forcedLabel = stringResource(R.string.mediainfo_badge_forced)
     val releaseGroup = parsed.releaseGroup ?: subtitle.origin?.takeIf { it.isNotBlank() }
+    // A subtitle has no resolution, codec, or audio of its own, so only the
+    // identifiers that tell two subtitles apart are shown as tags.
+    val tags = buildList {
+        (parsed.episodeTag ?: fallbackEpisodeTag)?.let { add(it to true) }
+        releaseGroup?.let { add(it to false) }
+        if (parsed.isForced) add(forcedLabel to false)
+        if (subtitle.isHearingImpaired) add(hearingImpairedLabel to false)
+        if (subtitle.extraReleaseCount > 0) add("+${subtitle.extraReleaseCount}" to false)
+    }
     val meta = buildList {
         add(subtitle.displayLanguage)
-        subtitle.format?.takeIf { it.isNotBlank() }?.let { add(it.uppercase()) }
+        // The source comes before the format so a narrow row never truncates it.
         subtitle.source?.takeIf { it.isNotBlank() }?.let(::add)
-        if (subtitle.isHearingImpaired) add(hearingImpairedLabel)
+        subtitle.format?.takeIf { it.isNotBlank() }?.let { add(it.uppercase()) }
     }.joinToString(" · ")
 
     Surface(
@@ -638,22 +666,14 @@ fun WyzieSubtitleRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (parsed.hasTechnicalTags || releaseGroup != null || subtitle.extraReleaseCount > 0) {
+                if (tags.isNotEmpty()) {
                     Spacer(Modifier.height(MaterialTheme.spacing.extraSmall))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
                         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)
                     ) {
-                        parsed.quality?.let { SubtitleTag(it, highlighted = true) }
-                        listOfNotNull(
-                            parsed.source,
-                            parsed.videoCodec,
-                            parsed.audio,
-                            parsed.edition,
-                            releaseGroup
-                        ).forEach { SubtitleTag(it) }
-                        if (subtitle.extraReleaseCount > 0) {
-                            SubtitleTag("+${subtitle.extraReleaseCount}")
+                        tags.forEach { (text, highlighted) ->
+                            SubtitleTag(text, highlighted = highlighted)
                         }
                     }
                 }

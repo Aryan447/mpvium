@@ -7,6 +7,7 @@
 
 ### Changed
 
+- Online subtitle results now show the season and episode (or season, for a pack) instead of video tags like 1080p, NF, and x264, which do not describe a subtitle.
 - Enabled AMOLED Black Mode by default for dark themes.
 
 ### Fixed

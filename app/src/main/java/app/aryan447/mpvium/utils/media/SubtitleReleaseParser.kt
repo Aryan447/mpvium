@@ -1,13 +1,16 @@
 package app.aryan447.mpvium.utils.media
 
+import java.util.Locale
+
 /**
  * Structured, human-readable view of a subtitle release name.
  *
  * Online providers return raw scene names such as
  * `Spider-Man.Homecoming.2017.1080p.WEB-DL.DD5.1.H264-FGT`, sometimes joined
  * with several alternative releases. Showing that verbatim produces a wall of
- * text, so the search sheet parses it into a clean title plus the technical
- * tags users actually compare (quality, source, codec, group).
+ * text, so the search sheet parses it into a clean title plus the identifiers
+ * that actually distinguish subtitles: season, episode, release group, forced,
+ * and the subtitle's own language and source.
  */
 data class ParsedSubtitleRelease(
   val releaseName: String = "",
@@ -21,12 +24,18 @@ data class ParsedSubtitleRelease(
   val audio: String? = null,
   val releaseGroup: String? = null,
   val edition: String? = null,
+  val isForced: Boolean = false,
 ) {
-  /** Tags worth showing as pills, in the order users scan them. */
-  val technicalTags: List<String>
-    get() = listOfNotNull(quality, source, videoCodec, audio, edition, releaseGroup)
-
-  val hasTechnicalTags: Boolean get() = technicalTags.isNotEmpty()
+  /**
+   * `S01E01` for an episode, `S01` for a season pack. Subtitles carry no
+   * picture quality, so the episode is what tells two results apart.
+   */
+  val episodeTag: String?
+    get() = when {
+      season != null && episode != null -> String.format(Locale.US, "S%02dE%02d", season, episode)
+      season != null -> String.format(Locale.US, "S%02d", season)
+      else -> null
+    }
 
   val displayTitle: String
     get() = when {
@@ -61,6 +70,12 @@ object SubtitleReleaseParser {
   )
   private val EDITION = Regex(
     """(?i)(?<![A-Za-z0-9])(extended|unrated|director'?s[ .]?cut|remastered|imax|theatrical)(?![A-Za-z0-9])""",
+  )
+  private val FORCED = Regex("""(?i)(?<![A-Za-z0-9])(forced)(?![A-Za-z0-9])""")
+
+  /** A season pack marker such as `S02` or `Season 2`, with no episode. */
+  private val SEASON_ONLY = Regex(
+    """(?i)(?<![A-Za-z0-9])(?:s|season[ ._-]?)(\d{1,2})(?![0-9]|[ex]\d)""",
   )
 
   /** Tokens that look like a group but are really release metadata. */
@@ -99,15 +114,24 @@ object SubtitleReleaseParser {
       groupName.replace(Regex("""(?i)-${Regex.escape(group)}$"""), "")
     } ?: groupName
 
-    val mediaInfo = runCatching { MediaInfoParser.parse(titleSource) }.getOrNull()
+    var mediaInfo = runCatching { MediaInfoParser.parse(titleSource) }.getOrNull()
+    // A season pack (`Show.S02`) has no episode marker, so MediaInfoParser
+    // reports it as a movie and keeps `S02` in the title. Detect the marker,
+    // strip it, and parse the clean title again.
+    val seasonOnly = if (mediaInfo?.season == null) SEASON_ONLY.find(titleSource) else null
+    if (seasonOnly != null) {
+      val stripped = titleSource.removeRange(seasonOnly.range).trim()
+      mediaInfo = runCatching { MediaInfoParser.parse(stripped) }.getOrNull() ?: mediaInfo
+    }
     val title = mediaInfo?.title?.takeIf { it.isNotBlank() }
       ?: fallbackTitle(withoutExtension)
+    val season = mediaInfo?.season ?: seasonOnly?.groupValues?.get(1)?.toIntOrNull()
 
     return ParsedSubtitleRelease(
       releaseName = withoutExtension,
       title = title,
       year = mediaInfo?.year,
-      season = mediaInfo?.season,
+      season = season,
       episode = mediaInfo?.episode,
       quality = QUALITY.find(withoutExtension)?.value?.let(::normalizeQuality),
       source = SOURCE.find(withoutExtension)?.value?.let(::normalizeSource),
@@ -115,6 +139,7 @@ object SubtitleReleaseParser {
       audio = AUDIO_CODEC.find(withoutExtension)?.value?.let(::normalizeAudio),
       releaseGroup = releaseGroup,
       edition = EDITION.find(withoutExtension)?.value?.let(::normalizeEdition),
+      isForced = FORCED.containsMatchIn(withoutExtension),
     )
   }
 
