@@ -105,16 +105,15 @@ fun OnlineSubtitleSearchSheet(
     }
   }
 
-  // The episode being searched, used when a result's own name carries no
-  // season or episode marker.
-  val contextEpisodeTag = remember(mediaInfo, selectedSeason, selectedEpisode) {
+  // The season and episode being searched, used when a result's own name
+  // carries no marker.
+  val contextSeasonTag = remember(mediaInfo, selectedSeason) {
     val season = selectedSeason?.season_number ?: mediaInfo.season
+    season?.let { String.format(Locale.US, "S%02d", it) }
+  }
+  val contextEpisodeTag = remember(mediaInfo, selectedEpisode) {
     val episode = selectedEpisode?.episode_number ?: mediaInfo.episode
-    when {
-      season != null && episode != null -> String.format(Locale.US, "S%02dE%02d", season, episode)
-      season != null -> String.format(Locale.US, "S%02d", season)
-      else -> null
-    }
+    episode?.let { String.format(Locale.US, "E%02d", it) }
   }
 
   // Auto-trigger search on open
@@ -130,6 +129,7 @@ fun OnlineSubtitleSearchSheet(
       searchQuery = searchQuery,
       onSearchQueryChange = { searchQuery = it },
       mediaInfoTitle = mediaInfo.title,
+      contextSeasonTag = contextSeasonTag,
       contextEpisodeTag = contextEpisodeTag,
       isSearching = isSearching,
       isDownloading = isDownloading,
@@ -254,6 +254,7 @@ fun OnlineSubtitleSearchSheet(
                 subtitle = item.subtitle,
                 onDownload = { onDownloadOnline(item.subtitle) },
                 isDownloading = item.subtitle.url in downloadingUrls,
+                fallbackSeasonTag = contextSeasonTag,
                 fallbackEpisodeTag = contextEpisodeTag,
                 modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = 2.dp)
             )
@@ -307,6 +308,7 @@ private fun TwoPaneSubtitleSearch(
   searchQuery: String,
   onSearchQueryChange: (String) -> Unit,
   mediaInfoTitle: String,
+  contextSeasonTag: String?,
   contextEpisodeTag: String?,
   isSearching: Boolean,
   isDownloading: Boolean,
@@ -459,6 +461,7 @@ private fun TwoPaneSubtitleSearch(
                       subtitle = subtitle,
                       onDownload = { onDownloadOnline(subtitle) },
                       isDownloading = subtitle.url in downloadingUrls,
+                      fallbackSeasonTag = contextSeasonTag,
                       fallbackEpisodeTag = contextEpisodeTag,
                       modifier = Modifier.padding(
                         horizontal = MaterialTheme.spacing.small,
@@ -600,6 +603,7 @@ fun WyzieSubtitleRow(
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
     isDownloading: Boolean = false,
+    fallbackSeasonTag: String? = null,
     fallbackEpisodeTag: String? = null,
 ) {
     val parsed = remember(subtitle.displayName) {
@@ -609,10 +613,20 @@ fun WyzieSubtitleRow(
     val hearingImpairedLabel = stringResource(R.string.player_sheets_subtitle_hearing_impaired)
     val forcedLabel = stringResource(R.string.mediainfo_badge_forced)
     val releaseGroup = parsed.releaseGroup ?: subtitle.origin?.takeIf { it.isNotBlank() }
+    val seasonTag = parsed.seasonTag ?: fallbackSeasonTag
+    // A season pack names a season but no episode, so the searched episode is
+    // not added to it. Otherwise the result inherits the episode being searched.
+    val episodeTag = parsed.episodeTag
+        ?: fallbackEpisodeTag.takeIf { parsed.seasonTag == null }
     // A subtitle has no resolution, codec, or audio of its own, so only the
     // identifiers that tell two subtitles apart are shown as tags.
     val tags = buildList {
-        (parsed.episodeTag ?: fallbackEpisodeTag)?.let { add(it to true) }
+        if (episodeTag != null) {
+            seasonTag?.let { add(it to false) }
+            add(episodeTag to true)
+        } else {
+            seasonTag?.let { add(it to true) }
+        }
         releaseGroup?.let { add(it to false) }
         if (parsed.isForced) add(forcedLabel to false)
         if (subtitle.isHearingImpaired) add(hearingImpairedLabel to false)

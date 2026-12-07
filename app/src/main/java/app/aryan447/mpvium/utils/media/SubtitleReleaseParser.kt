@@ -27,15 +27,14 @@ data class ParsedSubtitleRelease(
   val isForced: Boolean = false,
 ) {
   /**
-   * `S01E01` for an episode, `S01` for a season pack. Subtitles carry no
-   * picture quality, so the episode is what tells two results apart.
+   * `S01` for the season and `E01` for the episode, kept apart so the row can
+   * show them as separate pills. A season pack has a season but no episode.
    */
+  val seasonTag: String?
+    get() = season?.let { String.format(Locale.US, "S%02d", it) }
+
   val episodeTag: String?
-    get() = when {
-      season != null && episode != null -> String.format(Locale.US, "S%02dE%02d", season, episode)
-      season != null -> String.format(Locale.US, "S%02d", season)
-      else -> null
-    }
+    get() = episode?.let { String.format(Locale.US, "E%02d", it) }
 
   val displayTitle: String
     get() = when {

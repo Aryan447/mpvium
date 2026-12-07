@@ -131,16 +131,19 @@ class SubtitleReleaseParserTest {
   }
 
   @Test
-  fun buildsEpisodeTagForSeriesReleases() {
+  fun buildsSeparateSeasonAndEpisodeTags() {
     val episode = SubtitleReleaseParser.parse(
       "The.Last.of.Us.S02E01.1080p.NF.WEB-DL.DDP5.1.H.264-FGT",
     )
-    assertEquals("S02E01", episode.episodeTag)
+    assertEquals("S02", episode.seasonTag)
+    assertEquals("E01", episode.episodeTag)
 
     val seasonPack = SubtitleReleaseParser.parse("The.Last.of.Us.S02.1080p.WEB-DL-GROUP")
-    assertEquals("S02", seasonPack.episodeTag)
+    assertEquals("S02", seasonPack.seasonTag)
+    assertNull(seasonPack.episodeTag)
 
     val movie = SubtitleReleaseParser.parse("Spider-Man.Homecoming.2017.1080p.BluRay-GROUP")
+    assertNull(movie.seasonTag)
     assertNull(movie.episodeTag)
   }
 
