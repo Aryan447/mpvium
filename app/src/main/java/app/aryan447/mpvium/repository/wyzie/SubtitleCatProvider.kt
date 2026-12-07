@@ -142,7 +142,8 @@ internal class SubtitleCatProvider(
     if (season == null || episode == null) return true
     val haystack = (release.title + " " + SubtitleSiteText.decodePathSegment(release.path)).lowercase()
     val seasonEpisode = Regex("""s0*$season[\s._-]*e0*$episode""")
-    val cross = Regex("""\b$season\s*x\s*$episode\b""")
+    // `5x01` is as common as `5x1`, so both sides allow zero padding.
+    val cross = Regex("""\b0*$season\s*x\s*0*$episode\b""")
     return seasonEpisode.containsMatchIn(haystack) || cross.containsMatchIn(haystack)
   }
 
