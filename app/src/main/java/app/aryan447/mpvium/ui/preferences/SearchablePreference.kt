@@ -566,6 +566,14 @@ object SearchablePreferences {
                 screen = DecoderPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "decoder.engine",
+                titleRes = R.string.pref_playback_engine,
+                summaryRes = R.string.pref_playback_engine_summary,
+                keywords = listOf("media3", "exoplayer", "dolby", "vision", "native", "engine", "mpv"),
+                category = "Decoder",
+                screen = DecoderPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "decoder.default",
                 titleRes = R.string.pref_decoder_default_title,
                 summaryRes = R.string.pref_decoder_default_summary,

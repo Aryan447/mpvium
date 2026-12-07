@@ -1073,4 +1073,14 @@
   <string name="mediainfo_track_sub_vtt">WebVTT text subtitles</string>
   <string name="mediainfo_track_sub_generic">Embedded subtitle track</string>
   <string name="mediainfo_track_sub_sdh_note">Includes sound effects and speaker cues (SDH)</string>
+
+  <!-- Playback Engine / Media3 -->
+  <string name="pref_playback_engine">Playback Engine</string>
+  <string name="pref_playback_engine_summary">Choose between libmpv and native Android Media3 for Dolby Vision</string>
+  <string name="pref_playback_engine_auto">Auto (Dolby Vision → Media3)</string>
+  <string name="pref_playback_engine_auto_summary">Uses Media3 for Dolby Vision files and libmpv for everything else</string>
+  <string name="pref_playback_engine_mpv">libmpv</string>
+  <string name="pref_playback_engine_mpv_summary">Always use libmpv (mpv.conf, Lua scripts, shaders, ASS/SSA)</string>
+  <string name="pref_playback_engine_media3">Media3 (Native)</string>
+  <string name="pref_playback_engine_media3_summary">Always use Android Media3 / ExoPlayer for hardware Dolby Vision and HDR</string>
 </resources>
