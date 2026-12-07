@@ -132,6 +132,7 @@ import app.aryan447.mpvium.ui.player.SeekCacheResolver
 import app.aryan447.mpvium.ui.player.Sheets
 import app.aryan447.mpvium.ui.player.VideoAspect
 import app.aryan447.mpvium.ui.player.controls.components.CustomButtonsRow
+import app.aryan447.mpvium.ui.player.controls.components.SeekUndoPill
 import app.aryan447.mpvium.ui.player.controls.components.transportShadow
 import app.aryan447.mpvium.utils.media.EpisodeTitleFormatter
 import app.aryan447.mpvium.utils.media.MediaInfoParser
@@ -233,6 +234,11 @@ fun ModernPlayerControls(
 
   val surfaceColor = if (amoledMode) Color(0xCC0A0B0E) else Color(0x9916181D)
   val borderStroke = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
+  val accidentalSeekUndo by viewModel.accidentalSeekUndo.collectAsState()
+  val topCustomButtons = remember(customButtons) {
+    customButtons.filter { it.position.equals("top", ignoreCase = true) }
+  }
+  val hasTopCustomButtons = topCustomButtons.isNotEmpty()
 
   // Clean titles & title formatting for Modern player
   val cleanTitle = remember(mediaTitle, tmdbEpisodeTitle, showEpisodeHeader) {
@@ -257,9 +263,6 @@ fun ModernPlayerControls(
         .fillMaxWidth()
         .padding(top = topSafeInset, start = startSafeInset, end = endSafeInset),
     ) {
-      val topCustomButtons = remember(customButtons) {
-        customButtons.filter { it.position.equals("top", ignoreCase = true) }
-      }
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -340,8 +343,8 @@ fun ModernPlayerControls(
           }
         }
 
-        // Top custom controls between [ ✕ | PiP ] and Volume
-        if (topCustomButtons.isNotEmpty()) {
+        // Top custom controls or seek undo pill between [ ✕ | PiP ] and Volume
+        if (hasTopCustomButtons) {
           Spacer(modifier = Modifier.width(12.dp))
           CustomButtonsRow(
             buttons = topCustomButtons,
@@ -352,6 +355,31 @@ fun ModernPlayerControls(
             modifier = Modifier.weight(1f, fill = false),
           )
           Spacer(modifier = Modifier.width(12.dp))
+        } else {
+          Box(
+            modifier = Modifier
+              .weight(1f)
+              .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+          ) {
+            AnimatedVisibility(
+              visible = accidentalSeekUndo != null,
+              enter = fadeIn(playerControlsEnterAnimationSpec()),
+              exit = fadeOut(playerControlsExitAnimationSpec()),
+            ) {
+              accidentalSeekUndo?.let { undo ->
+                SeekUndoPill(
+                  deltaSeconds = undo.deltaSeconds,
+                  onUndo = viewModel::undoAccidentalSeek,
+                  height = 42.dp,
+                  shape = RoundedCornerShape(21.dp),
+                  containerColor = surfaceColor,
+                  contentColor = Color.White,
+                  borderStroke = borderStroke,
+                )
+              }
+            }
+          }
         }
 
         // Top-right Expandable Volume & Brightness Controls
@@ -427,6 +455,27 @@ fun ModernPlayerControls(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
+        if (hasTopCustomButtons) {
+          AnimatedVisibility(
+            visible = accidentalSeekUndo != null,
+            enter = slideInVertically(playerControlsEnterAnimationSpec()) { it / 2 } + fadeIn(playerControlsEnterAnimationSpec()),
+            exit = slideOutVertically(playerControlsExitAnimationSpec()) { it / 2 } + fadeOut(playerControlsExitAnimationSpec()),
+            modifier = Modifier.align(Alignment.End),
+          ) {
+            accidentalSeekUndo?.let { undo ->
+              SeekUndoPill(
+                deltaSeconds = undo.deltaSeconds,
+                onUndo = viewModel::undoAccidentalSeek,
+                height = 42.dp,
+                shape = RoundedCornerShape(21.dp),
+                containerColor = surfaceColor,
+                contentColor = Color.White,
+                borderStroke = borderStroke,
+              )
+            }
+          }
+        }
+
         // Row above seekbar: Title on left, Custom Buttons in center, Actions pill on right
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -623,6 +672,52 @@ fun ModernPlayerControls(
             onToggleInvertDuration = onToggleInvertDuration,
           )
         }
+      }
+    }
+
+    // Fallback SeekUndoPill when controls are hidden during a gesture seek
+    AnimatedVisibility(
+      visible = !controlsShown && !areControlsLocked && accidentalSeekUndo != null && !hasTopCustomButtons,
+      enter = slideInVertically(playerControlsEnterAnimationSpec()) { -it / 2 } + fadeIn(playerControlsEnterAnimationSpec()),
+      exit = slideOutVertically(playerControlsExitAnimationSpec()) { -it / 2 } + fadeOut(playerControlsExitAnimationSpec()),
+      modifier = Modifier
+        .align(Alignment.TopCenter)
+        .padding(top = topSafeInset, start = startSafeInset, end = endSafeInset),
+    ) {
+      accidentalSeekUndo?.let { undo ->
+        SeekUndoPill(
+          deltaSeconds = undo.deltaSeconds,
+          onUndo = viewModel::undoAccidentalSeek,
+          height = 42.dp,
+          shape = RoundedCornerShape(21.dp),
+          containerColor = surfaceColor,
+          contentColor = Color.White,
+          borderStroke = borderStroke,
+        )
+      }
+    }
+
+    AnimatedVisibility(
+      visible = !controlsShown && !areControlsLocked && accidentalSeekUndo != null && hasTopCustomButtons,
+      enter = slideInVertically(playerControlsEnterAnimationSpec()) { it / 2 } + fadeIn(playerControlsEnterAnimationSpec()),
+      exit = slideOutVertically(playerControlsExitAnimationSpec()) { it / 2 } + fadeOut(playerControlsExitAnimationSpec()),
+      modifier = Modifier
+        .align(Alignment.BottomEnd)
+        .padding(
+          end = endSafeInset,
+          bottom = gestureSafeBottom + tabletBottomOffset + 96.dp,
+        ),
+    ) {
+      accidentalSeekUndo?.let { undo ->
+        SeekUndoPill(
+          deltaSeconds = undo.deltaSeconds,
+          onUndo = viewModel::undoAccidentalSeek,
+          height = 42.dp,
+          shape = RoundedCornerShape(21.dp),
+          containerColor = surfaceColor,
+          contentColor = Color.White,
+          borderStroke = borderStroke,
+        )
       }
     }
   }

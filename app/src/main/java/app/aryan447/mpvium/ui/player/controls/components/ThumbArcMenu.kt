@@ -5,6 +5,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -26,8 +28,8 @@ import androidx.compose.material.icons.outlined.Audiotrack
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Hearing
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Replay10
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.TouchApp
@@ -36,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +55,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -77,6 +81,9 @@ fun ThumbArcMenu(
   actions: List<ThumbArcAction>,
   onAction: (ThumbArcAction) -> Unit,
   modifier: Modifier = Modifier,
+  controlsVisible: Boolean = true,
+  bottomClearance: Dp = 0.dp,
+  onInteraction: () -> Unit = {},
 ) {
   if (LocalIsTv.current || actions.isEmpty()) return
 
@@ -85,6 +92,12 @@ fun ThumbArcMenu(
   val colors = LocalPlayerColors.current
   val density = LocalDensity.current
   val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+
+  LaunchedEffect(controlsVisible) {
+    if (!controlsVisible) {
+      expanded = false
+    }
+  }
 
   BackHandler(enabled = expanded) {
     expanded = false
@@ -112,101 +125,118 @@ fun ThumbArcMenu(
   val isEndCorner = (corner == ThumbArcCorner.BottomEnd) xor isRtl
   val horizontalSign = if (isEndCorner) -1f else 1f
 
-  Box(modifier = modifier.fillMaxSize()) {
-    // Outside-tap dismissal overlay when expanded
-    AnimatedVisibility(
-      visible = expanded,
-      enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
-      exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
-    ) {
+  AnimatedVisibility(
+    visible = controlsVisible || expanded,
+    enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) +
+      scaleIn(initialScale = 0.85f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
+    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+      scaleOut(targetScale = 0.85f, animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
+    modifier = modifier.fillMaxSize(),
+  ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+      // Outside-tap dismissal overlay when expanded
+      AnimatedVisibility(
+        visible = expanded,
+        enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+      ) {
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .clickable(
+              interactionSource = remember { MutableInteractionSource() },
+              indication = null,
+              onClick = {
+                onInteraction()
+                expanded = false
+              },
+            ),
+        )
+      }
+
+      // Anchor box strictly inside systemGestures + safe margin above bottom controls
       Box(
         modifier = Modifier
-          .fillMaxSize()
-          .clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-            onClick = { expanded = false },
+          .align(alignment)
+          .windowInsetsPadding(safeInsets)
+          .padding(
+            start = MaterialTheme.spacing.large,
+            end = MaterialTheme.spacing.large,
+            top = MaterialTheme.spacing.large,
+            bottom = MaterialTheme.spacing.large + bottomClearance,
           ),
-      )
-    }
+        contentAlignment = Alignment.Center,
+      ) {
+        val visibleActions = actions.take(5)
+        val radiusDp = if (visibleActions.size >= 4) 124.dp else 108.dp
+        val radiusPx = with(density) { radiusDp.toPx() }
 
-    // Anchor box strictly inside systemGestures + extra 20.dp safe margin
-    Box(
-      modifier = Modifier
-        .align(alignment)
-        .windowInsetsPadding(safeInsets)
-        .padding(
-          horizontal = MaterialTheme.spacing.large,
-          vertical = MaterialTheme.spacing.large,
-        ),
-      contentAlignment = Alignment.Center,
-    ) {
-      val radiusPx = with(density) { 112.dp.toPx() }
-      val visibleActions = actions.take(5)
+        if (progress > 0.02f) {
+          visibleActions.forEachIndexed { index, action ->
+            val count = visibleActions.size
+            // Fan evenly across 0..90 degrees (from horizontal inward to vertical upward)
+            val fraction = if (count == 1) 0.5f else index.toFloat() / (count - 1).toFloat()
+            val angleRad = (fraction * (PI / 2.0))
+            val dx = (cos(angleRad) * radiusPx * progress * horizontalSign).roundToInt()
+            val dy = (-sin(angleRad) * radiusPx * progress).roundToInt()
 
-      if (progress > 0.02f) {
-        visibleActions.forEachIndexed { index, action ->
-          val count = visibleActions.size
-          // Fan evenly across 0..90 degrees (from horizontal inward to vertical upward)
-          val fraction = if (count == 1) 0.5f else index.toFloat() / (count - 1).toFloat()
-          val angleRad = (fraction * (PI / 2.0))
-          val dx = (cos(angleRad) * radiusPx * progress * horizontalSign).roundToInt()
-          val dy = (-sin(angleRad) * radiusPx * progress).roundToInt()
-
-          Surface(
-            onClick = {
-              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-              expanded = false
-              onAction(action)
-            },
-            shape = CircleShape,
-            color = colors.chipFill,
-            contentColor = colors.chipIconContent,
-            tonalElevation = 6.dp,
-            shadowElevation = 4.dp,
-            border = BorderStroke(1.dp, colors.controlBorder),
-            modifier = Modifier
-              .offset { IntOffset(dx, dy) }
-              .scale(0.5f + 0.5f * progress)
-              .alpha(progress.coerceIn(0f, 1f))
-              .size(46.dp)
-              .clip(CircleShape),
-          ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-              Icon(
-                imageVector = action.icon(),
-                contentDescription = stringResource(action.titleRes),
-                modifier = Modifier.size(22.dp),
-              )
+            Surface(
+              onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onInteraction()
+                expanded = false
+                onAction(action)
+              },
+              shape = CircleShape,
+              color = colors.chipFill,
+              contentColor = colors.chipIconContent,
+              tonalElevation = 6.dp,
+              shadowElevation = 4.dp,
+              border = BorderStroke(1.dp, colors.controlBorder),
+              modifier = Modifier
+                .offset { IntOffset(dx, dy) }
+                .scale(0.5f + 0.5f * progress)
+                .alpha(progress.coerceIn(0f, 1f))
+                .size(44.dp)
+                .clip(CircleShape),
+            ) {
+              Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Icon(
+                  imageVector = action.icon(),
+                  contentDescription = stringResource(action.titleRes),
+                  modifier = Modifier.size(20.dp),
+                )
+              }
             }
           }
         }
-      }
 
-      // Trigger button
-      Surface(
-        onClick = {
-          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-          expanded = !expanded
-        },
-        shape = CircleShape,
-        color = if (expanded) colors.activeFill else colors.controlFill,
-        contentColor = if (expanded) colors.activeContent else colors.controlIconContent,
-        tonalElevation = 4.dp,
-        shadowElevation = 3.dp,
-        border = BorderStroke(1.dp, colors.controlBorder),
-        modifier = Modifier
-          .size(44.dp)
-          .clip(CircleShape),
-      ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-          Icon(
-            imageVector = if (expanded) Icons.Outlined.Close else Icons.Outlined.TouchApp,
-            contentDescription = stringResource(app.aryan447.mpvium.R.string.player_thumb_arc_cd),
-            modifier = Modifier
-              .size(22.dp)
-              .rotate(triggerRotation),
-          )
+        // Trigger button
+        Surface(
+          onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            onInteraction()
+            expanded = !expanded
+          },
+          shape = CircleShape,
+          color = if (expanded) colors.activeFill else colors.controlFill,
+          contentColor = if (expanded) colors.activeContent else colors.controlIconContent,
+          tonalElevation = 4.dp,
+          shadowElevation = 3.dp,
+          border = BorderStroke(1.dp, colors.controlBorder),
+          modifier = Modifier
+            .size(42.dp)
+            .clip(CircleShape),
+        ) {
+          Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+            Icon(
+              imageVector = if (expanded) Icons.Outlined.Close else Icons.Outlined.TouchApp,
+              contentDescription = stringResource(app.aryan447.mpvium.R.string.player_thumb_arc_cd),
+              modifier = Modifier
+                .size(20.dp)
+                .rotate(triggerRotation),
+            )
+          }
         }
       }
     }
@@ -220,7 +250,7 @@ private fun ThumbArcAction.icon(): ImageVector =
     ThumbArcAction.Audio -> Icons.Outlined.Audiotrack
     ThumbArcAction.Aspect -> Icons.Outlined.AspectRatio
     ThumbArcAction.Lock -> Icons.Outlined.Lock
-    ThumbArcAction.ClarifyRewind -> Icons.Outlined.Replay10
+    ThumbArcAction.ClarifyRewind -> Icons.Outlined.Hearing
     ThumbArcAction.Chapters -> Icons.Outlined.Bookmarks
     ThumbArcAction.DarkRoomComfort -> Icons.Outlined.Bedtime
   }

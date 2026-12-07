@@ -12,6 +12,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -38,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.preference.collectAsState
@@ -51,7 +54,9 @@ import app.aryan447.mpvium.ui.splash.MpviumSplashGate
 import app.aryan447.mpvium.ui.theme.DarkMode
 import app.aryan447.mpvium.ui.theme.MpviumTheme
 import app.aryan447.mpvium.ui.theme.themeGlow
+import app.aryan447.mpvium.ui.utils.LocalAnimatedVisibilityScope
 import app.aryan447.mpvium.ui.utils.LocalBackStack
+import app.aryan447.mpvium.ui.utils.LocalSharedTransitionScope
 import app.aryan447.mpvium.utils.permission.PermissionUtils
 import com.google.accompanist.permissions.PermissionStatus
 import kotlinx.coroutines.CoroutineScope
@@ -258,20 +263,29 @@ class MainActivity : AppCompatActivity() {
     val isTv = remember { app.aryan447.mpvium.utils.DeviceUtils.isTv(context) }
 
     // Provide both LocalBackStack and the LazyList/Grid states to all screens
-    CompositionLocalProvider(
-      app.aryan447.mpvium.ui.utils.LocalIsTv provides isTv,
-      LocalBackStack provides typedBackstack
-    ) {
-      NavDisplay(
-        backStack = typedBackstack,
-        onBack = {
-          if (typedBackstack.size > 1) {
-            typedBackstack.removeLastOrNull()
-          } else {
-            finish()
-          }
-        },
-        entryProvider = { route -> NavEntry(route) { route.Content() } },
+    @OptIn(ExperimentalSharedTransitionApi::class)
+    SharedTransitionLayout {
+      CompositionLocalProvider(
+        app.aryan447.mpvium.ui.utils.LocalIsTv provides isTv,
+        LocalBackStack provides typedBackstack,
+        LocalSharedTransitionScope provides this,
+      ) {
+        NavDisplay(
+          backStack = typedBackstack,
+          onBack = {
+            if (typedBackstack.size > 1) {
+              typedBackstack.removeLastOrNull()
+            } else {
+              finish()
+            }
+          },
+          entryProvider = { route ->
+            NavEntry(route) {
+              CompositionLocalProvider(LocalAnimatedVisibilityScope provides LocalNavAnimatedContentScope.current) {
+                route.Content()
+              }
+            }
+          },
         popTransitionSpec = {
           (
             fadeIn(animationSpec = enterEffects) +
@@ -300,6 +314,8 @@ class MainActivity : AppCompatActivity() {
             )
         },
       )
+      }
+    }
 
       // Display Update Dialog when appropriate (only if update feature is enabled)
       if (BuildConfig.ENABLE_UPDATE_FEATURE && updateViewModel != null) {

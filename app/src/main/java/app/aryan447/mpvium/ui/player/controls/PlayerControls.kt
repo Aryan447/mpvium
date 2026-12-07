@@ -1359,7 +1359,7 @@ fun PlayerControls(
 
         @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
         AnimatedVisibility(
-          visible = accidentalSeekUndo != null && !areControlsLocked,
+          visible = !isModern && accidentalSeekUndo != null && !areControlsLocked,
           enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it / 2 } +
             fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
           exit = slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { -it / 2 } +
@@ -1808,9 +1808,22 @@ fun PlayerControls(
 
       if (!isTv && thumbArcEnabled && !areControlsLocked && currentSheet == Sheets.None && currentPanel == Panels.None) {
         val thumbArcActions = remember(thumbArcActionsRaw) { gesturePreferences.parsedThumbArcActions() }
+        val density = LocalDensity.current
+        val arcBottomClearance = remember(isModern, modernSeekbarOccupiedPx, classicSeekbarHeightPx, classicBottomRightHeightPx, tabletBottomOffset) {
+          if (isModern) {
+            val occupiedDp = with(density) { modernSeekbarOccupiedPx.toDp() }
+            (occupiedDp + 52.dp).coerceAtLeast(108.dp)
+          } else {
+            val occupiedDp = with(density) { (classicSeekbarHeightPx + classicBottomRightHeightPx).toDp() }
+            (occupiedDp + 24.dp + tabletBottomOffset).coerceAtLeast(88.dp)
+          }
+        }
         ThumbArcMenu(
           corner = thumbArcCorner,
           actions = thumbArcActions,
+          controlsVisible = controlsShown,
+          bottomClearance = arcBottomClearance,
+          onInteraction = { resetControlsTimestamp = System.currentTimeMillis() },
           onAction = { action ->
             resetControlsTimestamp = System.currentTimeMillis()
             when (action) {

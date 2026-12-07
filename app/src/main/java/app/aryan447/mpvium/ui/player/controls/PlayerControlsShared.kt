@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.Flip
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Headset
+import androidx.compose.material.icons.filled.Hearing
 import androidx.compose.material.icons.filled.BlurOn
 import androidx.compose.material.icons.outlined.BlurOn
 import androidx.compose.material.icons.outlined.Autorenew
@@ -583,7 +584,7 @@ fun RenderPlayerButton(
     PlayerButton.CLARIFY_REWIND -> {
       val clarifyActive by viewModel.clarifyRewindActive.collectAsState()
       ControlsButton(
-        icon = Icons.Default.Subtitles,
+        icon = Icons.Filled.Hearing,
         onClick = viewModel::triggerClarifyRewind,
         active = clarifyActive,
         modifier = Modifier.size(iconButtonSize),

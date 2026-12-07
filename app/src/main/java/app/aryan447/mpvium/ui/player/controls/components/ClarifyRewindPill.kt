@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Subtitles
+import androidx.compose.material.icons.outlined.Hearing
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -68,7 +68,7 @@ fun ClarifyRewindPill(
       ),
     ) {
       Icon(
-        imageVector = Icons.Outlined.Subtitles,
+        imageVector = Icons.Outlined.Hearing,
         contentDescription = null,
         tint = colors.chipIconContent,
         modifier = Modifier

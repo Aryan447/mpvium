@@ -35,8 +35,13 @@
 ### Changed
 
 - Enabled AMOLED Black Mode by default for dark themes.
+- Positioned the Modern player's Seek Undo pill between the top-left and top-right pills when no top custom buttons are present, or just above the bottom-right action shortcuts pill matching its height and shape.
+- Updated the "What Did They Say?" Clarify Rewind icon to an ear icon so it is distinct from Captions and Rewind 10s.
+- Redesigned the Movie Detail page on phones and portrait tablets with a centered Apple Music-style poster and shared-element opening transition while keeping the landscape tablet backdrop layout intact.
 
 ### Fixed
+
+- Fixed the One-Handed Thumb Arc menu staying visible on screen when player controls are hidden, and improved its spacing above the bottom controls.
 
 - Fixed single-episode series pulling unrelated videos from the same folder into the Now Playing queue.
 - Fixed player UI freezing when tapping the title chevron on a single-episode series with no chapters.

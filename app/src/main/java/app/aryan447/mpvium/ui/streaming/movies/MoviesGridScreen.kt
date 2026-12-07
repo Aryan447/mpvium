@@ -425,7 +425,7 @@ object MoviesGridScreen : Screen {
           totalMovieCount = movieList.size,
           libraryFiltered = libraryFiltered,
           onManageLibrarySources = { backstack.add(FoldersPreferencesScreen) },
-          onMovieClick = { backstack.add(MovieDetailScreen(it.video.id, it.title)) },
+          onMovieClick = { backstack.add(MovieDetailScreen(it.video.id, it.title, it.posterUrl)) },
           onMovieLongClick = { moviePendingDeletion = it },
         )
       }
@@ -583,6 +583,7 @@ private fun MoviesGridContent(
               onLongClick = { onMovieLongClick(movie) },
               cardWidth = 180.dp,
               showRating = showPosterRatings,
+              enableSharedTransition = true,
             )
           }
         }

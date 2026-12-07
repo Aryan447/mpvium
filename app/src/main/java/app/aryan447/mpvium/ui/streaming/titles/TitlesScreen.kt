@@ -531,7 +531,7 @@ data class TitlesScreen(
           onItemClick = { item ->
             when (item) {
               is TitleItem.Show -> backstack.add(SeriesDetailScreen(item.series.id))
-              is TitleItem.Movie -> backstack.add(MovieDetailScreen(item.movie.video.id, item.movie.title))
+              is TitleItem.Movie -> backstack.add(MovieDetailScreen(item.movie.video.id, item.movie.title, item.movie.posterUrl))
             }
           },
           onMovieLongClick = { moviePendingDeletion = it },
@@ -837,6 +837,7 @@ private fun TitlesGridContent(
                 onClick = { onItemClick(item) },
                 onLongClick = { onMovieLongClick(item.movie) },
                 showRating = showPosterRatings,
+                enableSharedTransition = true,
               )
             }
           }

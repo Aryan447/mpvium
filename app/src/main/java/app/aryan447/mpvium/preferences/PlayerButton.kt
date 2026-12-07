@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Headset
+import androidx.compose.material.icons.outlined.Hearing
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -64,7 +65,7 @@ enum class PlayerButton(
   EXPLAIN(Icons.Outlined.Translate),
   HOLD_GESTURE_TOGGLE(Icons.Outlined.SwapVert),
   STREAM_QUALITY(Icons.Outlined.HighQuality),
-  CLARIFY_REWIND(Icons.Outlined.Subtitles),
+  CLARIFY_REWIND(Icons.Outlined.Hearing),
   NONE(Icons.Outlined.Bookmarks),
 }
 

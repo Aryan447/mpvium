@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,11 +20,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
@@ -40,12 +45,25 @@ fun SeekUndoPill(
   deltaSeconds: Int,
   onUndo: () -> Unit,
   modifier: Modifier = Modifier,
+  height: Dp = Dp.Unspecified,
+  shape: Shape = RoundedCornerShape(50),
+  containerColor: Color = Color.Unspecified,
+  contentColor: Color = Color.Unspecified,
+  borderStroke: BorderStroke? = null,
 ) {
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
   val interactionSource = remember { MutableInteractionSource() }
   val isFocused by interactionSource.collectIsFocusedAsState()
   val formattedDelta = remember(deltaSeconds) { formatSignedJump(deltaSeconds) }
+  val resolvedContainerColor = containerColor.takeOrElse { colors.chipFill }
+  val resolvedContentColor = contentColor.takeOrElse { colors.chipContent }
+  val resolvedIconColor = contentColor.takeOrElse { colors.chipIconContent }
+  val resolvedBorder = when {
+    isFocused -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+    borderStroke != null -> borderStroke
+    else -> BorderStroke(1.dp, colors.controlBorder)
+  }
 
   Surface(
     onClick = {
@@ -53,28 +71,27 @@ fun SeekUndoPill(
       onUndo()
     },
     interactionSource = interactionSource,
-    modifier = modifier.clip(RoundedCornerShape(50)),
-    shape = RoundedCornerShape(50),
-    color = colors.chipFill,
-    contentColor = colors.chipContent,
+    modifier = modifier
+      .then(if (height != Dp.Unspecified) Modifier.height(height) else Modifier)
+      .clip(shape),
+    shape = shape,
+    color = resolvedContainerColor,
+    contentColor = resolvedContentColor,
     tonalElevation = 4.dp,
     shadowElevation = if (isFocused) 6.dp else 2.dp,
-    border = BorderStroke(
-      width = if (isFocused) 2.dp else 1.dp,
-      color = if (isFocused) MaterialTheme.colorScheme.primary else colors.controlBorder,
-    ),
+    border = resolvedBorder,
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier.padding(
         horizontal = MaterialTheme.spacing.medium,
-        vertical = MaterialTheme.spacing.smaller,
+        vertical = if (height != Dp.Unspecified) 0.dp else MaterialTheme.spacing.smaller,
       ),
     ) {
       Icon(
         imageVector = Icons.AutoMirrored.Filled.Undo,
         contentDescription = null,
-        tint = colors.chipIconContent,
+        tint = resolvedIconColor,
         modifier = Modifier
           .padding(end = MaterialTheme.spacing.extraSmall)
           .size(18.dp),
