@@ -140,6 +140,9 @@ class PlayerViewModel(
   val isSearchingMedia: StateFlow<Boolean> = _isSearchingMedia.asStateFlow()
 
   // TV Show Details
+  private val _selectedMedia = MutableStateFlow<app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult?>(null)
+  val selectedMedia: StateFlow<app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult?> = _selectedMedia.asStateFlow()
+
   private val _selectedTvShow = MutableStateFlow<app.aryan447.mpvium.repository.wyzie.WyzieTvShowDetails?>(null)
   val selectedTvShow: StateFlow<app.aryan447.mpvium.repository.wyzie.WyzieTvShowDetails?> = _selectedTvShow.asStateFlow()
 
@@ -1356,14 +1359,19 @@ class PlayerViewModel(
 
   fun selectMedia(result: app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult) {
     _mediaSearchResults.value = emptyList() // Clear results after selection
-    _wyzieSearchResults.value = emptyList() // Clear old subtitle results
+    // A search already in flight belongs to the previous title.
+    subtitleSearchGeneration++
+    _wyzieSearchResults.value = emptyList()
+    _selectedMedia.value = result
+    _selectedTvShow.value = null
+    _selectedSeason.value = null
+    _seasonEpisodes.value = emptyList()
+    _selectedEpisode.value = null
 
     if (result.mediaType == "tv") {
       fetchTvShowDetails(result.id)
     } else {
-      // For movies, just search subtitles directly with the TMDB ID
-      searchSubtitles(result.title)
-      // Ideally we should pass the TMDB ID to searchSubtitles too if the API supports it
+      searchSubtitles(result.title, year = result.releaseYear)
     }
   }
 
@@ -1386,6 +1394,8 @@ class PlayerViewModel(
 
   fun selectSeason(season: app.aryan447.mpvium.repository.wyzie.WyzieSeason) {
     val tvShowId = _selectedTvShow.value?.id ?: return
+    subtitleSearchGeneration++
+    _wyzieSearchResults.value = emptyList()
     _selectedSeason.value = season
 
     viewModelScope.launch {
@@ -1406,10 +1416,16 @@ class PlayerViewModel(
   fun selectEpisode(episode: app.aryan447.mpvium.repository.wyzie.WyzieEpisode) {
     _selectedEpisode.value = episode
     val tvShowName = _selectedTvShow.value?.name ?: currentMediaTitle
-    searchSubtitles(tvShowName, episode.season_number, episode.episode_number)
+    searchSubtitles(
+      tvShowName,
+      episode.season_number,
+      episode.episode_number,
+      _selectedMedia.value?.releaseYear,
+    )
   }
 
   fun clearMediaSelection() {
+    _selectedMedia.value = null
     _selectedTvShow.value = null
     _selectedSeason.value = null
     _seasonEpisodes.value = emptyList()
@@ -1419,6 +1435,8 @@ class PlayerViewModel(
   // --- Subtitle Search ---
   fun searchSubtitles(query: String, season: Int? = null, episode: Int? = null, year: String? = null) {
      val generation = ++subtitleSearchGeneration
+     // Never leave the previous query's tracks on screen while this one runs.
+     _wyzieSearchResults.value = emptyList()
      viewModelScope.launch {
          _isSearchingSub.value = true
          wyzieRepository.search(query, season, episode, year)

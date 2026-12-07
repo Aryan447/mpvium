@@ -72,7 +72,7 @@ internal class TvSubtitlesProvider(
     val episode = intParam(body, "episode")
     val downloadPage = "$BASE/download-$subtitleId.html"
     val referer = "$BASE/subtitle-$subtitleId.html"
-    val (payload, _) = requestBytes(downloadPage, referer)
+    val (payload, _) = requestBytes(downloadPage, referer, SubtitleSiteText.MAX_FILE_BYTES)
     if (SubtitleArchive.isZip(payload)) {
       return@withContext SubtitleArchive.unwrapIfZip(payload, "srt", season, episode)
     }

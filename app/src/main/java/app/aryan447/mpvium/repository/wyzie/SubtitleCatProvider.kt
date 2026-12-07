@@ -57,7 +57,10 @@ internal class SubtitleCatProvider(
       // The site ignored the episode code. A title-only search can surface
       // other episodes, so only releases that name this episode are kept.
       releases = parseSearchResults(fetch("$BASE/index.php?search=${encode(query)}"))
-        .filter { matchesEpisode(it, season, episode) }
+    }
+    if (episodeCode != null) {
+      // Even the scoped query can include neighbouring episodes.
+      releases = releases.filter { matchesEpisode(it, season, episode) }
     }
     if (releases.isEmpty()) return@withContext emptyList()
 
@@ -141,9 +144,9 @@ internal class SubtitleCatProvider(
   internal fun matchesEpisode(release: SubtitleCatRelease, season: Int?, episode: Int?): Boolean {
     if (season == null || episode == null) return true
     val haystack = (release.title + " " + SubtitleSiteText.decodePathSegment(release.path)).lowercase()
-    val seasonEpisode = Regex("""s0*$season[\s._-]*e0*$episode""")
+    val seasonEpisode = Regex("""s0*$season[\s._-]*e0*$episode(?![0-9])""")
     // `5x01` is as common as `5x1`, so both sides allow zero padding.
-    val cross = Regex("""\b0*$season\s*x\s*0*$episode\b""")
+    val cross = Regex("""\b0*$season\s*x\s*0*$episode(?![0-9])""")
     return seasonEpisode.containsMatchIn(haystack) || cross.containsMatchIn(haystack)
   }
 

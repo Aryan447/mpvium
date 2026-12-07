@@ -25,6 +25,10 @@ class SubtitleSitesTest {
     assertEquals("Unknown", SubtitleSiteLanguages.displayName(null))
     // Tvsubtitles labels Danish with the country code, not the language code.
     assertEquals("da", SubtitleSiteLanguages.fromFlag("dk"))
+    // MySubs returns Filipino as `fil`, which must match the app's `tl`.
+    assertEquals("tl", SubtitleSiteLanguages.fromLanguageCode("fil"))
+    assertEquals("tl", SubtitleSiteLanguages.fromLanguageCode("tgl"))
+    assertEquals("pt", SubtitleSiteLanguages.fromLanguageCode("pt-BR"))
   }
 
   @Test
@@ -57,6 +61,23 @@ class SubtitleSitesTest {
       false,
       provider.matchesEpisode(
         SubtitleCatProvider.SubtitleCatRelease("subs/4/Show.S04E01.html", "Show S04E01"),
+        5,
+        1,
+      ),
+    )
+    // Episode 1 must not accept episode 10 or 010.
+    assertEquals(
+      false,
+      provider.matchesEpisode(
+        SubtitleCatProvider.SubtitleCatRelease("subs/5/Show.S05E010.html", "Show S05E010"),
+        5,
+        1,
+      ),
+    )
+    assertEquals(
+      false,
+      provider.matchesEpisode(
+        SubtitleCatProvider.SubtitleCatRelease("subs/6/Show.5x010.html", "Show 5x010"),
         5,
         1,
       ),
@@ -300,6 +321,16 @@ class SubtitleSitesTest {
       title,
     )
     assertNull(foreign)
+
+    val filipino = provider.mapEntry(
+      MySubsEntry(
+        id = 9,
+        language = MySubsLanguage("fil", "Filipino"),
+        urls = MySubsUrls(srt = "https://mysubs.org/s/9.srt"),
+      ),
+      title,
+    )
+    assertEquals("tl", filipino?.language)
   }
 
   @Test
@@ -317,13 +348,25 @@ class SubtitleSitesTest {
   }
 
   @Test
+  fun `private download targets are rejected`() {
+    assertTrue(SubtitleSiteText.isPrivateHost("127.0.0.1"))
+    assertTrue(SubtitleSiteText.isPrivateHost("10.1.2.3"))
+    assertTrue(SubtitleSiteText.isPrivateHost("192.168.1.5"))
+    assertTrue(SubtitleSiteText.isPrivateHost("169.254.169.254"))
+    assertTrue(SubtitleSiteText.isPrivateHost("localhost"))
+    assertTrue(SubtitleSiteText.isPrivateHost("::1"))
+    assertEquals(false, SubtitleSiteText.isPrivateHost("mysubs.org"))
+    assertEquals(false, SubtitleSiteText.isPrivateHost("example.com"))
+  }
+
+  @Test
   fun `site handles are routed to their provider only`() {
     val sites = SubtitleSites(client, json)
 
     assertTrue(sites.handles("subtitlecat:///subs/1414/Inception-en-en.srt"))
     assertTrue(sites.handles("moviesubtitles://108914"))
     assertTrue(sites.handles("tvsubtitles://223782?season=5&episode=1"))
-    assertEquals(false, sites.handles("https://mysubs.org/s/10977.srt"))
+    assertTrue(sites.handles("https://mysubs.org/s/10977.srt"))
     assertEquals(false, sites.handles("https://example.com/a.srt"))
   }
 }

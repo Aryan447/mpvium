@@ -76,10 +76,10 @@ class SubtitleSites(
     .build()
 
   private val providers: List<KeylessSubtitleProvider> = listOf(
-    SubtitleCatProvider(client),
-    MovieSubtitlesProvider(client),
-    TvSubtitlesProvider(client),
-    MySubsProvider(client, json),
+    SubtitleCatProvider(SubtitleSiteText.guardedClient(client, "subtitlecat.com")),
+    MovieSubtitlesProvider(SubtitleSiteText.guardedClient(client, "moviesubtitles.org")),
+    TvSubtitlesProvider(SubtitleSiteText.guardedClient(client, "tvsubtitles.net")),
+    MySubsProvider(SubtitleSiteText.guardedClient(client, "mysubs.org"), json),
   )
 
   fun handles(url: String): Boolean = providers.any { it.handles(url) }
@@ -177,6 +177,49 @@ internal object SubtitleSiteText {
     return hosts.any { host -> parsed.host == host || parsed.host.endsWith(".$host") }
   }
 
+  /**
+   * A client that rejects any request — including a redirect target, which
+   * OkHttp follows without the caller seeing it — that is not HTTPS on one of
+   * [hosts]. This keeps a redirected subtitle link from reaching a LAN or
+   * unrelated host.
+   */
+  fun guardedClient(base: OkHttpClient, vararg hosts: String): OkHttpClient =
+    base.newBuilder()
+      .addNetworkInterceptor { chain ->
+        val url = chain.request().url
+        if (!isAllowedDownloadUrl(url.toString(), *hosts)) {
+          throw IOException("Refusing a request to ${url.host}")
+        }
+        chain.proceed(chain.request())
+      }
+      .build()
+
+  /** Rejects loopback, link-local, and RFC 1918 addresses. */
+  private val PRIVATE_V4 = Regex("""^(?:127\.|10\.|192\.168\.|169\.254\.|0\.|172\.(?:1[6-9]|2\d|3[01])\.)""")
+
+  fun isPrivateHost(host: String): Boolean {
+    val lower = host.lowercase().removeSurrounding("[", "]")
+    if (lower == "localhost" || lower.endsWith(".localhost") || lower.endsWith(".local")) return true
+    if (lower.contains(':')) {
+      return lower == "::1" || lower.startsWith("fe80:") || lower.startsWith("fc") || lower.startsWith("fd")
+    }
+    return PRIVATE_V4.containsMatchIn(lower)
+  }
+
+  /**
+   * A client for provider-supplied links, which may point anywhere. It still
+   * refuses loopback, LAN, and link-local targets, including redirect targets.
+   */
+  fun publicClient(base: OkHttpClient): OkHttpClient =
+    base.newBuilder()
+      .addNetworkInterceptor { chain ->
+        if (isPrivateHost(chain.request().url.host)) {
+          throw IOException("Refusing a request to a private address")
+        }
+        chain.proceed(chain.request())
+      }
+      .build()
+
   /** Decodes a percent-encoded path segment without touching literal `+`. */
   fun decodePathSegment(value: String): String = runCatching {
     java.net.URLDecoder.decode(value.replace("+", "%2B"), "UTF-8")
@@ -226,6 +269,12 @@ internal object SubtitleSiteLanguages {
     "sh" to "hr",
   )
 
+  /** Three-letter codes some APIs (MySubs) use instead of the app's two. */
+  private val ISO3_ALIASES = mapOf(
+    "fil" to "tl",
+    "tgl" to "tl",
+  )
+
   private val NAME_TO_ISO: Map<String, String> by lazy {
     val map = mutableMapOf<String, String>()
     WyzieLanguages.ALL.forEach { (code, name) -> map[name.lowercase()] = code }
@@ -251,6 +300,13 @@ internal object SubtitleSiteLanguages {
   fun fromName(name: String?): String? {
     val normalized = name?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
     return NAME_TO_ISO[normalized] ?: NAME_TO_ISO[normalized.substringBefore(" (")]
+  }
+
+  /** Normalizes a site's language code, including Filipino's `fil`. */
+  fun fromLanguageCode(code: String?): String? {
+    val normalized = code?.trim()?.lowercase()?.substringBefore('-')?.takeIf { it.isNotEmpty() }
+      ?: return null
+    return ISO3_ALIASES[normalized] ?: ISO_ALIASES[normalized] ?: normalized
   }
 
   /** Display name for an ISO code, falling back to the site's own label. */

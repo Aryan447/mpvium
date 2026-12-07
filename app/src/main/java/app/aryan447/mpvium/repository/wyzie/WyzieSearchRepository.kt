@@ -335,6 +335,8 @@ class WyzieSearchRepository(
     private val stremioSubsBase = "https://opensubtitles-v3.strem.io"
     // Fallback Wyzie (requires API key, now optional)
     private val wyzieBase = "https://sub.wyzie.io"
+    // Provider links can point anywhere, so reject LAN and loopback targets.
+    private val downloadClient = SubtitleSiteText.publicClient(client)
     // Cache numericId -> ttId for series details
     private val idToTtCache = mutableMapOf<Int, String>()
 
@@ -739,12 +741,15 @@ class WyzieSearchRepository(
                     // unpack an archive when the site wraps it in a ZIP.
                     sites.download(subtitle.url)
                 else -> {
-                    val response = client.newCall(Request.Builder().url(subtitle.url).build()).execute()
-                    if (!response.isSuccessful) return@withContext Result.failure(Exception("Download failed: ${response.code}"))
-
-                    val body = response.body?.bytes() ?: return@withContext Result.failure(Exception("Empty body"))
-                    val urlExtension = subtitle.url.substringAfterLast("/", "").substringBefore("?").substringAfterLast(".", "")
-                    body to (subtitle.format?.lowercase() ?: urlExtension.takeIf { it.isNotEmpty() } ?: "srt")
+                    val response = downloadClient.newCall(Request.Builder().url(subtitle.url).build()).execute()
+                    response.use {
+                        if (!it.isSuccessful) {
+                            return@withContext Result.failure(Exception("Download failed: ${it.code}"))
+                        }
+                        val body = SubtitleSiteText.readBody(it.body, SubtitleSiteText.MAX_FILE_BYTES)
+                        val urlExtension = subtitle.url.substringAfterLast("/", "").substringBefore("?").substringAfterLast(".", "")
+                        body to (subtitle.format?.lowercase() ?: urlExtension.takeIf { ext -> ext.isNotEmpty() } ?: "srt")
+                    }
                 }
             }
 

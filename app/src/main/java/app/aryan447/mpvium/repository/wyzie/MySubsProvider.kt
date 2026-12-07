@@ -96,10 +96,21 @@ internal class MySubsProvider(
   override val id = "mysubs"
   override val name = "MySubs"
 
-  override fun handles(url: String): Boolean = false
+  override fun handles(url: String): Boolean =
+    SubtitleSiteText.isAllowedDownloadUrl(url, "mysubs.org")
 
-  override suspend fun download(handle: String): Pair<ByteArray, String> =
-    throw IOException("MySubs subtitles download from their own link")
+  override suspend fun download(handle: String): Pair<ByteArray, String> = withContext(Dispatchers.IO) {
+    if (!handles(handle)) throw IOException("Refusing an unexpected MySubs link")
+    val request = Request.Builder()
+      .url(handle)
+      .header("User-Agent", SubtitleSiteText.USER_AGENT)
+      .build()
+    val bytes = client.newCall(request).execute().use { response ->
+      if (!response.isSuccessful) throw IOException("MySubs download failed: HTTP ${response.code}")
+      SubtitleSiteText.readBody(response.body, SubtitleSiteText.MAX_FILE_BYTES)
+    }
+    SubtitleArchive.unwrapIfZip(bytes, "srt")
+  }
 
   override suspend fun search(
     query: String,
@@ -164,7 +175,7 @@ internal class MySubsProvider(
       .takeIf { it in FORMATS }
       ?: entry.file?.format?.lowercase()?.takeIf { it in FORMATS }
       ?: "srt"
-    val code = entry.language?.code?.lowercase()?.substringBefore('-')?.takeIf { it.isNotBlank() }
+    val code = SubtitleSiteLanguages.fromLanguageCode(entry.language?.code)
     val episodeCode = entry.episode?.let { SubtitleSiteText.episodeCode(it.season, it.number) }
     val release = listOfNotNull(
       title.name.takeIf { it.isNotBlank() },
@@ -224,14 +235,14 @@ internal class MySubsProvider(
     var page = 1
     while (page <= MAX_PAGES) {
       val url = "$API_BASE/titles/$slug/subtitles".toHttpUrl().newBuilder().apply {
-        if (season != null && episode != null) {
-          addQueryParameter("season", season.toString())
-          addQueryParameter("episode", episode.toString())
-        }
+        if (season != null) addQueryParameter("season", season.toString())
+        if (episode != null) addQueryParameter("episode", episode.toString())
         addQueryParameter("page", page.toString())
       }.build().toString()
       // A failing later page ends pagination but keeps what page one found.
-      val body = runCatching { get(url) }.getOrNull() ?: break
+      val body = runCatching { get(url) }
+        .onFailure { Log.w(TAG, "Subtitles page $page failed: ${it.message}") }
+        .getOrNull() ?: break
       val pageEntries = runCatching {
         json.decodeFromString<MySubsSubtitlesResponse>(body).data
       }.getOrDefault(emptyList())

@@ -71,6 +71,7 @@ fun OnlineSubtitleSearchSheet(
   isSearchingMedia: Boolean = false,
   onSearchMedia: (String) -> Unit = {},
   onSelectMedia: (app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult) -> Unit = {},
+  selectedMedia: app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult? = null,
   selectedTvShow: app.aryan447.mpvium.repository.wyzie.WyzieTvShowDetails? = null,
   isFetchingTvDetails: Boolean = false,
   selectedSeason: app.aryan447.mpvium.repository.wyzie.WyzieSeason? = null,
@@ -106,13 +107,16 @@ fun OnlineSubtitleSearchSheet(
   }
 
   // The season and episode being searched, used when a result's own name
-  // carries no marker.
-  val contextSeasonTag = remember(mediaInfo, selectedSeason) {
-    val season = selectedSeason?.season_number ?: mediaInfo.season
+  // carries no marker. Once a title is picked, only that selection counts, so
+  // the playing file's episode cannot leak into a movie or another season.
+  val contextSeasonTag = remember(mediaInfo, selectedMedia, selectedSeason) {
+    val season = selectedSeason?.season_number
+      ?: if (selectedMedia == null) mediaInfo.season else null
     season?.let { String.format(Locale.US, "S%02d", it) }
   }
-  val contextEpisodeTag = remember(mediaInfo, selectedEpisode) {
-    val episode = selectedEpisode?.episode_number ?: mediaInfo.episode
+  val contextEpisodeTag = remember(mediaInfo, selectedMedia, selectedEpisode) {
+    val episode = selectedEpisode?.episode_number
+      ?: if (selectedMedia == null) mediaInfo.episode else null
     episode?.let { String.format(Locale.US, "E%02d", it) }
   }
 

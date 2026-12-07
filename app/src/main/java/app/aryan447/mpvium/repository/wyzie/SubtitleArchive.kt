@@ -3,6 +3,7 @@ package app.aryan447.mpvium.repository.wyzie
 import android.util.Log
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.util.zip.ZipInputStream
 
 /**
@@ -60,6 +61,8 @@ internal object SubtitleArchive {
                 entries.add(entry.name to data)
               }
             }
+          } catch (e: EntryTooLargeException) {
+            throw e
           } catch (e: Exception) {
             Log.w(TAG, "Skipping unreadable zip entry ${entry.name}: ${e.message}")
           }
@@ -72,10 +75,14 @@ internal object SubtitleArchive {
         .takeIf { it.isNotEmpty() } ?: fallbackExtension ?: "srt"
       best.second to extension
     } catch (e: Exception) {
-      Log.w(TAG, "Failed to unpack subtitle archive, keeping raw payload: ${e.message}")
-      bytes to (fallbackExtension ?: "srt")
+      Log.w(TAG, "Failed to unpack subtitle archive: ${e.message}")
+      // Never hand a ZIP back as if it were a subtitle file.
+      throw IOException("Could not unpack subtitle archive", e)
     }
   }
+
+  /** Thrown when an entry expands past the per-entry cap. */
+  private class EntryTooLargeException(message: String) : Exception(message)
 
   /** Reads the current entry, giving up once it expands past [limit]. */
   private fun readEntry(zip: ZipInputStream, limit: Int): ByteArray? {
@@ -87,8 +94,7 @@ internal object SubtitleArchive {
       if (read < 0) break
       total += read
       if (total > limit) {
-        Log.w(TAG, "Skipping zip entry larger than ${limit / 1024} KB")
-        return null
+        throw EntryTooLargeException("Zip entry larger than ${limit / 1024} KB")
       }
       out.write(buffer, 0, read)
     }
