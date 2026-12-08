@@ -141,7 +141,6 @@ import kotlinx.coroutines.flow.update
 import org.koin.compose.koinInject
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
-import app.aryan447.mpvium.ui.player.MpvPlayer
 import `is`.xyz.mpv.propFlow
 
 @Suppress("CompositionLocalAllowlist")
@@ -1351,7 +1350,7 @@ fun PlayerControls(
         val audioDisconnectedNotice by viewModel.audioDisconnectedNotice.collectAsState()
         val subtitleDelayNudgeVisible by viewModel.subtitleDelayNudgeVisible.collectAsState()
         val autoSkipIntroCountdown by playerPreferences.autoSkipIntroCountdown.collectAsState()
-        val subDelaySec by MpvPlayer.mpv.propFlow<Double>("sub-delay").collectAsState()
+        val subDelaySec by viewModel.subDelayFlow.collectAsState()
 
         @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
         AnimatedVisibility(
@@ -1536,7 +1535,7 @@ fun PlayerControls(
               },
         ) {
           SubtitleDelayNudgePill(
-            delaySeconds = subDelaySec ?: 0.0,
+            delaySeconds = subDelaySec,
             onNudge = viewModel::nudgeSubtitleDelay,
           )
         }

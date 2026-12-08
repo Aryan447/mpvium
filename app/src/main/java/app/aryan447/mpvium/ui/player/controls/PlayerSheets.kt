@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.ui.player.Decoder
+import app.aryan447.mpvium.ui.player.MpvPlayer
 import app.aryan447.mpvium.ui.player.Panels
 import app.aryan447.mpvium.ui.player.Sheets
 import app.aryan447.mpvium.ui.player.TrackNode
@@ -434,18 +435,20 @@ fun PlayerSheets(
     }
 
     Sheets.FrameNavigation -> {
-      val currentFrame by viewModel.currentFrame.composeCollectAsState()
-      val totalFrames by viewModel.totalFrames.composeCollectAsState()
-      FrameNavigationSheet(
-        currentFrame = currentFrame,
-        totalFrames = totalFrames,
-        onUpdateFrameInfo = viewModel::updateFrameInfo,
-        onPause = viewModel::pause,
-        onUnpause = viewModel::unpause,
-        onPauseUnpause = viewModel::pauseUnpause,
-        onSeekTo = { position, isExact -> viewModel.seekTo(position, isScrubbing = !isExact) },
-        onDismissRequest = onDismissRequest,
-      )
+      if (MpvPlayer.isReady) {
+        val currentFrame by viewModel.currentFrame.composeCollectAsState()
+        val totalFrames by viewModel.totalFrames.composeCollectAsState()
+        FrameNavigationSheet(
+          currentFrame = currentFrame,
+          totalFrames = totalFrames,
+          onUpdateFrameInfo = viewModel::updateFrameInfo,
+          onPause = viewModel::pause,
+          onUnpause = viewModel::unpause,
+          onPauseUnpause = viewModel::pauseUnpause,
+          onSeekTo = { position, isExact -> viewModel.seekTo(position, isScrubbing = !isExact) },
+          onDismissRequest = onDismissRequest,
+        )
+      }
     }
 
     Sheets.Explain -> {

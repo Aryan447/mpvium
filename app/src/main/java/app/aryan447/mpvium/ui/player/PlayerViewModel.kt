@@ -213,6 +213,9 @@ class PlayerViewModel(
   private val _rawMediaTitleState = MutableStateFlow<String?>(null)
   val rawMediaTitleFlow: StateFlow<String?> = _rawMediaTitleState.asStateFlow()
 
+  private val _subDelayState = MutableStateFlow(0.0)
+  val subDelayFlow: StateFlow<Double> = _subDelayState.asStateFlow()
+
   private val _mpvVolumeState = MutableStateFlow<Int?>(100)
   val mpvVolumeFlow: StateFlow<Int?> = _mpvVolumeState.asStateFlow()
 
@@ -377,6 +380,7 @@ class PlayerViewModel(
       launch { MpvPlayer.mpv.propFlow<Int>("chapter").collect { _currentChapterState.value = it } }
       launch { MpvPlayer.mpv.propFlow<String>("hwdec-current").collect { _activeDecoderLabel.value = it } }
       launch { MpvPlayer.mpv.propFlow<String>("media-title").collect { _rawMediaTitleState.value = it } }
+      launch { MpvPlayer.mpv.propFlow<Double>("sub-delay").collect { _subDelayState.value = it ?: 0.0 } }
       launch { MpvPlayer.mpv.propFlow<Int>("volume").collect { _mpvVolumeState.value = it } }
       launch {
         MpvPlayer.mpv.propFlow<MPVNode>("track-list").collect { node ->
@@ -410,6 +414,7 @@ class PlayerViewModel(
     _chapters.value = persistentListOf()
     _currentChapterState.value = null
     _mpvVolumeState.value = 100
+    _subDelayState.value = 0.0
     backendObserverJob = viewModelScope.launch {
       launch { media3View.paused.collect { _pausedState.value = it } }
       launch { media3View.positionSeconds.collect { _posState.value = it } }

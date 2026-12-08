@@ -713,11 +713,13 @@ class PlayerActivity :
   }
 
   private fun setupAudio() {
-    audioPreferences.audioChannels.get().let {
-      runCatching {
-        MpvConfigWriter.setPropertyString(it.property, it.value)
-      }.onFailure { e ->
-        Log.e(TAG, "Error setting audio channels: ${it.property}=${it.value}", e)
+    if (MpvPlayer.isReady) {
+      audioPreferences.audioChannels.get().let {
+        runCatching {
+          MpvConfigWriter.setPropertyString(it.property, it.value)
+        }.onFailure { e ->
+          Log.e(TAG, "Error setting audio channels: ${it.property}=${it.value}", e)
+        }
       }
     }
 

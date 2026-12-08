@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.aryan447.mpvium.ui.player.MpvPlayer
 import app.aryan447.mpvium.ui.player.Panels
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.player.controls.components.panels.AudioDelayPanel
@@ -44,19 +45,23 @@ fun PlayerPanels(
         Box(Modifier.fillMaxHeight())
       }
       Panels.SubtitleSettings -> {
-        SubtitleSettingsPanel(onDismissRequest)
+        if (MpvPlayer.isReady) SubtitleSettingsPanel(onDismissRequest) else Box(Modifier.fillMaxHeight())
       }
       Panels.SubtitleDelay -> {
-        SubtitleDelayPanel(
-          onDismissRequest = onDismissRequest,
-          onDelayAdjusted = onSubtitleDelayAdjusted,
-        )
+        if (MpvPlayer.isReady) {
+          SubtitleDelayPanel(
+            onDismissRequest = onDismissRequest,
+            onDelayAdjusted = onSubtitleDelayAdjusted,
+          )
+        } else {
+          Box(Modifier.fillMaxHeight())
+        }
       }
       Panels.AudioDelay -> {
-        AudioDelayPanel(onDismissRequest)
+        if (MpvPlayer.isReady) AudioDelayPanel(onDismissRequest) else Box(Modifier.fillMaxHeight())
       }
       Panels.VideoFilters -> {
-        VideoSettingsPanel(onDismissRequest)
+        if (MpvPlayer.isReady) VideoSettingsPanel(onDismissRequest) else Box(Modifier.fillMaxHeight())
       }
     }
   }

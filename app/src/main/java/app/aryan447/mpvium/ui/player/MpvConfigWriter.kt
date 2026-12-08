@@ -14,42 +14,42 @@ import `is`.xyz.mpv.MPV
  */
 object MpvConfigWriter {
   fun setOptionString(name: String, value: String) {
-    if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
     MpvPlayer.mpv.setOptionString(name, value)
   }
 
   fun setPropertyString(name: String, value: String) {
-    if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
     MpvPlayer.mpv.setPropertyString(name, value)
   }
 
   fun setPropertyInt(name: String, value: Int) {
-    if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
     MpvPlayer.mpv.setPropertyInt(name, value)
   }
 
   fun setPropertyFloat(name: String, value: Float) {
-    if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
     MpvPlayer.mpv.setPropertyFloat(name, value)
   }
 
   fun setPropertyDouble(name: String, value: Double) {
-    if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
     MpvPlayer.mpv.setPropertyDouble(name, value)
   }
 
   fun setPropertyBoolean(name: String, value: Boolean) {
-    if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
     MpvPlayer.mpv.setPropertyBoolean(name, value)
   }
 
   fun setPropertyLong(name: String, value: Long) {
-    if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
     MpvPlayer.mpv.setPropertyLong(name, value)
   }
 
   fun command(vararg args: String) {
-    if (MpvConfigOwnershipPolicy.shouldSuppress(args)) return
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.shouldSuppress(args)) return
     MpvPlayer.mpv.command(*args)
   }
 }
