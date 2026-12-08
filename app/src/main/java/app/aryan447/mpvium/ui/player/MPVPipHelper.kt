@@ -50,6 +50,18 @@ class MPVPipHelper(
           context: Context?,
           intent: Intent?,
         ) {
+          val media3 = Media3PlayerHolder.current
+          if (media3 != null && !MpvPlayer.isReady) {
+            when (intent?.getIntExtra(PIP_INTENT_ACTION, 0)) {
+              PIP_PLAY -> media3.setPaused(false)
+              PIP_PAUSE -> media3.setPaused(true)
+              PIP_REWIND -> media3.seekBySeconds(-10)
+              PIP_FORWARD -> media3.seekBySeconds(10)
+            }
+            updatePictureInPictureParams()
+            return
+          }
+          if (!MpvPlayer.isReady) return
           // Use precise seeking for videos shorter than 2 minutes (120 seconds) or if preference is enabled
           val duration = MpvPlayer.mpv.getPropertyInt("duration") ?: 0
           val shouldUsePreciseSeeking = playerPreferences.usePreciseSeeking.get() || duration < 120
@@ -103,8 +115,15 @@ class MPVPipHelper(
       }.build()
 
   private fun getVideoAspectRatio(): Rational? {
-    val width = MpvPlayer.mpv.getPropertyInt("video-out-params/dw") ?: 0
-    val height = MpvPlayer.mpv.getPropertyInt("video-out-params/dh") ?: 0
+    val media3 = Media3PlayerHolder.current
+    val (width, height) = if (media3 != null && !MpvPlayer.isReady) {
+      media3.videoWidth.value to media3.videoHeight.value
+    } else if (MpvPlayer.isReady) {
+      (MpvPlayer.mpv.getPropertyInt("video-out-params/dw") ?: 0) to
+        (MpvPlayer.mpv.getPropertyInt("video-out-params/dh") ?: 0)
+    } else {
+      0 to 0
+    }
 
     if (width == 0 || height == 0) return null
 
@@ -131,7 +150,14 @@ class MPVPipHelper(
   }
 
   private fun createPipActions(): List<RemoteAction> {
-    val isPlaying = MpvPlayer.mpv.getPropertyBoolean("pause") == false
+    val media3 = Media3PlayerHolder.current
+    val isPlaying = if (media3 != null && !MpvPlayer.isReady) {
+      media3.paused.value == false
+    } else if (MpvPlayer.isReady) {
+      MpvPlayer.mpv.getPropertyBoolean("pause") == false
+    } else {
+      false
+    }
 
     return listOf(
       createRemoteAction("rewind", android.R.drawable.ic_media_rew, PIP_REWIND),

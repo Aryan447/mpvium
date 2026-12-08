@@ -4,11 +4,13 @@ import app.aryan447.mpvium.preferences.preference.PreferenceStore
 import app.aryan447.mpvium.preferences.preference.getEnum
 import app.aryan447.mpvium.ui.player.Debanding
 import app.aryan447.mpvium.ui.player.Decoder
+import app.aryan447.mpvium.ui.player.PlaybackEngine
 
 class DecoderPreferences(
   preferenceStore: PreferenceStore,
 ) {
   val profile = preferenceStore.getString("mpv_profile", "fast")
+  val playbackEngine = preferenceStore.getEnum("playback_engine", PlaybackEngine.Auto)
   val defaultDecoder = preferenceStore.getEnum("default_decoder", Decoder.HWPlus)
 
   /**
