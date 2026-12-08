@@ -129,7 +129,7 @@ import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
 import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
 import app.aryan447.mpvium.ui.browser.dialogs.MarkAsDialog
 import app.aryan447.mpvium.presentation.Screen
-import app.aryan447.mpvium.ui.streaming.components.AppleMusicDetailHero
+import app.aryan447.mpvium.ui.streaming.components.ImmersiveDetailHero
 import app.aryan447.mpvium.ui.streaming.components.EditMetadataSheet
 import app.aryan447.mpvium.ui.streaming.components.StreamingImage
 import app.aryan447.mpvium.ui.theme.AppTheme
@@ -591,7 +591,7 @@ data class SeriesDetailScreen(
         ) {
           if (showDetailPoster) {
             item {
-              AppleMusicDetailHero(
+              ImmersiveDetailHero(
                 imageUrl = heroImageUrl,
                 fallbackVideo = fallbackVideo,
                 isSeries = true,

@@ -119,7 +119,7 @@ import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult
 import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
 import app.aryan447.mpvium.ui.browser.dialogs.MarkAsDialog
-import app.aryan447.mpvium.ui.streaming.components.AppleMusicDetailHero
+import app.aryan447.mpvium.ui.streaming.components.ImmersiveDetailHero
 import app.aryan447.mpvium.ui.streaming.components.EditMetadataSheet
 import app.aryan447.mpvium.ui.streaming.components.StreamingImage
 import app.aryan447.mpvium.ui.theme.AppTheme
@@ -485,7 +485,7 @@ data class MovieDetailScreen(
         ) {
           if (showDetailPoster) {
             item {
-              AppleMusicDetailHero(
+              ImmersiveDetailHero(
                 imageUrl = heroImageUrl,
                 fallbackVideo = currentMovie.video,
                 isSeries = false,

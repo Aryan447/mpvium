@@ -52,13 +52,13 @@ import app.aryan447.mpvium.ui.theme.AuraFallbackPalette
 import app.aryan447.mpvium.ui.theme.AuraThemeManager
 
 /**
- * Full-bleed iOS 26.4 Apple Music-inspired detail hero for Movies and TV Shows.
+ * Full-bleed color-matched detail hero for Movies and TV Shows.
  * Extracts the poster's dominant color to tint the lower gradient fade and
  * overlays the centered title, metadata, and pill Play button cleanly over it.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AppleMusicDetailHero(
+fun ImmersiveDetailHero(
   imageUrl: String?,
   fallbackVideo: Video?,
   isSeries: Boolean,
