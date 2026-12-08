@@ -965,6 +965,14 @@ object StreamingHomeScreen : Screen {
         isOpen = markAsTarget != null,
         selectedCount = 1,
         onDismiss = { markAsTarget = null },
+        onOpenAllEpisodes = markAsTarget?.takeIf { it.isSeries && !it.seriesId.isNullOrBlank() }?.let { item ->
+          {
+            val sid = item.seriesId!!
+            val poster = item.posterUrl
+            markAsTarget = null
+            backstack.add(SeriesDetailScreen(sid, poster))
+          }
+        },
         onSelect = { status ->
           val target = markAsTarget
           markAsTarget = null

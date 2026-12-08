@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.RemoveCircle
@@ -38,6 +39,7 @@ fun MarkAsDialog(
   selectedCount: Int,
   onDismiss: () -> Unit,
   onSelect: (ManualWatchStatus) -> Unit,
+  onOpenAllEpisodes: (() -> Unit)? = null,
 ) {
   if (!isOpen) return
 
@@ -53,6 +55,14 @@ fun MarkAsDialog(
     },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (onOpenAllEpisodes != null) {
+          MarkAsOption(
+            icon = Icons.AutoMirrored.Filled.List,
+            title = "All Episodes",
+            summary = "Open the series page and browse all episodes",
+            onClick = onOpenAllEpisodes,
+          )
+        }
         MarkAsOption(
           icon = Icons.Filled.History,
           title = stringResource(R.string.mark_as_last_played),

@@ -34,6 +34,7 @@
 - Added per-series audio and subtitle language memory so episodes automatically prefer your last selected track language.
 - Added tap-to-preview MediaInfo technical sheet on Movie and Series Detail metadata lines, plus Resume remaining time, Start Over, and swipe-down-to-dismiss on phones.
 - Added long-press Play Next and Add to Queue actions on Movie and Episode cards, a floating Scroll-to-Top pill on long library grids, and haptic pull-to-refresh feedback.
+- Added an All Episodes shortcut in the hold menu of the first Speed Binge item to jump straight to the series page.
 - YouTube playlist links now load every video into the player queue, so next, previous, shuffle, and repeat work across the playlist.
 - Added an optional Support link in About that opens the website's support page.
 - Added four keyless subtitle sources — SubtitleCat, Moviesubtitles.org, Tvsubtitles, and MySubs — to online subtitle search, with a Keyless Sources filter in Settings → Subtitles.
