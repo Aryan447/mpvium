@@ -2,7 +2,6 @@ package app.aryan447.mpvium.ui.streaming.series
 
 import android.content.res.Configuration
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -160,7 +159,7 @@ data class SeriesDetailScreen(
   val initialPosterUrl: String? = null,
 ) : Screen {
 
-  @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalLayoutApi::class)
+  @OptIn(ExperimentalLayoutApi::class)
   @Composable
   override fun Content() {
     val context = LocalContext.current

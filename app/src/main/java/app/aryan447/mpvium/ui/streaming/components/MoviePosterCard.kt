@@ -1,7 +1,6 @@
 package app.aryan447.mpvium.ui.streaming.components
 
 import android.content.res.Configuration
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -52,7 +51,7 @@ import app.aryan447.mpvium.ui.theme.glassRimBrush
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MoviePosterCard(
   movie: LocalMovie,

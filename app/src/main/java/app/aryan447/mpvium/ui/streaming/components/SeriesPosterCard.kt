@@ -1,7 +1,6 @@
 package app.aryan447.mpvium.ui.streaming.components
 
 import android.content.res.Configuration
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -83,7 +82,6 @@ fun SeriesPosterCard(
   )
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun SeriesPosterCard(
   series: LocalSeries,

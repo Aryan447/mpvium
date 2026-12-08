@@ -148,7 +148,7 @@ data class MovieDetailScreen(
   val initialPosterUrl: String? = null,
 ) : Screen {
 
-  @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalLayoutApi::class)
+  @OptIn(ExperimentalLayoutApi::class)
   @Composable
   override fun Content() {
     val context = LocalContext.current
