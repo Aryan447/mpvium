@@ -268,100 +268,87 @@ fun ModernPlayerControls(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        // Top-left Glass Pill: [ Close (✕) | PiP | ... ]
-        val displayTopLeftButtons = if (topLeftButtons.isNotEmpty()) {
-          topLeftButtons
-        } else {
-          listOf(PlayerButton.BACK_ARROW, PlayerButton.PICTURE_IN_PICTURE)
-        }
-        Surface(
-          modifier = Modifier.height(42.dp),
-          shape = RoundedCornerShape(21.dp),
-          color = surfaceColor,
-          border = borderStroke,
+        // Top-left Glass Pill + optional Seek Undo pill beside it (8.dp gap matching top-right)
+        Row(
+          modifier = Modifier.weight(1f, fill = false),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+          val displayTopLeftButtons = if (topLeftButtons.isNotEmpty()) {
+            topLeftButtons
+          } else {
+            listOf(PlayerButton.BACK_ARROW, PlayerButton.PICTURE_IN_PICTURE)
+          }
+          Surface(
+            modifier = Modifier.height(42.dp),
+            shape = RoundedCornerShape(21.dp),
+            color = surfaceColor,
+            border = borderStroke,
           ) {
-            displayTopLeftButtons.forEach { button ->
-              when (button) {
-                PlayerButton.BACK_ARROW -> {
-                  ModernActionIconButton(
-                    icon = Icons.Default.Close,
-                    contentDescription = "Close",
-                    onClick = {
-                      resetControlsTimestamp()
-                      onBackPress()
-                    },
-                  )
-                }
+            Row(
+              modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+              displayTopLeftButtons.forEach { button ->
+                when (button) {
+                  PlayerButton.BACK_ARROW -> {
+                    ModernActionIconButton(
+                      icon = Icons.Default.Close,
+                      contentDescription = "Close",
+                      onClick = {
+                        resetControlsTimestamp()
+                        onBackPress()
+                      },
+                    )
+                  }
 
-                PlayerButton.PICTURE_IN_PICTURE -> {
-                  ModernActionIconButton(
-                    icon = Icons.Default.PictureInPictureAlt,
-                    contentDescription = "Picture in Picture",
-                    onClick = {
-                      resetControlsTimestamp()
-                      activity.enterPipModeHidingOverlay()
-                    },
-                  )
-                }
+                  PlayerButton.PICTURE_IN_PICTURE -> {
+                    ModernActionIconButton(
+                      icon = Icons.Default.PictureInPictureAlt,
+                      contentDescription = "Picture in Picture",
+                      onClick = {
+                        resetControlsTimestamp()
+                        activity.enterPipModeHidingOverlay()
+                      },
+                    )
+                  }
 
-                else -> {
-                  RenderPlayerButton(
-                    button = button,
-                    chapters = chapters,
-                    currentChapter = currentChapter,
-                    isPortrait = false,
-                    isSpeedNonOne = isSpeedNonOne,
-                    currentZoom = currentZoom,
-                    aspect = aspect,
-                    mediaTitle = null,
-                    hideBackground = true,
-                    decoder = decoder,
-                    playbackSpeed = playbackSpeed,
-                    onBackPress = onBackPress,
-                    onOpenSheet = { sheet ->
-                      haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                      resetControlsTimestamp()
-                      onOpenSheet(sheet)
-                    },
-                    onOpenPanel = { panel ->
-                      haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                      resetControlsTimestamp()
-                      onOpenPanel(panel)
-                    },
-                    viewModel = viewModel,
-                    activity = activity,
-                    buttonSize = 30.dp,
-                  )
+                  else -> {
+                    RenderPlayerButton(
+                      button = button,
+                      chapters = chapters,
+                      currentChapter = currentChapter,
+                      isPortrait = false,
+                      isSpeedNonOne = isSpeedNonOne,
+                      currentZoom = currentZoom,
+                      aspect = aspect,
+                      mediaTitle = null,
+                      hideBackground = true,
+                      decoder = decoder,
+                      playbackSpeed = playbackSpeed,
+                      onBackPress = onBackPress,
+                      onOpenSheet = { sheet ->
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        resetControlsTimestamp()
+                        onOpenSheet(sheet)
+                      },
+                      onOpenPanel = { panel ->
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        resetControlsTimestamp()
+                        onOpenPanel(panel)
+                      },
+                      viewModel = viewModel,
+                      activity = activity,
+                      buttonSize = 30.dp,
+                    )
+                  }
                 }
               }
             }
           }
-        }
 
-        // Top custom controls or seek undo pill between [ ✕ | PiP ] and Volume
-        if (hasTopCustomButtons) {
-          Spacer(modifier = Modifier.width(12.dp))
-          CustomButtonsRow(
-            buttons = topCustomButtons,
-            onExecute = { cmd -> viewModel.executeCustomCommand(cmd) },
-            resetControlsTimestamp = resetControlsTimestamp,
-            surfaceColor = surfaceColor,
-            borderStroke = borderStroke,
-            modifier = Modifier.weight(1f, fill = false),
-          )
-          Spacer(modifier = Modifier.width(12.dp))
-        } else {
-          Box(
-            modifier = Modifier
-              .weight(1f)
-              .padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center,
-          ) {
+          if (!hasTopCustomButtons) {
             androidx.compose.animation.AnimatedVisibility(
               visible = accidentalSeekUndo != null,
               enter = fadeIn(playerControlsEnterAnimationSpec()),
@@ -380,6 +367,22 @@ fun ModernPlayerControls(
               }
             }
           }
+        }
+
+        // Top custom controls between [ ✕ | PiP ] and Volume
+        if (hasTopCustomButtons) {
+          Spacer(modifier = Modifier.width(12.dp))
+          CustomButtonsRow(
+            buttons = topCustomButtons,
+            onExecute = { cmd -> viewModel.executeCustomCommand(cmd) },
+            resetControlsTimestamp = resetControlsTimestamp,
+            surfaceColor = surfaceColor,
+            borderStroke = borderStroke,
+            modifier = Modifier.weight(1f, fill = false),
+          )
+          Spacer(modifier = Modifier.width(12.dp))
+        } else {
+          Spacer(modifier = Modifier.width(8.dp))
         }
 
         // Top-right Expandable Volume & Brightness Controls
