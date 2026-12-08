@@ -216,11 +216,11 @@ fun PlayerControls(
 
   val areControlsLocked by viewModel.areControlsLocked.collectAsState()
   val seekBarShown by viewModel.seekBarShown.collectAsState()
-  val pausedForCache by MpvPlayer.mpv.propFlow<Boolean>("paused-for-cache").collectAsState()
-  val paused by MpvPlayer.mpv.propFlow<Boolean>("pause").collectAsState()
-  val duration by MpvPlayer.mpv.propFlow<Int>("duration").collectAsState()
+  val pausedForCache by viewModel.pausedForCacheFlow.collectAsState()
+  val paused by viewModel.pausedFlow.collectAsState()
+  val duration by viewModel.durationFlow.collectAsState()
   val preciseDuration by viewModel.preciseDuration.collectAsState()
-  val playbackSpeed by MpvPlayer.mpv.propFlow<Float>("speed").collectAsState()
+  val playbackSpeed by viewModel.playbackSpeedFlow.collectAsState()
   val doubleTapSeekAmount by viewModel.doubleTapSeekAmount.collectAsState()
   val showDoubleTapOvals by playerPreferences.showDoubleTapOvals.collectAsState()
   val showVignette by playerPreferences.showVignette.collectAsState()
@@ -243,7 +243,7 @@ fun PlayerControls(
     }
   }
   val seekText by viewModel.seekText.collectAsState()
-  val currentChapterRaw by MpvPlayer.mpv.propFlow<Int>("chapter").collectAsState()
+  val currentChapterRaw by viewModel.currentChapterFlow.collectAsState()
   val chapters by viewModel.chapters.collectAsState(persistentListOf())
   val currentChapter = remember(currentChapterRaw, chapters, controlsShown) {
     if (currentChapterRaw != null && currentChapterRaw!! >= 0) {
@@ -255,7 +255,7 @@ fun PlayerControls(
       null
     }
   }
-  val mpvDecoder by MpvPlayer.mpv.propFlow<String>("hwdec-current").collectAsState()
+  val mpvDecoder by viewModel.activeDecoderLabel.collectAsState()
   val decoder by remember(mpvDecoder) { derivedStateOf { getDecoderFromValue(mpvDecoder ?: "no") } }
   val isSpeedNonOne by remember(playbackSpeed) {
     derivedStateOf { abs((playbackSpeed ?: 1f) - 1f) > 0.001f }
@@ -502,7 +502,7 @@ fun PlayerControls(
         val preciseVolume by viewModel.preciseVolume.collectAsState()
         val brightnessOverscroll by viewModel.brightnessOverscroll.collectAsState()
         val volumeOverscroll by viewModel.volumeOverscroll.collectAsState()
-        val mpvVolume by MpvPlayer.mpv.propFlow<Int>("volume").collectAsState()
+        val mpvVolume by viewModel.mpvVolumeFlow.collectAsState()
         val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
         val reduceMotion by playerPreferences.reduceMotion.collectAsState()
         val volumeSliderStyle by appearancePreferences.volumeSliderStyle.collectAsState()
@@ -512,7 +512,7 @@ fun PlayerControls(
         val aspect by viewModel.videoAspect.collectAsState()
         val currentZoom by viewModel.videoZoom.collectAsState()
 
-        val rawMediaTitle by MpvPlayer.mpv.propFlow<String>("media-title").collectAsState()
+        val rawMediaTitle by viewModel.rawMediaTitleFlow.collectAsState()
         val showEpisodeHeader by playerPreferences.showEpisodeHeader.collectAsState()
         val titleMode by playerPreferences.titleMode.collectAsState()
         val metadataRepository = koinInject<app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository>()
@@ -1854,30 +1854,24 @@ fun PlayerControls(
       onRemoveSubtitle = viewModel::removeSubtitle,
       audioTracks = audioTracks.toImmutableList(),
       onAddAudio = viewModel::addAudio,
-      onSelectAudio = {
-        if (MpvPlayer.mpv.getPropertyInt("aid") == it.id) {
-          MpvPlayer.mpv.setPropertyBoolean("aid", false)
-        } else {
-          MpvPlayer.mpv.setPropertyInt("aid", it.id)
-        }
-      },
+      onSelectAudio = { viewModel.selectAudioTrack(it.id) },
       chapter = chapters.getOrNull(currentChapter ?: 0),
       chapters = chapters.toImmutableList(),
       onSeekToChapter = {
-        MpvPlayer.mpv.setPropertyInt("chapter", it)
+        viewModel.selectChapter(it)
         viewModel.unpause()
       },
       decoder = decoder,
       onUpdateDecoder = viewModel::updateDecoder,
       speed = playbackSpeed ?: playerPreferences.defaultSpeed.get(),
-      onSpeedChange = { MpvPlayer.mpv.setPropertyFloat("speed", it.toFixed(2)) },
+      onSpeedChange = { viewModel.setPlaybackSpeed(it.toFixed(2)) },
       onMakeDefaultSpeed = { playerPreferences.defaultSpeed.set(it.toFixed(2)) },
       onAddSpeedPreset = { playerPreferences.speedPresets += it.toFixed(2).toString() },
       onRemoveSpeedPreset = { playerPreferences.speedPresets -= it.toFixed(2).toString() },
       onResetSpeedPresets = playerPreferences.speedPresets::delete,
       speedPresets = speedPresets.map { it.toFloat() }.sorted(),
       onResetDefaultSpeed = {
-        MpvPlayer.mpv.setPropertyFloat("speed", playerPreferences.defaultSpeed.deleteAndGet().toFixed(2))
+        viewModel.setPlaybackSpeed(playerPreferences.defaultSpeed.deleteAndGet().toFixed(2))
       },
       sleepTimerTimeRemaining = sleepTimerTimeRemaining,
       onStartSleepTimer = viewModel::startTimer,

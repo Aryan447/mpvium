@@ -300,10 +300,17 @@ fun PlayerSheets(
     }
 
     Sheets.Decoders -> {
+      val isMedia3Active by viewModel.isMedia3Active.composeCollectAsState()
+      val context = androidx.compose.ui.platform.LocalContext.current
       DecodersSheet(
         selectedDecoder = decoder,
         onSelect = onUpdateDecoder,
-        onDismissRequest,
+        onDismissRequest = onDismissRequest,
+        isMedia3Active = isMedia3Active,
+        onSwitchEngine = { engine ->
+          (context as? app.aryan447.mpvium.ui.player.PlayerActivity)?.switchPlaybackEngine(engine)
+          onDismissRequest()
+        },
       )
     }
 

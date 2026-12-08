@@ -175,10 +175,51 @@ class PlayerViewModel(
     metadataCache.put(key, value)
   }
 
-  // MPV properties with efficient collection
-  val paused by MpvPlayer.mpv.propFlow<Boolean>("pause").collectAsState(viewModelScope)
-  val pos by MpvPlayer.mpv.propFlow<Int>("time-pos").collectAsState(viewModelScope)
-  val duration by MpvPlayer.mpv.propFlow<Int>("duration").collectAsState(viewModelScope)
+  // Unified playback state flows (fed by either libmpv or Media3 backend)
+  private val _isMedia3Active = MutableStateFlow(false)
+  val isMedia3Active: StateFlow<Boolean> = _isMedia3Active.asStateFlow()
+
+  private val _isDolbyVision = MutableStateFlow(false)
+  val isDolbyVision: StateFlow<Boolean> = _isDolbyVision.asStateFlow()
+
+  private val _pausedState = MutableStateFlow<Boolean?>(null)
+  val pausedFlow: StateFlow<Boolean?> = _pausedState.asStateFlow()
+  val paused: Boolean?
+    get() = _pausedState.value
+
+  private val _posState = MutableStateFlow<Int?>(null)
+  val posFlow: StateFlow<Int?> = _posState.asStateFlow()
+  val pos: Int?
+    get() = _posState.value
+
+  private val _durationState = MutableStateFlow<Int?>(null)
+  val durationFlow: StateFlow<Int?> = _durationState.asStateFlow()
+  val duration: Int?
+    get() = _durationState.value
+
+  private val _pausedForCacheState = MutableStateFlow<Boolean?>(null)
+  val pausedForCacheFlow: StateFlow<Boolean?> = _pausedForCacheState.asStateFlow()
+
+  private val _playbackSpeedState = MutableStateFlow<Float?>(1f)
+  val playbackSpeedFlow: StateFlow<Float?> = _playbackSpeedState.asStateFlow()
+
+  private val _currentChapterState = MutableStateFlow<Int?>(null)
+  val currentChapterFlow: StateFlow<Int?> = _currentChapterState.asStateFlow()
+
+  private val _activeDecoderLabel = MutableStateFlow<String?>(null)
+  val activeDecoderLabel: StateFlow<String?> = _activeDecoderLabel.asStateFlow()
+
+  private val _rawMediaTitleState = MutableStateFlow<String?>(null)
+  val rawMediaTitleFlow: StateFlow<String?> = _rawMediaTitleState.asStateFlow()
+
+  private val _mpvVolumeState = MutableStateFlow<Int?>(100)
+  val mpvVolumeFlow: StateFlow<Int?> = _mpvVolumeState.asStateFlow()
+
+  private val _volumeBoostCapState = MutableStateFlow<Int?>(null)
+  private val volumeBoostCap: Int?
+    get() = _volumeBoostCapState.value
+
+  private var backendObserverJob: Job? = null
 
   // High-precision position and duration for smooth seekbar
   private val _precisePosition = MutableStateFlow(0f)
@@ -262,20 +303,10 @@ class PlayerViewModel(
   private val volumeBoostCap by MpvPlayer.mpv.propFlow<Int>("volume-max").collectAsState(viewModelScope)
 
   init {
-    // Update precise duration when the integer duration changes (avoid polling)
-    viewModelScope.launch {
-      MpvPlayer.mpv.propFlow<Int>("duration").collect { _ ->
-        val dur = MpvPlayer.mpv.getPropertyDouble("duration")
-        if (dur != null && dur > 0) {
-          _preciseDuration.value = dur.toFloat()
-        }
-      }
-    }
-
     // Detect when playback enters an intro/recap window so the UI can offer a skip.
     // Suspends completely when there are no intro windows or playback is paused.
     viewModelScope.launch {
-      combine(_introSkipWindows, MpvPlayer.mpv.propFlow<Boolean>("pause")) { windows, isPaused ->
+      combine(_introSkipWindows, _pausedState) { windows, isPaused ->
         windows to (isPaused == true)
       }.collectLatest { (windows, isPaused) ->
         val titleKnown = currentMediaTitle.isNotBlank()
@@ -288,9 +319,13 @@ class PlayerViewModel(
         }
 
         while (isActive) {
-          val pos = MpvPlayer.mpv.getPropertyDouble("time-pos")?.toInt()
-            ?: MpvPlayer.mpv.getPropertyInt("time-pos")
-            ?: 0
+          val pos = if (_isMedia3Active.value) {
+            _posState.value ?: 0
+          } else {
+            MpvPlayer.mpv.getPropertyDouble("time-pos")?.toInt()
+              ?: MpvPlayer.mpv.getPropertyInt("time-pos")
+              ?: 0
+          }
 
           // Un-dismiss windows if user seeks backward before their start
           dismissedWindows.removeAll { it.startSeconds > pos }
@@ -308,39 +343,86 @@ class PlayerViewModel(
   }
   val maxVolume = host.audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
 
-  val subtitleTracks: StateFlow<List<TrackNode>> =
-    MpvPlayer.mpv.propFlow<MPVNode>("track-list")
-      .map { node ->
-        node?.toObject<List<TrackNode>>(json)?.filter { it.isSubtitle }?.toImmutableList()
-          ?: persistentListOf()
-      }.stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
+  private val _subtitleTracks = MutableStateFlow<List<TrackNode>>(persistentListOf())
+  val subtitleTracks: StateFlow<List<TrackNode>> = _subtitleTracks.asStateFlow()
 
-  val audioTracks: StateFlow<List<TrackNode>> =
-    MpvPlayer.mpv.propFlow<MPVNode>("track-list")
-      .map { node ->
-        node?.toObject<List<TrackNode>>(json)?.filter { it.isAudio }?.toImmutableList()
-          ?: persistentListOf()
-      }.stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
+  private val _audioTracks = MutableStateFlow<List<TrackNode>>(persistentListOf())
+  val audioTracks: StateFlow<List<TrackNode>> = _audioTracks.asStateFlow()
 
-  val videoTracks: StateFlow<List<TrackNode>> =
-    MpvPlayer.mpv.propFlow<MPVNode>("track-list")
-      .map { node ->
-        node?.toObject<List<TrackNode>>(json)?.filter { it.isVideo }?.toImmutableList()
-          ?: persistentListOf()
-      }.stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
+  private val _videoTracks = MutableStateFlow<List<TrackNode>>(persistentListOf())
+  val videoTracks: StateFlow<List<TrackNode>> = _videoTracks.asStateFlow()
 
-  val chapters: StateFlow<List<dev.vivvvek.seeker.Segment>> =
-    MpvPlayer.mpv.propFlow<MPVNode>("chapter-list")
-      .map { node ->
-        runCatching {
-          node?.toObject<List<ChapterNode>>(json)?.mapIndexed { index, chapter ->
-            val name = chapter.title.orEmpty().ifBlank { "Chapter ${index + 1}" }
-            dev.vivvvek.seeker.Segment(name, chapter.time.toFloat())
-          }?.toImmutableList()
-        }.onFailure { e ->
-          Log.e("PlayerViewModel", "Error parsing chapter-list: ${e.message}", e)
-        }.getOrElse { persistentListOf() } ?: persistentListOf()
-      }.stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
+  private val _chapters = MutableStateFlow<List<dev.vivvvek.seeker.Segment>>(persistentListOf())
+  val chapters: StateFlow<List<dev.vivvvek.seeker.Segment>> = _chapters.asStateFlow()
+
+  fun attachMpvBackend() {
+    backendObserverJob?.cancel()
+    _isMedia3Active.value = false
+    _isDolbyVision.value = false
+    backendObserverJob = viewModelScope.launch {
+      launch { MpvPlayer.mpv.propFlow<Boolean>("pause").collect { _pausedState.value = it } }
+      launch { MpvPlayer.mpv.propFlow<Int>("time-pos").collect { _posState.value = it } }
+      launch {
+        MpvPlayer.mpv.propFlow<Int>("duration").collect { durInt ->
+          _durationState.value = durInt
+          val dur = MpvPlayer.mpv.getPropertyDouble("duration")
+          if (dur != null && dur > 0) {
+            _preciseDuration.value = dur.toFloat()
+          }
+        }
+      }
+      launch { MpvPlayer.mpv.propFlow<Int>("volume-max").collect { _volumeBoostCapState.value = it } }
+      launch { MpvPlayer.mpv.propFlow<Boolean>("paused-for-cache").collect { _pausedForCacheState.value = it } }
+      launch { MpvPlayer.mpv.propFlow<Float>("speed").collect { _playbackSpeedState.value = it } }
+      launch { MpvPlayer.mpv.propFlow<Int>("chapter").collect { _currentChapterState.value = it } }
+      launch { MpvPlayer.mpv.propFlow<String>("hwdec-current").collect { _activeDecoderLabel.value = it } }
+      launch { MpvPlayer.mpv.propFlow<String>("media-title").collect { _rawMediaTitleState.value = it } }
+      launch { MpvPlayer.mpv.propFlow<Int>("volume").collect { _mpvVolumeState.value = it } }
+      launch {
+        MpvPlayer.mpv.propFlow<MPVNode>("track-list").collect { node ->
+          val all = node?.toObject<List<TrackNode>>(json) ?: emptyList()
+          _subtitleTracks.value = all.filter { it.isSubtitle }.toImmutableList()
+          _audioTracks.value = all.filter { it.isAudio }.toImmutableList()
+          _videoTracks.value = all.filter { it.isVideo }.toImmutableList()
+        }
+      }
+      launch {
+        MpvPlayer.mpv.propFlow<MPVNode>("chapter-list").collect { node ->
+          _chapters.value = runCatching {
+            node?.toObject<List<ChapterNode>>(json)?.mapIndexed { index, chapter ->
+              val name = chapter.title.orEmpty().ifBlank { "Chapter ${index + 1}" }
+              dev.vivvvek.seeker.Segment(name, chapter.time.toFloat())
+            }?.toImmutableList()
+          }.onFailure { e ->
+            Log.e("PlayerViewModel", "Error parsing chapter-list: ${e.message}", e)
+          }.getOrElse { persistentListOf() } ?: persistentListOf()
+        }
+      }
+    }
+  }
+
+  fun attachMedia3Backend(media3View: Media3PlayerView) {
+    backendObserverJob?.cancel()
+    _isMedia3Active.value = true
+    _chapters.value = persistentListOf()
+    _currentChapterState.value = null
+    _mpvVolumeState.value = 100
+    backendObserverJob = viewModelScope.launch {
+      launch { media3View.paused.collect { _pausedState.value = it } }
+      launch { media3View.positionSeconds.collect { _posState.value = it } }
+      launch { media3View.precisePositionSeconds.collect { _precisePosition.value = it } }
+      launch { media3View.durationSeconds.collect { _durationState.value = it } }
+      launch { media3View.preciseDurationSeconds.collect { _preciseDuration.value = it } }
+      launch { media3View.buffering.collect { _pausedForCacheState.value = it } }
+      launch { media3View.playbackSpeed.collect { _playbackSpeedState.value = it } }
+      launch { media3View.mediaTitle.collect { _rawMediaTitleState.value = it } }
+      launch { media3View.subtitleTracks.collect { _subtitleTracks.value = it.toImmutableList() } }
+      launch { media3View.audioTracks.collect { _audioTracks.value = it.toImmutableList() } }
+      launch { media3View.videoTracks.collect { _videoTracks.value = it.toImmutableList() } }
+      launch { media3View.decoderLabel.collect { _activeDecoderLabel.value = it } }
+      launch { media3View.isDolbyVision.collect { _isDolbyVision.value = it } }
+    }
+  }
 
   // UI state
   private val _controlsShown = MutableStateFlow(false)
@@ -563,6 +645,7 @@ class PlayerViewModel(
     // Observe volume boost cap changes to enforce limits dynamically (in PiP)
     viewModelScope.launch {
       audioPreferences.volumeBoostCap.changes().collect { cap ->
+        if (_isMedia3Active.value || !MpvPlayer.isReady) return@collect
         val maxVol = 100 + cap
         runCatching {
           MpvConfigWriter.setPropertyString("volume-max", maxVol.toString())
@@ -581,12 +664,13 @@ class PlayerViewModel(
     // Monitor duration and AB loop changes to automatically enable precise seeking
     viewModelScope.launch {
       combine(
-        MpvPlayer.mpv.propFlow<Int>("duration"),
+        _durationState,
         abLoopA,
         abLoopB
       ) { duration, loopA, loopB ->
         Triple(duration, loopA, loopB)
       }.collect { (duration, loopA, loopB) ->
+        if (_isMedia3Active.value || !MpvPlayer.isReady) return@collect
         val videoDuration = duration ?: 0
 
         // Only override hr-seek when duration is actually known and stable
@@ -619,13 +703,13 @@ class PlayerViewModel(
     // Poll precise position at ~24fps ONLY when controls/seekbar are visible and playback is active.
     // When controls are hidden, this suspends completely to avoid waking the main thread 24x/sec.
     viewModelScope.launch {
-      combine(controlsShown, seekBarShown, MpvPlayer.mpv.propFlow<Boolean>("pause")) { controls, seekBar, isPaused ->
-        Triple(controls || seekBar, isPaused == true, Unit)
-      }.collectLatest { (isVisible, isPaused, _) ->
-        if (!isVisible) return@collectLatest
+      combine(controlsShown, seekBarShown, _pausedState, _isMedia3Active) { controls, seekBar, isPaused, isMedia3 ->
+        Triple(controls || seekBar, isPaused == true, isMedia3)
+      }.collectLatest { (isVisible, isPaused, isMedia3) ->
+        if (!isVisible || isMedia3) return@collectLatest
 
         while (isActive) {
-          val time = MpvPlayer.mpv.getPropertyDouble("time-pos")?.toFloat()
+          val time = if (MpvPlayer.isReady) MpvPlayer.mpv.getPropertyDouble("time-pos")?.toFloat() else null
           if (time != null) {
             val target = pendingSeekTarget
             if (target != null) {
@@ -795,10 +879,14 @@ class PlayerViewModel(
           }
           delay(1000)
         }
-        MpvPlayer.mpv.setPropertyBoolean("pause", true)
-        sleepFadeBaseVolume?.let { baseVol ->
-          MpvPlayer.mpv.setPropertyInt("volume", baseVol)
-          sleepFadeBaseVolume = null
+        if (_isMedia3Active.value) {
+          withContext(Dispatchers.Main) { Media3PlayerHolder.current?.setPaused(true) }
+        } else {
+          MpvPlayer.mpv.setPropertyBoolean("pause", true)
+          sleepFadeBaseVolume?.let { baseVol ->
+            MpvPlayer.mpv.setPropertyInt("volume", baseVol)
+            sleepFadeBaseVolume = null
+          }
         }
         showToast(host.context.getString(R.string.toast_sleep_timer_ended))
       }
@@ -925,13 +1013,19 @@ class PlayerViewModel(
           }
         }
 
-        val mpvPath = uri.resolveUri(host.context) ?: uri.toString()
-        val mode = if (select) "select" else "auto"
+        if (_isMedia3Active.value) {
+          withContext(Dispatchers.Main) {
+            Media3PlayerHolder.current?.addExternalSubtitle(uri, null, displayLabel ?: fileName, select)
+          }
+        } else {
+          val mpvPath = uri.resolveUri(host.context) ?: uri.toString()
+          val mode = if (select) "select" else "auto"
 
-        // Store mapping for reliable physical deletion later
-        mpvPathToUriMap[mpvPath] = uri.toString()
+          // Store mapping for reliable physical deletion later
+          mpvPathToUriMap[mpvPath] = uri.toString()
 
-        MpvPlayer.mpv.command("sub-add", mpvPath, mode)
+          MpvPlayer.mpv.command("sub-add", mpvPath, mode)
+        }
 
         // Track external subtitle URI for persistence
         val uriString = uri.toString()
@@ -991,7 +1085,7 @@ class PlayerViewModel(
   }
 
   fun setMediaTitle(mediaTitle: String, filePath: String? = null) {
-    currentFilePath = filePath ?: MpvPlayer.mpv.getPropertyString("path")
+    currentFilePath = filePath ?: if (!_isMedia3Active.value && MpvPlayer.isReady) MpvPlayer.mpv.getPropertyString("path") else null
     if (currentMediaTitle != mediaTitle) {
       currentMediaTitle = mediaTitle
       lastAutoSelectedMediaTitle = null
@@ -1139,6 +1233,10 @@ class PlayerViewModel(
   private var activeShaderChain: String? = null
 
   private fun updateShaderPeek() {
+    if (_isMedia3Active.value || !MpvPlayer.isReady) {
+      _shaderPeek.value = ShaderPeekState.Hidden
+      return
+    }
     val videoHeight = MpvPlayer.mpv.getPropertyInt("video-params/h") ?: 0
     val gpuCompatible = !(decoderPreferences.gpuNext.get() && !decoderPreferences.useVulkan.get())
     val enabled = decoderPreferences.enableAnime4K.get()
@@ -1333,14 +1431,20 @@ class PlayerViewModel(
   @Suppress("unused")
   private val auxiliaryPoller = viewModelScope.launch {
     var lastRawSub: String? = null
-    MpvPlayer.mpv.propFlow<Boolean>("pause").collectLatest { isPaused ->
+    _pausedState.collectLatest { isPaused ->
       updateShaderPeek()
       if (isPaused == true) return@collectLatest
 
       while (isActive) {
-        val pos = MpvPlayer.mpv.getPropertyDouble("time-pos")?.toInt()
-          ?: MpvPlayer.mpv.getPropertyInt("time-pos")
-          ?: 0
+        val pos = if (_isMedia3Active.value) {
+          _posState.value ?: 0
+        } else if (MpvPlayer.isReady) {
+          MpvPlayer.mpv.getPropertyDouble("time-pos")?.toInt()
+            ?: MpvPlayer.mpv.getPropertyInt("time-pos")
+            ?: 0
+        } else {
+          0
+        }
 
         // Smart Skip: the API window wins, otherwise fall back to the
         // chapter-title heuristic (e.g. "Opening", "Recap").
@@ -1572,6 +1676,15 @@ class PlayerViewModel(
   fun toggleSubtitle(id: Int) {
     cancelClarifyRewind(restoreSubtitles = false)
     muteAutoSubState = null
+    if (_isMedia3Active.value) {
+      val currentlySelected = _subtitleTracks.value.any { it.id == id && it.isSelected }
+      if (currentlySelected) {
+        Media3PlayerHolder.current?.disableTrackType(androidx.media3.common.C.TRACK_TYPE_TEXT)
+      } else {
+        Media3PlayerHolder.current?.selectTrack(id)
+      }
+      return
+    }
     val primarySid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
     val secondarySid = MpvPlayer.mpv.getPropertyInt("secondary-sid") ?: 0
 
@@ -1585,6 +1698,9 @@ class PlayerViewModel(
   }
 
   fun isSubtitleSelected(id: Int): Boolean {
+    if (_isMedia3Active.value) {
+      return _subtitleTracks.value.any { it.id == id && it.isSelected }
+    }
     val primarySid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
     val secondarySid = MpvPlayer.mpv.getPropertyInt("secondary-sid") ?: 0
     return (id == primarySid && primarySid > 0) || (id == secondarySid && secondarySid > 0)
@@ -1624,6 +1740,18 @@ class PlayerViewModel(
   // ==================== Playback Control ====================
 
   fun pauseUnpause() {
+    if (_isMedia3Active.value) {
+      val media3 = Media3PlayerHolder.current ?: return
+      val isPaused = _pausedState.value ?: false
+      if (isPaused) {
+        host.requestAudioFocus()
+        media3.setPaused(false)
+      } else {
+        media3.setPaused(true)
+        host.abandonAudioFocus()
+      }
+      return
+    }
     pauseFadeJob?.cancel()
     pauseFadeJob = viewModelScope.launch(Dispatchers.IO) {
       val isPaused = MpvPlayer.mpv.getPropertyBoolean("pause") ?: false
@@ -1641,6 +1769,13 @@ class PlayerViewModel(
    * Keeps audio focus so resume is instant and other apps don't duck/flap.
    */
   fun pause(transientPause: Boolean = false) {
+    if (_isMedia3Active.value) {
+      Media3PlayerHolder.current?.setPaused(true)
+      if (!transientPause) {
+        host.abandonAudioFocus()
+      }
+      return
+    }
     if (transientPause) {
       pauseFadeJob?.cancel()
       viewModelScope.launch(Dispatchers.IO) {
@@ -1656,6 +1791,11 @@ class PlayerViewModel(
   }
 
   fun unpause() {
+    if (_isMedia3Active.value) {
+      host.requestAudioFocus()
+      Media3PlayerHolder.current?.setPaused(false)
+      return
+    }
     pauseFadeJob?.cancel()
     pauseFadeJob = viewModelScope.launch(Dispatchers.IO) {
       performMicroFadeUnpause()
@@ -1842,7 +1982,11 @@ class PlayerViewModel(
         forceExact = exact,
       )
       withContext(Dispatchers.Main) { host.requestAudioFocus() }
-      MpvPlayer.mpv.setPropertyBoolean("pause", false)
+      if (_isMedia3Active.value) {
+        withContext(Dispatchers.Main) { Media3PlayerHolder.current?.setPaused(false) }
+      } else {
+        MpvPlayer.mpv.setPropertyBoolean("pause", false)
+      }
     }
   }
 
@@ -2081,6 +2225,15 @@ class PlayerViewModel(
     cachedDuration: Int?,
     forceExact: Boolean = false,
   ): Boolean {
+    if (_isMedia3Active.value) {
+      val maxDuration = cachedDuration ?: _durationState.value ?: 0
+      val clamped = if (maxDuration > 0) position.coerceIn(0, maxDuration) else position.coerceAtLeast(0)
+      if (sequence != seekSequence.get()) return false
+      viewModelScope.launch(Dispatchers.Main) {
+        Media3PlayerHolder.current?.seekToSeconds(clamped.toFloat())
+      }
+      return true
+    }
     val maxDuration = cachedDuration ?: MpvPlayer.mpv.getPropertyInt("duration") ?: 0
     var clampedPosition = position.coerceIn(0, maxDuration)
 
@@ -2129,6 +2282,12 @@ class PlayerViewModel(
         pendingSeekOffset = 0
 
         if (toApply != 0) {
+          if (_isMedia3Active.value) {
+            withContext(Dispatchers.Main) {
+              Media3PlayerHolder.current?.seekBySeconds(toApply)
+            }
+            return@launch
+          }
           val totalDuration = cachedDuration ?: MpvPlayer.mpv.getPropertyInt("duration") ?: 0
           val currentPos = cachedPos ?: MpvPlayer.mpv.getPropertyInt("time-pos") ?: 0
 
@@ -2235,6 +2394,9 @@ class PlayerViewModel(
   }
 
   fun changeVolumeBy(change: Int) {
+    if (_isMedia3Active.value) {
+      return changeVolumeTo(currentVolume.value + change)
+    }
     val mpvVolume = MpvPlayer.mpv.getPropertyInt("volume")
     val absoluteMaxVolume = volumeBoostCap ?: (audioPreferences.volumeBoostCap.get() + 100)
 
@@ -2256,7 +2418,7 @@ class PlayerViewModel(
 
   fun changeVolumeTo(volume: Int) {
     preciseVolume.value = null
-    if ((MpvPlayer.mpv.getPropertyInt("volume") ?: 100) < 100) {
+    if (!_isMedia3Active.value && (MpvPlayer.mpv.getPropertyInt("volume") ?: 100) < 100) {
       changeMPVVolumeTo(100)
     }
     val newVolume = volume.coerceIn(volumeRangeSteps())
@@ -2367,6 +2529,7 @@ class PlayerViewModel(
   }
 
   fun changeMPVVolumeTo(volume: Int) {
+    if (_isMedia3Active.value || !MpvPlayer.isReady) return
     MpvPlayer.mpv.setPropertyInt("volume", volume)
   }
 
@@ -2382,6 +2545,17 @@ class PlayerViewModel(
     aspect: VideoAspect,
     showUpdate: Boolean = true,
   ) {
+    if (_isMedia3Active.value) {
+      Media3PlayerHolder.current?.setVideoAspect(aspect)
+      _videoAspect.value = aspect
+      _currentAspectRatio.value = -1.0
+      playerPreferences.defaultVideoAspect.set(aspect)
+      playerPreferences.defaultCustomAspectRatio.set(-1.0)
+      if (showUpdate) {
+        playerUpdate.value = PlayerUpdates.AspectRatio
+      }
+      return
+    }
     when (aspect) {
       VideoAspect.Fit -> {
         // To FIT: Reset both properties to their defaults.
@@ -2546,7 +2720,11 @@ class PlayerViewModel(
 
   fun setVideoZoom(zoom: Float) {
     _videoZoom.value = zoom
-    MpvPlayer.mpv.setPropertyDouble("video-zoom", zoom.toDouble())
+    if (_isMedia3Active.value) {
+      Media3PlayerHolder.current?.setVideoZoom(zoom)
+    } else {
+      MpvPlayer.mpv.setPropertyDouble("video-zoom", zoom.toDouble())
+    }
   }
 
   // Video pan (for pan & zoom feature)
@@ -2559,8 +2737,12 @@ class PlayerViewModel(
   fun setVideoPan(x: Float, y: Float) {
     _videoPanX.value = x
     _videoPanY.value = y
-    MpvPlayer.mpv.setPropertyDouble("video-pan-x", x.toDouble())
-    MpvPlayer.mpv.setPropertyDouble("video-pan-y", y.toDouble())
+    if (_isMedia3Active.value) {
+      Media3PlayerHolder.current?.setVideoPan(x, y)
+    } else {
+      MpvPlayer.mpv.setPropertyDouble("video-pan-x", x.toDouble())
+      MpvPlayer.mpv.setPropertyDouble("video-pan-y", y.toDouble())
+    }
   }
 
   fun resetVideoPan() {
@@ -3214,12 +3396,48 @@ class PlayerViewModel(
     MpvPlayer.mpv.setPropertyDouble("ab-loop-b", currentPos)
   }
 
+  fun selectAudioTrack(trackId: Int) {
+    if (_isMedia3Active.value) {
+      val currentlySelected = _audioTracks.value.any { it.id == trackId && it.isSelected }
+      if (currentlySelected) {
+        Media3PlayerHolder.current?.disableTrackType(androidx.media3.common.C.TRACK_TYPE_AUDIO)
+      } else {
+        Media3PlayerHolder.current?.selectTrack(trackId)
+      }
+      return
+    }
+    if (MpvPlayer.mpv.getPropertyInt("aid") == trackId) {
+      MpvPlayer.mpv.setPropertyBoolean("aid", false)
+    } else {
+      MpvPlayer.mpv.setPropertyInt("aid", trackId)
+    }
+  }
+
+  fun setPlaybackSpeed(speed: Float) {
+    if (_isMedia3Active.value) {
+      Media3PlayerHolder.current?.setPlaybackSpeed(speed)
+      return
+    }
+    MpvPlayer.mpv.setPropertyFloat("speed", speed)
+  }
+
+  fun selectChapter(index: Int) {
+    if (_isMedia3Active.value) {
+      val target = chapters.value.getOrNull(index) ?: return
+      seekTo(target.start.toInt())
+      return
+    }
+    MpvPlayer.mpv.setPropertyInt("chapter", index)
+  }
+
   fun clearABLoop() {
     val hadLoop = _abLoopA.value != null || _abLoopB.value != null
     _abLoopA.value = null
     _abLoopB.value = null
-    MpvPlayer.mpv.setPropertyString("ab-loop-a", "no")
-    MpvPlayer.mpv.setPropertyString("ab-loop-b", "no")
+    if (!_isMedia3Active.value && MpvPlayer.isReady) {
+      MpvPlayer.mpv.setPropertyString("ab-loop-a", "no")
+      MpvPlayer.mpv.setPropertyString("ab-loop-b", "no")
+    }
   }
 
   fun formatTimestamp(seconds: Double): String {

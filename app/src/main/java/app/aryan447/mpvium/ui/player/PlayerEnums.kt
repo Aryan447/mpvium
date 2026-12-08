@@ -120,6 +120,24 @@ enum class CustomKeyCodes(
   MediaNext("NEXT"),
 }
 
+enum class PlaybackEngine(
+  @StringRes val titleRes: Int,
+  @StringRes val summaryRes: Int,
+) {
+  Auto(
+    R.string.pref_playback_engine_auto,
+    R.string.pref_playback_engine_auto_summary,
+  ),
+  MPV(
+    R.string.pref_playback_engine_mpv,
+    R.string.pref_playback_engine_mpv_summary,
+  ),
+  Media3(
+    R.string.pref_playback_engine_media3,
+    R.string.pref_playback_engine_media3_summary,
+  ),
+}
+
 enum class Decoder(
   val title: String,
   val value: String,

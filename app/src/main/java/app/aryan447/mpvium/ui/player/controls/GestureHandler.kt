@@ -294,9 +294,9 @@ fun GestureHandler(
   val subtitleProfileRepository = koinInject<SubtitleProfileRepository>()
   val panelShown by viewModel.panelShown.collectAsState()
   val allowGesturesInPanels by playerPreferences.allowGesturesInPanels.collectAsState()
-  val paused by MpvPlayer.mpv.propFlow<Boolean>("pause").collectAsState()
-  val duration by MpvPlayer.mpv.propFlow<Int>("duration").collectAsState()
-  val playbackSpeed by MpvPlayer.mpv.propFlow<Float>("speed").collectAsState()
+  val paused by viewModel.pausedFlow.collectAsState()
+  val duration by viewModel.durationFlow.collectAsState()
+  val playbackSpeed by viewModel.playbackSpeedFlow.collectAsState()
   val controlsShown by viewModel.controlsShown.collectAsState()
   val areControlsLocked by viewModel.areControlsLocked.collectAsState()
   val seekAmount by viewModel.doubleTapSeekAmount.collectAsState()
@@ -1686,10 +1686,13 @@ fun GestureHandler(
 
                     gestureType = "horizontal_seek"
                     hasStartedSeeking = true
-                    initialVideoPosition =
+                    initialVideoPosition = if (viewModel.isMedia3Active.value) {
+                      viewModel.precisePosition.value
+                    } else {
                       (MpvPlayer.mpv.getPropertyDouble("time-pos")
                         ?: MpvPlayer.mpv.propFlow<Int>("time-pos").value?.toDouble()
                         ?: 0.0).toFloat()
+                    }
 
                     // Pause before seeking to prevent decoder stalls.
                     // Transient: keeps audio focus for an instant resume.
@@ -1720,7 +1723,11 @@ fun GestureHandler(
                     // received it yet. A missing duration must NOT clamp every
                     // forward seek to zero.
                     val maxDuration = (duration?.toFloat()?.takeIf { it > 0f }
-                      ?: MpvPlayer.mpv.getPropertyDouble("duration")?.toFloat()?.takeIf { it > 0f })
+                      ?: if (viewModel.isMedia3Active.value) {
+                        viewModel.preciseDuration.value.takeIf { it > 0f }
+                      } else {
+                        MpvPlayer.mpv.getPropertyDouble("duration")?.toFloat()?.takeIf { it > 0f }
+                      })
                       ?: 0f
 
                     // Stop just short of EOF when duration is known. If duration
