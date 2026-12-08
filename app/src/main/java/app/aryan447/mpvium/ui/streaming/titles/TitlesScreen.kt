@@ -530,7 +530,7 @@ data class TitlesScreen(
           onManageLibrarySources = { backstack.add(FoldersPreferencesScreen) },
           onItemClick = { item ->
             when (item) {
-              is TitleItem.Show -> backstack.add(SeriesDetailScreen(item.series.id))
+              is TitleItem.Show -> backstack.add(SeriesDetailScreen(item.series.id, item.series.posterUrl))
               is TitleItem.Movie -> backstack.add(MovieDetailScreen(item.movie.video.id, item.movie.title, item.movie.posterUrl))
             }
           },
@@ -831,6 +831,7 @@ private fun TitlesGridContent(
                 series = item.series,
                 onClick = { onItemClick(item) },
                 showRating = showPosterRatings,
+                enableSharedTransition = true,
               )
               is TitleItem.Movie -> MoviePosterCard(
                 movie = item.movie,

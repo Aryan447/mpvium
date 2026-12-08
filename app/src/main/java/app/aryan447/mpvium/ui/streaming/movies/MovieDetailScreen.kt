@@ -45,6 +45,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -117,6 +119,7 @@ import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult
 import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
 import app.aryan447.mpvium.ui.browser.dialogs.MarkAsDialog
+import app.aryan447.mpvium.ui.streaming.components.AppleMusicDetailHero
 import app.aryan447.mpvium.ui.streaming.components.EditMetadataSheet
 import app.aryan447.mpvium.ui.streaming.components.StreamingImage
 import app.aryan447.mpvium.ui.theme.AppTheme
@@ -287,21 +290,15 @@ data class MovieDetailScreen(
     Scaffold { innerPadding ->
       if (isLoading) {
         if (!useClassicLandscapePoster && showDetailPoster && !initialPosterUrl.isNullOrBlank()) {
+          val loadingHeroHeight = if (isTablet) 500.dp else 440.dp
           Column(
-            modifier = Modifier
-              .fillMaxSize()
-              .statusBarsPadding()
-              .padding(top = 58.dp),
+            modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
           ) {
-            Surface(
-              shape = RoundedCornerShape(14.dp),
-              shadowElevation = 12.dp,
-              color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            Box(
               modifier = Modifier
-                .then(sharedPosterModifier)
-                .width(210.dp)
-                .aspectRatio(2f / 3f),
+                .fillMaxWidth()
+                .height(loadingHeroHeight),
             ) {
               StreamingImage(
                 url = initialPosterUrl,
@@ -309,7 +306,9 @@ data class MovieDetailScreen(
                 isSeries = false,
                 contentScale = ContentScale.Crop,
                 maxDimensionPx = maxOf(context.resources.displayMetrics.widthPixels, context.resources.displayMetrics.heightPixels),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                  .then(sharedPosterModifier)
+                  .fillMaxSize(),
               )
             }
             Spacer(modifier = Modifier.height(24.dp))
@@ -456,282 +455,63 @@ data class MovieDetailScreen(
           }
         }
 
+        var heroAmbientColor by remember { mutableStateOf(Color.Transparent) }
+        val heroImageUrl = if (useClassicLandscapePoster) {
+          backdropUrl
+        } else {
+          currentMovie.posterUrl ?: initialPosterUrl
+        }
+        val heroHeight = when {
+          isTv -> 340.dp
+          isTablet && isLandscape -> 360.dp
+          isTablet -> 500.dp
+          else -> 440.dp
+        }
+        val metadataLine = remember(currentMovie) {
+          listOfNotNull(
+            currentMovie.year?.takeIf { it.isNotBlank() },
+            currentMovie.video.durationFormatted.takeIf { it.isNotBlank() && it != "0s" },
+            currentMovie.video.resolution.takeIf { it != "--" }?.substringBefore("@"),
+            currentMovie.rating?.takeIf { it > 0f }?.let {
+              "★ ${String.format(java.util.Locale.US, "%.1f", it)}"
+            },
+          ).joinToString(" · ")
+        }
+
         LazyColumn(
           modifier = Modifier
             .fillMaxSize()
             .padding(bottom = 24.dp),
         ) {
-          if (useClassicLandscapePoster) {
-            if (showDetailPoster) {
-              // Classic Backdrop Header for landscape tablets & TV
-              item {
-                val headerHeight = if (isTv) 250.dp else 240.dp
-
-                Box(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .height(headerHeight),
-                ) {
-                  StreamingImage(
-                    url = backdropUrl,
-                    fallbackVideo = currentMovie.video,
-                    isSeries = false,
-                    contentScale = ContentScale.Crop,
-                    maxDimensionPx = maxOf(context.resources.displayMetrics.widthPixels, context.resources.displayMetrics.heightPixels),
-                    modifier = Modifier.fillMaxSize(),
-                  )
-
-                  val isGlass = LocalGlass.current
-                  Box(
-                    modifier = Modifier
-                      .fillMaxSize()
-                      .background(
-                        if (isGlass) {
-                          Brush.verticalGradient(
-                            0.0f to Color.Transparent,
-                            0.70f to Color.Transparent,
-                            1.0f to MaterialTheme.colorScheme.background.copy(alpha = 0.40f),
-                          )
-                        } else {
-                          Brush.verticalGradient(
-                            0.0f to Color.Transparent,
-                            0.65f to Color.Transparent,
-                            0.88f to MaterialTheme.colorScheme.background.copy(alpha = 0.70f),
-                            1.0f to MaterialTheme.colorScheme.background,
-                          )
-                        }
-                      )
-                  )
-
-                  detailTopBar(Modifier.align(Alignment.TopCenter))
-                }
-              }
-            } else {
-              item {
-                detailTopBar(Modifier)
-              }
-            }
-
-            // Classic Movie Information Section
+          if (showDetailPoster) {
             item {
-              Column(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .padding(horizontal = 20.dp, vertical = 8.dp),
-              ) {
-                if (!showDetailPoster) {
-                  Text(
-                    text = currentMovie.title,
-                    style = MaterialTheme.typography.headlineLarge.copy(
-                      fontWeight = FontWeight.Bold,
-                      letterSpacing = (-0.5).sp,
-                    ),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(bottom = 12.dp),
-                  )
-                }
-
-                Row(
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                  if (!currentMovie.year.isNullOrBlank()) {
-                    Surface(
-                      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                      shape = RoundedCornerShape(8.dp),
-                    ) {
-                      Text(
-                        text = currentMovie.year,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                      )
-                    }
-                  }
-
-                  if (currentMovie.video.durationFormatted.isNotBlank() && currentMovie.video.durationFormatted != "0s") {
-                    Surface(
-                      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                      shape = RoundedCornerShape(8.dp),
-                    ) {
-                      Text(
-                        text = currentMovie.video.durationFormatted,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                      )
-                    }
-                  }
-
-                  currentMovie.video.resolution.takeIf { it != "--" }?.let { resolution ->
-                    val displayRes = resolution.substringBefore("@")
-                    Surface(
-                      color = MaterialTheme.colorScheme.primaryContainer,
-                      shape = RoundedCornerShape(8.dp),
-                    ) {
-                      Text(
-                        text = displayRes,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                      )
-                    }
-                  }
-                }
-
-                if (showDetailPoster) {
-                  Text(
-                    text = currentMovie.title,
-                    style = MaterialTheme.typography.headlineLarge.copy(
-                      fontWeight = FontWeight.Bold,
-                      letterSpacing = (-0.5).sp,
-                    ),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(top = 12.dp),
-                  )
-                }
-
-                if (currentMovie.genres.isNotEmpty()) {
-                  LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(top = 8.dp),
-                  ) {
-                    items(currentMovie.genres) { genre ->
-                      SuggestionChip(
-                        onClick = {},
-                        label = {
-                          Text(
-                            text = genre,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                          )
-                        },
-                        shape = RoundedCornerShape(8.dp),
-                        colors = SuggestionChipDefaults.suggestionChipColors(
-                          containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                          labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                      )
-                    }
-                  }
-                }
-
-                currentMovie.overview?.takeIf { it.isNotBlank() }?.let { overview ->
-                  var isExpanded by remember { mutableStateOf(false) }
-                  Column(modifier = Modifier.padding(top = 10.dp)) {
-                    Text(
-                      text = overview,
-                      style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      maxLines = if (isExpanded) Int.MAX_VALUE else 3,
-                      overflow = TextOverflow.Ellipsis,
-                      modifier = Modifier.animateContentSize(),
-                    )
-                    if (overview.length > 140) {
-                      Text(
-                        text = if (isExpanded) "Show less" else "Read more",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                          .clickable { isExpanded = !isExpanded }
-                          .padding(top = 4.dp),
-                      )
-                    }
-                  }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Button(
-                  onClick = { MediaUtils.playFile(currentMovie.video, context, "movie_detail_play") },
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .glassSheen(RoundedCornerShape(16.dp), LocalGlass.current),
-                  colors = ButtonDefaults.buttonColors(
-                    containerColor = glassButtonContainerColor(MaterialTheme.colorScheme.primary),
-                    contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onPrimary),
-                  ),
-                  shape = RoundedCornerShape(16.dp),
-                  elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 6.dp),
-                  border = if (LocalGlass.current) {
-                    BorderStroke(1.dp, glassRimColor(isSystemInDarkTheme()))
-                  } else {
-                    null
-                  },
-                ) {
-                  Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(24.dp))
-                  Spacer(modifier = Modifier.width(8.dp))
-                  Text(
-                    text = "Play Movie",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                  )
-                }
-              }
+              AppleMusicDetailHero(
+                imageUrl = heroImageUrl,
+                fallbackVideo = currentMovie.video,
+                isSeries = false,
+                title = currentMovie.title,
+                metadataLine = metadataLine,
+                playLabel = "Play Movie",
+                onPlayClick = { MediaUtils.playFile(currentMovie.video, context, "movie_detail_play") },
+                heroHeight = heroHeight,
+                sharedPosterModifier = if (useClassicLandscapePoster) Modifier else sharedPosterModifier,
+                leadingActionIcon = if (currentMovie.isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
+                leadingActionContentDescription = stringResource(R.string.mark_as_action),
+                onLeadingActionClick = { markAsOpen = true },
+                trailingActionIcon = Icons.Outlined.AutoAwesome,
+                trailingActionContentDescription = stringResource(R.string.fix_match),
+                onTrailingActionClick = { showMatchPicker = true },
+                topBar = detailTopBar,
+                onAmbientColorResolved = { heroAmbientColor = it },
+              )
             }
           } else {
-            // Apple Music styled movie detail layout for phones & portrait tablets
             item {
-              val isGlass = LocalGlass.current
-              val isCinema = LocalAppTheme.current == AppTheme.Cinema
-              val dark = isSystemInDarkTheme()
-
-              Box(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .background(
-                    Brush.verticalGradient(
-                      0.0f to MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                      0.75f to MaterialTheme.colorScheme.primary.copy(alpha = 0.03f),
-                      1.0f to Color.Transparent,
-                    )
-                  ),
-              ) {
-                Column(
-                  modifier = Modifier.fillMaxWidth(),
-                  horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                  detailTopBar(Modifier)
-
-                  if (showDetailPoster) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Surface(
-                      shape = RoundedCornerShape(14.dp),
-                      shadowElevation = 12.dp,
-                      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                      modifier = Modifier
-                        .then(sharedPosterModifier)
-                        .width(210.dp)
-                        .aspectRatio(2f / 3f)
-                        .then(if (isCinema) Modifier.cinemaFilmStrip(enabled = true) else Modifier)
-                        .then(
-                          if (isGlass) {
-                            Modifier.border(1.dp, glassRimBrush(dark), RoundedCornerShape(14.dp))
-                          } else {
-                            Modifier
-                          }
-                        ),
-                    ) {
-                      StreamingImage(
-                        url = currentMovie.posterUrl ?: initialPosterUrl,
-                        fallbackVideo = currentMovie.video,
-                        isSeries = false,
-                        contentScale = ContentScale.Crop,
-                        maxDimensionPx = maxOf(context.resources.displayMetrics.widthPixels, context.resources.displayMetrics.heightPixels),
-                        modifier = Modifier.fillMaxSize(),
-                      )
-                    }
-                    Spacer(modifier = Modifier.height(20.dp))
-                  }
-                }
-              }
-            }
-
-            item {
+              detailTopBar(Modifier)
               Column(
                 modifier = Modifier
                   .fillMaxWidth()
-                  .padding(horizontal = 24.dp, vertical = 4.dp),
+                  .padding(horizontal = 24.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
               ) {
                 Text(
@@ -743,103 +523,22 @@ data class MovieDetailScreen(
                   color = MaterialTheme.colorScheme.onBackground,
                   textAlign = TextAlign.Center,
                 )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Centered metadata pills
-                FlowRow(
-                  horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                  verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                  if (!currentMovie.year.isNullOrBlank()) {
-                    Surface(
-                      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                      shape = RoundedCornerShape(8.dp),
-                    ) {
-                      Text(
-                        text = currentMovie.year,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                      )
-                    }
-                  }
-
-                  if (currentMovie.video.durationFormatted.isNotBlank() && currentMovie.video.durationFormatted != "0s") {
-                    Surface(
-                      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                      shape = RoundedCornerShape(8.dp),
-                    ) {
-                      Text(
-                        text = currentMovie.video.durationFormatted,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                      )
-                    }
-                  }
-
-                  currentMovie.video.resolution.takeIf { it != "--" }?.let { resolution ->
-                    val displayRes = resolution.substringBefore("@")
-                    Surface(
-                      color = MaterialTheme.colorScheme.primaryContainer,
-                      shape = RoundedCornerShape(8.dp),
-                    ) {
-                      Text(
-                        text = displayRes,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                      )
-                    }
-                  }
-
-                  currentMovie.rating?.takeIf { it > 0f }?.let { rating ->
-                    Surface(
-                      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                      shape = RoundedCornerShape(8.dp),
-                    ) {
-                      Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                      ) {
-                        Icon(
-                          imageVector = Icons.Filled.Star,
-                          contentDescription = null,
-                          tint = MaterialTheme.colorScheme.primary,
-                          modifier = Modifier.size(13.dp),
-                        )
-                        Text(
-                          text = String.format(java.util.Locale.US, "%.1f", rating),
-                          style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                          color = MaterialTheme.colorScheme.onSurface,
-                        )
-                      }
-                    }
-                  }
+                if (metadataLine.isNotBlank()) {
+                  Spacer(modifier = Modifier.height(6.dp))
+                  Text(
+                    text = metadataLine,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                  )
                 }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Apple Music style pill Play button
+                Spacer(modifier = Modifier.height(16.dp))
                 Button(
                   onClick = { MediaUtils.playFile(currentMovie.video, context, "movie_detail_play") },
                   modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
-                    .glassSheen(RoundedCornerShape(32.dp), LocalGlass.current),
-                  colors = ButtonDefaults.buttonColors(
-                    containerColor = glassButtonContainerColor(MaterialTheme.colorScheme.primary),
-                    contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onPrimary),
-                  ),
+                    .height(50.dp),
                   shape = RoundedCornerShape(32.dp),
-                  elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 6.dp),
-                  border = if (LocalGlass.current) {
-                    BorderStroke(1.dp, glassRimColor(isSystemInDarkTheme()))
-                  } else {
-                    null
-                  },
                 ) {
                   Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp))
                   Spacer(modifier = Modifier.width(8.dp))
@@ -848,58 +547,80 @@ data class MovieDetailScreen(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                   )
                 }
+              }
+            }
+          }
 
-                if (currentMovie.genres.isNotEmpty()) {
-                  Spacer(modifier = Modifier.height(14.dp))
-                  FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                  ) {
-                    currentMovie.genres.forEach { genre ->
-                      SuggestionChip(
-                        onClick = {},
-                        label = {
-                          Text(
-                            text = genre,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                          )
-                        },
-                        shape = RoundedCornerShape(8.dp),
-                        colors = SuggestionChipDefaults.suggestionChipColors(
-                          containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                          labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                      )
-                    }
+          // Ambient wash continuation + Genres + Synopsis
+          item {
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                  if (showDetailPoster && heroAmbientColor != Color.Transparent) {
+                    Modifier.background(
+                      Brush.verticalGradient(
+                        0.0f to heroAmbientColor,
+                        0.32f to heroAmbientColor.copy(alpha = 0.28f),
+                        1.0f to Color.Transparent,
+                      ),
+                    )
+                  } else {
+                    Modifier
+                  },
+                )
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+              horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+              if (currentMovie.genres.isNotEmpty()) {
+                FlowRow(
+                  horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                  verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                  currentMovie.genres.forEach { genre ->
+                    SuggestionChip(
+                      onClick = {},
+                      label = {
+                        Text(
+                          text = genre,
+                          style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                        )
+                      },
+                      shape = RoundedCornerShape(8.dp),
+                      colors = SuggestionChipDefaults.suggestionChipColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f),
+                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                      ),
+                      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                    )
                   }
                 }
+              }
 
-                currentMovie.overview?.takeIf { it.isNotBlank() }?.let { overview ->
-                  var isExpanded by remember { mutableStateOf(false) }
-                  Column(
-                    modifier = Modifier
-                      .fillMaxWidth()
-                      .padding(top = 16.dp),
-                  ) {
+              currentMovie.overview?.takeIf { it.isNotBlank() }?.let { overview ->
+                var isExpanded by remember { mutableStateOf(false) }
+                Column(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = if (currentMovie.genres.isNotEmpty()) 14.dp else 4.dp),
+                ) {
+                  Text(
+                    text = overview,
+                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = if (isExpanded) Int.MAX_VALUE else 4,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.animateContentSize(),
+                  )
+                  if (overview.length > 160) {
                     Text(
-                      text = overview,
-                      style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      maxLines = if (isExpanded) Int.MAX_VALUE else 4,
-                      overflow = TextOverflow.Ellipsis,
-                      modifier = Modifier.animateContentSize(),
+                      text = if (isExpanded) "Show less" else "Read more",
+                      style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                      color = MaterialTheme.colorScheme.primary,
+                      modifier = Modifier
+                        .clickable { isExpanded = !isExpanded }
+                        .padding(top = 6.dp),
                     )
-                    if (overview.length > 160) {
-                      Text(
-                        text = if (isExpanded) "Show less" else "Read more",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                          .clickable { isExpanded = !isExpanded }
-                          .padding(top = 6.dp),
-                      )
-                    }
                   }
                 }
               }

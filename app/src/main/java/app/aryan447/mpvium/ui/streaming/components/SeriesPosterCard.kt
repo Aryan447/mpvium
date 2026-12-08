@@ -1,5 +1,7 @@
 package app.aryan447.mpvium.ui.streaming.components
 
+import android.content.res.Configuration
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +50,9 @@ import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.cinemaFilmStrip
 import app.aryan447.mpvium.ui.theme.glassRimBrush
+import app.aryan447.mpvium.ui.utils.LocalAnimatedVisibilityScope
+import app.aryan447.mpvium.ui.utils.LocalIsTv
+import app.aryan447.mpvium.ui.utils.LocalSharedTransitionScope
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 
 @Composable
@@ -56,6 +62,7 @@ fun SeriesPosterCard(
   modifier: Modifier = Modifier,
   cardWidth: Dp = 140.dp,
   showRating: Boolean = false,
+  enableSharedTransition: Boolean = false,
 ) {
   val fallbackVideo = series.seasons.values.firstOrNull()?.firstOrNull()?.video
 
@@ -74,9 +81,11 @@ fun SeriesPosterCard(
     modifier = modifier,
     cardWidth = cardWidth,
     showRating = showRating,
+    enableSharedTransition = enableSharedTransition,
   )
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun SeriesPosterCard(
   series: LocalSeries,
@@ -85,10 +94,17 @@ private fun SeriesPosterCard(
   modifier: Modifier = Modifier,
   cardWidth: Dp = 140.dp,
   showRating: Boolean = false,
+  enableSharedTransition: Boolean = false,
 ) {
   val isCinema = LocalAppTheme.current == AppTheme.Cinema
   val haptic = LocalHapticFeedback.current
   val interactionSource = remember { MutableInteractionSource() }
+  val configuration = LocalConfiguration.current
+  val isTv = LocalIsTv.current
+  val isLandscapeTablet = configuration.smallestScreenWidthDp >= 600 &&
+    configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+  val sharedTransitionScope = LocalSharedTransitionScope.current
+  val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
 
   Column(
     modifier = modifier
@@ -111,8 +127,25 @@ private fun SeriesPosterCard(
     // Poster (2:3 Aspect Ratio)
     val isGlass = LocalGlass.current
     val dark = isSystemInDarkTheme()
+    val sharedPosterModifier = if (
+      enableSharedTransition &&
+      !isTv &&
+      !isLandscapeTablet &&
+      sharedTransitionScope != null &&
+      animatedVisibilityScope != null
+    ) {
+      with(sharedTransitionScope) {
+        Modifier.sharedElement(
+          sharedContentState = rememberSharedContentState(key = "series-poster-${series.id}"),
+          animatedVisibilityScope = animatedVisibilityScope,
+        )
+      }
+    } else {
+      Modifier
+    }
     Box(
       modifier = Modifier
+        .then(sharedPosterModifier)
         .fillMaxWidth()
         .aspectRatio(2f / 3f)
         .clip(RoundedCornerShape(14.dp))

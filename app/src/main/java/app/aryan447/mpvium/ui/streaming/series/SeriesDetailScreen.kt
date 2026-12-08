@@ -2,6 +2,7 @@ package app.aryan447.mpvium.ui.streaming.series
 
 import android.content.res.Configuration
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -12,6 +13,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +47,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -101,6 +106,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,13 +129,17 @@ import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
 import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
 import app.aryan447.mpvium.ui.browser.dialogs.MarkAsDialog
 import app.aryan447.mpvium.presentation.Screen
+import app.aryan447.mpvium.ui.streaming.components.AppleMusicDetailHero
 import app.aryan447.mpvium.ui.streaming.components.EditMetadataSheet
 import app.aryan447.mpvium.ui.streaming.components.StreamingImage
 import app.aryan447.mpvium.ui.theme.AppTheme
 import app.aryan447.mpvium.ui.theme.AuraThemeManager
 import app.aryan447.mpvium.ui.theme.LocalAppTheme
+import app.aryan447.mpvium.ui.utils.LocalAnimatedVisibilityScope
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalDetailPaneBack
+import app.aryan447.mpvium.ui.utils.LocalIsTv
+import app.aryan447.mpvium.ui.utils.LocalSharedTransitionScope
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
 import app.aryan447.mpvium.utils.media.MediaUtils
 import app.aryan447.mpvium.utils.media.VideoWatchStatusOps
@@ -143,8 +153,10 @@ import org.koin.compose.koinInject
 @Serializable
 data class SeriesDetailScreen(
   val seriesId: String,
+  val initialPosterUrl: String? = null,
 ) : Screen {
 
+  @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalLayoutApi::class)
   @Composable
   override fun Content() {
     val context = LocalContext.current
@@ -296,15 +308,64 @@ data class SeriesDetailScreen(
       }
     }
 
+    val configuration = LocalConfiguration.current
+    val isTv = LocalIsTv.current
+    val isTablet = configuration.smallestScreenWidthDp >= 600
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val useClassicLandscapePoster = isTv || (isTablet && isLandscape)
+    val sharedTransitionScope = LocalSharedTransitionScope.current
+    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
+    val sharedPosterModifier = if (
+      !useClassicLandscapePoster &&
+      sharedTransitionScope != null &&
+      animatedVisibilityScope != null
+    ) {
+      with(sharedTransitionScope) {
+        Modifier.sharedElement(
+          sharedContentState = rememberSharedContentState(key = "series-poster-$seriesId"),
+          animatedVisibilityScope = animatedVisibilityScope,
+        )
+      }
+    } else {
+      Modifier
+    }
+
     Scaffold { innerPadding ->
       if (isLoading) {
-        Box(
-          modifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding),
-          contentAlignment = Alignment.Center,
-        ) {
-          CircularProgressIndicator()
+        if (!useClassicLandscapePoster && showDetailPoster && !initialPosterUrl.isNullOrBlank()) {
+          val loadingHeroHeight = if (isTablet) 500.dp else 440.dp
+          Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+          ) {
+            Box(
+              modifier = Modifier
+                .fillMaxWidth()
+                .height(loadingHeroHeight),
+            ) {
+              StreamingImage(
+                url = initialPosterUrl,
+                fallbackVideo = null,
+                isSeries = true,
+                contentScale = ContentScale.Crop,
+                maxDimensionPx = maxOf(context.resources.displayMetrics.widthPixels, context.resources.displayMetrics.heightPixels),
+                modifier = Modifier
+                  .then(sharedPosterModifier)
+                  .fillMaxSize(),
+              )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+            CircularProgressIndicator()
+          }
+        } else {
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .padding(innerPadding),
+            contentAlignment = Alignment.Center,
+          ) {
+            CircularProgressIndicator()
+          }
         }
       } else if (series == null) {
         Box(
@@ -494,143 +555,147 @@ data class SeriesDetailScreen(
           else -> 2
         }
 
+        var heroAmbientColor by remember { mutableStateOf(Color.Transparent) }
+        val heroImageUrl = if (useClassicLandscapePoster) {
+          backdropUrl
+        } else {
+          currentSeries.posterUrl ?: initialPosterUrl
+        }
+        val heroHeight = when {
+          isTv -> 340.dp
+          isTablet && isLandscape -> 360.dp
+          isTablet -> 500.dp
+          else -> 440.dp
+        }
+        val playNext = currentSeries.nextEpisodeToWatch ?: currentSeries.seasons.values.firstOrNull()?.firstOrNull()
+        val metadataLine = remember(currentSeries) {
+          listOfNotNull(
+            currentSeries.year?.takeIf { it.isNotBlank() },
+            "${currentSeries.seasonCount} ${if (currentSeries.seasonCount == 1) "Season" else "Seasons"}",
+            "${currentSeries.totalEpisodes} ${if (currentSeries.totalEpisodes == 1) "Episode" else "Episodes"}",
+            currentSeries.rating?.takeIf { it > 0f }?.let {
+              "★ ${String.format(java.util.Locale.US, "%.1f", it)}"
+            },
+          ).joinToString(" · ")
+        }
+        val playLabel = if (playNext != null) {
+          "Play ${playNext.formattedEpisodeTag}"
+        } else {
+          "Play"
+        }
+
         LazyColumn(
           modifier = Modifier
             .fillMaxSize()
             .padding(bottom = 24.dp),
         ) {
           if (showDetailPoster) {
-            // Backdrop Header
             item {
-              val configuration = LocalConfiguration.current
-              val isTv = app.aryan447.mpvium.ui.utils.LocalIsTv.current
-              val isTablet = configuration.smallestScreenWidthDp >= 600
-              val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-              val headerHeight = when {
-                isTv -> 250.dp
-                isTablet && isLandscape -> 240.dp
-                isTablet -> 280.dp
-                else -> 320.dp
-              }
-
-              Box(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .height(headerHeight),
-              ) {
-                StreamingImage(
-                  url = backdropUrl,
-                  fallbackVideo = fallbackVideo,
-                  isSeries = true,
-                  contentScale = ContentScale.Crop,
-                  maxDimensionPx = maxOf(context.resources.displayMetrics.widthPixels, context.resources.displayMetrics.heightPixels),
-                  modifier = Modifier.fillMaxSize(),
-                )
-
-                // Natural edge blend at the bottom edge only: top ~65-70% is 100% transparent so the poster stays vibrant
-                val isGlass = LocalGlass.current
-                Box(
-                  modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                      if (isGlass) {
-                        Brush.verticalGradient(
-                          0.0f to Color.Transparent,
-                          0.70f to Color.Transparent,
-                          1.0f to MaterialTheme.colorScheme.background.copy(alpha = 0.40f),
-                        )
-                      } else {
-                        Brush.verticalGradient(
-                          0.0f to Color.Transparent,
-                          0.65f to Color.Transparent,
-                          0.88f to MaterialTheme.colorScheme.background.copy(alpha = 0.70f),
-                          1.0f to MaterialTheme.colorScheme.background,
-                        )
-                      }
-                    )
-                )
-
-                detailTopBar(Modifier.align(Alignment.TopCenter))
-              }
+              AppleMusicDetailHero(
+                imageUrl = heroImageUrl,
+                fallbackVideo = fallbackVideo,
+                isSeries = true,
+                title = currentSeries.title,
+                metadataLine = metadataLine,
+                playLabel = playLabel,
+                onPlayClick = {
+                  if (playNext != null) {
+                    MediaUtils.playFile(playNext.video, context, "series_detail_play")
+                  }
+                },
+                heroHeight = heroHeight,
+                sharedPosterModifier = if (useClassicLandscapePoster) Modifier else sharedPosterModifier,
+                leadingActionIcon = Icons.Outlined.CheckCircle,
+                leadingActionContentDescription = stringResource(R.string.mark_as_action),
+                onLeadingActionClick = { markShowAsOpen = true },
+                trailingActionIcon = if (!isCustomSeries) Icons.Outlined.AutoAwesome else Icons.Filled.Edit,
+                trailingActionContentDescription = stringResource(if (!isCustomSeries) R.string.fix_match else R.string.edit_series),
+                onTrailingActionClick = {
+                  if (!isCustomSeries) {
+                    showMatchPicker = true
+                  } else if (customSeriesId != null) {
+                    backstack.add(CustomSeriesBuilderScreen(seriesId = customSeriesId))
+                  }
+                },
+                topBar = detailTopBar,
+                onAmbientColorResolved = { heroAmbientColor = it },
+              )
             }
           } else {
             item {
               detailTopBar(Modifier)
-            }
-          }
-
-          // Series Information Header
-          item {
-            Column(
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            ) {
-              if (!showDetailPoster) {
-                // Title shown right below the back button instead of the poster
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 24.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+              ) {
                 Text(
                   text = currentSeries.title,
-                  style = MaterialTheme.typography.headlineLarge.copy(
+                  style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.5).sp,
+                    letterSpacing = (-0.4).sp,
                   ),
                   color = MaterialTheme.colorScheme.onBackground,
-                  modifier = Modifier.padding(bottom = 12.dp),
+                  textAlign = TextAlign.Center,
                 )
-              }
-
-              // Badges Row
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-              ) {
-                Surface(
-                  color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                  shape = RoundedCornerShape(8.dp),
-                ) {
+                if (metadataLine.isNotBlank()) {
+                  Spacer(modifier = Modifier.height(6.dp))
                   Text(
-                    text = "${currentSeries.seasonCount} Seasons • ${currentSeries.totalEpisodes} Episodes",
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    text = metadataLine,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                   )
                 }
-
-                if (!currentSeries.year.isNullOrBlank()) {
-                  Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = RoundedCornerShape(8.dp),
+                if (playNext != null) {
+                  Spacer(modifier = Modifier.height(16.dp))
+                  Button(
+                    onClick = { MediaUtils.playFile(playNext.video, context, "series_detail_play") },
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .height(50.dp),
+                    shape = RoundedCornerShape(32.dp),
                   ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                      text = currentSeries.year,
-                      style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                      color = MaterialTheme.colorScheme.onSurface,
-                      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                      text = playLabel,
+                      style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     )
                   }
                 }
               }
+            }
+          }
 
-              if (showDetailPoster) {
-                // Title
-                Text(
-                  text = currentSeries.title,
-                  style = MaterialTheme.typography.headlineLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.5).sp,
-                  ),
-                  color = MaterialTheme.colorScheme.onBackground,
-                  modifier = Modifier.padding(top = 12.dp),
+          // Ambient wash continuation + Genres + Synopsis + Season/Layout Header
+          item {
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                  if (showDetailPoster && heroAmbientColor != Color.Transparent) {
+                    Modifier.background(
+                      Brush.verticalGradient(
+                        0.0f to heroAmbientColor,
+                        0.32f to heroAmbientColor.copy(alpha = 0.28f),
+                        1.0f to Color.Transparent,
+                      ),
+                    )
+                  } else {
+                    Modifier
+                  },
                 )
-              }
-
-              // Genres Row
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            ) {
               if (currentSeries.genres.isNotEmpty()) {
-                LazyRow(
-                  horizontalArrangement = Arrangement.spacedBy(8.dp),
-                  modifier = Modifier.padding(top = 8.dp),
+                FlowRow(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                  verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                  items(currentSeries.genres) { genre ->
+                  currentSeries.genres.forEach { genre ->
                     SuggestionChip(
                       onClick = {},
                       label = {
@@ -641,19 +706,22 @@ data class SeriesDetailScreen(
                       },
                       shape = RoundedCornerShape(8.dp),
                       colors = SuggestionChipDefaults.suggestionChipColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f),
                         labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                       ),
-                      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
                     )
                   }
                 }
               }
 
-              // Synopsis / Overview with Expandable Text
               currentSeries.overview?.takeIf { it.isNotBlank() }?.let { overview ->
                 var isExpanded by remember { mutableStateOf(false) }
-                Column(modifier = Modifier.padding(top = 10.dp)) {
+                Column(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = if (currentSeries.genres.isNotEmpty()) 12.dp else 4.dp),
+                ) {
                   Text(
                     text = overview,
                     style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
@@ -675,45 +743,7 @@ data class SeriesDetailScreen(
                 }
               }
 
-              Spacer(modifier = Modifier.height(20.dp))
-
-              // Big Play Button
-              val playNext = currentSeries.nextEpisodeToWatch ?: currentSeries.seasons.values.firstOrNull()?.firstOrNull()
-              if (playNext != null) {
-                Button(
-                  onClick = { MediaUtils.playFile(playNext.video, context, "series_detail_play") },
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .glassSheen(RoundedCornerShape(16.dp), LocalGlass.current),
-                  colors = ButtonDefaults.buttonColors(
-                    containerColor = glassButtonContainerColor(MaterialTheme.colorScheme.primary),
-                    contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onPrimary),
-                  ),
-                  shape = RoundedCornerShape(16.dp),
-                  elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp, pressedElevation = 6.dp),
-                  border = if (LocalGlass.current) {
-                    BorderStroke(1.dp, glassRimColor(isSystemInDarkTheme()))
-                  } else {
-                    null
-                  },
-                ) {
-                  Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(24.dp))
-                  Spacer(modifier = Modifier.width(8.dp))
-                  Text(
-                    text = if (isSpoilerFree && !playNext.isWatched) {
-                      "Play ${playNext.formattedEpisodeTag}"
-                    } else {
-                      "Play ${playNext.formattedEpisodeTag}: ${playNext.displayTitle}"
-                    },
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                  )
-                }
-              }
-
-              Spacer(modifier = Modifier.height(24.dp))
+              Spacer(modifier = Modifier.height(18.dp))
 
               // Season Selector Tabs & Layout Toggle
               Row(

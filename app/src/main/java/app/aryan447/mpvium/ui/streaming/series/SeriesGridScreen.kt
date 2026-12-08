@@ -405,7 +405,7 @@ object SeriesGridScreen : Screen {
           totalSeriesCount = seriesList.size,
           libraryFiltered = libraryFiltered,
           onManageLibrarySources = { backstack.add(FoldersPreferencesScreen) },
-          onSeriesClick = { backstack.add(SeriesDetailScreen(it.id)) },
+          onSeriesClick = { backstack.add(SeriesDetailScreen(it.id, it.posterUrl)) },
           onCreateSeries = { backstack.add(CustomSeriesBuilderScreen()) },
         )
       }
@@ -528,6 +528,7 @@ private fun SeriesGridContent(
               onClick = { onSeriesClick(series) },
               cardWidth = 180.dp,
               showRating = showPosterRatings,
+              enableSharedTransition = true,
             )
           }
         }
