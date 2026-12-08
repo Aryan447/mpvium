@@ -130,12 +130,12 @@ private fun StandardVerticalBar(
   val primary = MaterialTheme.colorScheme.primary
   val overflowColor = MaterialTheme.colorScheme.errorContainer
   Canvas(modifier = modifier.height(120.dp).width(24.dp)) {
-    val trackWidth = 4.dp.toPx()
+    val trackWidth = 5.dp.toPx()
     val centerX = size.width / 2f
-    val levelY = size.height * (1f - fraction)
-    // Unplayed track
+    val levelY = (size.height * (1f - fraction)).coerceIn(0f, size.height)
+    // Unplayed track (matches Modern player standard seekbar)
     drawRoundRect(
-      color = primary.copy(alpha = 0.3f),
+      color = Color.White.copy(alpha = 0.28f),
       topLeft = Offset(centerX - trackWidth / 2f, 0f),
       size = Size(trackWidth, size.height),
       cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackWidth / 2f),
@@ -160,12 +160,6 @@ private fun StandardVerticalBar(
         cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackWidth / 2f),
       )
     }
-    // Thumb
-    drawCircle(
-      color = primary,
-      radius = 7.dp.toPx(),
-      center = Offset(centerX, levelY.coerceIn(0f, size.height)),
-    )
   }
 }
 
