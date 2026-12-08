@@ -772,7 +772,7 @@ data class SeriesDetailScreen(
             }
           }
 
-          // Episodes Horizontal Apple TV Carousel or Vertical List
+          // Episodes Horizontal Carousel or Vertical List
           if (layoutEpisodes == MediaLayoutMode.GRID) {
             item(key = "episodes_carousel_$selectedSeason") {
               LazyRow(
@@ -787,7 +787,7 @@ data class SeriesDetailScreen(
                   key = { group -> "ep_card_${group.first().video.id}_${group.first().seasonNumber}_${group.first().episodeNumber}" },
                 ) { group ->
                   val episode = group.firstOrNull { it.progressPercentage > 0f && !it.isWatched } ?: group.first()
-                  AppleTvEpisodeCard(
+                  ImmersiveEpisodeCard(
                     episode = episode,
                     onClick = { MediaUtils.playFile(episode.video, context, "series_episode_click") },
                     onMoreClick = { episodeActionTarget = episode },
@@ -1449,7 +1449,7 @@ private fun EpisodeThumbnail(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun AppleTvEpisodeCard(
+fun ImmersiveEpisodeCard(
   episode: LocalEpisode,
   onClick: () -> Unit,
   onMoreClick: () -> Unit,

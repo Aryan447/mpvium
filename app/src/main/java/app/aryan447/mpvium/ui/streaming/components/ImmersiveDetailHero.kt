@@ -152,7 +152,7 @@ fun ImmersiveDetailHero(
           .fillMaxSize(),
       )
 
-      // Apple TV-style smooth bottom gradient into ambient color
+      // Smooth bottom gradient into ambient color
       Box(
         modifier = Modifier
           .fillMaxSize()

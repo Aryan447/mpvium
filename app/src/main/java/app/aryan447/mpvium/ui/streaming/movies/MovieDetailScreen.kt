@@ -583,7 +583,7 @@ data class MovieDetailScreen(
             }
           }
 
-          // Lower Apple TV-style Media Details section
+          // Lower Media Details section
           item {
             Column(
               modifier = Modifier
