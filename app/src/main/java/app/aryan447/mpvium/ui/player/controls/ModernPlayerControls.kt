@@ -18,9 +18,11 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -59,8 +61,10 @@ import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeMute
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BrightnessMedium
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
@@ -73,6 +77,8 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Replay10
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -293,14 +299,48 @@ fun ModernPlayerControls(
               displayTopLeftButtons.forEach { button ->
                 when (button) {
                   PlayerButton.BACK_ARROW -> {
-                    ModernActionIconButton(
-                      icon = Icons.Default.Close,
-                      contentDescription = "Close",
-                      onClick = {
-                        resetControlsTimestamp()
-                        onBackPress()
-                      },
-                    )
+                    var showCloseQuickMenu by remember { mutableStateOf(false) }
+                    Box {
+                      ModernActionIconButton(
+                        icon = Icons.Default.Close,
+                        contentDescription = "Close",
+                        onClick = {
+                          resetControlsTimestamp()
+                          onBackPress()
+                        },
+                        onLongClick = {
+                          resetControlsTimestamp()
+                          showCloseQuickMenu = true
+                        },
+                      )
+                      DropdownMenu(
+                        expanded = showCloseQuickMenu,
+                        onDismissRequest = { showCloseQuickMenu = false },
+                      ) {
+                        DropdownMenuItem(
+                          text = { Text("Minimize to PiP") },
+                          leadingIcon = {
+                            Icon(Icons.Default.PictureInPictureAlt, contentDescription = null)
+                          },
+                          onClick = {
+                            showCloseQuickMenu = false
+                            activity.enterPipModeHidingOverlay()
+                          },
+                        )
+                        DropdownMenuItem(
+                          text = { Text("Stop & Mark Watched") },
+                          leadingIcon = {
+                            Icon(Icons.Default.CheckCircle, contentDescription = null)
+                          },
+                          onClick = {
+                            showCloseQuickMenu = false
+                            val dur = viewModel.duration.value ?: 0
+                            if (dur > 0) viewModel.seekTo(dur)
+                            onBackPress()
+                          },
+                        )
+                      }
+                    }
                   }
 
                   PlayerButton.PICTURE_IN_PICTURE -> {
@@ -836,7 +876,7 @@ fun ModernTopRightControls(
   val themePrimary = MaterialTheme.colorScheme.primary
 
   val speakerIcon = when {
-    (preciseVolume ?: currentVolume) == 0 -> Icons.AutoMirrored.Filled.VolumeMute
+    (preciseVolume ?: currentVolume) == 0 -> Icons.AutoMirrored.Filled.VolumeOff
     preciseVolume != null && preciseVolume!! < 50 -> Icons.AutoMirrored.Filled.VolumeDown
     preciseVolume == null && currentVolume < maxVolume / 2 -> Icons.AutoMirrored.Filled.VolumeDown
     else -> Icons.AutoMirrored.Filled.VolumeUp
@@ -998,12 +1038,34 @@ fun ModernTopRightControls(
               }
             }
 
-            // Trailing slot: if scrubbing or volume changed, display number; otherwise speaker icon
+            // Trailing slot: tap to mute/unmute; shows live % while actively adjusting
+            val isMuted = (preciseVolume ?: currentVolume) == 0
             Box(
-              modifier = Modifier.widthIn(min = 28.dp),
+              modifier = Modifier
+                .widthIn(min = 32.dp)
+                .height(30.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .clickable(
+                  interactionSource = remember { MutableInteractionSource() },
+                  indication = ripple(bounded = true, radius = 16.dp),
+                ) {
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  resetControlsTimestamp()
+                  if (!isMuted) {
+                    val savedStep = if (preciseVolume != null) {
+                      ((preciseVolume!! / 100f) * maxVolume).roundToInt().coerceAtLeast(1)
+                    } else {
+                      currentVolume
+                    }
+                    previousVolume = savedStep
+                    viewModel.changeVolumeTo(0)
+                  } else {
+                    viewModel.changeVolumeTo(previousVolume.takeIf { it > 0 } ?: (maxVolume / 2))
+                  }
+                },
               contentAlignment = Alignment.Center,
             ) {
-              if (isVolumeAdjusting) {
+              if (isVolumeAdjusting && !isMuted) {
                 Text(
                   text = "${(volumeFraction * 100).roundToInt()}%",
                   style = MaterialTheme.typography.labelSmall.copy(
@@ -1017,21 +1079,9 @@ fun ModernTopRightControls(
               } else {
                 Icon(
                   imageVector = speakerIcon,
-                  contentDescription = "Mute / Unmute",
-                  tint = Color.White,
-                  modifier = Modifier
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .clickable {
-                      haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                      resetControlsTimestamp()
-                      if (currentVolume > 0) {
-                        previousVolume = currentVolume
-                        viewModel.changeVolumeTo(0)
-                      } else {
-                        viewModel.changeVolumeTo(previousVolume.takeIf { it > 0 } ?: (maxVolume / 2))
-                      }
-                    },
+                  contentDescription = if (isMuted) "Unmute" else "Mute",
+                  tint = if (isMuted) themePrimary else Color.White,
+                  modifier = Modifier.size(20.dp),
                 )
               }
             }
@@ -1394,6 +1444,7 @@ fun ModernCenterTransportControls(
 /**
  * Action icon button with focus ring and scale animation for remote D-Pad navigation.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ModernActionIconButton(
   icon: ImageVector,
@@ -1402,6 +1453,7 @@ fun ModernActionIconButton(
   modifier: Modifier = Modifier,
   iconSize: androidx.compose.ui.unit.Dp = 20.dp,
   buttonSize: androidx.compose.ui.unit.Dp = 30.dp,
+  onLongClick: (() -> Unit)? = null,
 ) {
   val haptic = LocalHapticFeedback.current
   val interaction = remember { MutableInteractionSource() }
@@ -1412,6 +1464,29 @@ fun ModernActionIconButton(
     animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
     label = "actionBtnScale",
   )
+  val clickModifier = if (onLongClick != null) {
+    Modifier.combinedClickable(
+      interactionSource = interaction,
+      indication = ripple(bounded = true, radius = buttonSize / 2),
+      onClick = {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        onClick()
+      },
+      onLongClick = {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        onLongClick()
+      },
+    )
+  } else {
+    Modifier.clickable(
+      interactionSource = interaction,
+      indication = ripple(bounded = true, radius = buttonSize / 2),
+      onClick = {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        onClick()
+      },
+    )
+  }
   Box(
     modifier = modifier
       .size(buttonSize)
@@ -1421,14 +1496,7 @@ fun ModernActionIconButton(
       }
       .clip(CircleShape)
       .focusable(interactionSource = interaction)
-      .clickable(
-        interactionSource = interaction,
-        indication = ripple(bounded = true, radius = buttonSize / 2),
-        onClick = {
-          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-          onClick()
-        },
-      )
+      .then(clickModifier)
       .then(
         if (isFocused) {
           Modifier
@@ -1513,10 +1581,45 @@ fun ModernBottomActionsPill(
           }
 
           PlayerButton.AUDIO_TRACK -> {
+            var preMuteVol by remember { mutableIntStateOf(viewModel?.maxVolume?.div(2) ?: 7) }
             ModernActionIconButton(
               icon = Icons.Outlined.GraphicEq,
               contentDescription = "Audio Tracks",
               onClick = onOpenAudio,
+              onLongClick = if (viewModel != null) {
+                {
+                  resetControlsTimestamp()
+                  val cur = viewModel.currentVolume.value
+                  val precise = viewModel.preciseVolume.value
+                  if ((precise ?: cur) > 0) {
+                    preMuteVol = if (precise != null) {
+                      ((precise / 100f) * viewModel.maxVolume).roundToInt().coerceAtLeast(1)
+                    } else {
+                      cur
+                    }
+                    viewModel.changeVolumeTo(0)
+                  } else {
+                    viewModel.changeVolumeTo(preMuteVol.takeIf { it > 0 } ?: (viewModel.maxVolume / 2))
+                  }
+                }
+              } else {
+                null
+              },
+            )
+          }
+
+          PlayerButton.PLAYBACK_SPEED -> {
+            ModernActionIconButton(
+              icon = Icons.Outlined.Speed,
+              contentDescription = "Playback Speed",
+              onClick = {
+                resetControlsTimestamp()
+                onOpenSheet(Sheets.PlaybackSpeed)
+              },
+              onLongClick = {
+                resetControlsTimestamp()
+                `is`.xyz.mpv.MpvPlayer.mpv.setPropertyDouble("speed", 1.0)
+              },
             )
           }
 
@@ -1735,6 +1838,8 @@ fun ModernSeekbarTrack(
   var dragAnchor by remember { mutableFloatStateOf(0f) }
   var scaledDragDxPx by remember { mutableFloatStateOf(0f) }
   var verticalDragPx by remember { mutableFloatStateOf(0f) }
+  var lastScrubChapterIndex by remember { mutableIntStateOf(-1) }
+  val latestChapters by rememberUpdatedState(chapters)
   val scrubRate = 1 shl scrubTier.coerceIn(0, 3)
 
   val latestDuration by rememberUpdatedState(duration)
@@ -1879,6 +1984,7 @@ fun ModernSeekbarTrack(
             verticalDragPx = 0f
             scrubTier = 0
             dragPosition = dragAnchor
+            lastScrubChapterIndex = latestChapters.indexOfLast { it.start <= dragPosition }
             latestOnScrubMultiplierChange(1f)
             latestOnDragPositionChange(dragPosition)
             latestOnSeekTo(dragPosition, true)
@@ -1939,6 +2045,11 @@ fun ModernSeekbarTrack(
             val deltaFraction = scaledDragDxPx.toDouble() / trackWidthPx.toDouble()
             dragPosition = ((anchorFraction + deltaFraction) * currDuration.toDouble())
               .toFloat().coerceIn(0f, currDuration)
+            val newChapterIdx = latestChapters.indexOfLast { it.start <= dragPosition }
+            if (latestChapters.isNotEmpty() && newChapterIdx != lastScrubChapterIndex) {
+              lastScrubChapterIndex = newChapterIdx
+              haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            }
             latestOnDragPositionChange(dragPosition)
             latestOnSeekTo(dragPosition, true)
           }

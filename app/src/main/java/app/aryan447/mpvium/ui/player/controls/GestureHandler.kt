@@ -38,6 +38,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -1812,7 +1813,19 @@ fun DoubleTapToSeekOvals(
   val doubleTapSeekAreaWidth by gesturePreferences.doubleTapSeekAreaWidth.collectAsState()
   val seekAreaFraction = doubleTapSeekAreaWidth / 100f
 
-  val alpha by animateFloatAsState(if (amount == 0) 0f else 0.2f, label = "double_tap_animation_alpha")
+  var lastNonZeroAmount by remember { mutableIntStateOf(0) }
+  LaunchedEffect(amount) {
+    if (amount != 0) {
+      lastNonZeroAmount = amount
+    }
+  }
+  val displayAmount = if (amount != 0) amount else lastNonZeroAmount
+
+  val alpha by animateFloatAsState(
+    targetValue = if (amount == 0) 0f else 1f,
+    animationSpec = tween(durationMillis = if (amount == 0) 260 else 120),
+    label = "double_tap_animation_alpha",
+  )
 
   // Scale animation for text
   var scaleTarget by remember { mutableStateOf(1f) }
@@ -1834,24 +1847,25 @@ fun DoubleTapToSeekOvals(
 
   Box(
     modifier = modifier.fillMaxSize(),
-    contentAlignment = if (amount > 0) Alignment.CenterEnd else Alignment.CenterStart,
+    contentAlignment = if (displayAmount > 0) Alignment.CenterEnd else Alignment.CenterStart,
   ) {
     CompositionLocalProvider(
       LocalRippleConfiguration provides playerRippleConfiguration,
     ) {
-      if (amount != 0) {
+      if (amount != 0 || alpha > 0.01f) {
         Box(
           modifier = Modifier
             .fillMaxHeight()
-            .fillMaxWidth(seekAreaFraction),
+            .fillMaxWidth(seekAreaFraction)
+            .alpha(alpha),
           contentAlignment = Alignment.Center,
         ) {
           if (showOvals) {
             Box(
               modifier = Modifier
                 .fillMaxSize()
-                .clip(if (amount > 0) RightSideOvalShape else LeftSideOvalShape)
-                .background(Color.White.copy(alpha))
+                .clip(if (displayAmount > 0) RightSideOvalShape else LeftSideOvalShape)
+                .background(Color.White.copy(alpha = 0.2f * alpha))
                 .indication(interactionSource, ripple()),
             )
           }
@@ -1860,11 +1874,11 @@ fun DoubleTapToSeekOvals(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                if (amount < 0) {
-                    CombiningChevronsAnimation(isRight = false, trigger = amount)
+                if (displayAmount < 0) {
+                    CombiningChevronsAnimation(isRight = false, trigger = displayAmount)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "- ${abs(amount)}",
+                        text = "-${abs(displayAmount)}s",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
@@ -1873,7 +1887,7 @@ fun DoubleTapToSeekOvals(
                     )
                 } else {
                     Text(
-                        text = "+ ${abs(amount)}",
+                        text = "+${abs(displayAmount)}s",
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
@@ -1881,7 +1895,7 @@ fun DoubleTapToSeekOvals(
                         modifier = Modifier.scale(scale)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    CombiningChevronsAnimation(isRight = true, trigger = amount)
+                    CombiningChevronsAnimation(isRight = true, trigger = displayAmount)
                 }
             }
           }
