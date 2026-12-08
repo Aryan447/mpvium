@@ -2,7 +2,6 @@ package app.aryan447.mpvium.ui.streaming.movies
 
 import android.content.res.Configuration
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -129,11 +128,9 @@ import app.aryan447.mpvium.ui.streaming.components.swipeDownToDismiss
 import app.aryan447.mpvium.ui.theme.AppTheme
 import app.aryan447.mpvium.ui.theme.AuraThemeManager
 import app.aryan447.mpvium.ui.theme.LocalAppTheme
-import app.aryan447.mpvium.ui.utils.LocalAnimatedVisibilityScope
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalDetailPaneBack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
-import app.aryan447.mpvium.ui.utils.LocalSharedTransitionScope
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
 import app.aryan447.mpvium.utils.media.MediaUtils
 import app.aryan447.mpvium.utils.media.VideoWatchStatusOps
@@ -274,59 +271,16 @@ data class MovieDetailScreen(
     val isTablet = configuration.smallestScreenWidthDp >= 600
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val useClassicLandscapePoster = isTv || (isTablet && isLandscape)
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
-    val sharedPosterModifier = if (
-      !useClassicLandscapePoster &&
-      sharedTransitionScope != null &&
-      animatedVisibilityScope != null
-    ) {
-      with(sharedTransitionScope) {
-        Modifier.sharedElement(
-          sharedContentState = rememberSharedContentState(key = "movie-poster-$videoId"),
-          animatedVisibilityScope = animatedVisibilityScope,
-        )
-      }
-    } else {
-      Modifier
-    }
 
     Scaffold { innerPadding ->
       if (isLoading) {
-        if (!useClassicLandscapePoster && showDetailPoster && !initialPosterUrl.isNullOrBlank()) {
-          val loadingHeroHeight = if (isTablet) 500.dp else 440.dp
-          Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-          ) {
-            Box(
-              modifier = Modifier
-                .fillMaxWidth()
-                .height(loadingHeroHeight),
-            ) {
-              StreamingImage(
-                url = initialPosterUrl,
-                fallbackVideo = null,
-                isSeries = false,
-                contentScale = ContentScale.Crop,
-                maxDimensionPx = maxOf(context.resources.displayMetrics.widthPixels, context.resources.displayMetrics.heightPixels),
-                modifier = Modifier
-                  .then(sharedPosterModifier)
-                  .fillMaxSize(),
-              )
-            }
-            Spacer(modifier = Modifier.height(24.dp))
-            CircularProgressIndicator()
-          }
-        } else {
-          Box(
-            modifier = Modifier
-              .fillMaxSize()
-              .padding(innerPadding),
-            contentAlignment = Alignment.Center,
-          ) {
-            CircularProgressIndicator()
-          }
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding),
+          contentAlignment = Alignment.Center,
+        ) {
+          CircularProgressIndicator()
         }
       } else if (movie == null) {
         Box(
@@ -462,16 +416,30 @@ data class MovieDetailScreen(
         var heroAmbientColor by remember { mutableStateOf(Color.Transparent) }
         var showTechPreview by remember { mutableStateOf(false) }
         val listState = rememberLazyListState()
+        var alternatePortraitPoster by remember(videoId, currentMovie.detailPosterUrl) {
+          mutableStateOf(currentMovie.detailPosterUrl)
+        }
+        LaunchedEffect(currentMovie.title, currentMovie.tmdbId, currentMovie.posterUrl, useClassicLandscapePoster) {
+          if (!useClassicLandscapePoster && alternatePortraitPoster.isNullOrBlank()) {
+            alternatePortraitPoster = metadataRepository.fetchAlternateDetailPoster(
+              title = currentMovie.title,
+              year = currentMovie.year,
+              isTv = false,
+              tmdbId = currentMovie.tmdbId,
+              currentPosterUrl = currentMovie.posterUrl ?: initialPosterUrl,
+            )
+          }
+        }
         val heroImageUrl = if (useClassicLandscapePoster) {
           backdropUrl
         } else {
-          currentMovie.posterUrl ?: initialPosterUrl
+          alternatePortraitPoster ?: backdropUrl ?: currentMovie.posterUrl
         }
         val heroHeight = when {
           isTv -> 340.dp
           isTablet && isLandscape -> 360.dp
-          isTablet -> 500.dp
-          else -> 440.dp
+          isTablet -> 540.dp
+          else -> 480.dp
         }
         val isResumable = !currentMovie.isWatched &&
           currentMovie.progressPercentage > 0f &&
@@ -486,14 +454,33 @@ data class MovieDetailScreen(
           }
         }
         val metadataLine = remember(currentMovie) {
+          (listOf("Movie") + currentMovie.genres.take(2)).joinToString(" · ")
+        }
+        val techSummaryLine = remember(currentMovie) {
           listOfNotNull(
             currentMovie.year?.takeIf { it.isNotBlank() },
             currentMovie.video.durationFormatted.takeIf { it.isNotBlank() && it != "0s" },
-            currentMovie.video.resolution.takeIf { it != "--" }?.substringBefore("@"),
             currentMovie.rating?.takeIf { it > 0f }?.let {
               "★ ${String.format(java.util.Locale.US, "%.1f", it)}"
             },
           ).joinToString(" · ")
+        }
+        val techBadges = remember(currentMovie) {
+          buildList {
+            val res = currentMovie.video.resolution.takeIf { it != "--" }?.substringBefore("@")
+            if (!res.isNullOrBlank()) {
+              add(
+                when {
+                  res.contains("2160") || res.contains("4K", ignoreCase = true) -> "4K"
+                  res.contains("1080") || res.contains("720") -> "HD"
+                  else -> res.uppercase()
+                },
+              )
+            }
+            if (currentMovie.video.sizeFormatted.isNotBlank()) {
+              add(currentMovie.video.sizeFormatted)
+            }
+          }
         }
 
         LazyColumn(
@@ -524,7 +511,6 @@ data class MovieDetailScreen(
                 playLabel = playLabel,
                 onPlayClick = { MediaUtils.playFile(currentMovie.video, context, "movie_detail_play") },
                 heroHeight = heroHeight,
-                sharedPosterModifier = if (useClassicLandscapePoster) Modifier else sharedPosterModifier,
                 leadingActionIcon = if (currentMovie.isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
                 leadingActionContentDescription = stringResource(R.string.mark_as_action),
                 onLeadingActionClick = { markAsOpen = true },
@@ -544,6 +530,9 @@ data class MovieDetailScreen(
                   }
                 },
                 onMetadataClick = { showTechPreview = true },
+                overview = currentMovie.overview,
+                techSummaryLine = techSummaryLine,
+                techBadges = techBadges,
                 topBar = detailTopBar,
                 onAmbientColorResolved = { heroAmbientColor = it },
               )
@@ -594,75 +583,54 @@ data class MovieDetailScreen(
             }
           }
 
-          // Ambient wash continuation + Genres + Synopsis
+          // Lower Apple TV-style Media Details section
           item {
             Column(
               modifier = Modifier
                 .fillMaxWidth()
-                .then(
-                  if (showDetailPoster && heroAmbientColor != Color.Transparent) {
-                    Modifier.background(
-                      Brush.verticalGradient(
-                        0.0f to heroAmbientColor,
-                        0.32f to heroAmbientColor.copy(alpha = 0.28f),
-                        1.0f to Color.Transparent,
-                      ),
-                    )
-                  } else {
-                    Modifier
-                  },
-                )
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-              horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             ) {
-              if (currentMovie.genres.isNotEmpty()) {
-                FlowRow(
-                  horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+              if (!showDetailPoster && !currentMovie.overview.isNullOrBlank()) {
+                Text(
+                  text = currentMovie.overview,
+                  style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  modifier = Modifier.padding(bottom = 16.dp),
+                )
+              }
+              Text(
+                text = "Media Info",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(bottom = 10.dp),
+              )
+              Surface(
+                onClick = { showTechPreview = true },
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                Column(
+                  modifier = Modifier.padding(16.dp),
                   verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                  currentMovie.genres.forEach { genre ->
-                    SuggestionChip(
-                      onClick = {},
-                      label = {
-                        Text(
-                          text = genre,
-                          style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                        )
-                      },
-                      shape = RoundedCornerShape(8.dp),
-                      colors = SuggestionChipDefaults.suggestionChipColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f),
-                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                      ),
-                      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-                    )
-                  }
-                }
-              }
-
-              currentMovie.overview?.takeIf { it.isNotBlank() }?.let { overview ->
-                var isExpanded by remember { mutableStateOf(false) }
-                Column(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = if (currentMovie.genres.isNotEmpty()) 14.dp else 4.dp),
-                ) {
                   Text(
-                    text = overview,
-                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = if (isExpanded) Int.MAX_VALUE else 4,
+                    text = currentMovie.video.displayName,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.animateContentSize(),
                   )
-                  if (overview.length > 160) {
+                  val detailsLine = listOfNotNull(
+                    currentMovie.video.resolution.takeIf { it != "--" },
+                    currentMovie.video.durationFormatted.takeIf { it.isNotBlank() && it != "0s" },
+                    currentMovie.video.sizeFormatted.takeIf { it.isNotBlank() },
+                  ).joinToString(" · ")
+                  if (detailsLine.isNotBlank()) {
                     Text(
-                      text = if (isExpanded) "Show less" else "Read more",
-                      style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                      color = MaterialTheme.colorScheme.primary,
-                      modifier = Modifier
-                        .clickable { isExpanded = !isExpanded }
-                        .padding(top = 6.dp),
+                      text = detailsLine,
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                   }
                 }

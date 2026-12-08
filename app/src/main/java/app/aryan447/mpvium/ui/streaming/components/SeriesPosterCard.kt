@@ -50,9 +50,7 @@ import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.cinemaFilmStrip
 import app.aryan447.mpvium.ui.theme.glassRimBrush
-import app.aryan447.mpvium.ui.utils.LocalAnimatedVisibilityScope
 import app.aryan447.mpvium.ui.utils.LocalIsTv
-import app.aryan447.mpvium.ui.utils.LocalSharedTransitionScope
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 
 @Composable
@@ -99,12 +97,6 @@ private fun SeriesPosterCard(
   val isCinema = LocalAppTheme.current == AppTheme.Cinema
   val haptic = LocalHapticFeedback.current
   val interactionSource = remember { MutableInteractionSource() }
-  val configuration = LocalConfiguration.current
-  val isTv = LocalIsTv.current
-  val isLandscapeTablet = configuration.smallestScreenWidthDp >= 600 &&
-    configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-  val sharedTransitionScope = LocalSharedTransitionScope.current
-  val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
 
   Column(
     modifier = modifier
@@ -127,25 +119,8 @@ private fun SeriesPosterCard(
     // Poster (2:3 Aspect Ratio)
     val isGlass = LocalGlass.current
     val dark = isSystemInDarkTheme()
-    val sharedPosterModifier = if (
-      enableSharedTransition &&
-      !isTv &&
-      !isLandscapeTablet &&
-      sharedTransitionScope != null &&
-      animatedVisibilityScope != null
-    ) {
-      with(sharedTransitionScope) {
-        Modifier.sharedElement(
-          sharedContentState = rememberSharedContentState(key = "series-poster-${series.id}"),
-          animatedVisibilityScope = animatedVisibilityScope,
-        )
-      }
-    } else {
-      Modifier
-    }
     Box(
       modifier = Modifier
-        .then(sharedPosterModifier)
         .fillMaxWidth()
         .aspectRatio(2f / 3f)
         .clip(RoundedCornerShape(14.dp))

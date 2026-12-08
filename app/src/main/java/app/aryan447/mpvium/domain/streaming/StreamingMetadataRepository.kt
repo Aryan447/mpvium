@@ -33,6 +33,7 @@ data class CachedMediaMetadata(
   val title: String,
   val posterUrl: String? = null,
   val backdropUrl: String? = null,
+  val detailPosterUrl: String? = null,
   val rating: Float? = null,
   val overview: String? = null,
   val genres: List<String> = emptyList(),
@@ -826,6 +827,7 @@ class StreamingMetadataRepository(
       year = resolvedYear,
       posterUrl = resolvedPoster,
       backdropUrl = metadata.backdropUrl ?: movie.backdropUrl,
+      detailPosterUrl = metadata.detailPosterUrl ?: movie.detailPosterUrl,
       rating = metadata.rating ?: movie.rating,
       overview = metadata.overview ?: movie.overview,
       genres = if (metadata.genres.isNotEmpty()) metadata.genres else movie.genres,
@@ -873,6 +875,7 @@ class StreamingMetadataRepository(
       year = resolvedYear,
       posterUrl = resolvedPoster,
       backdropUrl = metadata.backdropUrl ?: series.backdropUrl,
+      detailPosterUrl = metadata.detailPosterUrl ?: series.detailPosterUrl,
       rating = metadata.rating ?: series.rating,
       overview = metadata.overview ?: series.overview,
       genres = if (metadata.genres.isNotEmpty()) metadata.genres else series.genres,
@@ -933,6 +936,38 @@ class StreamingMetadataRepository(
     memoryCache[cacheKey] = updated
     persistCache()
     return updated
+  }
+
+  /**
+   * Fetches and caches an alternate portrait poster for phone/portrait detail heroes
+   * so the detail screen displays a different poster than the Titles/Speed Binge grid.
+   */
+  suspend fun fetchAlternateDetailPoster(
+    title: String,
+    year: String? = null,
+    isTv: Boolean,
+    tmdbId: Int?,
+    currentPosterUrl: String?,
+  ): String? {
+    ensureCacheLoaded()
+    val cacheKey = if (isTv) "series_${normalizeKey(title)}" else movieKeyFor(title, year)
+    val cached = memoryCache[cacheKey]
+      ?: if (!isTv) memoryCache["movie_${normalizeKey(title)}"] else null
+    cached?.detailPosterUrl?.takeIf { it.isNotBlank() }?.let { return it }
+
+    val fetched = wyzieRepository.getAlternatePortraitPoster(
+      tmdbId = tmdbId ?: cached?.tmdbId,
+      title = title,
+      isTv = isTv,
+      currentPosterUrl = currentPosterUrl ?: cached?.posterUrl,
+    ) ?: return null
+
+    val formatted = formatImageUrl(fetched, posterBase)
+    if (cached != null) {
+      memoryCache[cacheKey] = cached.copy(detailPosterUrl = formatted)
+      persistCache()
+    }
+    return formatted
   }
 
   internal fun formatImageUrl(pathOrUrl: String, baseUrl: String): String =

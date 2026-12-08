@@ -1,6 +1,7 @@
 package app.aryan447.mpvium.ui.streaming.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -8,6 +9,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,9 +35,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -71,7 +76,7 @@ import kotlinx.coroutines.launch
  * Extracts the poster's dominant color to tint the lower gradient fade and
  * overlays the centered title, metadata, and pill Play button cleanly over it.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun ImmersiveDetailHero(
   imageUrl: String?,
@@ -90,6 +95,9 @@ fun ImmersiveDetailHero(
   trailingActionContentDescription: String? = null,
   onTrailingActionClick: (() -> Unit)? = null,
   onMetadataClick: (() -> Unit)? = null,
+  overview: String? = null,
+  techSummaryLine: String? = null,
+  techBadges: List<String> = emptyList(),
   topBar: @Composable (Modifier) -> Unit,
   onAmbientColorResolved: ((Color) -> Unit)? = null,
 ) {
@@ -104,7 +112,7 @@ fun ImmersiveDetailHero(
   }
 
   val targetAmbient = if (isDark) {
-    lerp(palette.primaryDark, Color(0xFF0A0A0D), 0.32f)
+    lerp(palette.primaryDark, Color(0xFF0A0A0D), 0.35f)
   } else {
     lerp(palette.primaryLight, Color(0xFFF4F4F7), 0.30f)
   }
@@ -120,161 +128,273 @@ fun ImmersiveDetailHero(
   val pillContentColor = if (isDark) Color(0xFF111114) else Color.White
   val sideButtonColor = heroTextColor.copy(alpha = 0.16f)
 
-  Box(
+  Column(
     modifier = Modifier
       .fillMaxWidth()
-      .height(heroHeight),
+      .background(ambientColor),
   ) {
-    StreamingImage(
-      url = imageUrl,
-      fallbackVideo = fallbackVideo,
-      isSeries = isSeries,
-      contentScale = ContentScale.Crop,
-      maxDimensionPx = maxOf(
-        context.resources.displayMetrics.widthPixels,
-        context.resources.displayMetrics.heightPixels,
-      ),
-      modifier = Modifier
-        .then(sharedPosterModifier)
-        .fillMaxSize(),
-    )
-
-    // Smooth iOS 26.4-style ambient fade over the lower half of the artwork
     Box(
       modifier = Modifier
-        .fillMaxSize()
-        .background(
-          Brush.verticalGradient(
-            0.0f to Color.Transparent,
-            0.38f to Color.Transparent,
-            0.66f to ambientColor.copy(alpha = 0.68f),
-            0.86f to ambientColor.copy(alpha = 0.94f),
-            1.0f to ambientColor,
-          ),
-        ),
-    )
-
-    topBar(Modifier.align(Alignment.TopCenter))
-
-    Column(
-      modifier = Modifier
-        .align(Alignment.BottomCenter)
         .fillMaxWidth()
-        .padding(horizontal = 24.dp, vertical = 20.dp),
-      horizontalAlignment = Alignment.CenterHorizontally,
+        .height(heroHeight),
     ) {
-      Text(
-        text = title,
-        style = MaterialTheme.typography.headlineMedium.copy(
-          fontWeight = FontWeight.Bold,
-          letterSpacing = (-0.4).sp,
+      StreamingImage(
+        url = imageUrl,
+        fallbackVideo = fallbackVideo,
+        isSeries = isSeries,
+        contentScale = ContentScale.Crop,
+        maxDimensionPx = maxOf(
+          context.resources.displayMetrics.widthPixels,
+          context.resources.displayMetrics.heightPixels,
         ),
-        color = heroTextColor,
-        textAlign = TextAlign.Center,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+          .then(sharedPosterModifier)
+          .fillMaxSize(),
       )
 
-      if (metadataLine.isNotBlank()) {
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-          text = metadataLine,
-          style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-          color = heroTextColor.copy(alpha = 0.80f),
-          textAlign = TextAlign.Center,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-          modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .then(
-              if (onMetadataClick != null) {
-                Modifier.clickable {
-                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                  onMetadataClick()
-                }
-              } else {
-                Modifier
-              },
-            )
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-        )
-      }
-
-      Spacer(modifier = Modifier.height(16.dp))
-
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
-      ) {
-        if (leadingActionIcon != null && onLeadingActionClick != null) {
-          Surface(
-            onClick = {
-              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-              onLeadingActionClick()
-            },
-            shape = CircleShape,
-            color = sideButtonColor,
-            contentColor = heroTextColor,
-            border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.14f)),
-            modifier = Modifier.size(44.dp),
-          ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-              Icon(
-                imageVector = leadingActionIcon,
-                contentDescription = leadingActionContentDescription,
-                modifier = Modifier.size(20.dp),
-              )
-            }
-          }
-        }
-
-        Button(
-          onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            onPlayClick()
-          },
-          shape = RoundedCornerShape(32.dp),
-          colors = ButtonDefaults.buttonColors(
-            containerColor = pillContainerColor,
-            contentColor = pillContentColor,
+      // Apple TV-style smooth bottom gradient into ambient color
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .background(
+            Brush.verticalGradient(
+              0.0f to Color.Black.copy(alpha = 0.22f),
+              0.24f to Color.Transparent,
+              0.46f to Color.Transparent,
+              0.70f to ambientColor.copy(alpha = 0.72f),
+              0.88f to ambientColor.copy(alpha = 0.96f),
+              1.0f to ambientColor,
+            ),
           ),
-          contentPadding = PaddingValues(horizontal = 24.dp, vertical = 0.dp),
-          modifier = Modifier
-            .height(48.dp)
-            .widthIn(min = 164.dp, max = 260.dp),
-        ) {
-          Icon(
-            imageVector = Icons.Filled.PlayArrow,
-            contentDescription = null,
-            modifier = Modifier.size(22.dp),
-          )
-          Spacer(modifier = Modifier.width(6.dp))
+      )
+
+      topBar(Modifier.align(Alignment.TopCenter))
+
+      Column(
+        modifier = Modifier
+          .align(Alignment.BottomCenter)
+          .fillMaxWidth()
+          .padding(horizontal = 24.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        Text(
+          text = title,
+          style = MaterialTheme.typography.headlineMedium.copy(
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.5).sp,
+          ),
+          color = heroTextColor,
+          textAlign = TextAlign.Center,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+        )
+
+        if (metadataLine.isNotBlank()) {
+          Spacer(modifier = Modifier.height(6.dp))
           Text(
-            text = playLabel,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            text = metadataLine,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            color = heroTextColor.copy(alpha = 0.85f),
+            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
           )
         }
 
-        if (trailingActionIcon != null && onTrailingActionClick != null) {
-          Surface(
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        ) {
+          Button(
             onClick = {
               haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-              onTrailingActionClick()
+              onPlayClick()
             },
             shape = CircleShape,
-            color = sideButtonColor,
-            contentColor = heroTextColor,
-            border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.14f)),
-            modifier = Modifier.size(44.dp),
+            colors = ButtonDefaults.buttonColors(
+              containerColor = pillContainerColor,
+              contentColor = pillContentColor,
+            ),
+            contentPadding = PaddingValues(horizontal = 26.dp, vertical = 0.dp),
+            modifier = Modifier
+              .height(48.dp)
+              .widthIn(min = 180.dp, max = 260.dp),
           ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-              Icon(
-                imageVector = trailingActionIcon,
-                contentDescription = trailingActionContentDescription,
-                modifier = Modifier.size(20.dp),
+            Icon(
+              imageVector = Icons.Filled.PlayArrow,
+              contentDescription = null,
+              modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+              text = playLabel,
+              style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+
+          if (leadingActionIcon != null && onLeadingActionClick != null) {
+            Surface(
+              onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onLeadingActionClick()
+              },
+              shape = CircleShape,
+              color = sideButtonColor,
+              contentColor = heroTextColor,
+              border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.16f)),
+              modifier = Modifier.size(48.dp),
+            ) {
+              Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Icon(
+                  imageVector = leadingActionIcon,
+                  contentDescription = leadingActionContentDescription,
+                  modifier = Modifier.size(21.dp),
+                )
+              }
+            }
+          }
+
+          if (trailingActionIcon != null && onTrailingActionClick != null) {
+            Surface(
+              onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onTrailingActionClick()
+              },
+              shape = CircleShape,
+              color = sideButtonColor,
+              contentColor = heroTextColor,
+              border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.16f)),
+              modifier = Modifier.size(48.dp),
+            ) {
+              Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Icon(
+                  imageVector = trailingActionIcon,
+                  contentDescription = trailingActionContentDescription,
+                  modifier = Modifier.size(20.dp),
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Overview with inline MORE pill + Compact Tech Badges row, fading into background
+    val hasOverview = !overview.isNullOrBlank()
+    val hasTechRow = !techSummaryLine.isNullOrBlank() || techBadges.isNotEmpty()
+    if (hasOverview || hasTechRow) {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .background(
+            Brush.verticalGradient(
+              0.0f to ambientColor,
+              0.72f to ambientColor.copy(alpha = 0.88f),
+              1.0f to MaterialTheme.colorScheme.background,
+            ),
+          )
+          .padding(horizontal = 20.dp)
+          .padding(top = 4.dp, bottom = 18.dp),
+      ) {
+        if (hasOverview) {
+          var isExpanded by remember { mutableStateOf(false) }
+          var isTruncated by remember { mutableStateOf(false) }
+          Box(
+            modifier = Modifier
+              .fillMaxWidth()
+              .animateContentSize()
+              .clickable(enabled = isTruncated || isExpanded) { isExpanded = !isExpanded },
+          ) {
+            Text(
+              text = overview!!,
+              style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+              ),
+              color = heroTextColor.copy(alpha = 0.86f),
+              maxLines = if (isExpanded) Int.MAX_VALUE else 2,
+              overflow = TextOverflow.Ellipsis,
+              onTextLayout = { result ->
+                if (!isExpanded) {
+                  isTruncated = result.hasVisualOverflow
+                }
+              },
+              modifier = Modifier.padding(end = if (!isExpanded && isTruncated) 54.dp else 0.dp),
+            )
+            if (isTruncated || isExpanded) {
+              Surface(
+                onClick = { isExpanded = !isExpanded },
+                shape = CircleShape,
+                color = heroTextColor.copy(alpha = 0.18f),
+                contentColor = heroTextColor,
+                modifier = Modifier.align(Alignment.BottomEnd),
+              ) {
+                Text(
+                  text = if (isExpanded) "LESS" else "MORE",
+                  style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp,
+                  ),
+                  modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                )
+              }
+            }
+          }
+        }
+
+        if (hasTechRow) {
+          Spacer(modifier = Modifier.height(10.dp))
+          FlowRow(
+            modifier = Modifier
+              .fillMaxWidth()
+              .clip(RoundedCornerShape(8.dp))
+              .then(
+                if (onMetadataClick != null) {
+                  Modifier.clickable {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onMetadataClick()
+                  }
+                } else {
+                  Modifier
+                },
               )
+              .padding(vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+          ) {
+            if (!techSummaryLine.isNullOrBlank()) {
+              Text(
+                text = techSummaryLine,
+                style = MaterialTheme.typography.labelMedium.copy(
+                  fontSize = 12.sp,
+                  fontWeight = FontWeight.Medium,
+                ),
+                color = heroTextColor.copy(alpha = 0.78f),
+              )
+            }
+            techBadges.forEach { badge ->
+              Surface(
+                shape = RoundedCornerShape(4.dp),
+                color = Color.Transparent,
+                border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.45f)),
+              ) {
+                Text(
+                  text = badge,
+                  style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.3.sp,
+                  ),
+                  color = heroTextColor.copy(alpha = 0.85f),
+                  modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                )
+              }
             }
           }
         }

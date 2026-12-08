@@ -51,7 +51,7 @@
 - Enabled AMOLED Black Mode by default for dark themes.
 - Positioned the Modern player's Seek Undo pill beside the top-left pill (matching the top-right 8dp gap) when no top custom buttons are present, or just above the bottom-right action shortcuts pill matching its height and shape.
 - Updated the "What Did They Say?" Clarify Rewind icon to an ear icon so it is distinct from Captions and Rewind 10s.
-- Redesigned both Movie Detail and Series Detail pages across phones, tablets, and Android TV with a full-bleed color-matched hero, overlaid centered title/metadata/play pill, and shared-element poster transitions on phones and portrait tablets.
+- Redesigned both Movie Detail and Series Detail pages across phones, tablets, and Android TV with an Apple TV-style full-bleed hero (distinct portrait hero artwork on phones and landscape backdrops on TV/landscape tablets), inline MORE synopsis pill, compact technical badges, season dropdown with horizontal episode cards, and smooth scale-and-fade open/close transitions.
 - Updated the Standard-style vertical volume and brightness sliders to match the Modern player's clean pill seekbar without a thumb dot.
 
 ### Fixed
