@@ -187,7 +187,12 @@ export const en: SiteTranslations = {
       },
     ],
     moreItems: [
-      "Hardware-accelerated, high-quality playback through libmpv",
+      "Hardware-accelerated, high-quality playback through libmpv and Media3 (Dolby Vision)",
+      "One-Handed Thumb Arc quick menu, Seek Undo pill, and \"What Did They Say?\" Clarify Rewind",
+      "Fine-Scrubbing Gear Shift (0.5× / 0.25×) and chapter-boundary haptic ticks",
+      "Dark-Room Comfort mode, Smart Subtitle Contrast Boost, and per-series track language memory",
+      "Spoiler-Free Show Mode, Motion Preview on cards, and color-matched Movie & Series Detail pages",
+      "Tap-to-preview MediaInfo technical sheets and Play Next / Add to Queue actions",
       "Gesture controls, zoom, and screen orientation controls",
       "Chapters, playlists, playback history, and resume support",
       "Local media browsing with folder and tree views",
