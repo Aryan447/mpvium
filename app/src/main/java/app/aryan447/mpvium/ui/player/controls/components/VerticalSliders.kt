@@ -133,9 +133,9 @@ private fun StandardVerticalBar(
     val trackWidth = 5.dp.toPx()
     val centerX = size.width / 2f
     val levelY = (size.height * (1f - fraction)).coerceIn(0f, size.height)
-    // Unplayed track (matches Modern player standard seekbar)
+    // Unplayed track (matches theme primary tint)
     drawRoundRect(
-      color = Color.White.copy(alpha = 0.28f),
+      color = primary.copy(alpha = 0.3f),
       topLeft = Offset(centerX - trackWidth / 2f, 0f),
       size = Size(trackWidth, size.height),
       cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackWidth / 2f),
