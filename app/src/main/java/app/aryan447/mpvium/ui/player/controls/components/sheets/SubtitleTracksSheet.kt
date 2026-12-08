@@ -98,12 +98,15 @@ fun SubtitlesSheet(
             onClick = onOpenOnlineSearch,
           )
           if (onToggleContrastBoost != null) {
-            SheetActionButton(
-              icon = Icons.Default.Contrast,
-              contentDescription = "Subtitle Contrast Boost",
-              onClick = onToggleContrastBoost,
-              tint = if (contrastBoostEnabled) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-            )
+            CompositionLocalProvider(
+              LocalContentColor provides if (contrastBoostEnabled) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+            ) {
+              SheetActionButton(
+                icon = Icons.Default.Contrast,
+                contentDescription = "Subtitle Contrast Boost",
+                onClick = onToggleContrastBoost,
+              )
+            }
           }
           SheetActionButton(
             icon = Icons.Default.Palette,

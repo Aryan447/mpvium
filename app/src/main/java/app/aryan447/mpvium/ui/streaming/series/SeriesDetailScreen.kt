@@ -867,6 +867,15 @@ data class SeriesDetailScreen(
             }
           }
         }
+
+        val previewVideo = playNext?.video ?: fallbackVideo
+        if (showTechPreview && previewVideo != null) {
+          MediaTechPreviewSheet(
+            video = previewVideo,
+            title = currentSeries.title,
+            onDismiss = { showTechPreview = false },
+          )
+        }
       }
 
       versionPickerEpisodes?.let { versions ->
@@ -927,15 +936,6 @@ data class SeriesDetailScreen(
       WatchedUndoPill(
         onUndone = { reloadKey++ },
       )
-
-      val previewVideo = playNext?.video ?: fallbackVideo
-      if (showTechPreview && previewVideo != null) {
-        MediaTechPreviewSheet(
-          video = previewVideo,
-          title = currentSeries.title,
-          onDismiss = { showTechPreview = false },
-        )
-      }
     }
 
     episodeActionTarget?.let { targetEp ->

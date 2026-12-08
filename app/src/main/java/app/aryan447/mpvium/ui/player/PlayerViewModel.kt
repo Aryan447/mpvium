@@ -301,7 +301,6 @@ class PlayerViewModel(
   val volumeOverscroll: StateFlow<Float> = _volumeOverscroll.asStateFlow()
   private val _brightnessOverscroll = MutableStateFlow(0f)
   val brightnessOverscroll: StateFlow<Float> = _brightnessOverscroll.asStateFlow()
-  private val volumeBoostCap by MpvPlayer.mpv.propFlow<Int>("volume-max").collectAsState(viewModelScope)
 
   init {
     // Detect when playback enters an intro/recap window so the UI can offer a skip.

@@ -533,7 +533,10 @@ data class MovieDetailScreen(
                 onTrailingActionClick = {
                   if (isResumable) {
                     coroutineScope.launch {
-                      VideoWatchStatusOps.markVideo(context, currentMovie.video, VideoWatchStatusOps.WatchStatus.NEW)
+                      VideoWatchStatusOps.markVideo(
+                        currentMovie.video,
+                        app.aryan447.mpvium.utils.media.ManualWatchStatus.NEW,
+                      )
                       MediaUtils.playFile(currentMovie.video, context, "movie_detail_start_over")
                     }
                   } else {

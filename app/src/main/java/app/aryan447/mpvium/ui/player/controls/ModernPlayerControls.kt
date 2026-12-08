@@ -334,7 +334,7 @@ fun ModernPlayerControls(
                           },
                           onClick = {
                             showCloseQuickMenu = false
-                            val dur = viewModel.duration.value ?: 0
+                            val dur = viewModel.duration ?: 0
                             if (dur > 0) viewModel.seekTo(dur)
                             onBackPress()
                           },
@@ -1618,7 +1618,7 @@ fun ModernBottomActionsPill(
               },
               onLongClick = {
                 resetControlsTimestamp()
-                `is`.xyz.mpv.MpvPlayer.mpv.setPropertyDouble("speed", 1.0)
+                viewModel?.setPlaybackSpeed(1f)
               },
             )
           }
