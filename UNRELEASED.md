@@ -28,6 +28,12 @@
 - Added Time-Aware Resume Context Rewind, stepping back 3–10 seconds based on how long ago you last watched a video, with a 2-second pill to jump back to the exact saved spot and a toggle in Settings → Player.
 - Added an Undo pill for 4 seconds after jumping more than 25 seconds via seekbar tap, scrub, or gesture, with a toggle in Settings → Player → Seek.
 - Added Android Media3 (ExoPlayer) native playback support for hardware Dolby Vision, with an Auto mode in Settings → Decoder → Playback Engine and an in-player engine switcher in the Decoder sheet.
+- Added Smart Subtitle Contrast Boost toggle in the Subtitles sheet for a subtle dark backdrop pill behind subtitles on bright scenes.
+- Added a 4-second Subtitle Delay Quick-Nudge pill (-0.5s / +0.5s) after adjusting subtitle delay.
+- Added optional 3-second auto-countdown with one-tap Cancel on the Smart Intro/Recap Skip chip.
+- Added per-series audio and subtitle language memory so episodes automatically prefer your last selected track language.
+- Added tap-to-preview MediaInfo technical sheet on Movie and Series Detail metadata lines, plus Resume remaining time, Start Over, and swipe-down-to-dismiss on phones.
+- Added long-press Play Next and Add to Queue actions on Movie and Episode cards, a floating Scroll-to-Top pill on long library grids, and haptic pull-to-refresh feedback.
 - YouTube playlist links now load every video into the player queue, so next, previous, shuffle, and repeat work across the playlist.
 - Added an optional Support link in About that opens the website's support page.
 - Added four keyless subtitle sources — SubtitleCat, Moviesubtitles.org, Tvsubtitles, and MySubs — to online subtitle search, with a Keyless Sources filter in Settings → Subtitles.

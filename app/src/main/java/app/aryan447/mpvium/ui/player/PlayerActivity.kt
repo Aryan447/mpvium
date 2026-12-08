@@ -2560,12 +2560,19 @@ class PlayerActivity :
     MpvConfigWriter.setPropertyString("sub-justify", subtitlesPreferences.justification.get().value)
     MpvConfigWriter.setPropertyString("sub-border-style", subtitlesPreferences.borderStyle.get().value)
     MpvConfigWriter.setPropertyInt("sub-outline-size", subtitlesPreferences.borderSize.get())
-    MpvConfigWriter.setPropertyInt("sub-shadow-offset", subtitlesPreferences.shadowOffset.get())
+    val contrastBoost = subtitlesPreferences.contrastBoost.get()
+    MpvConfigWriter.setPropertyInt(
+      "sub-shadow-offset",
+      if (contrastBoost) 2 else subtitlesPreferences.shadowOffset.get(),
+    )
 
     // Color settings
     MpvConfigWriter.setPropertyString("sub-color", subtitlesPreferences.textColor.get().toColorHexString())
     MpvConfigWriter.setPropertyString("sub-border-color", subtitlesPreferences.borderColor.get().toColorHexString())
-    MpvConfigWriter.setPropertyString("sub-back-color", subtitlesPreferences.backgroundColor.get().toColorHexString())
+    MpvConfigWriter.setPropertyString(
+      "sub-back-color",
+      if (contrastBoost) "#99000000" else subtitlesPreferences.backgroundColor.get().toColorHexString(),
+    )
 
     // Miscellaneous settings
     val overrideAssSubs = subtitlesPreferences.overrideAssSubs.get()
@@ -4232,6 +4239,18 @@ class PlayerActivity :
    * Play the next video in the playlist
    */
   fun playNext() {
+    if (app.aryan447.mpvium.utils.media.PlaybackQueueStore.hasPending()) {
+      val queued = app.aryan447.mpvium.utils.media.PlaybackQueueStore.drainAll()
+      if (playlist.isEmpty()) {
+        val currentUri = intent.data
+        playlist = if (currentUri != null) listOf(currentUri) + queued else queued
+        playlistIndex = 0
+      } else {
+        val insertAt = (playlistIndex + 1).coerceIn(0, playlist.size)
+        playlist = playlist.toMutableList().apply { addAll(insertAt, queued) }
+      }
+      viewModel.refreshPlaylistItems()
+    }
     if (playlist.isEmpty()) return
 
     // Use total count if we're doing windowed loading, otherwise use playlist size

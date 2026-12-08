@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -41,6 +42,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Visibility
@@ -121,7 +123,9 @@ import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
 import app.aryan447.mpvium.ui.browser.dialogs.MarkAsDialog
 import app.aryan447.mpvium.ui.streaming.components.ImmersiveDetailHero
 import app.aryan447.mpvium.ui.streaming.components.EditMetadataSheet
+import app.aryan447.mpvium.ui.streaming.components.MediaTechPreviewSheet
 import app.aryan447.mpvium.ui.streaming.components.StreamingImage
+import app.aryan447.mpvium.ui.streaming.components.swipeDownToDismiss
 import app.aryan447.mpvium.ui.theme.AppTheme
 import app.aryan447.mpvium.ui.theme.AuraThemeManager
 import app.aryan447.mpvium.ui.theme.LocalAppTheme
@@ -456,6 +460,8 @@ data class MovieDetailScreen(
         }
 
         var heroAmbientColor by remember { mutableStateOf(Color.Transparent) }
+        var showTechPreview by remember { mutableStateOf(false) }
+        val listState = rememberLazyListState()
         val heroImageUrl = if (useClassicLandscapePoster) {
           backdropUrl
         } else {
@@ -466,6 +472,18 @@ data class MovieDetailScreen(
           isTablet && isLandscape -> 360.dp
           isTablet -> 500.dp
           else -> 440.dp
+        }
+        val isResumable = !currentMovie.isWatched &&
+          currentMovie.progressPercentage > 0f &&
+          currentMovie.video.duration > 0L
+        val playLabel = remember(currentMovie, isResumable) {
+          if (isResumable) {
+            val watchedMs = (currentMovie.video.duration * (currentMovie.progressPercentage / 100f)).toLong()
+            val remainingMin = ((currentMovie.video.duration - watchedMs) / 60_000L).coerceAtLeast(1L)
+            "Resume · ${remainingMin}m left"
+          } else {
+            "Play Movie"
+          }
         }
         val metadataLine = remember(currentMovie) {
           listOfNotNull(
@@ -479,8 +497,20 @@ data class MovieDetailScreen(
         }
 
         LazyColumn(
+          state = listState,
           modifier = Modifier
             .fillMaxSize()
+            .swipeDownToDismiss(
+              enabled = !useClassicLandscapePoster,
+              listState = listState,
+              onDismiss = {
+                if (paneBack != null) {
+                  paneBack()
+                } else if (backstack.size > 1) {
+                  backstack.removeLastOrNull()
+                }
+              },
+            )
             .padding(bottom = 24.dp),
         ) {
           if (showDetailPoster) {
@@ -491,16 +521,26 @@ data class MovieDetailScreen(
                 isSeries = false,
                 title = currentMovie.title,
                 metadataLine = metadataLine,
-                playLabel = "Play Movie",
+                playLabel = playLabel,
                 onPlayClick = { MediaUtils.playFile(currentMovie.video, context, "movie_detail_play") },
                 heroHeight = heroHeight,
                 sharedPosterModifier = if (useClassicLandscapePoster) Modifier else sharedPosterModifier,
                 leadingActionIcon = if (currentMovie.isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
                 leadingActionContentDescription = stringResource(R.string.mark_as_action),
                 onLeadingActionClick = { markAsOpen = true },
-                trailingActionIcon = Icons.Outlined.AutoAwesome,
-                trailingActionContentDescription = stringResource(R.string.fix_match),
-                onTrailingActionClick = { showMatchPicker = true },
+                trailingActionIcon = if (isResumable) Icons.Filled.Replay else Icons.Outlined.AutoAwesome,
+                trailingActionContentDescription = if (isResumable) "Start Over" else stringResource(R.string.fix_match),
+                onTrailingActionClick = {
+                  if (isResumable) {
+                    coroutineScope.launch {
+                      VideoWatchStatusOps.markVideo(context, currentMovie.video, VideoWatchStatusOps.WatchStatus.NEW)
+                      MediaUtils.playFile(currentMovie.video, context, "movie_detail_start_over")
+                    }
+                  } else {
+                    showMatchPicker = true
+                  }
+                },
+                onMetadataClick = { showTechPreview = true },
                 topBar = detailTopBar,
                 onAmbientColorResolved = { heroAmbientColor = it },
               )
@@ -626,6 +666,13 @@ data class MovieDetailScreen(
               }
             }
           }
+        }
+        if (showTechPreview) {
+          MediaTechPreviewSheet(
+            video = currentMovie.video,
+            title = currentMovie.title,
+            onDismiss = { showTechPreview = false },
+          )
         }
       }
     }

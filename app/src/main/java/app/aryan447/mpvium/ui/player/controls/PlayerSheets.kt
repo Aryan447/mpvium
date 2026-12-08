@@ -142,6 +142,8 @@ fun PlayerSheets(
           )
       }
 
+      val contrastBoostEnabled by subtitlesPreferences.contrastBoost.collectAsState()
+
       SubtitlesSheet(
         tracks = subtitles.toImmutableList(),
         onToggleSubtitle = onToggleSubtitle,
@@ -151,6 +153,10 @@ fun PlayerSheets(
         onOpenSubtitleSettings = { onOpenPanel(Panels.SubtitleSettings) },
         onOpenSubtitleDelay = { onOpenPanel(Panels.SubtitleDelay) },
         onOpenOnlineSearch = { onShowSheet(Sheets.OnlineSubtitleSearch) },
+        contrastBoostEnabled = contrastBoostEnabled,
+        onToggleContrastBoost = {
+          viewModel.setSubtitleContrastBoost(!contrastBoostEnabled)
+        },
         externalSubtitleLabel = { track ->
           track.externalFilename?.let(viewModel::externalSubtitleLabelFor)
         },

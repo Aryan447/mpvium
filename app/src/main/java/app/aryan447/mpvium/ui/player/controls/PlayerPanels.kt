@@ -27,6 +27,7 @@ fun PlayerPanels(
   panelShown: Panels,
   onDismissRequest: () -> Unit,
   modifier: Modifier = Modifier,
+  onSubtitleDelayAdjusted: () -> Unit = {},
 ) {
   AnimatedContent(
     targetState = panelShown,
@@ -46,7 +47,10 @@ fun PlayerPanels(
         SubtitleSettingsPanel(onDismissRequest)
       }
       Panels.SubtitleDelay -> {
-        SubtitleDelayPanel(onDismissRequest)
+        SubtitleDelayPanel(
+          onDismissRequest = onDismissRequest,
+          onDelayAdjusted = onSubtitleDelayAdjusted,
+        )
       }
       Panels.AudioDelay -> {
         AudioDelayPanel(onDismissRequest)

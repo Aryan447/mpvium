@@ -121,6 +121,7 @@ import app.aryan447.mpvium.ui.player.controls.components.SlideToUnlock
 import app.aryan447.mpvium.ui.player.controls.components.PlayerPlayPauseButton
 import app.aryan447.mpvium.ui.player.controls.components.PlayerTransportButton
 import app.aryan447.mpvium.ui.player.controls.components.SpeedControlSlider
+import app.aryan447.mpvium.ui.player.controls.components.SubtitleDelayNudgePill
 import app.aryan447.mpvium.ui.player.controls.components.SubtitlePositionPlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.SubtitleScalePlayerUpdate
 import app.aryan447.mpvium.ui.player.controls.components.TextPlayerUpdate
@@ -494,6 +495,7 @@ fun PlayerControls(
         val resumeContextPill = createRef()
         val clarifyRewindPill = createRef()
         val audioDisconnectPill = createRef()
+        val subtitleDelayNudgePill = createRef()
 
         val isBrightnessSliderShown by viewModel.isBrightnessSliderShown.collectAsState()
         val isVolumeSliderShown by viewModel.isVolumeSliderShown.collectAsState()
@@ -1347,6 +1349,9 @@ fun PlayerControls(
         val resumeContextRewind by viewModel.resumeContextRewind.collectAsState()
         val clarifyRewindActive by viewModel.clarifyRewindActive.collectAsState()
         val audioDisconnectedNotice by viewModel.audioDisconnectedNotice.collectAsState()
+        val subtitleDelayNudgeVisible by viewModel.subtitleDelayNudgeVisible.collectAsState()
+        val autoSkipIntroCountdown by playerPreferences.autoSkipIntroCountdown.collectAsState()
+        val subDelaySec by MpvPlayer.mpv.propFlow<Double>("sub-delay").collectAsState()
 
         @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
         AnimatedVisibility(
@@ -1496,6 +1501,67 @@ fun PlayerControls(
           )
         }
 
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+        AnimatedVisibility(
+          visible = subtitleDelayNudgeVisible &&
+            !areControlsLocked &&
+            accidentalSeekUndo == null &&
+            resumeContextRewind == null &&
+            !clarifyRewindActive &&
+            !audioDisconnectedNotice,
+          enter = slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { -it / 2 } +
+            fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+          exit = slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { -it / 2 } +
+            fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+          modifier =
+            Modifier
+              .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+              .then(
+                if (showSystemStatusBar && (isPortrait || isModern)) {
+                  Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                } else {
+                  Modifier
+                }
+              )
+              .constrainAs(subtitleDelayNudgePill) {
+                if (isPortrait) {
+                  top.linkTo(parent.top, 96.dp)
+                } else if (isModern) {
+                  top.linkTo(parent.top, if (showSystemStatusBar) 76.dp else 68.dp)
+                } else {
+                  top.linkTo(parent.top, 64.dp)
+                }
+                start.linkTo(parent.start, spacing.large)
+                end.linkTo(parent.end, spacing.large)
+              },
+        ) {
+          SubtitleDelayNudgePill(
+            delaySeconds = subDelaySec ?: 0.0,
+            onNudge = viewModel::nudgeSubtitleDelay,
+          )
+        }
+
+        var skipCountdownSeconds by remember { mutableStateOf<Int?>(null) }
+        var skipCountdownCancelled by remember { mutableStateOf(false) }
+        LaunchedEffect(smartSkip, autoSkipIntroCountdown) {
+          skipCountdownCancelled = false
+          if (smartSkip != null && autoSkipIntroCountdown) {
+            for (sec in 3 downTo 1) {
+              if (skipCountdownCancelled) break
+              skipCountdownSeconds = sec
+              delay(1000L)
+            }
+            if (!skipCountdownCancelled && viewModel.smartSkip.value != null) {
+              skipCountdownSeconds = null
+              viewModel.skipSmart()
+            } else {
+              skipCountdownSeconds = null
+            }
+          } else {
+            skipCountdownSeconds = null
+          }
+        }
+
         AnimatedVisibility(
           visible = smartSkip != null,
           enter = slideInVertically { it } + fadeIn(),
@@ -1531,6 +1597,11 @@ fun PlayerControls(
                 stringResource(R.string.player_skip_intro)
               },
               detail = stringResource(R.string.player_smart_skip_seconds, smartSkipRemaining),
+              countdownSeconds = if (!skipCountdownCancelled) skipCountdownSeconds else null,
+              onCancelCountdown = {
+                skipCountdownCancelled = true
+                skipCountdownSeconds = null
+              },
               onClick = viewModel::skipSmart,
             )
           }
@@ -1884,6 +1955,7 @@ fun PlayerControls(
     PlayerPanels(
       panelShown = panel,
       onDismissRequest = { onOpenPanel(Panels.None) },
+      onSubtitleDelayAdjusted = viewModel::showSubtitleDelayNudge,
     )
   }
 }

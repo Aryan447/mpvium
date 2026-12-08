@@ -64,6 +64,7 @@ import `is`.xyz.mpv.propFlow
 fun SubtitleDelayPanel(
   onDismissRequest: () -> Unit,
   modifier: Modifier = Modifier,
+  onDelayAdjusted: () -> Unit = {},
 ) {
   val preferences = koinInject<SubtitlesPreferences>()
 
@@ -83,6 +84,7 @@ fun SubtitleDelayPanel(
       delay = delayFloat,
       onDelayChange = {
         MpvPlayer.mpv.setPropertyDouble("sub-delay", it.toDouble())
+        onDelayAdjusted()
       },
       speed = speedFloat,
       onSpeedChange = { MpvPlayer.mpv.setPropertyDouble("sub-speed", it.toDouble()) },

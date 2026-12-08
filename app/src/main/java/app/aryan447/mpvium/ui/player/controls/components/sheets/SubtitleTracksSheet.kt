@@ -47,6 +47,8 @@ fun SubtitlesSheet(
   onOpenOnlineSearch: () -> Unit,
   onDismissRequest: () -> Unit,
   onForgetSubtitleSettings: (() -> Unit)? = null,
+  contrastBoostEnabled: Boolean = false,
+  onToggleContrastBoost: (() -> Unit)? = null,
   externalSubtitleLabel: (TrackNode) -> String? = { null },
   modifier: Modifier = Modifier
 ) {
@@ -95,6 +97,14 @@ fun SubtitlesSheet(
             contentDescription = stringResource(R.string.search),
             onClick = onOpenOnlineSearch,
           )
+          if (onToggleContrastBoost != null) {
+            SheetActionButton(
+              icon = Icons.Default.Contrast,
+              contentDescription = "Subtitle Contrast Boost",
+              onClick = onToggleContrastBoost,
+              tint = if (contrastBoostEnabled) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+            )
+          }
           SheetActionButton(
             icon = Icons.Default.Palette,
             contentDescription = "Subtitle Settings",

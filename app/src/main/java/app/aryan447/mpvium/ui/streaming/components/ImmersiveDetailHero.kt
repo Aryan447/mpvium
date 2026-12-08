@@ -1,8 +1,10 @@
 package app.aryan447.mpvium.ui.streaming.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -30,26 +33,38 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.aryan447.mpvium.domain.media.model.Video
 import app.aryan447.mpvium.ui.theme.AuraFallbackPalette
 import app.aryan447.mpvium.ui.theme.AuraThemeManager
+import kotlinx.coroutines.launch
 
 /**
  * Full-bleed color-matched detail hero for Movies and TV Shows.
@@ -74,6 +89,7 @@ fun ImmersiveDetailHero(
   trailingActionIcon: ImageVector? = null,
   trailingActionContentDescription: String? = null,
   onTrailingActionClick: (() -> Unit)? = null,
+  onMetadataClick: (() -> Unit)? = null,
   topBar: @Composable (Modifier) -> Unit,
   onAmbientColorResolved: ((Color) -> Unit)? = null,
 ) {
@@ -168,6 +184,19 @@ fun ImmersiveDetailHero(
           textAlign = TextAlign.Center,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
+          modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .then(
+              if (onMetadataClick != null) {
+                Modifier.clickable {
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  onMetadataClick()
+                }
+              } else {
+                Modifier
+              },
+            )
+            .padding(horizontal = 8.dp, vertical = 2.dp),
         )
       }
 
@@ -252,4 +281,73 @@ fun ImmersiveDetailHero(
       }
     }
   }
+}
+
+/**
+ * Allows gentle downward overscroll at the top of a detail screen on phones
+ * to pop back smoothly to the grid.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+fun Modifier.swipeDownToDismiss(
+  enabled: Boolean,
+  listState: LazyListState,
+  onDismiss: () -> Unit,
+): Modifier = composed {
+  if (!enabled) return@composed this
+  val density = LocalDensity.current
+  val scope = rememberCoroutineScope()
+  val haptic = LocalHapticFeedback.current
+  val offsetY = remember { Animatable(0f) }
+  val thresholdPx = with(density) { 120.dp.toPx() }
+  val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+
+  val connection = remember(listState, thresholdPx) {
+    object : NestedScrollConnection {
+      override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (offsetY.value > 0f && available.y < 0f && source == NestedScrollSource.UserInput) {
+          val next = (offsetY.value + available.y).coerceAtLeast(0f)
+          val consumed = next - offsetY.value
+          scope.launch { offsetY.snapTo(next) }
+          return Offset(0f, consumed)
+        }
+        return Offset.Zero
+      }
+
+      override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+      ): Offset {
+        if (
+          source == NestedScrollSource.UserInput &&
+          available.y > 0f &&
+          listState.firstVisibleItemIndex == 0 &&
+          listState.firstVisibleItemScrollOffset == 0
+        ) {
+          val damped = available.y * 0.55f
+          scope.launch { offsetY.snapTo((offsetY.value + damped).coerceAtMost(thresholdPx * 1.6f)) }
+          return Offset(0f, available.y)
+        }
+        return Offset.Zero
+      }
+
+      override suspend fun onPreFling(available: Velocity): Velocity {
+        if (offsetY.value >= thresholdPx) {
+          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+          onDismiss()
+        } else if (offsetY.value > 0f) {
+          offsetY.animateTo(0f, spatialSpec)
+        }
+        return Velocity.Zero
+      }
+    }
+  }
+
+  this
+    .nestedScroll(connection)
+    .graphicsLayer {
+      translationY = offsetY.value
+      val progress = (offsetY.value / thresholdPx).coerceIn(0f, 1f)
+      alpha = 1f - progress * 0.15f
+    }
 }

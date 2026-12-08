@@ -31,12 +31,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -131,7 +133,9 @@ import app.aryan447.mpvium.ui.browser.dialogs.MarkAsDialog
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.ui.streaming.components.ImmersiveDetailHero
 import app.aryan447.mpvium.ui.streaming.components.EditMetadataSheet
+import app.aryan447.mpvium.ui.streaming.components.MediaTechPreviewSheet
 import app.aryan447.mpvium.ui.streaming.components.StreamingImage
+import app.aryan447.mpvium.ui.streaming.components.swipeDownToDismiss
 import app.aryan447.mpvium.ui.theme.AppTheme
 import app.aryan447.mpvium.ui.theme.AuraThemeManager
 import app.aryan447.mpvium.ui.theme.LocalAppTheme
@@ -196,8 +200,9 @@ data class SeriesDetailScreen(
     var matchOptions by remember { mutableStateOf<List<WyzieTmdbResult>>(emptyList()) }
     var isSearchingMatches by remember { mutableStateOf(false) }
     var matchQuery by remember { mutableStateOf("") }
-    // Manual watch status (issue #94): long-press an episode -> Mark as…
+    // Manual watch status (issue #94) & queue actions: long-press an episode
     var markAsEpisode by remember { mutableStateOf<LocalEpisode?>(null) }
+    var episodeActionTarget by remember { mutableStateOf<LocalEpisode?>(null) }
     // Show-level Mark as: applies to all episodes (e.g. mark whole show finished)
     var markShowAsOpen by remember { mutableStateOf(false) }
     var versionPickerEpisodes by remember { mutableStateOf<List<LocalEpisode>?>(null) }
@@ -556,6 +561,8 @@ data class SeriesDetailScreen(
         }
 
         var heroAmbientColor by remember { mutableStateOf(Color.Transparent) }
+        var showTechPreview by remember { mutableStateOf(false) }
+        val listState = rememberLazyListState()
         val heroImageUrl = if (useClassicLandscapePoster) {
           backdropUrl
         } else {
@@ -585,8 +592,20 @@ data class SeriesDetailScreen(
         }
 
         LazyColumn(
+          state = listState,
           modifier = Modifier
             .fillMaxSize()
+            .swipeDownToDismiss(
+              enabled = !useClassicLandscapePoster,
+              listState = listState,
+              onDismiss = {
+                if (paneBack != null) {
+                  paneBack()
+                } else if (backstack.size > 1) {
+                  backstack.removeLastOrNull()
+                }
+              },
+            )
             .padding(bottom = 24.dp),
         ) {
           if (showDetailPoster) {
@@ -616,6 +635,11 @@ data class SeriesDetailScreen(
                   } else if (customSeriesId != null) {
                     backstack.add(CustomSeriesBuilderScreen(seriesId = customSeriesId))
                   }
+                },
+                onMetadataClick = if (playNext != null || fallbackVideo != null) {
+                  { showTechPreview = true }
+                } else {
+                  null
                 },
                 topBar = detailTopBar,
                 onAmbientColorResolved = { heroAmbientColor = it },
@@ -811,7 +835,7 @@ data class SeriesDetailScreen(
                   EpisodeGridCard(
                     episode = episode,
                     onClick = { MediaUtils.playFile(episode.video, context, "series_episode_click") },
-                    onLongClick = { markAsEpisode = episode },
+                    onLongClick = { episodeActionTarget = episode },
                     showRating = showPosterRatings,
                     spoilerFree = isSpoilerFree,
                     motionPreviewEnabled = motionPreviewEnabled,
@@ -832,7 +856,7 @@ data class SeriesDetailScreen(
                 episode = episode,
                 onClick = { MediaUtils.playFile(episode.video, context, "series_episode_click") },
                 onDelete = { pendingDeletion = episode.displayTitle to group.map { it.video } },
-                onLongClick = { markAsEpisode = episode },
+                onLongClick = { episodeActionTarget = episode },
                 showRating = showPosterRatings,
                 spoilerFree = isSpoilerFree,
                 motionPreviewEnabled = motionPreviewEnabled,
@@ -903,6 +927,75 @@ data class SeriesDetailScreen(
       WatchedUndoPill(
         onUndone = { reloadKey++ },
       )
+
+      val previewVideo = playNext?.video ?: fallbackVideo
+      if (showTechPreview && previewVideo != null) {
+        MediaTechPreviewSheet(
+          video = previewVideo,
+          title = currentSeries.title,
+          onDismiss = { showTechPreview = false },
+        )
+      }
+    }
+
+    episodeActionTarget?.let { targetEp ->
+      androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = { episodeActionTarget = null },
+      ) {
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 24.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Text(
+            text = "${targetEp.formattedEpisodeTag}: ${targetEp.displayTitle}",
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(bottom = 8.dp),
+          )
+          androidx.compose.material3.ListItem(
+            headlineContent = { Text("Play Next") },
+            leadingContent = {
+              Icon(Icons.Filled.PlayArrow, contentDescription = null)
+            },
+            modifier = Modifier
+              .clip(RoundedCornerShape(12.dp))
+              .clickable {
+                app.aryan447.mpvium.utils.media.PlaybackQueueStore.playNext(targetEp.video.uri)
+                android.widget.Toast.makeText(context, "Playing next", android.widget.Toast.LENGTH_SHORT).show()
+                episodeActionTarget = null
+              },
+          )
+          androidx.compose.material3.ListItem(
+            headlineContent = { Text("Add to Queue") },
+            leadingContent = {
+              Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null)
+            },
+            modifier = Modifier
+              .clip(RoundedCornerShape(12.dp))
+              .clickable {
+                val count = app.aryan447.mpvium.utils.media.PlaybackQueueStore.addToQueue(targetEp.video.uri)
+                android.widget.Toast.makeText(context, "Added to queue ($count)", android.widget.Toast.LENGTH_SHORT).show()
+                episodeActionTarget = null
+              },
+          )
+          androidx.compose.material3.ListItem(
+            headlineContent = { Text(stringResource(R.string.mark_as_action)) },
+            leadingContent = {
+              Icon(Icons.Filled.CheckCircle, contentDescription = null)
+            },
+            modifier = Modifier
+              .clip(RoundedCornerShape(12.dp))
+              .clickable {
+                markAsEpisode = targetEp
+                episodeActionTarget = null
+              },
+          )
+        }
+      }
     }
 
     MarkAsDialog(

@@ -96,6 +96,7 @@ import app.aryan447.mpvium.ui.streaming.components.MovieDurationFilter
 import app.aryan447.mpvium.ui.streaming.components.MovieDurationFilterButton
 import app.aryan447.mpvium.ui.streaming.components.MovieListRow
 import app.aryan447.mpvium.ui.streaming.components.MoviePosterCard
+import app.aryan447.mpvium.ui.streaming.components.ScrollToTopPill
 import app.aryan447.mpvium.ui.streaming.components.MovieWatchFilter
 import app.aryan447.mpvium.ui.streaming.components.SortOption
 import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
@@ -632,6 +633,12 @@ private fun MoviesGridContent(
           }
         }
       }
+
+      ScrollToTopPill(
+        gridState = if (layoutMode == MediaLayoutMode.GRID) gridState else null,
+        listState = if (layoutMode != MediaLayoutMode.GRID) listState else null,
+        bottomPadding = navigationBarHeight + 16.dp,
+      )
     }
   }
 }

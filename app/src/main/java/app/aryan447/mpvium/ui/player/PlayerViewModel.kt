@@ -22,6 +22,7 @@ import app.aryan447.mpvium.preferences.AudioPreferences
 import app.aryan447.mpvium.preferences.GesturePreferences
 import app.aryan447.mpvium.preferences.PlayerPreferences
 import app.aryan447.mpvium.preferences.SubtitlesPreferences
+import app.aryan447.mpvium.ui.player.controls.components.panels.toColorHexString
 import app.aryan447.mpvium.repository.wyzie.WyzieSearchRepository
 import app.aryan447.mpvium.repository.wyzie.WyzieSubtitle
 import app.aryan447.mpvium.utils.media.ChecksumUtils
@@ -381,9 +382,12 @@ class PlayerViewModel(
       launch {
         MpvPlayer.mpv.propFlow<MPVNode>("track-list").collect { node ->
           val all = node?.toObject<List<TrackNode>>(json) ?: emptyList()
-          _subtitleTracks.value = all.filter { it.isSubtitle }.toImmutableList()
-          _audioTracks.value = all.filter { it.isAudio }.toImmutableList()
+          val subs = all.filter { it.isSubtitle }.toImmutableList()
+          val audios = all.filter { it.isAudio }.toImmutableList()
+          _subtitleTracks.value = subs
+          _audioTracks.value = audios
           _videoTracks.value = all.filter { it.isVideo }.toImmutableList()
+          applySeriesTrackPreferencesIfNeeded(subs, audios)
         }
       }
       launch {
@@ -1673,9 +1677,91 @@ class PlayerViewModel(
   }
 
 
+  private val _subtitleDelayNudgeVisible = MutableStateFlow(false)
+  val subtitleDelayNudgeVisible: StateFlow<Boolean> = _subtitleDelayNudgeVisible.asStateFlow()
+  private var subtitleDelayNudgeJob: Job? = null
+  private var seriesTrackPrefsAppliedForPath: String? = null
+
+  fun showSubtitleDelayNudge() {
+    subtitleDelayNudgeJob?.cancel()
+    _subtitleDelayNudgeVisible.value = true
+    subtitleDelayNudgeJob = viewModelScope.launch(Dispatchers.Main) {
+      delay(4000L)
+      _subtitleDelayNudgeVisible.value = false
+    }
+  }
+
+  fun nudgeSubtitleDelay(deltaSeconds: Double) {
+    if (_isMedia3Active.value || !MpvPlayer.isReady) return
+    val current = MpvPlayer.mpv.getPropertyDouble("sub-delay") ?: 0.0
+    val next = ((current + deltaSeconds) * 10.0).roundToInt() / 10.0
+    MpvPlayer.mpv.setPropertyDouble("sub-delay", next)
+    showSubtitleDelayNudge()
+  }
+
+  fun setSubtitleContrastBoost(enabled: Boolean) {
+    subtitlesPreferences.contrastBoost.set(enabled)
+    if (_isMedia3Active.value || !MpvPlayer.isReady) return
+    if (enabled) {
+      MpvPlayer.mpv.setPropertyString("sub-back-color", "#99000000")
+      MpvPlayer.mpv.setPropertyInt("sub-shadow-offset", 2)
+    } else {
+      MpvPlayer.mpv.setPropertyString("sub-back-color", subtitlesPreferences.backgroundColor.get().toColorHexString())
+      MpvPlayer.mpv.setPropertyInt("sub-shadow-offset", subtitlesPreferences.shadowOffset.get())
+    }
+  }
+
+  private fun applySeriesTrackPreferencesIfNeeded(
+    subs: List<TrackNode>,
+    audios: List<TrackNode>,
+  ) {
+    if (subs.isEmpty() && audios.isEmpty()) return
+    val filePath = currentFilePath ?: MpvPlayer.mpv.getPropertyString("path") ?: return
+    if (seriesTrackPrefsAppliedForPath == filePath) return
+    val title = currentMediaTitle.ifBlank { MpvPlayer.mpv.getPropertyString("media-title") ?: "" }
+    val key = subtitleProfileRepository.resolveKey(title, filePath)
+    if (key.startsWith("movie:")) {
+      seriesTrackPrefsAppliedForPath = filePath
+      return
+    }
+    val profile = subtitleProfileRepository.getProfile(key) ?: run {
+      seriesTrackPrefsAppliedForPath = filePath
+      return
+    }
+    seriesTrackPrefsAppliedForPath = filePath
+
+    profile.preferredAudioLang?.takeIf { it.isNotBlank() }?.let { prefAudio ->
+      val currentAid = MpvPlayer.mpv.getPropertyInt("aid") ?: 0
+      val currentAudioLang = audios.find { it.id == currentAid }?.lang
+      if (!currentAudioLang.equals(prefAudio, ignoreCase = true)) {
+        val match = audios.firstOrNull { it.lang.equals(prefAudio, ignoreCase = true) }
+        if (match != null) {
+          MpvPlayer.mpv.setPropertyInt("aid", match.id)
+        }
+      }
+    }
+
+    profile.preferredSubLang?.takeIf { it.isNotBlank() }?.let { prefSub ->
+      val pattern = profile.preferredSubTitlePattern?.takeIf { it.isNotBlank() }
+      val langMatches = subs.filter { it.lang.equals(prefSub, ignoreCase = true) }
+      val match = if (pattern != null && langMatches.size > 1) {
+        langMatches.firstOrNull { it.title?.contains(pattern, ignoreCase = true) == true } ?: langMatches.firstOrNull()
+      } else {
+        langMatches.firstOrNull()
+      }
+      if (match != null) {
+        val currentSid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
+        if (currentSid != match.id) {
+          MpvPlayer.mpv.setPropertyInt("sid", match.id)
+        }
+      }
+    }
+  }
+
   fun toggleSubtitle(id: Int) {
     cancelClarifyRewind(restoreSubtitles = false)
     muteAutoSubState = null
+    val wasSelected = isSubtitleSelected(id)
     if (_isMedia3Active.value) {
       val currentlySelected = _subtitleTracks.value.any { it.id == id && it.isSelected }
       if (currentlySelected) {
@@ -1694,6 +1780,22 @@ class PlayerViewModel(
       primarySid <= 0 -> MpvPlayer.mpv.setPropertyInt("sid", id)
       secondarySid <= 0 -> MpvPlayer.mpv.setPropertyInt("secondary-sid", id)
       else -> MpvPlayer.mpv.setPropertyInt("sid", id)
+    }
+
+    if (!wasSelected) {
+      val track = _subtitleTracks.value.find { it.id == id }
+      if (track != null && !track.lang.isNullOrBlank()) {
+        viewModelScope.launch(Dispatchers.IO) {
+          val title = currentMediaTitle.ifBlank { MpvPlayer.mpv.getPropertyString("media-title") ?: "" }
+          val filePath = currentFilePath ?: MpvPlayer.mpv.getPropertyString("path")
+          val key = subtitleProfileRepository.resolveKey(title, filePath)
+          subtitleProfileRepository.saveTrackPreference(
+            key = key,
+            subLang = track.lang,
+            subTitlePattern = track.title,
+          )
+        }
+      }
     }
   }
 
@@ -3410,6 +3512,15 @@ class PlayerViewModel(
       MpvPlayer.mpv.setPropertyBoolean("aid", false)
     } else {
       MpvPlayer.mpv.setPropertyInt("aid", trackId)
+      val track = _audioTracks.value.find { it.id == trackId }
+      if (track != null && !track.lang.isNullOrBlank()) {
+        viewModelScope.launch(Dispatchers.IO) {
+          val title = currentMediaTitle.ifBlank { MpvPlayer.mpv.getPropertyString("media-title") ?: "" }
+          val filePath = currentFilePath ?: MpvPlayer.mpv.getPropertyString("path")
+          val key = subtitleProfileRepository.resolveKey(title, filePath)
+          subtitleProfileRepository.saveTrackPreference(key = key, audioLang = track.lang)
+        }
+      }
     }
   }
 
