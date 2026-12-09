@@ -1036,6 +1036,46 @@ class WyzieSearchRepository(
         null
     }
 
+    /**
+     * Fetches the best transparent title logo (clearlogo) URL from TMDB /images.
+     * Prefers English PNG/WebP logos so BitmapFactory can decode them directly.
+     */
+    suspend fun getTitleLogo(
+        tmdbId: Int?,
+        isTv: Boolean,
+    ): String? = withContext(Dispatchers.IO) {
+        if (tmdbId == null || tmdbId <= 0) return@withContext null
+        val type = if (isTv) "tv" else "movie"
+        val wyzieKey = preferences.wyzieApiKey.get().trim()
+        val suffix = if (wyzieKey.isNotBlank()) "?key=${URLEncoder.encode(wyzieKey, "UTF-8")}" else ""
+
+        try {
+            val url = "$wyzieBase/api/tmdb/$type/$tmdbId/images$suffix"
+            val request = Request.Builder().url(url).build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val body = response.body?.string()?.takeIf { it.isNotBlank() } ?: return@withContext null
+                val obj = json.decodeFromString<kotlinx.serialization.json.JsonObject>(body)
+                val logos = obj["logos"] as? kotlinx.serialization.json.JsonArray ?: return@withContext null
+                val candidates = logos.mapNotNull { el ->
+                    val item = el as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                    val path = (item["file_path"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                        ?.takeIf { it.isNotBlank() && !it.endsWith(".svg", ignoreCase = true) }
+                        ?: return@mapNotNull null
+                    val lang = (item["iso_639_1"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                    path to lang
+                }
+                val picked = candidates.firstOrNull { (_, lang) -> lang == "en" }
+                    ?: candidates.firstOrNull { (_, lang) -> lang == null }
+                    ?: candidates.firstOrNull()
+                if (picked != null) {
+                    return@withContext "https://image.tmdb.org/t/p/w500${picked.first}"
+                }
+            }
+        } catch (_: Exception) {}
+        null
+    }
+
     suspend fun getSeasonEpisodes(id: Int, season: Int, imdbId: String? = null): Result<List<WyzieEpisode>> = withContext(Dispatchers.IO) {
         try {
             val wyzieKey = preferences.wyzieApiKey.get().trim()

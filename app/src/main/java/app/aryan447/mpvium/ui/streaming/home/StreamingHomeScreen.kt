@@ -127,7 +127,7 @@ import app.aryan447.mpvium.ui.streaming.components.MoviePosterCard
 import app.aryan447.mpvium.ui.streaming.components.SeriesPosterCard
 import app.aryan447.mpvium.ui.streaming.components.SpeedBingeCard
 import app.aryan447.mpvium.ui.streaming.components.SpeedBingeItem
-import app.aryan447.mpvium.ui.streaming.components.StreamingHeroBanner
+import app.aryan447.mpvium.ui.streaming.components.StreamingHeroCarousel
 import app.aryan447.mpvium.domain.streaming.MovieLibraryClassifier
 import app.aryan447.mpvium.domain.streaming.MovieLibraryKind
 import app.aryan447.mpvium.ui.streaming.movies.MovieDetailScreen
@@ -726,20 +726,26 @@ object StreamingHomeScreen : Screen {
                   }
 
                   HomeSection.FEATURED -> {
-                    // Featured Hero Spotlight Banner (shown in ALL or SERIES mode)
+                    // Full-bleed Featured Hero Carousel (shown in ALL or SERIES mode)
                     if (showFeaturedHero && (state.selectedCategory == StreamingCategory.ALL || state.selectedCategory == StreamingCategory.SERIES)) {
-                      state.heroSeries?.let { hero ->
+                      val featuredSeries = buildList {
+                        state.heroSeries?.let { add(it) }
+                        state.series.forEach { s ->
+                          if (none { it.id == s.id } && size < 8) add(s)
+                        }
+                      }
+                      if (featuredSeries.isNotEmpty()) {
                         item(key = "home_featured") {
-                          StreamingHeroBanner(
-                            series = hero,
-                            onPlayClick = {
+                          StreamingHeroCarousel(
+                            seriesList = featuredSeries,
+                            onPlayClick = { hero ->
                               val videoToPlay = hero.nextEpisodeToWatch?.video
                                 ?: hero.seasons.values.firstOrNull()?.firstOrNull()?.video
                               if (videoToPlay != null) {
                                 MediaUtils.playFile(videoToPlay, context, "hero_play")
                               }
                             },
-                            onDetailsClick = {
+                            onDetailsClick = { hero ->
                               backstack.add(SeriesDetailScreen(hero.id))
                             },
                           )

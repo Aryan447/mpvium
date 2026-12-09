@@ -14,6 +14,7 @@ data class LocalSeries(
   val posterUrl: String? = null,
   val backdropUrl: String? = null,
   val detailPosterUrl: String? = null,
+  val logoUrl: String? = null,
   val rating: Float? = null, // TMDb rating (0.0 to 10.0)
   val overview: String? = null,
   val genres: List<String> = emptyList(),
@@ -63,6 +64,7 @@ data class LocalMovie(
   val posterUrl: String? = null,
   val backdropUrl: String? = null,
   val detailPosterUrl: String? = null,
+  val logoUrl: String? = null,
   val rating: Float? = null,
   val overview: String? = null,
   val genres: List<String> = emptyList(),
@@ -85,6 +87,7 @@ data class ContinueWatchingItem(
   val posterUrl: String? = null,
   val backdropUrl: String? = null,
   val detailPosterUrl: String? = null,
+  val logoUrl: String? = null,
   val playbackPositionMs: Long = 0L,
   val totalDurationMs: Long = 0L,
   val progressPercentage: Float = 0f,

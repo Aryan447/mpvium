@@ -34,6 +34,7 @@ data class CachedMediaMetadata(
   val posterUrl: String? = null,
   val backdropUrl: String? = null,
   val detailPosterUrl: String? = null,
+  val logoUrl: String? = null,
   val rating: Float? = null,
   val overview: String? = null,
   val genres: List<String> = emptyList(),
@@ -828,6 +829,7 @@ class StreamingMetadataRepository(
       posterUrl = resolvedPoster,
       backdropUrl = metadata.backdropUrl ?: movie.backdropUrl,
       detailPosterUrl = metadata.detailPosterUrl ?: movie.detailPosterUrl,
+      logoUrl = metadata.logoUrl ?: movie.logoUrl,
       rating = metadata.rating ?: movie.rating,
       overview = metadata.overview ?: movie.overview,
       genres = if (metadata.genres.isNotEmpty()) metadata.genres else movie.genres,
@@ -876,6 +878,7 @@ class StreamingMetadataRepository(
       posterUrl = resolvedPoster,
       backdropUrl = metadata.backdropUrl ?: series.backdropUrl,
       detailPosterUrl = metadata.detailPosterUrl ?: series.detailPosterUrl,
+      logoUrl = metadata.logoUrl ?: series.logoUrl,
       rating = metadata.rating ?: series.rating,
       overview = metadata.overview ?: series.overview,
       genres = if (metadata.genres.isNotEmpty()) metadata.genres else series.genres,
@@ -968,6 +971,33 @@ class StreamingMetadataRepository(
       persistCache()
     }
     return formatted
+  }
+
+  /**
+   * Fetches and caches the official transparent title logo (clearlogo) URL for a movie or series.
+   */
+  suspend fun fetchTitleLogo(
+    title: String,
+    year: String? = null,
+    isTv: Boolean,
+    tmdbId: Int?,
+  ): String? {
+    ensureCacheLoaded()
+    val cacheKey = if (isTv) "series_${normalizeKey(title)}" else movieKeyFor(title, year)
+    val cached = memoryCache[cacheKey]
+      ?: if (!isTv) memoryCache["movie_${normalizeKey(title)}"] else null
+    cached?.logoUrl?.takeIf { it.isNotBlank() }?.let { return it }
+
+    val logo = wyzieRepository.getTitleLogo(
+      tmdbId = tmdbId ?: cached?.tmdbId,
+      isTv = isTv,
+    ) ?: return null
+
+    if (cached != null) {
+      memoryCache[cacheKey] = cached.copy(logoUrl = logo)
+      persistCache()
+    }
+    return logo
   }
 
   internal fun formatImageUrl(pathOrUrl: String, baseUrl: String): String =

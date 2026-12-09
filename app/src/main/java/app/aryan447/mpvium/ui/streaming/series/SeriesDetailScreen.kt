@@ -533,6 +533,19 @@ data class SeriesDetailScreen(
             )
           }
         }
+        var titleLogoUrl by remember(seriesId, currentSeries.logoUrl) {
+          mutableStateOf(currentSeries.logoUrl)
+        }
+        LaunchedEffect(currentSeries.title, currentSeries.tmdbId, currentSeries.logoUrl) {
+          if (titleLogoUrl.isNullOrBlank()) {
+            titleLogoUrl = metadataRepository.fetchTitleLogo(
+              title = currentSeries.originalTitle ?: currentSeries.title,
+              year = currentSeries.originalYear ?: currentSeries.year,
+              isTv = true,
+              tmdbId = currentSeries.tmdbId,
+            )
+          }
+        }
         val heroImageUrl = if (useClassicLandscapePoster) {
           backdropUrl
         } else {
@@ -633,6 +646,7 @@ data class SeriesDetailScreen(
                 techBadges = techBadges,
                 topBar = detailTopBar,
                 onAmbientColorResolved = { heroAmbientColor = it },
+                logoUrl = titleLogoUrl,
               )
             }
           } else {

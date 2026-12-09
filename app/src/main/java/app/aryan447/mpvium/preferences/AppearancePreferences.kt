@@ -69,8 +69,8 @@ class AppearancePreferences(
     updated.add("$seriesKey:$enabled")
     spoilerFreeSeriesOverrides.set(updated)
   }
-  val showSpeedBinge = preferenceStore.getBoolean("show_speed_binge", true)
-  val showFeaturedHero = preferenceStore.getBoolean("show_featured_hero", false)
+  val showSpeedBinge = preferenceStore.getBoolean("show_speed_binge", false)
+  val showFeaturedHero = preferenceStore.getBoolean("show_featured_hero", true)
   val homeSectionOrder = preferenceStore.getString("home_section_order", HomeSection.defaultOrderCsv)
   val showContinueWatching = preferenceStore.getBoolean("show_continue_watching", false)
   val showContinueListening = preferenceStore.getBoolean("show_continue_listening", false)

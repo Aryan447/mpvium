@@ -1,5 +1,7 @@
 package app.aryan447.mpvium.ui.streaming.components
 
+import android.content.res.Configuration
+import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +29,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -33,16 +38,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -56,20 +64,25 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.palette.graphics.Palette
 import app.aryan447.mpvium.domain.media.model.Video
-import app.aryan447.mpvium.ui.theme.AuraFallbackPalette
-import app.aryan447.mpvium.ui.theme.AuraThemeManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Full-bleed color-matched detail hero for Movies and TV Shows.
@@ -100,24 +113,33 @@ fun ImmersiveDetailHero(
   techBadges: List<String> = emptyList(),
   topBar: @Composable (Modifier) -> Unit,
   onAmbientColorResolved: ((Color) -> Unit)? = null,
+  logoUrl: String? = null,
+  previewAmbientColor: Color? = null,
+  previewArtworkBrush: Brush? = null,
+  initialOverviewExpanded: Boolean = false,
 ) {
   val context = LocalContext.current
   val haptic = LocalHapticFeedback.current
-  val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+  val density = LocalDensity.current
+  val backgroundColor = MaterialTheme.colorScheme.background
+  val isDark = backgroundColor.luminance() < 0.5f
 
-  val palette by produceState(initialValue = AuraFallbackPalette, key1 = imageUrl) {
-    if (!imageUrl.isNullOrBlank()) {
-      value = AuraThemeManager.extractPalette(imageUrl)
+  var loadedBitmap by remember(imageUrl, fallbackVideo) { mutableStateOf<Bitmap?>(null) }
+  var resolvedAmbient by remember(imageUrl, fallbackVideo, isDark) {
+    mutableStateOf(previewAmbientColor ?: backgroundColor)
+  }
+
+  LaunchedEffect(loadedBitmap, isDark, backgroundColor, previewAmbientColor) {
+    if (previewAmbientColor != null) {
+      resolvedAmbient = previewAmbientColor
+      return@LaunchedEffect
     }
+    val bmp = loadedBitmap ?: return@LaunchedEffect
+    resolvedAmbient = extractHeroAmbientColor(bmp, isDark, backgroundColor)
   }
 
-  val targetAmbient = if (isDark) {
-    lerp(palette.primaryDark, Color(0xFF0A0A0D), 0.35f)
-  } else {
-    lerp(palette.primaryLight, Color(0xFFF4F4F7), 0.30f)
-  }
   val ambientColor by animateColorAsState(
-    targetValue = targetAmbient,
+    targetValue = resolvedAmbient,
     animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
     label = "DetailHeroAmbientColor",
   )
@@ -138,31 +160,41 @@ fun ImmersiveDetailHero(
         .fillMaxWidth()
         .height(heroHeight),
     ) {
-      StreamingImage(
-        url = imageUrl,
-        fallbackVideo = fallbackVideo,
-        isSeries = isSeries,
-        contentScale = ContentScale.Crop,
-        maxDimensionPx = maxOf(
-          context.resources.displayMetrics.widthPixels,
-          context.resources.displayMetrics.heightPixels,
-        ),
-        modifier = Modifier
-          .then(sharedPosterModifier)
-          .fillMaxSize(),
-      )
+      if (previewArtworkBrush != null) {
+        Box(
+          modifier = Modifier
+            .then(sharedPosterModifier)
+            .fillMaxSize()
+            .background(previewArtworkBrush),
+        )
+      } else {
+        StreamingImage(
+          url = imageUrl,
+          fallbackVideo = fallbackVideo,
+          isSeries = isSeries,
+          contentScale = ContentScale.Crop,
+          maxDimensionPx = maxOf(
+            context.resources.displayMetrics.widthPixels,
+            context.resources.displayMetrics.heightPixels,
+          ),
+          onBitmapLoaded = { loadedBitmap = it },
+          modifier = Modifier
+            .then(sharedPosterModifier)
+            .fillMaxSize(),
+        )
+      }
 
-      // Smooth bottom gradient into ambient color
+      // Compact bottom gradient into ambient color (keeps artwork crisp)
       Box(
         modifier = Modifier
           .fillMaxSize()
           .background(
             Brush.verticalGradient(
-              0.0f to Color.Black.copy(alpha = 0.22f),
-              0.24f to Color.Transparent,
-              0.46f to Color.Transparent,
-              0.70f to ambientColor.copy(alpha = 0.72f),
-              0.88f to ambientColor.copy(alpha = 0.96f),
+              0.0f to Color.Black.copy(alpha = 0.18f),
+              0.18f to Color.Transparent,
+              0.62f to Color.Transparent,
+              0.78f to ambientColor.copy(alpha = 0.58f),
+              0.92f to ambientColor.copy(alpha = 0.92f),
               1.0f to ambientColor,
             ),
           ),
@@ -177,16 +209,14 @@ fun ImmersiveDetailHero(
           .padding(horizontal = 24.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
-        Text(
-          text = title,
-          style = MaterialTheme.typography.headlineMedium.copy(
+        HeroTitleOrLogo(
+          title = title,
+          logoUrl = logoUrl,
+          textStyle = MaterialTheme.typography.headlineMedium.copy(
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.5).sp,
           ),
-          color = heroTextColor,
-          textAlign = TextAlign.Center,
-          maxLines = 2,
-          overflow = TextOverflow.Ellipsis,
+          textColor = heroTextColor,
         )
 
         if (metadataLine.isNotBlank()) {
@@ -283,7 +313,7 @@ fun ImmersiveDetailHero(
       }
     }
 
-    // Overview with inline MORE pill + Compact Tech Badges row, fading into background
+    // Overview with non-colliding MORE/LESS pill + Compact Tech Badges row, fading into background
     val hasOverview = !overview.isNullOrBlank()
     val hasTechRow = !techSummaryLine.isNullOrBlank() || techBadges.isNotEmpty()
     if (hasOverview || hasTechRow) {
@@ -293,48 +323,46 @@ fun ImmersiveDetailHero(
           .background(
             Brush.verticalGradient(
               0.0f to ambientColor,
-              0.72f to ambientColor.copy(alpha = 0.88f),
-              1.0f to MaterialTheme.colorScheme.background,
+              0.45f to ambientColor.copy(alpha = 0.68f),
+              1.0f to backgroundColor,
             ),
           )
           .padding(horizontal = 20.dp)
-          .padding(top = 4.dp, bottom = 18.dp),
+          .padding(top = 4.dp, bottom = 16.dp),
       ) {
         if (hasOverview) {
-          var isExpanded by remember { mutableStateOf(false) }
+          var isExpanded by remember { mutableStateOf(initialOverviewExpanded) }
           var isTruncated by remember { mutableStateOf(false) }
-          Box(
-            modifier = Modifier
-              .fillMaxWidth()
-              .animateContentSize()
-              .clickable(enabled = isTruncated || isExpanded) { isExpanded = !isExpanded },
-          ) {
-            Text(
-              text = overview!!,
-              style = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-              ),
-              color = heroTextColor.copy(alpha = 0.86f),
-              maxLines = if (isExpanded) Int.MAX_VALUE else 2,
-              overflow = TextOverflow.Ellipsis,
-              onTextLayout = { result ->
-                if (!isExpanded) {
-                  isTruncated = result.hasVisualOverflow
-                }
-              },
-              modifier = Modifier.padding(end = if (!isExpanded && isTruncated) 54.dp else 0.dp),
-            )
-            if (isTruncated || isExpanded) {
+          var morePillWidthPx by remember { mutableIntStateOf(0) }
+          val morePillEndPadding = with(density) {
+            if (morePillWidthPx > 0) morePillWidthPx.toDp() + 8.dp else 56.dp
+          }
+
+          if (isExpanded) {
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .animateContentSize()
+                .clickable { isExpanded = false },
+            ) {
+              Text(
+                text = overview!!,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                  fontSize = 14.sp,
+                  lineHeight = 20.sp,
+                ),
+                color = heroTextColor.copy(alpha = 0.86f),
+              )
+              Spacer(modifier = Modifier.height(6.dp))
               Surface(
-                onClick = { isExpanded = !isExpanded },
+                onClick = { isExpanded = false },
                 shape = CircleShape,
                 color = heroTextColor.copy(alpha = 0.18f),
                 contentColor = heroTextColor,
-                modifier = Modifier.align(Alignment.BottomEnd),
+                modifier = Modifier.align(Alignment.End),
               ) {
                 Text(
-                  text = if (isExpanded) "LESS" else "MORE",
+                  text = "LESS",
                   style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
@@ -342,6 +370,51 @@ fun ImmersiveDetailHero(
                   ),
                   modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
                 )
+              }
+            }
+          } else {
+            Box(
+              modifier = Modifier
+                .fillMaxWidth()
+                .animateContentSize()
+                .clickable(enabled = isTruncated) { isExpanded = true },
+            ) {
+              Text(
+                text = overview!!,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                  fontSize = 14.sp,
+                  lineHeight = 20.sp,
+                ),
+                color = heroTextColor.copy(alpha = 0.86f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { result ->
+                  isTruncated = result.hasVisualOverflow
+                },
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(end = if (isTruncated) morePillEndPadding else 0.dp),
+              )
+              if (isTruncated) {
+                Surface(
+                  onClick = { isExpanded = true },
+                  shape = CircleShape,
+                  color = heroTextColor.copy(alpha = 0.18f),
+                  contentColor = heroTextColor,
+                  modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .onSizeChanged { morePillWidthPx = it.width },
+                ) {
+                  Text(
+                    text = "MORE",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                      fontSize = 10.sp,
+                      fontWeight = FontWeight.Bold,
+                      letterSpacing = 0.5.sp,
+                    ),
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                  )
+                }
               }
             }
           }
@@ -470,4 +543,231 @@ fun Modifier.swipeDownToDismiss(
       val progress = (offsetY.value / thresholdPx).coerceIn(0f, 1f)
       alpha = 1f - progress * 0.15f
     }
+}
+
+/**
+ * Renders the official transparent title-logo image when available and decoded,
+ * falling back seamlessly to styled text while loading or when unavailable.
+ */
+@Composable
+internal fun HeroTitleOrLogo(
+  title: String,
+  logoUrl: String?,
+  textStyle: TextStyle,
+  textColor: Color,
+  modifier: Modifier = Modifier,
+) {
+  var logoLoaded by remember(logoUrl) { mutableStateOf(false) }
+
+  Box(
+    modifier = modifier.fillMaxWidth(),
+    contentAlignment = Alignment.Center,
+  ) {
+    Text(
+      text = title,
+      style = textStyle,
+      color = textColor,
+      textAlign = TextAlign.Center,
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.alpha(if (logoLoaded && !logoUrl.isNullOrBlank()) 0f else 1f),
+    )
+    if (!logoUrl.isNullOrBlank()) {
+      StreamingImage(
+        url = logoUrl,
+        contentScale = ContentScale.Fit,
+        contentDescription = title,
+        maxDimensionPx = 600,
+        showPlaceholder = false,
+        onBitmapLoaded = { logoLoaded = true },
+        modifier = Modifier
+          .widthIn(max = 280.dp)
+          .heightIn(max = 84.dp)
+          .fillMaxWidth(),
+      )
+    }
+  }
+}
+
+/**
+ * Extracts a deep, artwork-matched ambient background color from the bottom
+ * region of the hero bitmap so the gradient blends seamlessly without turning
+ * into a washed-out light-grey fog.
+ */
+internal suspend fun extractHeroAmbientColor(
+  bitmap: Bitmap,
+  isDark: Boolean,
+  fallback: Color,
+): Color = withContext(Dispatchers.Default) {
+  runCatching {
+    val startY = (bitmap.height * 0.55f).toInt().coerceIn(0, (bitmap.height - 1).coerceAtLeast(0))
+    val regionHeight = (bitmap.height - startY).coerceAtLeast(1)
+    val palette = if (bitmap.width > 0 && regionHeight >= 4) {
+      Palette.from(bitmap)
+        .setRegion(0, startY, bitmap.width, bitmap.height)
+        .maximumColorCount(12)
+        .generate()
+    } else {
+      Palette.from(bitmap).maximumColorCount(12).generate()
+    }
+
+    val swatch = if (isDark) {
+      palette.darkVibrantSwatch
+        ?: palette.darkMutedSwatch
+        ?: palette.dominantSwatch
+        ?: palette.mutedSwatch
+        ?: palette.vibrantSwatch
+    } else {
+      palette.lightMutedSwatch
+        ?: palette.lightVibrantSwatch
+        ?: palette.dominantSwatch
+        ?: palette.mutedSwatch
+    } ?: return@withContext fallback
+
+    val raw = Color(swatch.rgb)
+    if (isDark) {
+      val lum = raw.luminance()
+      when {
+        lum > 0.25f -> lerp(raw, Color(0xFF0A0A0D), 0.72f)
+        lum > 0.10f -> lerp(raw, Color(0xFF0A0A0D), 0.45f)
+        else -> lerp(raw, Color(0xFF0A0A0D), 0.20f)
+      }
+    } else {
+      lerp(raw, Color(0xFFF4F4F7), 0.70f)
+    }
+  }.getOrDefault(fallback)
+}
+
+@Composable
+private fun previewDetailHeroHeight(): Dp {
+  val config = LocalConfiguration.current
+  val isTv = (config.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
+  val isTablet = config.screenWidthDp >= 600
+  val isLandscape = config.screenWidthDp > config.screenHeightDp
+  return when {
+    isTv -> 310.dp
+    isTablet && isLandscape -> 360.dp
+    else -> 420.dp
+  }
+}
+
+@Preview(name = "Phone", showBackground = true, backgroundColor = 0xFF000000, widthDp = 412, heightDp = 640)
+@Preview(name = "10\" Tablet", showBackground = true, backgroundColor = 0xFF000000, widthDp = 1280, heightDp = 800)
+@Preview(
+  name = "TV",
+  showBackground = true,
+  backgroundColor = 0xFF000000,
+  widthDp = 960,
+  heightDp = 540,
+  uiMode = Configuration.UI_MODE_TYPE_TELEVISION,
+)
+@Composable
+private fun ImmersiveDetailHeroCollapsedPreview() {
+  MaterialTheme(colorScheme = darkColorScheme(background = Color.Black)) {
+    Column(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+      ImmersiveDetailHero(
+        imageUrl = null,
+        fallbackVideo = null,
+        isSeries = true,
+        title = "Severance",
+        metadataLine = "TV Show · Thriller · Mystery",
+        playLabel = "Play S01E01",
+        onPlayClick = {},
+        heroHeight = previewDetailHeroHeight(),
+        leadingActionIcon = Icons.Outlined.CheckCircle,
+        onLeadingActionClick = {},
+        trailingActionIcon = Icons.Outlined.AutoAwesome,
+        onTrailingActionClick = {},
+        overview = "Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives.",
+        techSummaryLine = "2022 · 57 min · 2 Seasons · ★ 8.7",
+        techBadges = listOf("4K", "HDR", "EAC3"),
+        topBar = {},
+        previewAmbientColor = Color(0xFF0A1927),
+        previewArtworkBrush = Brush.verticalGradient(
+          colors = listOf(Color(0xFF1D4463), Color(0xFF102A40), Color(0xFF0A1927)),
+        ),
+      )
+    }
+  }
+}
+
+@Preview(name = "Phone", showBackground = true, backgroundColor = 0xFF000000, widthDp = 412, heightDp = 680)
+@Preview(name = "10\" Tablet", showBackground = true, backgroundColor = 0xFF000000, widthDp = 1280, heightDp = 800)
+@Preview(
+  name = "TV",
+  showBackground = true,
+  backgroundColor = 0xFF000000,
+  widthDp = 960,
+  heightDp = 540,
+  uiMode = Configuration.UI_MODE_TYPE_TELEVISION,
+)
+@Composable
+private fun ImmersiveDetailHeroExpandedPreview() {
+  MaterialTheme(colorScheme = darkColorScheme(background = Color.Black)) {
+    Column(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+      ImmersiveDetailHero(
+        imageUrl = null,
+        fallbackVideo = null,
+        isSeries = true,
+        title = "The Walking Dead",
+        metadataLine = "TV Show · Drama · Horror",
+        playLabel = "Play S01E03",
+        onPlayClick = {},
+        heroHeight = previewDetailHeroHeight(),
+        leadingActionIcon = Icons.Outlined.CheckCircle,
+        onLeadingActionClick = {},
+        trailingActionIcon = Icons.Outlined.AutoAwesome,
+        onTrailingActionClick = {},
+        overview = "Sheriff's deputy Rick Grimes awakens from a coma to find a post-apocalyptic world dominated by flesh-eating zombies. He sets out to find his family and encounters many other survivors along the way.",
+        techSummaryLine = "2010 · 45:11 · 1 Season · ★ 8.1",
+        techBadges = listOf("HD"),
+        topBar = {},
+        previewAmbientColor = Color(0xFF19221A),
+        previewArtworkBrush = Brush.verticalGradient(
+          colors = listOf(Color(0xFF5D6249), Color(0xFF393E2F), Color(0xFF19221A)),
+        ),
+        initialOverviewExpanded = true,
+      )
+    }
+  }
+}
+
+@Preview(name = "Phone", showBackground = true, backgroundColor = 0xFF000000, widthDp = 412, heightDp = 640)
+@Preview(name = "10\" Tablet", showBackground = true, backgroundColor = 0xFF000000, widthDp = 1280, heightDp = 800)
+@Preview(
+  name = "TV",
+  showBackground = true,
+  backgroundColor = 0xFF000000,
+  widthDp = 960,
+  heightDp = 540,
+  uiMode = Configuration.UI_MODE_TYPE_TELEVISION,
+)
+@Composable
+private fun ImmersiveDetailHeroWarmPreview() {
+  MaterialTheme(colorScheme = darkColorScheme(background = Color.Black)) {
+    Column(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+      ImmersiveDetailHero(
+        imageUrl = null,
+        fallbackVideo = null,
+        isSeries = true,
+        title = "PLUR1BUS",
+        metadataLine = "TV Show · Drama · Sci-Fi",
+        playLabel = "Play S01E01",
+        onPlayClick = {},
+        heroHeight = previewDetailHeroHeight(),
+        leadingActionIcon = Icons.Outlined.CheckCircle,
+        onLeadingActionClick = {},
+        trailingActionIcon = Icons.Outlined.AutoAwesome,
+        onTrailingActionClick = {},
+        overview = "The most miserable person on Earth must save the world from happiness.",
+        techSummaryLine = "2025 · 56 min",
+        techBadges = listOf("4K", "DV"),
+        topBar = {},
+        previewAmbientColor = Color(0xFF5E4E14),
+        previewArtworkBrush = Brush.verticalGradient(
+          colors = listOf(Color(0xFFE7CE1A), Color(0xFFB59B1B), Color(0xFF5E4E14)),
+        ),
+      )
+    }
+  }
 }

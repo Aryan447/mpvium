@@ -53,6 +53,8 @@
 - Updated the "What Did They Say?" Clarify Rewind icon to an ear icon so it is distinct from Captions and Rewind 10s.
 - Redesigned both Movie Detail and Series Detail pages across phones, tablets, and Android TV with a full-bleed hero (distinct portrait hero artwork on phones and landscape backdrops on TV/landscape tablets), inline MORE synopsis pill, compact technical badges, season dropdown with horizontal episode cards, and smooth scale-and-fade open/close transitions.
 - Updated the Standard-style vertical volume and brightness sliders to match the Modern player's clean pill seekbar without a thumb dot.
+- Updated the Home screen to default to a swipeable full-bleed featured hero carousel with parallax transitions and capsule page indicators, with Speed Binge turned off by default.
+- Added official transparent title logos from TMDB on the Home hero carousel and Movie/Series Detail hero screens, falling back cleanly to text when unavailable.
 
 ### Fixed
 
@@ -63,3 +65,5 @@
 - Reduced battery drain during video playback by stopping background position polling, overlay recompositions, and 1 Hz notification updates while controls are hidden, and matching the display refresh rate to the video on Android 11+.
 - Modern and TV layouts now respect the configured controls auto-hide delay setting instead of using hardcoded values.
 - Fixed incorrect settings search navigation in TV layout, where results could lead to the wrong settings (Player Layout screen only).
+- Fixed the Movie and Series Detail hero gradient turning into a washed-out light-grey fog, tightened its height to keep artwork clear, and fixed the MORE/LESS synopsis pill overlapping text.
+- Fixed a crash when tapping or using gestures on the video while playing with the Media3 decoder.

@@ -430,6 +430,19 @@ data class MovieDetailScreen(
             )
           }
         }
+        var titleLogoUrl by remember(videoId, currentMovie.logoUrl) {
+          mutableStateOf(currentMovie.logoUrl)
+        }
+        LaunchedEffect(currentMovie.title, currentMovie.tmdbId, currentMovie.logoUrl) {
+          if (titleLogoUrl.isNullOrBlank()) {
+            titleLogoUrl = metadataRepository.fetchTitleLogo(
+              title = currentMovie.originalTitle ?: currentMovie.title,
+              year = currentMovie.originalYear ?: currentMovie.year,
+              isTv = false,
+              tmdbId = currentMovie.tmdbId,
+            )
+          }
+        }
         val heroImageUrl = if (useClassicLandscapePoster) {
           backdropUrl
         } else {
@@ -535,6 +548,7 @@ data class MovieDetailScreen(
                 techBadges = techBadges,
                 topBar = detailTopBar,
                 onAmbientColorResolved = { heroAmbientColor = it },
+                logoUrl = titleLogoUrl,
               )
             }
           } else {

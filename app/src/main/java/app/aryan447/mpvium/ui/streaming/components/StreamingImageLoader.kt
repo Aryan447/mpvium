@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.domain.media.model.Video
 import app.aryan447.mpvium.domain.streaming.StreamingArtworkStore
@@ -45,7 +46,27 @@ fun StreamingImage(
   contentScale: ContentScale = ContentScale.Crop,
   contentDescription: String? = null,
   maxDimensionPx: Int = StreamingArtworkStore.DEFAULT_MAX_DIMENSION,
+  showPlaceholder: Boolean = true,
+  onBitmapLoaded: ((android.graphics.Bitmap) -> Unit)? = null,
 ) {
+  if (LocalInspectionMode.current) {
+    if (showPlaceholder) {
+      Box(
+        modifier = modifier.background(
+          Brush.verticalGradient(
+            colors = listOf(
+              MaterialTheme.colorScheme.surfaceContainerHighest,
+              MaterialTheme.colorScheme.surfaceContainer,
+            ),
+          ),
+        ),
+      )
+    } else {
+      Box(modifier = modifier)
+    }
+    return
+  }
+
   val artworkStore = koinInject<StreamingArtworkStore>()
   val thumbnailRepository = koinInject<ThumbnailRepository>()
   val cappedDimension = maxDimensionPx.coerceAtLeast(1)
@@ -54,6 +75,10 @@ fun StreamingImage(
     mutableStateOf(url?.let { artworkStore.getFromMemory(it, cappedDimension) })
   }
   var isLoading by remember(url, cappedDimension) { mutableStateOf(bitmap == null) }
+
+  LaunchedEffect(bitmap) {
+    bitmap?.let { onBitmapLoaded?.invoke(it) }
+  }
 
   LaunchedEffect(url, cappedDimension, fallbackVideo) {
     if (bitmap != null) {
@@ -95,7 +120,7 @@ fun StreamingImage(
         modifier = Modifier.fillMaxSize(),
         contentScale = contentScale,
       )
-    } else {
+    } else if (showPlaceholder) {
       // Sleek streaming placeholder with subtle gradient
       Box(
         modifier = Modifier
