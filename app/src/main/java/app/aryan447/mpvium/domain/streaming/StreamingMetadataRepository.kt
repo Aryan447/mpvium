@@ -989,8 +989,10 @@ class StreamingMetadataRepository(
     cached?.logoUrl?.takeIf { it.isNotBlank() }?.let { return it }
 
     val logo = wyzieRepository.getTitleLogo(
-      tmdbId = tmdbId ?: cached?.tmdbId,
+      title = title,
+      year = year,
       isTv = isTv,
+      tmdbId = tmdbId ?: cached?.tmdbId,
     ) ?: return null
 
     if (cached != null) {

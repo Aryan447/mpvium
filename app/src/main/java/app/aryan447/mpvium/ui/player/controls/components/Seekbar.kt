@@ -487,6 +487,26 @@ fun SeekbarWithTimers(
               isLeanSeekCacheEnabled = isLeanSeekCacheEnabled,
             )
           }
+          SeekbarStyle.Glow -> {
+            StandardSeekbar(
+              position = visualPosition,
+              duration = duration,
+              chapters = chapters,
+              isPaused = paused,
+              isScrubbing = isUserInteracting,
+              seekbarStyle = SeekbarStyle.Glow,
+              cinema = isModern,
+              // Touch handled by parent overlay (single gesture handler).
+              onSeek = { },
+              onSeekFinished = { },
+              loopStart = loopStart,
+              loopEnd = loopEnd,
+              chaptersInSeekbar = showChapters,
+              cacheRanges = cacheRanges,
+              forwardCacheDuration = forwardCacheDuration,
+              isLeanSeekCacheEnabled = isLeanSeekCacheEnabled,
+            )
+          }
         }
       }
 
@@ -1212,22 +1232,25 @@ fun StandardSeekbar(
     )
 
     val isThick = seekbarStyle == SeekbarStyle.Thick
+    val isGlow = seekbarStyle == SeekbarStyle.Glow
     // Cinema keeps the Classic row and timers, but the rail reads like an
     // edit timeline: hairline track and a thin vertical playhead rather than
     // a round knob. Thick stays exactly as the user configured it.
-    val isCinemaRail = cinema && !isThick
+    val isCinemaRail = cinema && !isThick && !isGlow
     val baseTrackHeight = if (isThick) 16.dp else if (isCinemaRail) 3.dp else 4.dp
     val trackHeightDp = (if (isThick) baseTrackHeight * heightFraction else baseTrackHeight) * scrubThickness
     val thumbWidth =
         when {
             isCinemaRail -> if (isScrubbing) 4.dp else 2.dp
             isThick -> 6.dp
+            isGlow -> if (isScrubbing) 12.dp else 9.dp
             else -> 14.dp
         }
     val thumbHeight =
         when {
             isCinemaRail -> if (isScrubbing) 18.dp else 12.dp
             isThick -> 16.dp * scrubThickness
+            isGlow -> if (isScrubbing) 12.dp else 9.dp
             else -> 14.dp
         }
     val thumbShape =
@@ -1236,7 +1259,7 @@ fun StandardSeekbar(
             isThick -> RoundedCornerShape(3.dp)
             else -> CircleShape
         }
-    val thumbColor = if (isCinemaRail) Color.White else primaryColor
+    val thumbColor = if (isCinemaRail || isGlow) Color.White else primaryColor
     val unplayedTrackColor =
         if (isCinemaRail) Color.White.copy(alpha = 0.20f) else primaryColor.copy(alpha = 0.3f)
 
@@ -1455,7 +1478,53 @@ fun StandardSeekbar(
                 // 2. Played
                 val playedEnd = if (isThick) thumbGapStart else playedPx
                 if (playedEnd > 0) {
-                    drawRangeWithGaps(0f, playedEnd, chapterGaps, primaryColor)
+                    if (isGlow) {
+                        val centerY = trackHeight / 2f
+                        val outerH = trackHeight + 10.dp.toPx()
+                        drawRoundRect(
+                            color = primaryColor.copy(alpha = 0.16f),
+                            topLeft = Offset(0f, centerY - outerH / 2f),
+                            size = Size(playedEnd, outerH),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(outerH / 2f),
+                        )
+                        val innerH = trackHeight + 5.dp.toPx()
+                        drawRoundRect(
+                            color = primaryColor.copy(alpha = 0.30f),
+                            topLeft = Offset(0f, centerY - innerH / 2f),
+                            size = Size(playedEnd, innerH),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(innerH / 2f),
+                        )
+                        val glowBrush = Brush.horizontalGradient(
+                            0.0f to primaryColor,
+                            0.72f to androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.38f),
+                            1.0f to Color.White,
+                            startX = 0f,
+                            endX = playedEnd,
+                        )
+                        drawRoundRect(
+                            brush = glowBrush,
+                            topLeft = Offset(0f, 0f),
+                            size = Size(playedEnd, trackHeight),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(outerRadius),
+                        )
+                        val tipCenter = Offset(playedEnd, centerY)
+                        val haloRadius = if (isScrubbing) 14.dp.toPx() else 10.dp.toPx()
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.65f),
+                                    primaryColor.copy(alpha = 0.35f),
+                                    Color.Transparent,
+                                ),
+                                center = tipCenter,
+                                radius = haloRadius,
+                            ),
+                            radius = haloRadius,
+                            center = tipCenter,
+                        )
+                    } else {
+                        drawRangeWithGaps(0f, playedEnd, chapterGaps, primaryColor)
+                    }
                 }
 
                 // 3. A-B Loop Indicators

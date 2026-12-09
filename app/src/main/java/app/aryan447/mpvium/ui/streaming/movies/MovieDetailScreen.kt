@@ -160,6 +160,7 @@ data class MovieDetailScreen(
     val introSkipRepository = koinInject<IntroSkipRepository>()
     val appearancePreferences = koinInject<AppearancePreferences>()
     val showDetailPoster by appearancePreferences.showDetailPoster.collectAsState()
+    val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
     val coroutineScope = rememberCoroutineScope()
 
     var movie by remember { mutableStateOf<LocalMovie?>(null) }
@@ -446,7 +447,7 @@ data class MovieDetailScreen(
         val heroImageUrl = if (useClassicLandscapePoster) {
           backdropUrl
         } else {
-          alternatePortraitPoster ?: backdropUrl ?: currentMovie.posterUrl
+          backdropUrl ?: alternatePortraitPoster ?: currentMovie.posterUrl
         }
         val heroHeight = when {
           isTv -> 340.dp
@@ -469,12 +470,16 @@ data class MovieDetailScreen(
         val metadataLine = remember(currentMovie) {
           (listOf("Movie") + currentMovie.genres.take(2)).joinToString(" · ")
         }
-        val techSummaryLine = remember(currentMovie) {
+        val techSummaryLine = remember(currentMovie, showPosterRatings) {
           listOfNotNull(
             currentMovie.year?.takeIf { it.isNotBlank() },
             currentMovie.video.durationFormatted.takeIf { it.isNotBlank() && it != "0s" },
-            currentMovie.rating?.takeIf { it > 0f }?.let {
-              "★ ${String.format(java.util.Locale.US, "%.1f", it)}"
+            if (showPosterRatings) {
+              currentMovie.rating?.takeIf { it > 0f }?.let {
+                "★ ${String.format(java.util.Locale.US, "%.1f", it)}"
+              }
+            } else {
+              null
             },
           ).joinToString(" · ")
         }

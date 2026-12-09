@@ -93,6 +93,9 @@ class PlayerPreferences(
   // Clean title style, shown when the master toggle is on. Two lines is the default.
   val titleMode = preferenceStore.getEnum("player_title_mode", PlayerTitleMode.TwoLine)
 
+  // Replace show/movie title text in player controls with its official title logo when available.
+  val showPlayerTitleLogo = preferenceStore.getBoolean("show_player_title_logo", false)
+
   val autoPiPOnNavigation = preferenceStore.getBoolean("auto_pip_on_navigation", false)
 
   val keepScreenOnWhenPaused = preferenceStore.getBoolean("keep_screen_on_when_paused", false)

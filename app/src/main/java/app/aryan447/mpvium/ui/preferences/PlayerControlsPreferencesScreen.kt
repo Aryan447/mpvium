@@ -612,6 +612,7 @@ object PlayerControlsPreferencesScreen : Screen {
       SeekbarStyle.Standard -> "Classic thin track"
       SeekbarStyle.Wavy -> "Playful squiggle"
       SeekbarStyle.Thick -> "Bold full-height bar"
+      SeekbarStyle.Glow -> "Luminous gradient & bloom"
     }
 
   /**
@@ -765,6 +766,58 @@ object PlayerControlsPreferencesScreen : Screen {
             cap = StrokeCap.Round,
           )
         }
+        SeekbarStyle.Glow -> {
+          val trackHeight = 4.5.dp.toPx()
+          val radius = CornerRadius(trackHeight / 2f)
+          val top = centerY - trackHeight / 2f
+          drawRoundRect(
+            color = unplayed,
+            topLeft = Offset(0f, top),
+            size = Size(totalWidth, trackHeight),
+            cornerRadius = radius,
+          )
+          // Soft ambient bloom
+          drawRoundRect(
+            color = played.copy(alpha = 0.22f),
+            topLeft = Offset(0f, centerY - (trackHeight + 6.dp.toPx()) / 2f),
+            size = Size(progressPx, trackHeight + 6.dp.toPx()),
+            cornerRadius = CornerRadius((trackHeight + 6.dp.toPx()) / 2f),
+          )
+          // Gradient fill to luminous white tip
+          val glowBrush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+            0.0f to played,
+            0.70f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.35f),
+            1.0f to androidx.compose.ui.graphics.Color.White,
+            startX = 0f,
+            endX = progressPx,
+          )
+          drawRoundRect(
+            brush = glowBrush,
+            topLeft = Offset(0f, top),
+            size = Size(progressPx, trackHeight),
+            cornerRadius = radius,
+          )
+          val tipCenter = Offset(progressPx, centerY)
+          val haloRadius = 8.dp.toPx()
+          drawCircle(
+            brush = androidx.compose.ui.graphics.Brush.radialGradient(
+              colors = listOf(
+                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.65f),
+                played.copy(alpha = 0.30f),
+                androidx.compose.ui.graphics.Color.Transparent,
+              ),
+              center = tipCenter,
+              radius = haloRadius,
+            ),
+            radius = haloRadius,
+            center = tipCenter,
+          )
+          drawCircle(
+            color = androidx.compose.ui.graphics.Color.White,
+            radius = trackHeight / 2f + 1.5.dp.toPx(),
+            center = tipCenter,
+          )
+        }
       }
     }
   }
@@ -867,6 +920,58 @@ object PlayerControlsPreferencesScreen : Screen {
             strokeWidth = strokeWidth,
             cap = StrokeCap.Round,
           )
+        }
+        SeekbarStyle.Glow -> {
+          val trackWidth = 4.5.dp.toPx()
+          val radius = CornerRadius(trackWidth / 2f)
+          drawRoundRect(
+            color = unplayed,
+            topLeft = Offset(centerX - trackWidth / 2f, 0f),
+            size = Size(trackWidth, size.height),
+            cornerRadius = radius,
+          )
+          val playedHeight = size.height - levelY
+          if (playedHeight > 0.5f) {
+            drawRoundRect(
+              color = played.copy(alpha = 0.24f),
+              topLeft = Offset(centerX - (trackWidth + 6.dp.toPx()) / 2f, levelY),
+              size = Size(trackWidth + 6.dp.toPx(), playedHeight),
+              cornerRadius = CornerRadius((trackWidth + 6.dp.toPx()) / 2f),
+            )
+            val glowBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
+              0.0f to androidx.compose.ui.graphics.Color.White,
+              0.30f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.35f),
+              1.0f to played,
+              startY = levelY,
+              endY = size.height,
+            )
+            drawRoundRect(
+              brush = glowBrush,
+              topLeft = Offset(centerX - trackWidth / 2f, levelY),
+              size = Size(trackWidth, playedHeight),
+              cornerRadius = radius,
+            )
+            val tipCenter = Offset(centerX, levelY)
+            val haloRadius = 8.dp.toPx()
+            drawCircle(
+              brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                colors = listOf(
+                  androidx.compose.ui.graphics.Color.White.copy(alpha = 0.65f),
+                  played.copy(alpha = 0.30f),
+                  androidx.compose.ui.graphics.Color.Transparent,
+                ),
+                center = tipCenter,
+                radius = haloRadius,
+              ),
+              radius = haloRadius,
+              center = tipCenter,
+            )
+            drawCircle(
+              color = androidx.compose.ui.graphics.Color.White,
+              radius = trackWidth / 2f + 1.5.dp.toPx(),
+              center = tipCenter,
+            )
+          }
         }
       }
     }

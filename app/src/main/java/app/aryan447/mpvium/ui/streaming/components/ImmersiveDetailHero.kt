@@ -80,6 +80,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.palette.graphics.Palette
 import app.aryan447.mpvium.domain.media.model.Video
+import app.aryan447.mpvium.ui.theme.glassButtonContainerColor
+import app.aryan447.mpvium.ui.theme.glassButtonContentColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -146,8 +148,8 @@ fun ImmersiveDetailHero(
   onAmbientColorResolved?.invoke(ambientColor)
 
   val heroTextColor = if (isDark) Color.White else Color(0xFF111114)
-  val pillContainerColor = if (isDark) Color.White else Color(0xFF111114)
-  val pillContentColor = if (isDark) Color(0xFF111114) else Color.White
+  val pillContainerColor = glassButtonContainerColor(MaterialTheme.colorScheme.primary)
+  val pillContentColor = glassButtonContentColor(MaterialTheme.colorScheme.onPrimary)
   val sideButtonColor = heroTextColor.copy(alpha = 0.16f)
 
   Column(

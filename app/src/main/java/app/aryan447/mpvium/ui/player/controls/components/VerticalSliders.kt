@@ -27,7 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
@@ -118,6 +120,7 @@ private fun VerticalBar(
     SeekbarStyle.Standard -> StandardVerticalBar(animatedFraction, animatedOverflow, modifier)
     SeekbarStyle.Wavy -> WavyVerticalBar(animatedFraction, animatedOverflow, modifier)
     SeekbarStyle.Thick -> ThickVerticalBar(animatedFraction, animatedOverflow, modifier)
+    SeekbarStyle.Glow -> GlowVerticalBar(animatedFraction, animatedOverflow, modifier)
   }
 }
 
@@ -269,6 +272,99 @@ private fun WavyVerticalBar(
       strokeWidth = strokeWidth,
       cap = StrokeCap.Round,
     )
+  }
+}
+
+@Composable
+private fun GlowVerticalBar(
+  fraction: Float,
+  overflowFraction: Float,
+  modifier: Modifier = Modifier,
+) {
+  val primary = MaterialTheme.colorScheme.primary
+  val overflowColor = MaterialTheme.colorScheme.errorContainer
+  Canvas(modifier = modifier.height(120.dp).width(24.dp)) {
+    val trackWidth = 5.dp.toPx()
+    val centerX = size.width / 2f
+    val levelY = (size.height * (1f - fraction)).coerceIn(0f, size.height)
+    val trackRadius = androidx.compose.ui.geometry.CornerRadius(trackWidth / 2f)
+
+    // Unplayed track
+    drawRoundRect(
+      color = primary.copy(alpha = 0.22f),
+      topLeft = Offset(centerX - trackWidth / 2f, 0f),
+      size = Size(trackWidth, size.height),
+      cornerRadius = trackRadius,
+    )
+
+    val playedHeight = size.height - levelY
+    if (playedHeight > 0.5f) {
+      // Soft ambient bloom along the active bar
+      val outerGlowWidth = trackWidth + 10.dp.toPx()
+      drawRoundRect(
+        color = primary.copy(alpha = 0.16f),
+        topLeft = Offset(centerX - outerGlowWidth / 2f, levelY),
+        size = Size(outerGlowWidth, playedHeight),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(outerGlowWidth / 2f),
+      )
+      val innerGlowWidth = trackWidth + 5.dp.toPx()
+      drawRoundRect(
+        color = primary.copy(alpha = 0.30f),
+        topLeft = Offset(centerX - innerGlowWidth / 2f, levelY),
+        size = Size(innerGlowWidth, playedHeight),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(innerGlowWidth / 2f),
+      )
+
+      // Luminous gradient from primary (bottom) to bright white (top tip)
+      val tipBrush = Brush.verticalGradient(
+        0.0f to Color.White,
+        0.28f to lerp(primary, Color.White, 0.35f),
+        1.0f to primary,
+        startY = levelY,
+        endY = size.height,
+      )
+      drawRoundRect(
+        brush = tipBrush,
+        topLeft = Offset(centerX - trackWidth / 2f, levelY),
+        size = Size(trackWidth, playedHeight),
+        cornerRadius = trackRadius,
+      )
+    }
+
+    // Volume-boost overflow from the bottom
+    val overflowHeight = size.height * overflowFraction
+    if (overflowFraction > 0f && overflowHeight > 0.5f) {
+      drawRoundRect(
+        color = overflowColor,
+        topLeft = Offset(centerX - trackWidth / 2f, size.height - overflowHeight),
+        size = Size(trackWidth, overflowHeight),
+        cornerRadius = trackRadius,
+      )
+    }
+
+    // Radial bloom + bright white cap at the active level
+    if (fraction > 0.005f) {
+      val tipCenter = Offset(centerX, levelY)
+      val haloRadius = 11.dp.toPx()
+      drawCircle(
+        brush = Brush.radialGradient(
+          colors = listOf(
+            Color.White.copy(alpha = 0.60f),
+            primary.copy(alpha = 0.30f),
+            Color.Transparent,
+          ),
+          center = tipCenter,
+          radius = haloRadius,
+        ),
+        radius = haloRadius,
+        center = tipCenter,
+      )
+      drawCircle(
+        color = Color.White,
+        radius = trackWidth / 2f + 1.5.dp.toPx(),
+        center = tipCenter,
+      )
+    }
   }
 }
 

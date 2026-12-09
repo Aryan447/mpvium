@@ -515,14 +515,16 @@ fun PlayerControls(
 
         val rawMediaTitle by viewModel.rawMediaTitleFlow.collectAsState()
         val showEpisodeHeader by playerPreferences.showEpisodeHeader.collectAsState()
+        val showPlayerTitleLogo by playerPreferences.showPlayerTitleLogo.collectAsState()
         val titleMode by playerPreferences.titleMode.collectAsState()
         val metadataRepository = koinInject<app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository>()
         // TMDB episode name from the local metadata cache (no network). Stays null
         // when the filename already carries the name or nothing is cached.
         var tmdbEpisodeTitle by remember { mutableStateOf<String?>(null) }
+        var playerTitleLogoUrl by remember { mutableStateOf<String?>(null) }
         val lookupRaw = rawMediaTitle?.takeIf { it.isNotBlank() }
           ?: activity.getTitleForControls()
-        LaunchedEffect(lookupRaw) {
+        LaunchedEffect(lookupRaw, showPlayerTitleLogo) {
           val raw = lookupRaw
           val info = app.aryan447.mpvium.utils.media.MediaInfoParser.parse(raw)
           if (info.type != "tv" || !info.episodeTitle.isNullOrBlank()) {
@@ -537,6 +539,18 @@ fun PlayerControls(
             } else {
               null
             }
+          }
+          playerTitleLogoUrl = if (showPlayerTitleLogo && info.title.isNotBlank()) {
+            runCatching {
+              metadataRepository.fetchTitleLogo(
+                title = info.title,
+                year = info.year?.toString(),
+                isTv = info.type == "tv",
+                tmdbId = null,
+              )
+            }.getOrNull()
+          } else {
+            null
           }
         }
         val topTitle by remember(rawMediaTitle, activity, showEpisodeHeader, titleMode, tmdbEpisodeTitle) {
@@ -994,6 +1008,7 @@ fun PlayerControls(
             onToggleInvertDuration = cycleDurationTimerMode,
             mediaTitle = lookupRaw,
             tmdbEpisodeTitle = tmdbEpisodeTitle,
+            titleLogoUrl = if (showPlayerTitleLogo) playerTitleLogoUrl else null,
             showEpisodeHeader = showEpisodeHeader,
             titleMode = titleMode,
             topRightButtons = topRightButtons,

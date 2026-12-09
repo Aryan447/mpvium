@@ -323,6 +323,14 @@ object SearchablePreferences {
                 screen = PlayerPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "player.title_logo",
+                titleRes = R.string.pref_player_title_logo_title,
+                summaryRes = R.string.pref_player_title_logo_summary,
+                keywords = listOf("logo", "title", "player", "artwork", "font", "clearlogo"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "player.auto_pip",
                 titleRes = R.string.pref_auto_pip_title,
                 summaryRes = R.string.pref_auto_pip_summary,

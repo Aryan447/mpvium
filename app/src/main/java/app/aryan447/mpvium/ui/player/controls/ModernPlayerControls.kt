@@ -44,9 +44,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -55,6 +57,9 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
+import app.aryan447.mpvium.ui.streaming.components.StreamingImage
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
@@ -193,6 +198,7 @@ fun ModernPlayerControls(
   onToggleInvertDuration: () -> Unit,
   mediaTitle: String = "",
   tmdbEpisodeTitle: String? = null,
+  titleLogoUrl: String? = null,
   showEpisodeHeader: Boolean = true,
   titleMode: PlayerTitleMode = PlayerTitleMode.TwoLine,
   topRightButtons: List<PlayerButton> = emptyList(),
@@ -567,16 +573,15 @@ fun ModernPlayerControls(
                   .clip(RoundedCornerShape(4.dp))
                   .then(titleRowClickModifier),
               ) {
-                Text(
-                  text = cleanTitle.title,
-                  style = MaterialTheme.typography.titleLarge.copy(
+                PlayerTitleTextOrLogo(
+                  title = cleanTitle.title,
+                  logoUrl = titleLogoUrl,
+                  textStyle = MaterialTheme.typography.titleLarge.copy(
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 19.sp,
                     shadow = Shadow(color = Color.Black.copy(alpha = 0.6f), blurRadius = 6f),
                   ),
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
                 )
                 if (canOpenTitleSheet) {
                   Icon(
@@ -605,16 +610,15 @@ fun ModernPlayerControls(
                   .clip(RoundedCornerShape(4.dp))
                   .then(titleRowClickModifier),
               ) {
-                Text(
-                  text = displayText,
-                  style = MaterialTheme.typography.titleLarge.copy(
+                PlayerTitleTextOrLogo(
+                  title = displayText,
+                  logoUrl = if (showEpisodeHeader && cleanTitle != null) titleLogoUrl else null,
+                  textStyle = MaterialTheme.typography.titleLarge.copy(
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 19.sp,
                     shadow = Shadow(color = Color.Black.copy(alpha = 0.6f), blurRadius = 6f),
                   ),
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
                 )
                 if (canOpenTitleSheet) {
                   Icon(
@@ -2241,10 +2245,40 @@ fun ModernSeekbarTrack(
         // 3. Played progress track (themed with MaterialTheme.colorScheme.primary)
         val playedWidth = playedFraction * w
         if (playedWidth > 0.5f) {
-          val playedPath = Path().apply {
-            addRoundRect(RoundRect(0f, 0f, playedWidth, h, cornerRadius))
+          if (seekbarStyle == SeekbarStyle.Glow) {
+            // Soft ambient bloom around the active bar
+            val outerGlowH = h + 10.dp.toPx()
+            drawRoundRect(
+              color = themePrimary.copy(alpha = 0.16f),
+              topLeft = Offset(0f, centerY - outerGlowH / 2f),
+              size = Size(playedWidth, outerGlowH),
+              cornerRadius = CornerRadius(outerGlowH / 2f),
+            )
+            val innerGlowH = h + 5.dp.toPx()
+            drawRoundRect(
+              color = themePrimary.copy(alpha = 0.30f),
+              topLeft = Offset(0f, centerY - innerGlowH / 2f),
+              size = Size(playedWidth, innerGlowH),
+              cornerRadius = CornerRadius(innerGlowH / 2f),
+            )
+            // Luminous gradient from theme primary to bright white tip
+            val glowBrush = Brush.horizontalGradient(
+              0.0f to themePrimary,
+              0.72f to androidx.compose.ui.graphics.lerp(themePrimary, Color.White, 0.38f),
+              1.0f to Color.White,
+              startX = 0f,
+              endX = playedWidth,
+            )
+            val playedPath = Path().apply {
+              addRoundRect(RoundRect(0f, 0f, playedWidth, h, cornerRadius))
+            }
+            drawPath(playedPath, glowBrush)
+          } else {
+            val playedPath = Path().apply {
+              addRoundRect(RoundRect(0f, 0f, playedWidth, h, cornerRadius))
+            }
+            drawPath(playedPath, themePrimary)
           }
-          drawPath(playedPath, themePrimary)
         }
 
         // 4. Chapter ticks (gaps) - strictly gated by chaptersInSeekbar preference
@@ -2263,8 +2297,29 @@ fun ModernSeekbarTrack(
           }
         }
 
-        // 5. Thumb indicator when dragging or focused
-        if ((isDragging || isSeekbarFocused) && playedWidth > 0.5f) {
+        // 5. Thumb / Glow tip indicator
+        if (seekbarStyle == SeekbarStyle.Glow && playedWidth > 0.5f) {
+          val tipCenter = Offset(playedWidth.coerceIn(0f, w), h / 2f)
+          val haloRadius = if (isDragging || isSeekbarFocused) 15.dp.toPx() else 11.dp.toPx()
+          drawCircle(
+            brush = Brush.radialGradient(
+              colors = listOf(
+                Color.White.copy(alpha = 0.65f),
+                themePrimary.copy(alpha = 0.35f),
+                Color.Transparent,
+              ),
+              center = tipCenter,
+              radius = haloRadius,
+            ),
+            radius = haloRadius,
+            center = tipCenter,
+          )
+          drawCircle(
+            color = Color.White,
+            radius = (h / 2f) + if (isDragging || isSeekbarFocused) 2.5.dp.toPx() else 1.5.dp.toPx(),
+            center = tipCenter,
+          )
+        } else if ((isDragging || isSeekbarFocused) && playedWidth > 0.5f) {
           drawCircle(
             color = Color.White,
             radius = (h / 2f) + 2.5.dp.toPx(),
@@ -2306,6 +2361,48 @@ fun ModernSeekbarTrack(
           fontSize = 12.sp,
         )
       }
+    }
+  }
+}
+
+@Composable
+private fun PlayerTitleTextOrLogo(
+  title: String,
+  logoUrl: String?,
+  textStyle: TextStyle,
+  modifier: Modifier = Modifier,
+) {
+  var logoLoaded by remember(logoUrl) { mutableStateOf(false) }
+  var logoAspectRatio by remember(logoUrl) { mutableFloatStateOf(3f) }
+
+  Box(
+    modifier = modifier,
+    contentAlignment = Alignment.CenterStart,
+  ) {
+    if (!logoLoaded || logoUrl.isNullOrBlank()) {
+      Text(
+        text = title,
+        style = textStyle,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
+    if (!logoUrl.isNullOrBlank()) {
+      StreamingImage(
+        url = logoUrl,
+        contentScale = ContentScale.Fit,
+        contentDescription = title,
+        maxDimensionPx = 400,
+        showPlaceholder = false,
+        onBitmapLoaded = { bmp ->
+          logoAspectRatio = (bmp.width.toFloat() / bmp.height.coerceAtLeast(1)).coerceIn(1f, 8f)
+          logoLoaded = true
+        },
+        modifier = Modifier
+          .heightIn(max = 42.dp)
+          .widthIn(max = 240.dp)
+          .aspectRatio(logoAspectRatio, matchHeightConstraintsFirst = true),
+      )
     }
   }
 }

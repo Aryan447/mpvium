@@ -549,7 +549,7 @@ data class SeriesDetailScreen(
         val heroImageUrl = if (useClassicLandscapePoster) {
           backdropUrl
         } else {
-          alternatePortraitPoster ?: backdropUrl ?: currentSeries.posterUrl
+          backdropUrl ?: alternatePortraitPoster ?: currentSeries.posterUrl
         }
         val heroHeight = when {
           isTv -> 340.dp
@@ -561,13 +561,17 @@ data class SeriesDetailScreen(
         val metadataLine = remember(currentSeries) {
           (listOf("TV Show") + currentSeries.genres.take(2)).joinToString(" · ")
         }
-        val techSummaryLine = remember(currentSeries, playNext) {
+        val techSummaryLine = remember(currentSeries, playNext, showPosterRatings) {
           listOfNotNull(
             currentSeries.year?.takeIf { it.isNotBlank() },
             playNext?.video?.durationFormatted?.takeIf { it.isNotBlank() && it != "0s" },
             "${currentSeries.seasonCount} ${if (currentSeries.seasonCount == 1) "Season" else "Seasons"}",
-            currentSeries.rating?.takeIf { it > 0f }?.let {
-              "★ ${String.format(java.util.Locale.US, "%.1f", it)}"
+            if (showPosterRatings) {
+              currentSeries.rating?.takeIf { it > 0f }?.let {
+                "★ ${String.format(java.util.Locale.US, "%.1f", it)}"
+              }
+            } else {
+              null
             },
           ).joinToString(" · ")
         }

@@ -376,6 +376,7 @@ fun StreamingHeroCarousel(
   modifier: Modifier = Modifier,
   heroHeight: Dp = Dp.Unspecified,
   previewArtworkBrush: Brush? = null,
+  showRating: Boolean = false,
 ) {
   if (seriesList.isEmpty()) return
 
@@ -390,7 +391,7 @@ fun StreamingHeroCarousel(
     if (configuration.screenWidthDp >= 600 && isLandscape) {
       (configuration.screenHeightDp * 0.62f).dp.coerceIn(320.dp, 460.dp)
     } else {
-      500.dp
+      540.dp
     }
   }
   val haptic = LocalHapticFeedback.current
@@ -398,8 +399,8 @@ fun StreamingHeroCarousel(
   val backgroundColor = MaterialTheme.colorScheme.background
   val isDark = backgroundColor.luminance() < 0.5f
   val heroTextColor = if (isDark) Color.White else Color(0xFF111114)
-  val pillContainerColor = if (isDark) Color.White else Color(0xFF111114)
-  val pillContentColor = if (isDark) Color(0xFF111114) else Color.White
+  val pillContainerColor = glassButtonContainerColor(MaterialTheme.colorScheme.primary)
+  val pillContentColor = glassButtonContentColor(MaterialTheme.colorScheme.onPrimary)
 
   Box(
     modifier = modifier
@@ -413,7 +414,7 @@ fun StreamingHeroCarousel(
       val series = seriesList[page]
       val pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
       val fallbackVideo = series.nextEpisodeToWatch?.video ?: series.seasons.values.firstOrNull()?.firstOrNull()?.video
-      val imageUrl = series.posterUrl ?: series.backdropUrl
+      val imageUrl = series.backdropUrl ?: series.posterUrl
 
       var loadedBitmap by remember(imageUrl, series.id) { mutableStateOf<Bitmap?>(null) }
       var resolvedAmbient by remember(imageUrl, series.id, isDark) { mutableStateOf(backgroundColor) }
@@ -492,29 +493,6 @@ fun StreamingHeroCarousel(
             },
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          val badgeLabel = when {
-            series.lastWatchedEpisode != null && !series.lastWatchedEpisode.isWatched ->
-              "Continue ${series.lastWatchedEpisode.formattedEpisodeTag}"
-            series.seasonCount > 0 ->
-              "${series.seasonCount} ${if (series.seasonCount == 1) "Season" else "Seasons"}"
-            else -> null
-          }
-          if (badgeLabel != null) {
-            Surface(
-              shape = CircleShape,
-              color = Color.Black.copy(alpha = 0.45f),
-              border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
-            ) {
-              Text(
-                text = badgeLabel,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-              )
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-          }
-
           val titleLogoUrl = remember(series.id, series.logoUrl) { mutableStateOf(series.logoUrl) }
           LaunchedEffect(series.id, series.tmdbId, series.logoUrl) {
             if (titleLogoUrl.value == null && !isInspection && metadataRepository != null) {
@@ -540,7 +518,9 @@ fun StreamingHeroCarousel(
           val metadataParts = buildList {
             add("TV Show")
             series.year?.takeIf { it.isNotBlank() }?.let { add(it) }
-            series.rating?.let { add("★ ${String.format("%.1f", it)}") }
+            if (showRating) {
+              series.rating?.takeIf { it > 0f }?.let { add("★ ${String.format(java.util.Locale.US, "%.1f", it)}") }
+            }
           }
           Spacer(modifier = Modifier.height(6.dp))
           Text(

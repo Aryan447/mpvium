@@ -292,6 +292,23 @@ object PlayerPreferencesScreen : Screen {
                     )
                   },
                 )
+
+                PreferenceDivider()
+
+                val showPlayerTitleLogo by preferences.showPlayerTitleLogo.collectAsState()
+                HapticSwitchPreference(
+                  value = showPlayerTitleLogo,
+                  onValueChange = preferences.showPlayerTitleLogo::set,
+                  icon = { PreferenceRowIcon(icon = Icons.Outlined.TextFields) },
+                  title = { Text(text = stringResource(R.string.pref_player_title_logo_title)) },
+                  summary = {
+                    Text(
+                      text = stringResource(R.string.pref_player_title_logo_summary),
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  },
+                  modifier = Modifier.settingsHighlightTarget(highlightState, "player.title_logo"),
+                )
               }
 
               PreferenceDivider()

@@ -44,6 +44,8 @@
 
 - Added a Stream Quality selector (Auto, Highest, Data Saver, 4K, 2K, 1080p, 720p, 480p, 240p, 144p) in the player menu for YouTube and network streams.
 - A unified slider to configure the player controls auto-hide delay, including a "Never" option to keep controls visible until manually toggled.
+- Added **Glow** style option for the player seekbar, volume slider, and brightness slider with a luminous gradient fill, soft bloom, and glowing tip.
+- Added **Show title logo in player** setting under Settings → Player (off by default) to replace the player title text with the show or movie's official logo.
 
 ### Changed
 
@@ -55,6 +57,7 @@
 - Updated the Standard-style vertical volume and brightness sliders to match the Modern player's clean pill seekbar without a thumb dot.
 - Updated the Home screen to default to a swipeable full-bleed featured hero carousel with parallax transitions and capsule page indicators, with Speed Binge turned off by default.
 - Added official transparent title logos from TMDB on the Home hero carousel and Movie/Series Detail hero screens, falling back cleanly to text when unavailable.
+- Made the Home screen edge-to-edge, removed the category filter chips, unified top actions into a 3-dot menu, made featured and detail Play buttons theme-aware, preferred textless backdrop art on hero banners, and removed the extra season/episode badge pill.
 
 ### Fixed
 
@@ -67,3 +70,4 @@
 - Fixed incorrect settings search navigation in TV layout, where results could lead to the wrong settings (Player Layout screen only).
 - Fixed the Movie and Series Detail hero gradient turning into a washed-out light-grey fog, tightened its height to keep artwork clear, and fixed the MORE/LESS synopsis pill overlapping text.
 - Fixed a crash when tapping or using gestures on the video while playing with the Media3 decoder.
+- Fixed hero ratings showing when **Show poster ratings** is disabled, fixed official title logo fetching, and fixed the MediaInfo preview sheet requiring two swipes to dismiss.

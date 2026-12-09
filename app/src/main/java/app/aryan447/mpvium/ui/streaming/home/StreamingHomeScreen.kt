@@ -23,12 +23,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -47,13 +49,19 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
@@ -63,6 +71,7 @@ import app.aryan447.mpvium.ui.theme.glassButtonContentColor
 import app.aryan447.mpvium.ui.theme.glassChrome
 import app.aryan447.mpvium.ui.theme.glassFrostColor
 import app.aryan447.mpvium.ui.theme.glassHazeStyle
+import app.aryan447.mpvium.ui.theme.glassMenuContainerColor
 import app.aryan447.mpvium.ui.theme.glassRimColor
 import app.aryan447.mpvium.ui.theme.glassSheen
 import app.aryan447.mpvium.ui.theme.glassSearchBarColors
@@ -165,6 +174,7 @@ object StreamingHomeScreen : Screen {
     val foldersPreferences = koinInject<FoldersPreferences>()
     val showSpeedBinge by appearancePreferences.showSpeedBinge.collectAsState()
     val showFeaturedHero by appearancePreferences.showFeaturedHero.collectAsState()
+    val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
     val homeSectionOrder by appearancePreferences.homeSectionOrder.collectAsState()
     val showContinueWatching by appearancePreferences.showContinueWatching.collectAsState()
     val showContinueListening by appearancePreferences.showContinueListening.collectAsState()
@@ -197,164 +207,27 @@ object StreamingHomeScreen : Screen {
       viewModel.setSearching(false)
     }
 
+    val isHeroShowing = showFeaturedHero &&
+      !state.isSearching &&
+      !state.isLoading &&
+      (state.heroSeries != null || state.series.isNotEmpty())
+    var homeMenuExpanded by remember { mutableStateOf(false) }
+
     Scaffold(
       containerColor = Color.Transparent,
-      topBar = {
-        val isGlass = LocalGlass.current
-        val glassHaze = rememberGlassHazeState()
-        val glassStyle = glassHazeStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
-        if (state.isSearching) {
-          SearchBar(
-            inputField = {
-              SearchBarDefaults.InputField(
-                query = state.searchQuery,
-                onQueryChange = { viewModel.setSearchQuery(it) },
-                onSearch = {},
-                expanded = false,
-                onExpandedChange = {},
-                placeholder = { Text(stringResource(R.string.home_search_hint)) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) },
-                trailingIcon = {
-                  IconButton(onClick = { viewModel.setSearching(false) }) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close))
-                  }
-                },
-              )
-            },
-            expanded = false,
-            onExpandedChange = {},
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp, vertical = 6.dp),
-            colors = glassSearchBarColors(),
-            shape = RoundedCornerShape(28.dp),
-            tonalElevation = 6.dp,
-          ) {}
-        } else {
-          TopAppBar(
-            title = {
-              Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                  Text(
-                    text = "mpvium",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                      fontWeight = FontWeight.Black,
-                      letterSpacing = (-0.5).sp,
-                    ),
-                    color = MaterialTheme.colorScheme.primary,
-                  )
-                  Spacer(modifier = Modifier.width(6.dp))
-                  val themeBadge = themeBadgeLabel()
-                  if (themeBadge != null) {
-                    Surface(
-                      color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                      shape = RoundedCornerShape(6.dp)
-                    ) {
-                      Text(
-                        text = themeBadge,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                          fontWeight = FontWeight.Bold,
-                          fontSize = 9.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                      )
-                    }
-                  }
-                }
-                DynamicGreetingText()
-              }
-            },
-            actions = {
-              val dark = isSystemInDarkTheme()
-              val primary = MaterialTheme.colorScheme.primary
-              val iconGlass = Modifier
-                .clip(CircleShape)
-                .background(glassFrostColor(isDark = dark, kind = GlassKind.Chip))
-                .border(1.dp, glassRimColor(dark), CircleShape)
-                .glassSheen(CircleShape, true)
-
-              var refreshFocused by remember { mutableStateOf(false) }
-              IconButton(
-                onClick = { viewModel.refreshMetadata() },
-                modifier = (if (isGlass) iconGlass else Modifier)
-                  .onFocusChanged { refreshFocused = it.isFocused || it.hasFocus }
-                  .clip(CircleShape)
-                  .then(
-                    if (refreshFocused) {
-                      Modifier
-                        .background(primary.copy(alpha = 0.2f), CircleShape)
-                        .border(BorderStroke(2.dp, primary), CircleShape)
-                    } else Modifier
-                  ),
-                colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
-                  contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSurface),
-                ),
-              ) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Refresh details")
-              }
-
-              var searchFocused by remember { mutableStateOf(false) }
-              IconButton(
-                onClick = { viewModel.setSearching(true) },
-                modifier = (if (isGlass) iconGlass else Modifier)
-                  .onFocusChanged { searchFocused = it.isFocused || it.hasFocus }
-                  .clip(CircleShape)
-                  .then(
-                    if (searchFocused) {
-                      Modifier
-                        .background(primary.copy(alpha = 0.2f), CircleShape)
-                        .border(BorderStroke(2.dp, primary), CircleShape)
-                    } else Modifier
-                  ),
-                colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
-                  contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSurface),
-                ),
-              ) {
-                Icon(Icons.Filled.Search, contentDescription = "Search")
-              }
-
-              var settingsFocused by remember { mutableStateOf(false) }
-              IconButton(
-                onClick = { backstack.add(PreferencesScreen) },
-                modifier = (if (isGlass) iconGlass else Modifier)
-                  .onFocusChanged { settingsFocused = it.isFocused || it.hasFocus }
-                  .clip(CircleShape)
-                  .then(
-                    if (settingsFocused) {
-                      Modifier
-                        .background(primary.copy(alpha = 0.2f), CircleShape)
-                        .border(BorderStroke(2.dp, primary), CircleShape)
-                    } else Modifier
-                  ),
-                colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
-                  contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSurface),
-                ),
-              ) {
-                Icon(Icons.Filled.Settings, contentDescription = "Settings")
-              }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-              containerColor = Color.Transparent,
-            ),
-            modifier = Modifier.glassChrome(
-              state = glassHaze,
-              style = glassStyle,
-              shape = RoundedCornerShape(0.dp),
-              enabled = isGlass,
-            ),
-          )
-        }
-      },
+      contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
-      PullRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = { viewModel.refresh() },
-        listState = listState,
+      Box(
         modifier = Modifier
           .fillMaxSize()
           .padding(innerPadding),
       ) {
+        PullRefreshBox(
+          isRefreshing = isRefreshing,
+          onRefresh = { viewModel.refresh() },
+          listState = listState,
+          modifier = Modifier.fillMaxSize(),
+        ) {
         when {
           state.isLoading && state.series.isEmpty() && state.movies.isEmpty() -> {
             Box(
@@ -393,8 +266,10 @@ object StreamingHomeScreen : Screen {
               )
             } else {
               LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = navigationBarHeight + 20.dp, start = 16.dp, end = 16.dp, top = 8.dp),
+                modifier = Modifier
+                  .fillMaxSize()
+                  .statusBarsPadding(),
+                contentPadding = PaddingValues(top = 68.dp, bottom = navigationBarHeight + 20.dp, start = 16.dp, end = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
               ) {
                 if (filteredSeries.isNotEmpty()) {
@@ -506,16 +381,11 @@ object StreamingHomeScreen : Screen {
             LazyColumn(
               state = listState,
               modifier = Modifier.fillMaxSize(),
-              contentPadding = PaddingValues(bottom = navigationBarHeight + 32.dp),
+              contentPadding = PaddingValues(
+                top = if (isHeroShowing) 0.dp else 88.dp,
+                bottom = navigationBarHeight + 32.dp,
+              ),
             ) {
-              // Category Filter Chips
-              item {
-                CategoryChipsRow(
-                  selectedCategory = state.selectedCategory,
-                  onCategorySelect = { viewModel.setCategory(it) },
-                  modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                )
-              }
 
               // Home sections in user order (Appearance > Home). A hidden
               // section stays hidden everywhere, including category filters.
@@ -748,6 +618,7 @@ object StreamingHomeScreen : Screen {
                             onDetailsClick = { hero ->
                               backstack.add(SeriesDetailScreen(hero.id))
                             },
+                            showRating = showPosterRatings,
                           )
                           Spacer(modifier = Modifier.height(16.dp))
                         }
@@ -958,6 +829,131 @@ object StreamingHomeScreen : Screen {
                     }
                   }
                 }
+              }
+            }
+          }
+        }
+        }
+
+        // Transparent floating top bar overlaid edge-to-edge over the hero
+        if (state.isSearching) {
+          SearchBar(
+            inputField = {
+              SearchBarDefaults.InputField(
+                query = state.searchQuery,
+                onQueryChange = { viewModel.setSearchQuery(it) },
+                onSearch = {},
+                expanded = false,
+                onExpandedChange = {},
+                placeholder = { Text(stringResource(R.string.home_search_hint)) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) },
+                trailingIcon = {
+                  IconButton(onClick = { viewModel.setSearching(false) }) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close))
+                  }
+                },
+              )
+            },
+            expanded = false,
+            onExpandedChange = {},
+            modifier = Modifier
+              .align(Alignment.TopCenter)
+              .statusBarsPadding()
+              .fillMaxWidth()
+              .padding(horizontal = 16.dp, vertical = 6.dp),
+            colors = glassSearchBarColors(),
+            shape = RoundedCornerShape(28.dp),
+            tonalElevation = 6.dp,
+          ) {}
+        } else {
+          Row(
+            modifier = Modifier
+              .align(Alignment.TopCenter)
+              .statusBarsPadding()
+              .fillMaxWidth()
+              .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Text(
+                text = "mpvium",
+                style = MaterialTheme.typography.headlineSmall.copy(
+                  fontWeight = FontWeight.Black,
+                  letterSpacing = (-0.5).sp,
+                ),
+                color = if (isHeroShowing) Color.White else MaterialTheme.colorScheme.onSurface,
+              )
+              val themeBadge = themeBadgeLabel()
+              if (themeBadge != null) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Surface(
+                  color = if (isHeroShowing) Color.White.copy(alpha = 0.18f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                  shape = RoundedCornerShape(6.dp),
+                ) {
+                  Text(
+                    text = themeBadge,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                      fontWeight = FontWeight.Bold,
+                      fontSize = 9.sp,
+                    ),
+                    color = if (isHeroShowing) Color.White else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                  )
+                }
+              }
+            }
+
+            Box {
+              FilledTonalIconButton(
+                onClick = { homeMenuExpanded = true },
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                  containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f),
+                  contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+                modifier = Modifier.size(42.dp),
+              ) {
+                Icon(
+                  Icons.Filled.MoreVert,
+                  contentDescription = stringResource(R.string.more_options),
+                )
+              }
+
+              DropdownMenu(
+                expanded = homeMenuExpanded,
+                onDismissRequest = { homeMenuExpanded = false },
+                containerColor = glassMenuContainerColor(MenuDefaults.containerColor),
+              ) {
+                DropdownMenuItem(
+                  text = { Text(stringResource(R.string.search)) },
+                  trailingIcon = {
+                    Icon(Icons.Filled.Search, contentDescription = null)
+                  },
+                  onClick = {
+                    homeMenuExpanded = false
+                    viewModel.setSearching(true)
+                  },
+                )
+                DropdownMenuItem(
+                  text = { Text("Refresh") },
+                  trailingIcon = {
+                    Icon(Icons.Filled.Refresh, contentDescription = null)
+                  },
+                  onClick = {
+                    homeMenuExpanded = false
+                    viewModel.refreshMetadata()
+                  },
+                )
+                DropdownMenuItem(
+                  text = { Text("Settings") },
+                  trailingIcon = {
+                    Icon(Icons.Filled.Settings, contentDescription = null)
+                  },
+                  onClick = {
+                    homeMenuExpanded = false
+                    backstack.add(PreferencesScreen)
+                  },
+                )
               }
             }
           }
