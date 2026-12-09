@@ -776,18 +776,18 @@ object PlayerControlsPreferencesScreen : Screen {
             size = Size(totalWidth, trackHeight),
             cornerRadius = radius,
           )
-          // Soft ambient bloom
+          // Subtle soft edge
           drawRoundRect(
-            color = played.copy(alpha = 0.28f),
-            topLeft = Offset(0f, centerY - (trackHeight + 8.dp.toPx()) / 2f),
-            size = Size(progressPx, trackHeight + 8.dp.toPx()),
-            cornerRadius = CornerRadius((trackHeight + 8.dp.toPx()) / 2f),
+            color = played.copy(alpha = 0.16f),
+            topLeft = Offset(0f, centerY - (trackHeight + 4.dp.toPx()) / 2f),
+            size = Size(progressPx, trackHeight + 4.dp.toPx()),
+            cornerRadius = CornerRadius((trackHeight + 4.dp.toPx()) / 2f),
           )
-          // Gradient fill to luminous white tip
+          // Crisp gradient fill to luminous white tip
           val glowBrush = androidx.compose.ui.graphics.Brush.horizontalGradient(
             0.0f to played,
-            0.65f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.45f),
-            0.95f to androidx.compose.ui.graphics.Color.White,
+            0.72f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.12f),
+            0.92f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.72f),
             1.0f to androidx.compose.ui.graphics.Color.White,
             startX = 0f,
             endX = progressPx,
@@ -799,12 +799,12 @@ object PlayerControlsPreferencesScreen : Screen {
             cornerRadius = radius,
           )
           val tipCenter = Offset(progressPx, centerY)
-          val haloRadius = 10.dp.toPx()
+          val haloRadius = 8.dp.toPx()
           drawCircle(
             brush = androidx.compose.ui.graphics.Brush.radialGradient(
               colors = listOf(
-                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
-                played.copy(alpha = 0.45f),
+                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f),
+                played.copy(alpha = 0.24f),
                 androidx.compose.ui.graphics.Color.Transparent,
               ),
               center = tipCenter,
@@ -929,15 +929,15 @@ object PlayerControlsPreferencesScreen : Screen {
           val playedHeight = size.height - levelY
           if (playedHeight > 0.5f) {
             drawRoundRect(
-              color = played.copy(alpha = 0.28f),
-              topLeft = Offset(centerX - (trackWidth + 8.dp.toPx()) / 2f, levelY),
-              size = Size(trackWidth + 8.dp.toPx(), playedHeight),
-              cornerRadius = CornerRadius((trackWidth + 8.dp.toPx()) / 2f),
+              color = played.copy(alpha = 0.16f),
+              topLeft = Offset(centerX - (trackWidth + 4.dp.toPx()) / 2f, levelY),
+              size = Size(trackWidth + 4.dp.toPx(), playedHeight),
+              cornerRadius = CornerRadius((trackWidth + 4.dp.toPx()) / 2f),
             )
             val glowBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
               0.0f to androidx.compose.ui.graphics.Color.White,
-              0.05f to androidx.compose.ui.graphics.Color.White,
-              0.35f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.45f),
+              0.08f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.72f),
+              0.28f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.12f),
               1.0f to played,
               startY = levelY,
               endY = size.height,
@@ -949,12 +949,12 @@ object PlayerControlsPreferencesScreen : Screen {
               cornerRadius = radius,
             )
             val tipCenter = Offset(centerX, levelY)
-            val haloRadius = 10.dp.toPx()
+            val haloRadius = 8.dp.toPx()
             drawCircle(
               brush = androidx.compose.ui.graphics.Brush.radialGradient(
                 colors = listOf(
-                  androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
-                  played.copy(alpha = 0.45f),
+                  androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f),
+                  played.copy(alpha = 0.24f),
                   androidx.compose.ui.graphics.Color.Transparent,
                 ),
                 center = tipCenter,

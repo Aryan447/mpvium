@@ -1480,31 +1480,17 @@ fun StandardSeekbar(
                 if (playedEnd > 0) {
                     if (isGlow) {
                         val centerY = trackHeight / 2f
-                        val outerH = trackHeight + 14.dp.toPx()
+                        val softEdgeH = trackHeight + 4.dp.toPx()
                         drawRoundRect(
-                            color = primaryColor.copy(alpha = 0.24f),
-                            topLeft = Offset(0f, centerY - outerH / 2f),
-                            size = Size(playedEnd, outerH),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(outerH / 2f),
-                        )
-                        val midH = trackHeight + 8.dp.toPx()
-                        drawRoundRect(
-                            color = primaryColor.copy(alpha = 0.42f),
-                            topLeft = Offset(0f, centerY - midH / 2f),
-                            size = Size(playedEnd, midH),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(midH / 2f),
-                        )
-                        val innerH = trackHeight + 3.dp.toPx()
-                        drawRoundRect(
-                            color = androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.25f).copy(alpha = 0.55f),
-                            topLeft = Offset(0f, centerY - innerH / 2f),
-                            size = Size(playedEnd, innerH),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(innerH / 2f),
+                            color = primaryColor.copy(alpha = 0.16f),
+                            topLeft = Offset(0f, centerY - softEdgeH / 2f),
+                            size = Size(playedEnd, softEdgeH),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(softEdgeH / 2f),
                         )
                         val glowBrush = Brush.horizontalGradient(
                             0.0f to primaryColor,
-                            0.65f to androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.45f),
-                            0.96f to Color.White,
+                            0.72f to androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.12f),
+                            0.92f to androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.72f),
                             1.0f to Color.White,
                             startX = 0f,
                             endX = playedEnd,
@@ -1516,12 +1502,12 @@ fun StandardSeekbar(
                             cornerRadius = androidx.compose.ui.geometry.CornerRadius(outerRadius),
                         )
                         val tipCenter = Offset(playedEnd, centerY)
-                        val haloRadius = if (isScrubbing) 18.dp.toPx() else 14.dp.toPx()
+                        val haloRadius = if (isScrubbing) 13.dp.toPx() else 10.dp.toPx()
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(
-                                    Color.White.copy(alpha = 0.85f),
-                                    primaryColor.copy(alpha = 0.50f),
+                                    Color.White.copy(alpha = 0.55f),
+                                    primaryColor.copy(alpha = 0.24f),
                                     Color.Transparent,
                                 ),
                                 center = tipCenter,

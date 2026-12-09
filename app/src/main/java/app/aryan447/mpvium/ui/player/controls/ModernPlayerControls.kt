@@ -2393,32 +2393,22 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGlowActiveBar(
   isInteracting: Boolean,
 ) {
   val centerY = trackHeight / 2f
-  val outerGlowH = trackHeight + 14.dp.toPx()
+  val tipCenter = Offset(filledWidth, centerY)
+
+  // Subtle soft edge along the active bar
+  val softEdgeH = trackHeight + 4.dp.toPx()
   drawRoundRect(
-    color = primaryColor.copy(alpha = 0.24f),
-    topLeft = Offset(0f, centerY - outerGlowH / 2f),
-    size = Size(filledWidth, outerGlowH),
-    cornerRadius = CornerRadius(outerGlowH / 2f),
-  )
-  val midGlowH = trackHeight + 8.dp.toPx()
-  drawRoundRect(
-    color = primaryColor.copy(alpha = 0.42f),
-    topLeft = Offset(0f, centerY - midGlowH / 2f),
-    size = Size(filledWidth, midGlowH),
-    cornerRadius = CornerRadius(midGlowH / 2f),
-  )
-  val innerGlowH = trackHeight + 3.dp.toPx()
-  drawRoundRect(
-    color = androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.25f).copy(alpha = 0.55f),
-    topLeft = Offset(0f, centerY - innerGlowH / 2f),
-    size = Size(filledWidth, innerGlowH),
-    cornerRadius = CornerRadius(innerGlowH / 2f),
+    color = primaryColor.copy(alpha = 0.16f),
+    topLeft = Offset(0f, centerY - softEdgeH / 2f),
+    size = Size(filledWidth, softEdgeH),
+    cornerRadius = CornerRadius(softEdgeH / 2f),
   )
 
+  // Crisp bar: vibrant primary for most of the track, fading cleanly to white at the tip
   val glowBrush = Brush.horizontalGradient(
     0.0f to primaryColor,
-    0.65f to androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.45f),
-    0.96f to Color.White,
+    0.72f to androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.12f),
+    0.92f to androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.72f),
     1.0f to Color.White,
     startX = 0f,
     endX = filledWidth,
@@ -2430,13 +2420,13 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGlowActiveBar(
     cornerRadius = CornerRadius(trackHeight / 2f),
   )
 
-  val tipCenter = Offset(filledWidth, centerY)
-  val haloRadius = if (isInteracting) 18.dp.toPx() else 14.dp.toPx()
+  // Subtle luminous bloom concentrated at the white tip
+  val haloRadius = if (isInteracting) 13.dp.toPx() else 10.dp.toPx()
   drawCircle(
     brush = Brush.radialGradient(
       colors = listOf(
-        Color.White.copy(alpha = 0.85f),
-        primaryColor.copy(alpha = 0.50f),
+        Color.White.copy(alpha = 0.55f),
+        primaryColor.copy(alpha = 0.24f),
         Color.Transparent,
       ),
       center = tipCenter,

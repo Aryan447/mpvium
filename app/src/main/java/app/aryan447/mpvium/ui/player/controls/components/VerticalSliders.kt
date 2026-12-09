@@ -299,34 +299,20 @@ private fun GlowVerticalBar(
 
     val playedHeight = size.height - levelY
     if (playedHeight > 0.5f) {
-      // Soft ambient bloom along the active bar
-      val outerGlowWidth = trackWidth + 14.dp.toPx()
+      // Subtle soft edge along the active bar
+      val softEdgeWidth = trackWidth + 4.dp.toPx()
       drawRoundRect(
-        color = primary.copy(alpha = 0.24f),
-        topLeft = Offset(centerX - outerGlowWidth / 2f, levelY),
-        size = Size(outerGlowWidth, playedHeight),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(outerGlowWidth / 2f),
-      )
-      val midGlowWidth = trackWidth + 8.dp.toPx()
-      drawRoundRect(
-        color = primary.copy(alpha = 0.42f),
-        topLeft = Offset(centerX - midGlowWidth / 2f, levelY),
-        size = Size(midGlowWidth, playedHeight),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(midGlowWidth / 2f),
-      )
-      val innerGlowWidth = trackWidth + 3.dp.toPx()
-      drawRoundRect(
-        color = lerp(primary, Color.White, 0.25f).copy(alpha = 0.55f),
-        topLeft = Offset(centerX - innerGlowWidth / 2f, levelY),
-        size = Size(innerGlowWidth, playedHeight),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(innerGlowWidth / 2f),
+        color = primary.copy(alpha = 0.16f),
+        topLeft = Offset(centerX - softEdgeWidth / 2f, levelY),
+        size = Size(softEdgeWidth, playedHeight),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(softEdgeWidth / 2f),
       )
 
-      // Luminous gradient from primary (bottom) to bright white (top tip)
+      // Crisp bar: vibrant primary for most of the track, fading cleanly to white at the top tip
       val tipBrush = Brush.verticalGradient(
         0.0f to Color.White,
-        0.04f to Color.White,
-        0.35f to lerp(primary, Color.White, 0.45f),
+        0.08f to lerp(primary, Color.White, 0.72f),
+        0.28f to lerp(primary, Color.White, 0.12f),
         1.0f to primary,
         startY = levelY,
         endY = size.height,
@@ -350,15 +336,15 @@ private fun GlowVerticalBar(
       )
     }
 
-    // Radial bloom at the active tip (no protruding dot)
+    // Subtle luminous bloom concentrated at the white tip (no protruding dot)
     if (fraction > 0.005f) {
       val tipCenter = Offset(centerX, levelY)
-      val haloRadius = 14.dp.toPx()
+      val haloRadius = 10.dp.toPx()
       drawCircle(
         brush = Brush.radialGradient(
           colors = listOf(
-            Color.White.copy(alpha = 0.85f),
-            primary.copy(alpha = 0.50f),
+            Color.White.copy(alpha = 0.55f),
+            primary.copy(alpha = 0.24f),
             Color.Transparent,
           ),
           center = tipCenter,
