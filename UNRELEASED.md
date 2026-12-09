@@ -71,3 +71,4 @@
 - Fixed the Movie and Series Detail hero gradient turning into a washed-out light-grey fog, tightened its height to keep artwork clear, and fixed the MORE/LESS synopsis pill overlapping text.
 - Fixed a crash when tapping or using gestures on the video while playing with the Media3 decoder.
 - Fixed hero ratings showing when **Show poster ratings** is disabled, fixed official title logo fetching, and fixed the MediaInfo preview sheet requiring two swipes to dismiss.
+- Fixed Media3 seekbar scrubbing flashing a loading indicator on every drag frame and triggering transient Source errors.

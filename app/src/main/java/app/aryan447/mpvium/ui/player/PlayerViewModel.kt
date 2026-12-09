@@ -2335,8 +2335,15 @@ class PlayerViewModel(
       val maxDuration = cachedDuration ?: _durationState.value ?: 0
       val clamped = if (maxDuration > 0) position.coerceIn(0, maxDuration) else position.coerceAtLeast(0)
       if (sequence != seekSequence.get()) return false
+      _precisePosition.value = clamped.toFloat()
+      _posState.value = clamped
+      val exact = forceExact || playerPreferences.usePreciseSeeking.get() || (maxDuration in 1 until 120)
       viewModelScope.launch(Dispatchers.Main) {
-        Media3PlayerHolder.current?.seekToSeconds(clamped.toFloat())
+        val media3 = Media3PlayerHolder.current ?: return@launch
+        media3.setScrubbing(isScrubbing)
+        if (!isScrubbing) {
+          media3.seekToSeconds(clamped.toFloat(), exact = exact)
+        }
       }
       return true
     }
