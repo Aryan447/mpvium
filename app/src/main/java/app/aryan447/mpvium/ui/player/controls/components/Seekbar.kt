@@ -1501,21 +1501,6 @@ fun StandardSeekbar(
                             size = Size(playedEnd, trackHeight),
                             cornerRadius = androidx.compose.ui.geometry.CornerRadius(outerRadius),
                         )
-                        val tipCenter = Offset(playedEnd, centerY)
-                        val haloRadius = if (isScrubbing) 13.dp.toPx() else 10.dp.toPx()
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    Color.White.copy(alpha = 0.55f),
-                                    primaryColor.copy(alpha = 0.24f),
-                                    Color.Transparent,
-                                ),
-                                center = tipCenter,
-                                radius = haloRadius,
-                            ),
-                            radius = haloRadius,
-                            center = tipCenter,
-                        )
                     } else {
                         drawRangeWithGaps(0f, playedEnd, chapterGaps, primaryColor)
                     }

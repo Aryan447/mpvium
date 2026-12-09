@@ -335,25 +335,6 @@ private fun GlowVerticalBar(
         cornerRadius = trackRadius,
       )
     }
-
-    // Subtle luminous bloom concentrated at the white tip (no protruding dot)
-    if (fraction > 0.005f) {
-      val tipCenter = Offset(centerX, levelY)
-      val haloRadius = 10.dp.toPx()
-      drawCircle(
-        brush = Brush.radialGradient(
-          colors = listOf(
-            Color.White.copy(alpha = 0.55f),
-            primary.copy(alpha = 0.24f),
-            Color.Transparent,
-          ),
-          center = tipCenter,
-          radius = haloRadius,
-        ),
-        radius = haloRadius,
-        center = tipCenter,
-      )
-    }
   }
 }
 

@@ -2419,20 +2419,4 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGlowActiveBar(
     size = Size(filledWidth, trackHeight),
     cornerRadius = CornerRadius(trackHeight / 2f),
   )
-
-  // Subtle luminous bloom concentrated at the white tip
-  val haloRadius = if (isInteracting) 13.dp.toPx() else 10.dp.toPx()
-  drawCircle(
-    brush = Brush.radialGradient(
-      colors = listOf(
-        Color.White.copy(alpha = 0.55f),
-        primaryColor.copy(alpha = 0.24f),
-        Color.Transparent,
-      ),
-      center = tipCenter,
-      radius = haloRadius,
-    ),
-    radius = haloRadius,
-    center = tipCenter,
-  )
 }

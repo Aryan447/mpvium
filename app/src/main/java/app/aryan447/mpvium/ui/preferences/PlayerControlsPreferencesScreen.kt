@@ -798,21 +798,6 @@ object PlayerControlsPreferencesScreen : Screen {
             size = Size(progressPx, trackHeight),
             cornerRadius = radius,
           )
-          val tipCenter = Offset(progressPx, centerY)
-          val haloRadius = 8.dp.toPx()
-          drawCircle(
-            brush = androidx.compose.ui.graphics.Brush.radialGradient(
-              colors = listOf(
-                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f),
-                played.copy(alpha = 0.24f),
-                androidx.compose.ui.graphics.Color.Transparent,
-              ),
-              center = tipCenter,
-              radius = haloRadius,
-            ),
-            radius = haloRadius,
-            center = tipCenter,
-          )
         }
       }
     }
@@ -947,21 +932,6 @@ object PlayerControlsPreferencesScreen : Screen {
               topLeft = Offset(centerX - trackWidth / 2f, levelY),
               size = Size(trackWidth, playedHeight),
               cornerRadius = radius,
-            )
-            val tipCenter = Offset(centerX, levelY)
-            val haloRadius = 8.dp.toPx()
-            drawCircle(
-              brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                colors = listOf(
-                  androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f),
-                  played.copy(alpha = 0.24f),
-                  androidx.compose.ui.graphics.Color.Transparent,
-                ),
-                center = tipCenter,
-                radius = haloRadius,
-              ),
-              radius = haloRadius,
-              center = tipCenter,
             )
           }
         }
