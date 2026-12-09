@@ -797,6 +797,9 @@ fun ModernTopRightControls(
   modifier: Modifier = Modifier,
 ) {
   val haptic = LocalHapticFeedback.current
+  val appearancePreferences = koinInject<AppearancePreferences>()
+  val volumeSliderStyle by appearancePreferences.volumeSliderStyle.collectAsState()
+  val brightnessSliderStyle by appearancePreferences.brightnessSliderStyle.collectAsState()
   val currentVolume by viewModel.currentVolume.collectAsState()
   val preciseVolume by viewModel.preciseVolume.collectAsState()
   val maxVolume = viewModel.maxVolume.coerceAtLeast(1)
@@ -1030,14 +1033,23 @@ fun ModernTopRightControls(
                   cornerRadius = radius,
                 )
 
-                // Filled active volume with theme primary color
+                // Filled active volume with theme primary color (or Glow style)
                 val filledWidth = volumeFraction * w
                 if (filledWidth > 0.5f) {
-                  drawRoundRect(
-                    color = themePrimary,
-                    size = Size(filledWidth, h),
-                    cornerRadius = radius,
-                  )
+                  if (volumeSliderStyle == SeekbarStyle.Glow) {
+                    drawGlowActiveBar(
+                      filledWidth = filledWidth,
+                      trackHeight = h,
+                      primaryColor = themePrimary,
+                      isInteracting = isVolumeAdjusting,
+                    )
+                  } else {
+                    drawRoundRect(
+                      color = themePrimary,
+                      size = Size(filledWidth, h),
+                      cornerRadius = radius,
+                    )
+                  }
                 }
               }
             }
@@ -1212,14 +1224,23 @@ fun ModernTopRightControls(
                   cornerRadius = radius,
                 )
 
-                // Filled brightness track with theme primary color
+                // Filled brightness track with theme primary color (or Glow style)
                 val filledWidth = brightnessFraction * w
                 if (filledWidth > 0.5f) {
-                  drawRoundRect(
-                    color = themePrimary,
-                    size = Size(filledWidth, h),
-                    cornerRadius = radius,
-                  )
+                  if (brightnessSliderStyle == SeekbarStyle.Glow) {
+                    drawGlowActiveBar(
+                      filledWidth = filledWidth,
+                      trackHeight = h,
+                      primaryColor = themePrimary,
+                      isInteracting = isBrightnessAdjusting,
+                    )
+                  } else {
+                    drawRoundRect(
+                      color = themePrimary,
+                      size = Size(filledWidth, h),
+                      cornerRadius = radius,
+                    )
+                  }
                 }
               }
             }
@@ -2246,33 +2267,12 @@ fun ModernSeekbarTrack(
         val playedWidth = playedFraction * w
         if (playedWidth > 0.5f) {
           if (seekbarStyle == SeekbarStyle.Glow) {
-            // Soft ambient bloom around the active bar
-            val outerGlowH = h + 10.dp.toPx()
-            drawRoundRect(
-              color = themePrimary.copy(alpha = 0.16f),
-              topLeft = Offset(0f, centerY - outerGlowH / 2f),
-              size = Size(playedWidth, outerGlowH),
-              cornerRadius = CornerRadius(outerGlowH / 2f),
+            drawGlowActiveBar(
+              filledWidth = playedWidth,
+              trackHeight = h,
+              primaryColor = themePrimary,
+              isInteracting = isDragging || isSeekbarFocused,
             )
-            val innerGlowH = h + 5.dp.toPx()
-            drawRoundRect(
-              color = themePrimary.copy(alpha = 0.30f),
-              topLeft = Offset(0f, centerY - innerGlowH / 2f),
-              size = Size(playedWidth, innerGlowH),
-              cornerRadius = CornerRadius(innerGlowH / 2f),
-            )
-            // Luminous gradient from theme primary to bright white tip
-            val glowBrush = Brush.horizontalGradient(
-              0.0f to themePrimary,
-              0.72f to androidx.compose.ui.graphics.lerp(themePrimary, Color.White, 0.38f),
-              1.0f to Color.White,
-              startX = 0f,
-              endX = playedWidth,
-            )
-            val playedPath = Path().apply {
-              addRoundRect(RoundRect(0f, 0f, playedWidth, h, cornerRadius))
-            }
-            drawPath(playedPath, glowBrush)
           } else {
             val playedPath = Path().apply {
               addRoundRect(RoundRect(0f, 0f, playedWidth, h, cornerRadius))
@@ -2297,29 +2297,8 @@ fun ModernSeekbarTrack(
           }
         }
 
-        // 5. Thumb / Glow tip indicator
-        if (seekbarStyle == SeekbarStyle.Glow && playedWidth > 0.5f) {
-          val tipCenter = Offset(playedWidth.coerceIn(0f, w), h / 2f)
-          val haloRadius = if (isDragging || isSeekbarFocused) 15.dp.toPx() else 11.dp.toPx()
-          drawCircle(
-            brush = Brush.radialGradient(
-              colors = listOf(
-                Color.White.copy(alpha = 0.65f),
-                themePrimary.copy(alpha = 0.35f),
-                Color.Transparent,
-              ),
-              center = tipCenter,
-              radius = haloRadius,
-            ),
-            radius = haloRadius,
-            center = tipCenter,
-          )
-          drawCircle(
-            color = Color.White,
-            radius = (h / 2f) + if (isDragging || isSeekbarFocused) 2.5.dp.toPx() else 1.5.dp.toPx(),
-            center = tipCenter,
-          )
-        } else if ((isDragging || isSeekbarFocused) && playedWidth > 0.5f) {
+        // 5. Thumb indicator when dragging or focused (Glow uses its luminous tip instead of a dot)
+        if (seekbarStyle != SeekbarStyle.Glow && (isDragging || isSeekbarFocused) && playedWidth > 0.5f) {
           drawCircle(
             color = Color.White,
             radius = (h / 2f) + 2.5.dp.toPx(),
@@ -2405,4 +2384,65 @@ private fun PlayerTitleTextOrLogo(
       )
     }
   }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGlowActiveBar(
+  filledWidth: Float,
+  trackHeight: Float,
+  primaryColor: Color,
+  isInteracting: Boolean,
+) {
+  val centerY = trackHeight / 2f
+  val outerGlowH = trackHeight + 14.dp.toPx()
+  drawRoundRect(
+    color = primaryColor.copy(alpha = 0.24f),
+    topLeft = Offset(0f, centerY - outerGlowH / 2f),
+    size = Size(filledWidth, outerGlowH),
+    cornerRadius = CornerRadius(outerGlowH / 2f),
+  )
+  val midGlowH = trackHeight + 8.dp.toPx()
+  drawRoundRect(
+    color = primaryColor.copy(alpha = 0.42f),
+    topLeft = Offset(0f, centerY - midGlowH / 2f),
+    size = Size(filledWidth, midGlowH),
+    cornerRadius = CornerRadius(midGlowH / 2f),
+  )
+  val innerGlowH = trackHeight + 3.dp.toPx()
+  drawRoundRect(
+    color = androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.25f).copy(alpha = 0.55f),
+    topLeft = Offset(0f, centerY - innerGlowH / 2f),
+    size = Size(filledWidth, innerGlowH),
+    cornerRadius = CornerRadius(innerGlowH / 2f),
+  )
+
+  val glowBrush = Brush.horizontalGradient(
+    0.0f to primaryColor,
+    0.65f to androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.45f),
+    0.96f to Color.White,
+    1.0f to Color.White,
+    startX = 0f,
+    endX = filledWidth,
+  )
+  drawRoundRect(
+    brush = glowBrush,
+    topLeft = Offset(0f, 0f),
+    size = Size(filledWidth, trackHeight),
+    cornerRadius = CornerRadius(trackHeight / 2f),
+  )
+
+  val tipCenter = Offset(filledWidth, centerY)
+  val haloRadius = if (isInteracting) 18.dp.toPx() else 14.dp.toPx()
+  drawCircle(
+    brush = Brush.radialGradient(
+      colors = listOf(
+        Color.White.copy(alpha = 0.85f),
+        primaryColor.copy(alpha = 0.50f),
+        Color.Transparent,
+      ),
+      center = tipCenter,
+      radius = haloRadius,
+    ),
+    radius = haloRadius,
+    center = tipCenter,
+  )
 }
