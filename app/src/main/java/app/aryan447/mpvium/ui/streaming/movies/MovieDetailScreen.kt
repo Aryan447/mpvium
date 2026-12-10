@@ -345,7 +345,11 @@ data class MovieDetailScreen(
               DropdownMenu(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false },
-                containerColor = glassMenuContainerColor(MenuDefaults.containerColor),
+                shape = RoundedCornerShape(20.dp),
+                containerColor = glassMenuContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+                tonalElevation = 3.dp,
+                shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
               ) {
                 DropdownMenuItem(
                   text = { Text(stringResource(if (showDetailPoster) R.string.hide_poster else R.string.show_poster)) },

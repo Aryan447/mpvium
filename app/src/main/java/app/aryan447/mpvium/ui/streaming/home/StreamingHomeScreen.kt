@@ -922,7 +922,11 @@ object StreamingHomeScreen : Screen {
               DropdownMenu(
                 expanded = homeMenuExpanded,
                 onDismissRequest = { homeMenuExpanded = false },
-                containerColor = glassMenuContainerColor(MenuDefaults.containerColor),
+                shape = RoundedCornerShape(20.dp),
+                containerColor = glassMenuContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+                tonalElevation = 3.dp,
+                shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
               ) {
                 DropdownMenuItem(
                   text = { Text(stringResource(R.string.search)) },
