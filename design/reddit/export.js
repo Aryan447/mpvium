@@ -63,10 +63,13 @@ function generateDesktopSvg() {
     </linearGradient>
 
     <!-- Wordmark Gradient: Matches the Frosted Prism palette -->
-    <linearGradient id="wordmark_grad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#D9CCF0" />
-      <stop offset="50%" stop-color="#69E2F5" />
-      <stop offset="100%" stop-color="#B5E8AE" />
+    <linearGradient id="wordmark_grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EAEAF0" />
+      <stop offset="22%" stop-color="#D9CCF0" />
+      <stop offset="42%" stop-color="#A8B7F5" />
+      <stop offset="62%" stop-color="#69E2F5" />
+      <stop offset="80%" stop-color="#B5E8AE" />
+      <stop offset="100%" stop-color="#F7BFA6" />
     </linearGradient>
 
     <!-- Glass Glare Reflection -->
@@ -130,8 +133,8 @@ function generateDesktopSvg() {
   <line x1="0" y1="511" x2="2560" y2="511" stroke="rgba(255, 255, 255, 0.06)" stroke-width="1" />
 
   <!-- Subtle Technical Coordinate Watermark (Left Safe Margin) -->
-  <text x="180" y="488" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" letter-spacing="1.5" fill="#4E445B">MPVIUM // ANDROID MEDIA PLAYER</text>
-  <text x="500" y="488" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" letter-spacing="1.5" fill="#3D3647">GPL-3.0-OR-LATER</text>
+  <text x="180" y="488" font-family="system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="1.5" fill="#4E445B">MPVIUM // ANDROID MEDIA PLAYER</text>
+  <text x="500" y="488" font-family="system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="1.5" fill="#3D3647">GPL-3.0-OR-LATER</text>
 
   <!-- ========================================================= -->
   <!-- RIGHT SIDE: APPLICATION INTERFACE SHOWCASE                -->
@@ -183,7 +186,7 @@ function generateDesktopSvg() {
       <!-- Live Indicator Dot -->
       <circle cx="200" cy="83" r="3.5" fill="#69E2F5" />
       <circle cx="200" cy="83" r="7" fill="none" stroke="#69E2F5" stroke-opacity="0.3" stroke-width="1.2" />
-      <text x="216" y="87" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.5" fill="#DCE8F8">FREE &amp; OPEN SOURCE · POWERED BY LIBMPV</text>
+      <text x="216" y="87" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.5" fill="#DCE8F8">FREE &amp; OPEN SOURCE · POWERED BY LIBMPV</text>
     </g>
 
     <!-- Official Brand Lockup: Official Squircle Icon + Bold Wordmark -->
@@ -195,16 +198,16 @@ function generateDesktopSvg() {
       </g>
 
       <!-- Brand Wordmark -->
-      <text x="298" y="194" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="76" font-weight="900" letter-spacing="-2.5px" fill="#FFFFFF">mpv<tspan fill="url(#wordmark_grad)">ium</tspan></text>
+      <text x="298" y="194" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="76" font-weight="900" letter-spacing="-2.5px" fill="#FFFFFF">mpv<tspan fill="url(#wordmark_grad)" stroke="rgba(255, 255, 255, 0.30)" stroke-width="0.7">ium</tspan></text>
     </g>
 
     <!-- Tagline: "Sane defaults, pro-level control." -->
-    <text x="180" y="264" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="30" font-weight="700" letter-spacing="-0.5px" fill="#F2ECF3">
+    <text x="180" y="264" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="30" font-weight="700" letter-spacing="-0.5px" fill="#F2ECF3">
       Sane defaults, <tspan fill="#A8B7F5">pro-level control.</tspan>
     </text>
 
     <!-- Subtitle / Brand Descriptor -->
-    <text x="180" y="302" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="16.5" font-weight="400" fill="#A8ADB9">
+    <text x="180" y="302" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="16.5" font-weight="400" fill="#A8ADB9">
       The modern Android media player. Material 3 design, background playback, and full mpv power.
     </text>
 
@@ -214,35 +217,35 @@ function generateDesktopSvg() {
       <g transform="translate(0, 0)">
         <rect width="174" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(168, 183, 245, 0.25)" stroke-width="1" />
         <g transform="translate(14, 9)">${icons.play}</g>
-        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">Libmpv Playback</text>
+        <text x="38" y="23" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">Libmpv Playback</text>
       </g>
 
       <!-- Pill 2: Modern Material 3 UI -->
       <g transform="translate(186, 0)">
         <rect width="154" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(168, 183, 245, 0.25)" stroke-width="1" />
         <g transform="translate(14, 9)">${icons.ui}</g>
-        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">Material 3 UI</text>
+        <text x="38" y="23" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">Material 3 UI</text>
       </g>
 
       <!-- Pill 3: Network Streaming -->
       <g transform="translate(352, 0)">
         <rect width="190" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(168, 183, 245, 0.25)" stroke-width="1" />
         <g transform="translate(14, 9)">${icons.stream}</g>
-        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">Network Streaming</text>
+        <text x="38" y="23" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">Network Streaming</text>
       </g>
 
       <!-- Pill 4: Full mpv.conf & Lua -->
       <g transform="translate(554, 0)">
         <rect width="180" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(168, 183, 245, 0.25)" stroke-width="1" />
         <g transform="translate(14, 9)">${icons.config}</g>
-        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">mpv.conf &amp; Lua</text>
+        <text x="38" y="23" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">mpv.conf &amp; Lua</text>
       </g>
 
       <!-- Pill 5: No Ads, No Trackers -->
       <g transform="translate(746, 0)">
         <rect width="206" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(168, 183, 245, 0.25)" stroke-width="1" />
         <g transform="translate(14, 9)">${icons.shield}</g>
-        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">No Ads · No Trackers</text>
+        <text x="38" y="23" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">No Ads · No Trackers</text>
       </g>
     </g>
   </g>
@@ -284,10 +287,13 @@ function generateMobileSvg() {
       <stop offset="100%" stop-color="#F2D2DC" stop-opacity="0" />
     </linearGradient>
 
-    <linearGradient id="mobile_wordmark_grad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#D9CCF0" />
-      <stop offset="50%" stop-color="#69E2F5" />
-      <stop offset="100%" stop-color="#B5E8AE" />
+    <linearGradient id="mobile_wordmark_grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EAEAF0" />
+      <stop offset="22%" stop-color="#D9CCF0" />
+      <stop offset="42%" stop-color="#A8B7F5" />
+      <stop offset="62%" stop-color="#69E2F5" />
+      <stop offset="80%" stop-color="#B5E8AE" />
+      <stop offset="100%" stop-color="#F7BFA6" />
     </linearGradient>
 
     <linearGradient id="mobile_glass_glare" x1="0" y1="0" x2="1" y2="1">
@@ -375,7 +381,7 @@ function generateMobileSvg() {
       <rect x="90" y="58" width="300" height="28" rx="14" fill="rgba(105, 226, 245, 0.08)" stroke="rgba(168, 183, 245, 0.30)" stroke-width="1" />
       <circle cx="108" cy="72" r="3.2" fill="#69E2F5" />
       <circle cx="108" cy="72" r="6" fill="none" stroke="#69E2F5" stroke-opacity="0.3" stroke-width="1.2" />
-      <text x="124" y="76" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="700" letter-spacing="1.4" fill="#DCE8F8">LIBMPV · ANDROID MEDIA PLAYER</text>
+      <text x="124" y="76" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="700" letter-spacing="1.4" fill="#DCE8F8">LIBMPV · ANDROID MEDIA PLAYER</text>
     </g>
 
     <!-- Brand Lockup: Official App Icon + High Legibility Wordmark -->
@@ -386,16 +392,16 @@ function generateMobileSvg() {
       </g>
 
       <!-- Wordmark -->
-      <text x="194" y="172" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="64" font-weight="900" letter-spacing="-2px" fill="#FFFFFF">mpv<tspan fill="url(#mobile_wordmark_grad)">ium</tspan></text>
+      <text x="194" y="172" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="64" font-weight="900" letter-spacing="-2px" fill="#FFFFFF">mpv<tspan fill="url(#mobile_wordmark_grad)" stroke="rgba(255, 255, 255, 0.30)" stroke-width="0.6">ium</tspan></text>
     </g>
 
     <!-- Tagline: Large & High Contrast -->
-    <text x="90" y="232" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.4px" fill="#F2ECF3">
+    <text x="90" y="232" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.4px" fill="#F2ECF3">
       Sane defaults, <tspan fill="#A8B7F5">pro-level control.</tspan>
     </text>
 
     <!-- Clean Subtitle Descriptor -->
-    <text x="90" y="268" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="500" fill="#A8ADB9">
+    <text x="90" y="268" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="500" fill="#A8ADB9">
       Free &amp; open source · Material 3 design · Ad-free
     </text>
 
@@ -405,21 +411,21 @@ function generateMobileSvg() {
       <g transform="translate(0, 0)">
         <rect width="148" height="34" rx="9" fill="rgba(255, 255, 255, 0.05)" stroke="rgba(168, 183, 245, 0.26)" stroke-width="1" />
         <g transform="translate(12, 8)">${icons.play}</g>
-        <text x="36" y="22" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F4">Libmpv Core</text>
+        <text x="36" y="22" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F4">Libmpv Core</text>
       </g>
 
       <!-- Pill 2 -->
       <g transform="translate(160, 0)">
         <rect width="168" height="34" rx="9" fill="rgba(255, 255, 255, 0.05)" stroke="rgba(168, 183, 245, 0.26)" stroke-width="1" />
         <g transform="translate(12, 8)">${icons.config}</g>
-        <text x="36" y="22" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F4">Full mpv.conf</text>
+        <text x="36" y="22" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F4">Full mpv.conf</text>
       </g>
 
       <!-- Pill 3 -->
       <g transform="translate(340, 0)">
         <rect width="144" height="34" rx="9" fill="rgba(255, 255, 255, 0.05)" stroke="rgba(168, 183, 245, 0.26)" stroke-width="1" />
         <g transform="translate(12, 8)">${icons.shield}</g>
-        <text x="36" y="22" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F4">100% Private</text>
+        <text x="36" y="22" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F4">100% Private</text>
       </g>
     </g>
   </g>

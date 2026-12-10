@@ -42,15 +42,15 @@ html[data-theme="dynamic"] {
 }
 
 html[data-theme="aura"] {
-  --bg: #121316;
-  --surface: #1a1c21;
-  --surface2: #232630;
-  --primary: #c2c7d6;
-  --secondary: #c3c7cc;
-  --tertiary: #d7c1cf;
-  --text: #eef0f4;
-  --muted: #a8adb9;
-  --border: #33373f;
+  --bg: #080a0f;
+  --surface: #10141e;
+  --surface2: #171d2b;
+  --primary: #69e2f5;
+  --secondary: #a8b7f5;
+  --tertiary: #f7bfa6;
+  --text: #eef2f8;
+  --muted: #9aa7bd;
+  --border: #263044;
 }
 
 html[data-theme="noir"] {
@@ -198,13 +198,31 @@ html[data-theme="rosepine"] {
 }
 
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.6;
   transition:
     background 0.4s,
     color 0.4s;
+}
+
+.prism-ium {
+  background: linear-gradient(
+    135deg,
+    #eaeaf0 0%,
+    #d9ccf0 22%,
+    #a8b7f5 42%,
+    #69e2f5 62%,
+    #b5e8ae 80%,
+    #f7bfa6 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.6px rgba(255, 255, 255, 0.35);
+  filter: drop-shadow(0 0 18px rgba(105, 226, 245, 0.28))
+    drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
 }
 
 /* Cinema film-strip divider from the original page */
