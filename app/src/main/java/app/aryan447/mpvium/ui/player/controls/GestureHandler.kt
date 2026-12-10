@@ -293,9 +293,9 @@ fun GestureHandler(
   val subtitleProfileRepository = koinInject<SubtitleProfileRepository>()
   val panelShown by viewModel.panelShown.collectAsState()
   val allowGesturesInPanels by playerPreferences.allowGesturesInPanels.collectAsState()
-  val paused by MpvPlayer.mpv.propFlow<Boolean>("pause").collectAsState()
-  val duration by MpvPlayer.mpv.propFlow<Int>("duration").collectAsState()
-  val playbackSpeed by MpvPlayer.mpv.propFlow<Float>("speed").collectAsState()
+  val paused by viewModel.pausedFlow.collectAsState()
+  val duration by viewModel.durationFlow.collectAsState()
+  val playbackSpeed by viewModel.playbackSpeedFlow.collectAsState()
   val controlsShown by viewModel.controlsShown.collectAsState()
   val areControlsLocked by viewModel.areControlsLocked.collectAsState()
   val seekAmount by viewModel.doubleTapSeekAmount.collectAsState()
@@ -317,6 +317,7 @@ fun GestureHandler(
   val holdSpeedWhenLocked by playerPreferences.holdSpeedWhenLocked.collectAsState()
   val brightnessGesture by playerPreferences.brightnessGesture.collectAsState()
   val volumeGesture by playerPreferences.volumeGesture.collectAsState()
+  val usePreciseVolume by playerPreferences.usePreciseVolume.collectAsState()
   val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
   val pinchToZoomGesture by playerPreferences.pinchToZoomGesture.collectAsState()
   val pinchToResizeSubtitles by playerPreferences.pinchToResizeSubtitles.collectAsState()
@@ -600,7 +601,7 @@ fun GestureHandler(
           } while (event.changes.any { it.pressed })
         }
       }
-      .pointerInput(areControlsLocked, holdSpeedWhenLocked, multipleSpeedGesture, holdGestureMode, brightnessGesture, volumeGesture, swapVolumeAndBrightness, verticalSwipeSensitivity, volumeBoostingCap) {
+      .pointerInput(areControlsLocked, holdSpeedWhenLocked, multipleSpeedGesture, holdGestureMode, brightnessGesture, volumeGesture, usePreciseVolume, swapVolumeAndBrightness, verticalSwipeSensitivity, volumeBoostingCap) {
         val speedHoldAllowedWhileLocked = holdSpeedWhenLocked && holdGestureMode == HoldGestureMode.SpeedBoost && multipleSpeedGesture > 0f
         if (areControlsLocked && !speedHoldAllowedWhileLocked) return@pointerInput
 
@@ -620,14 +621,17 @@ fun GestureHandler(
           var startingY = 0f
           var mpvVolumeStartingY = 0f
           var originalVolume = viewModel.currentVolume.value
+          var originalPreciseVolume = viewModel.currentVolumePercent()
           var originalMPVVolume: Int? = MpvPlayer.mpv.getPropertyInt("volume") ?: 100
           var originalBrightness = viewModel.currentBrightness.value
           var lastVolumeValue = originalVolume
+          var lastPreciseVolume = originalPreciseVolume
           var lastMPVVolumeValue = originalMPVVolume ?: 100
           var lastBrightnessValue = originalBrightness
           val sensitivity = verticalSwipeSensitivity.coerceIn(0.25f, 3f)
           val brightnessGestureSens = 0.001f * sensitivity
           val volumeGestureSens = 0.017f * sensitivity
+          val preciseVolumeSens = (0.017f * 100f / viewModel.maxVolume.coerceAtLeast(1)) * sensitivity
           val mpvVolumeGestureSens = 0.017f * sensitivity
 
           // Original speed for long press
@@ -649,9 +653,11 @@ fun GestureHandler(
           var holdStartingY = 0f
           var holdMpvStartingY = 0f
           var holdBaseVolume = viewModel.currentVolume.value
+          var holdBasePreciseVolume = viewModel.currentVolumePercent()
           var holdBaseMPVVolume = MpvPlayer.mpv.getPropertyInt("volume") ?: 100
           var holdBaseBrightness = viewModel.currentBrightness.value
           var holdLastVolume = holdBaseVolume
+          var holdLastPreciseVolume = holdBasePreciseVolume
           var holdLastMPVVolume = holdBaseMPVVolume
           var holdLastBrightness = holdBaseBrightness
           var subtitleDragStartSubPos = subtitlesPreferences.subPos.get()
@@ -796,9 +802,11 @@ fun GestureHandler(
                       holdStartingY = 0f
                       holdMpvStartingY = 0f
                       holdBaseVolume = viewModel.currentVolume.value
+                      holdBasePreciseVolume = viewModel.currentVolumePercent()
                       holdBaseMPVVolume = MpvPlayer.mpv.getPropertyInt("volume") ?: holdLastMPVVolume
                       holdBaseBrightness = viewModel.currentBrightness.value
                       holdLastVolume = holdBaseVolume
+                      holdLastPreciseVolume = holdBasePreciseVolume
                       holdLastMPVVolume = holdBaseMPVVolume
                       holdLastBrightness = holdBaseBrightness
                       haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -819,6 +827,7 @@ fun GestureHandler(
                         // jumps when crossing between them.
                         val boostingUp = volumeBoostingCap > 0 &&
                           holdLastVolume == viewModel.maxVolume &&
+                          (!usePreciseVolume || holdLastMPVVolume >= 100) &&
                           holdLastMPVVolume - 100 < volumeBoostingCap && movingUp
                         val boostingDown = volumeBoostingCap > 0 &&
                           holdLastVolume == viewModel.maxVolume &&
@@ -839,6 +848,25 @@ fun GestureHandler(
                           if (newMPVVolume != holdLastMPVVolume) {
                             viewModel.changeMPVVolumeTo(newMPVVolume)
                             holdLastMPVVolume = newMPVVolume
+                          }
+                        } else if (usePreciseVolume) {
+                          if (holdStartingY == 0f) {
+                            holdMpvStartingY = 0f
+                            holdBaseMPVVolume = MpvPlayer.mpv.getPropertyInt("volume") ?: holdLastMPVVolume
+                            holdBasePreciseVolume = viewModel.currentVolumePercent()
+                            holdStartingY = currentPosition.y
+                          }
+                          val newPreciseVolume = calculateNewVerticalGestureValue(
+                            holdBasePreciseVolume,
+                            holdStartingY,
+                            currentPosition.y,
+                            preciseVolumeSens,
+                          ).coerceIn(viewModel.volumePercentRange())
+                          if (newPreciseVolume != holdLastPreciseVolume) {
+                            viewModel.changePreciseVolumeTo(newPreciseVolume)
+                            holdLastPreciseVolume = newPreciseVolume
+                            holdLastVolume = viewModel.currentVolume.value
+                            holdLastMPVVolume = MpvPlayer.mpv.getPropertyInt("volume") ?: holdLastMPVVolume
                           }
                         } else {
                           if (holdStartingY == 0f) {
@@ -917,9 +945,11 @@ fun GestureHandler(
                           startingY = 0f
                           mpvVolumeStartingY = 0f
                           originalVolume = viewModel.currentVolume.value
+                          originalPreciseVolume = viewModel.currentVolumePercent()
                           originalMPVVolume = MpvPlayer.mpv.getPropertyInt("volume") ?: 100
                           originalBrightness = viewModel.currentBrightness.value
                           lastVolumeValue = originalVolume
+                          lastPreciseVolume = originalPreciseVolume
                           lastMPVVolumeValue = originalMPVVolume ?: 100
                           lastBrightnessValue = originalBrightness
                         }
@@ -977,6 +1007,7 @@ fun GestureHandler(
                           val liveMpvVolume = MpvPlayer.mpv.getPropertyInt("volume") ?: 100
                           val isIncreasingVolumeBoost: (Float) -> Boolean = {
                             volumeBoostingCap > 0 && liveSystemVolume == viewModel.maxVolume &&
+                              (!usePreciseVolume || liveMpvVolume >= 100) &&
                               liveMpvVolume - 100 < volumeBoostingCap && amount < 0
                           }
                           val isDecreasingVolumeBoost: (Float) -> Boolean = {
@@ -1001,6 +1032,26 @@ fun GestureHandler(
                             if (newMPVVolume != lastMPVVolumeValue) {
                               viewModel.changeMPVVolumeTo(newMPVVolume)
                               lastMPVVolumeValue = newMPVVolume
+                            }
+                          } else if (usePreciseVolume) {
+                            if (startingY == 0f) {
+                              mpvVolumeStartingY = 0f
+                              originalMPVVolume = MpvPlayer.mpv.getPropertyInt("volume") ?: liveMpvVolume
+                              originalPreciseVolume = viewModel.currentVolumePercent()
+                              startingY = currentPosition.y
+                            }
+                            val newPreciseVolume = calculateNewVerticalGestureValue(
+                              originalPreciseVolume,
+                              startingY,
+                              currentPosition.y,
+                              preciseVolumeSens,
+                            ).coerceIn(viewModel.volumePercentRange())
+
+                            if (newPreciseVolume != lastPreciseVolume) {
+                              viewModel.changePreciseVolumeTo(newPreciseVolume)
+                              lastPreciseVolume = newPreciseVolume
+                              lastVolumeValue = viewModel.currentVolume.value
+                              lastMPVVolumeValue = MpvPlayer.mpv.getPropertyInt("volume") ?: liveMpvVolume
                             }
                           } else {
                             if (startingY == 0f) {
@@ -1094,6 +1145,7 @@ fun GestureHandler(
                       isVerticalGestureActive = false
                       startingY = 0f
                       lastVolumeValue = viewModel.currentVolume.value
+                      lastPreciseVolume = viewModel.currentVolumePercent()
                       lastMPVVolumeValue = MpvPlayer.mpv.getPropertyInt("volume") ?: 100
                       lastBrightnessValue = viewModel.currentBrightness.value
                     }
@@ -1160,6 +1212,7 @@ fun GestureHandler(
                 isVerticalGestureActive = false
                 startingY = 0f
                 lastVolumeValue = viewModel.currentVolume.value
+                lastPreciseVolume = viewModel.currentVolumePercent()
                 lastMPVVolumeValue = MpvPlayer.mpv.getPropertyInt("volume") ?: 100
                 lastBrightnessValue = viewModel.currentBrightness.value
               }
@@ -1590,10 +1643,13 @@ fun GestureHandler(
 
                     gestureType = "horizontal_seek"
                     hasStartedSeeking = true
-                    initialVideoPosition =
+                    initialVideoPosition = if (viewModel.isMedia3Active.value) {
+                      viewModel.precisePosition.value
+                    } else {
                       (MpvPlayer.mpv.getPropertyDouble("time-pos")
                         ?: MpvPlayer.mpv.propFlow<Int>("time-pos").value?.toDouble()
                         ?: 0.0).toFloat()
+                    }
 
                     // Pause before seeking to prevent decoder stalls.
                     // Transient: keeps audio focus for an instant resume.
@@ -1624,7 +1680,11 @@ fun GestureHandler(
                     // received it yet. A missing duration must NOT clamp every
                     // forward seek to zero.
                     val maxDuration = (duration?.toFloat()?.takeIf { it > 0f }
-                      ?: MpvPlayer.mpv.getPropertyDouble("duration")?.toFloat()?.takeIf { it > 0f })
+                      ?: if (viewModel.isMedia3Active.value) {
+                        viewModel.preciseDuration.value.takeIf { it > 0f }
+                      } else {
+                        MpvPlayer.mpv.getPropertyDouble("duration")?.toFloat()?.takeIf { it > 0f }
+                      })
                       ?: 0f
 
                     // Stop just short of EOF when duration is known. If duration

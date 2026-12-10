@@ -11,6 +11,7 @@ export const links = {
   discord: "https://discord.gg/g72fmqU7Sw",
   telegram: "https://t.me/mpvium",
   reddit: "https://www.reddit.com/r/mpvium/",
+  buyMeACoffee: "https://buymeacoffee.com/aryan4477",
   screenshotsDir: `https://github.com/${REPO}/tree/main/docs/screenshots`,
 };
 

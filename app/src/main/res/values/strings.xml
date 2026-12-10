@@ -284,6 +284,8 @@
   <string name="pref_player_gestures">Gestures</string>
   <string name="pref_player_gestures_brightness">Brightness gestures</string>
   <string name="pref_player_gestures_volume">Volume gestures</string>
+  <string name="pref_player_use_precise_volume">Precise volume</string>
+  <string name="pref_player_use_precise_volume_summary">Adjust volume in 1% steps with touch gestures instead of system volume steps</string>
   <string name="pref_player_gestures_pinch_to_zoom">Pinch to zoom</string>
   <string name="pref_player_gestures_pinch_to_resize_subtitles">Pinch to resize subtitles</string>
   <string name="pref_player_gestures_pinch_to_resize_subtitles_summary">Pinch on subtitles to change their size; two-finger double-tap to reset</string>
@@ -397,6 +399,8 @@
   <string name="player_sheets_subtitle_pick_title">Pick a title on the left to load subtitles</string>
   <string name="pref_subtitles_subdl_languages">Subtitle Languages</string>
   <string name="all_languages">All (Selective Filtering)</string>
+  <string name="pref_subtitles_keyless_sources">Keyless Sources</string>
+  <string name="subtitle_sources_all">All</string>
   <string name="pref_subtitles_clear_downloads">Clear Subtitle Downloads</string>
   <string name="pref_subtitles_clear_downloads_summary">Delete all files in the current save location</string>
   <string name="pref_subtitles_clear_downloads_confirmation">Are you sure you want to delete all downloaded subtitles? This action cannot be undone.</string>
@@ -507,6 +511,8 @@
   <string name="pref_about_title">About</string>
   <string name="pref_about_summary">Acknowledgments, licenses</string>
   <string name="pref_about_oss_libraries">Libraries</string>
+  <string name="pref_about_support_title">Support mpvium</string>
+  <string name="pref_about_support_summary">Free and ad-free. Buy Me a Coffee or star on GitHub</string>
   <string name="player_sheets_add_ext_sub">Add external subtitles</string>
   <string name="player_sheets_add_ext_audio">Add external audio tracks</string>
   <string name="player_sheets_tracks_off">Off</string>
@@ -535,6 +541,8 @@
   <string name="player_sheets_sub_position">Position</string>
   <string name="pref_subtitles_persist_pos_title">Persist subtitle position</string>
   <string name="pref_subtitles_persist_pos_summary">Save moved subtitle position across all videos</string>
+  <string name="pref_subtitles_auto_position_title">Avoid seekbar overlap</string>
+  <string name="pref_subtitles_auto_position_summary">Automatically move subtitles above the seekbar when player controls are visible</string>
   <string name="pref_subtitles_scope_title">Subtitle scope</string>
   <string name="pref_subtitles_scope_global">Global</string>
   <string name="pref_subtitles_scope_global_summary">Use one position and scale for all videos</string>
@@ -625,9 +633,14 @@
   <string name="discord_url" translatable="false">https://discord.gg/g72fmqU7Sw</string>
   <string name="telegram_url" translatable="false">https://t.me/mpvium</string>
   <string name="reddit_url" translatable="false">https://www.reddit.com/r/mpvium/</string>
+  <string name="support_url" translatable="false">https://mpvium.pages.dev/support</string>
   <string name="swap_the_volume_and_brightness_slider">Swap volume and brightness slider</string>
   <string name="pref_player_display_reduce_player_animation">Reduce player animation</string>
-  <string name="pref_player_display_hide_player_control_time">Hide player control time</string>
+  <string name="pref_behavior_title">Behavior</string>
+  <string name="pref_player_display_hide_player_control_time">Controls auto-hide delay</string>
+  <string name="pref_behavior_never_hide">Never hide</string>
+  <string name="pref_behavior_hide_after">Hide after %1$.1f s</string>
+  <string name="pref_behavior_hide_after_default">Default (%1$.1f s)</string>
   <string name="show_splash_ovals_on_double_tap_to_seek">Show ripple when double tap seeking</string>
   <string name="show_time_on_double_tap_to_seek">Show seek time</string>
   <string name="player_sheets_frame_navigation_title">Frame Navigation</string>
@@ -815,7 +828,8 @@
   <string name="playback_failed_all">Unable to play videos in playlist.</string>
   <string name="youtube_stream_title">YouTube</string>
   <string name="youtube_playback_failed">Unable to play YouTube video.</string>
-  <string name="network_stream_url_placeholder">https://example.com/video.mp4 or YouTube URL</string>
+  <string name="youtube_playlist_failed">Unable to load this YouTube playlist.</string>
+  <string name="network_stream_url_placeholder">https://example.com/video.mp4 or YouTube video/playlist URL</string>
   <string name="clear_search">Clear search</string>
   <string name="pref_appearance_show_detail_poster_title">Show detail screen poster</string>
   <string name="pref_appearance_show_detail_poster_summary">Display poster or backdrop artwork on movie and TV series detail screens</string>
@@ -1059,4 +1073,14 @@
   <string name="mediainfo_track_sub_vtt">WebVTT text subtitles</string>
   <string name="mediainfo_track_sub_generic">Embedded subtitle track</string>
   <string name="mediainfo_track_sub_sdh_note">Includes sound effects and speaker cues (SDH)</string>
+
+  <!-- Playback Engine / Media3 -->
+  <string name="pref_playback_engine">Playback Engine</string>
+  <string name="pref_playback_engine_summary">Choose between libmpv and native Android Media3 for Dolby Vision</string>
+  <string name="pref_playback_engine_auto">Auto (Dolby Vision → Media3)</string>
+  <string name="pref_playback_engine_auto_summary">Uses Media3 for Dolby Vision files and libmpv for everything else</string>
+  <string name="pref_playback_engine_mpv">libmpv</string>
+  <string name="pref_playback_engine_mpv_summary">Always use libmpv (mpv.conf, Lua scripts, shaders, ASS/SSA)</string>
+  <string name="pref_playback_engine_media3">Media3 (Native)</string>
+  <string name="pref_playback_engine_media3_summary">Always use Android Media3 / ExoPlayer for hardware Dolby Vision and HDR</string>
 </resources>

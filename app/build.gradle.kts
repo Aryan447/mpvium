@@ -246,6 +246,12 @@ dependencies {
   implementation(libs.mediainfo.lib)
   implementation(libs.mpv.android.lib)
 
+  // Media3 / ExoPlayer for native hardware Dolby Vision & HDR playback
+  implementation(libs.androidx.media3.common)
+  implementation(libs.androidx.media3.exoplayer)
+  implementation(libs.androidx.media3.ui)
+  implementation(libs.androidx.media3.datasource.okhttp)
+
   // Network protocol libraries
   implementation(libs.smbj)
   implementation(libs.commons.net)

@@ -217,10 +217,10 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                key = "player.controls.hide_control_time",
+                key = "player.behavior.hide_controls",
                 titleRes = R.string.pref_player_display_hide_player_control_time,
-                keywords = listOf("time", "hide", "controls", "disappear", "timeout", "ms"),
-                category = "Appearance",
+                keywords = listOf("time", "hide", "controls", "disappear", "timeout", "delay", "ms", "automatic", "never"),
+                category = "Behavior",
                 screen = PlayerControlsPreferencesScreen,
             ))
 
@@ -332,6 +332,14 @@ object SearchablePreferences {
                 key = "player.gestures.volume",
                 titleRes = R.string.pref_player_gestures_volume,
                 keywords = listOf("volume", "gesture", "swipe", "audio", "sound"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "player.gestures.precise_volume",
+                titleRes = R.string.pref_player_use_precise_volume,
+                summaryRes = R.string.pref_player_use_precise_volume_summary,
+                keywords = listOf("precise", "volume", "gesture", "percent", "fine", "step", "audio"),
                 category = "Player",
                 screen = PlayerPreferencesScreen,
             ))
@@ -558,6 +566,14 @@ object SearchablePreferences {
                 screen = DecoderPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "decoder.engine",
+                titleRes = R.string.pref_playback_engine,
+                summaryRes = R.string.pref_playback_engine_summary,
+                keywords = listOf("media3", "exoplayer", "dolby", "vision", "native", "engine", "mpv"),
+                category = "Decoder",
+                screen = DecoderPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "decoder.default",
                 titleRes = R.string.pref_decoder_default_title,
                 summaryRes = R.string.pref_decoder_default_summary,
@@ -669,6 +685,14 @@ object SearchablePreferences {
                 titleRes = R.string.player_sheets_sub_scale_by_window,
                 summaryRes = R.string.player_sheets_sub_scale_by_window_summary,
                 keywords = listOf("scale", "window", "subtitle", "size", "resize", "fit"),
+                category = "Subtitles",
+                screen = SubtitlesPreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "subtitles.auto_position",
+                titleRes = R.string.pref_subtitles_auto_position_title,
+                summaryRes = R.string.pref_subtitles_auto_position_summary,
+                keywords = listOf("subtitle", "position", "seekbar", "overlap", "controls", "auto", "move"),
                 category = "Subtitles",
                 screen = SubtitlesPreferencesScreen,
             ))
@@ -896,6 +920,14 @@ object SearchablePreferences {
                 titleRes = R.string.pref_about_title,
                 summaryRes = R.string.pref_about_summary,
                 keywords = listOf("about", "version", "licenses", "acknowledgments", "info", "app"),
+                category = "About",
+                screen = AboutScreen,
+            ))
+            add(SearchablePreference(
+                key = "about.support",
+                titleRes = R.string.pref_about_support_title,
+                summaryRes = R.string.pref_about_support_summary,
+                keywords = listOf("support", "donate", "coffee", "star", "github"),
                 category = "About",
                 screen = AboutScreen,
             ))

@@ -1,7 +1,9 @@
 package app.aryan447.mpvium.utils.media
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SubtitleReleaseParserTest {
@@ -32,7 +34,13 @@ class SubtitleReleaseParserTest {
     assertEquals("FGT", parsed.releaseGroup)
     assertEquals(
       listOf("720p", "WEB-DL", "XviD", "AC3", "FGT"),
-      parsed.technicalTags,
+      listOfNotNull(
+        parsed.quality,
+        parsed.source,
+        parsed.videoCodec,
+        parsed.audio,
+        parsed.releaseGroup,
+      ),
     )
   }
 
@@ -120,6 +128,29 @@ class SubtitleReleaseParserTest {
 
     assertEquals("SubsPlease", parsed.releaseGroup)
     assertEquals("1080p", parsed.quality)
+  }
+
+  @Test
+  fun buildsSeparateSeasonAndEpisodeTags() {
+    val episode = SubtitleReleaseParser.parse(
+      "The.Last.of.Us.S02E01.1080p.NF.WEB-DL.DDP5.1.H.264-FGT",
+    )
+    assertEquals("S02", episode.seasonTag)
+    assertEquals("E01", episode.episodeTag)
+
+    val seasonPack = SubtitleReleaseParser.parse("The.Last.of.Us.S02.1080p.WEB-DL-GROUP")
+    assertEquals("S02", seasonPack.seasonTag)
+    assertNull(seasonPack.episodeTag)
+
+    val movie = SubtitleReleaseParser.parse("Spider-Man.Homecoming.2017.1080p.BluRay-GROUP")
+    assertNull(movie.seasonTag)
+    assertNull(movie.episodeTag)
+  }
+
+  @Test
+  fun detectsForcedSubtitles() {
+    assertTrue(SubtitleReleaseParser.parse("Spider-Man.Homecoming.2017.Forced.en.srt").isForced)
+    assertFalse(SubtitleReleaseParser.parse("Spider-Man.Homecoming.2017.1080p-GROUP").isForced)
   }
 
   @Test
