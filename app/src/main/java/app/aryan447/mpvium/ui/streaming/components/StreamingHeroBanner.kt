@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository
+import app.aryan447.mpvium.domain.streaming.model.LocalMovie
 import app.aryan447.mpvium.domain.streaming.model.LocalSeries
 import org.koin.compose.koinInject
 import app.aryan447.mpvium.ui.theme.AppTheme
@@ -362,6 +363,72 @@ fun StreamingHeroBanner(
   }
 }
 
+sealed interface FeaturedHeroItem {
+  val key: String
+  val title: String
+  val originalTitle: String?
+  val year: String?
+  val originalYear: String?
+  val rating: Float?
+  val tmdbId: Int?
+  val logoUrl: String?
+  val imageUrl: String?
+  val fallbackVideo: app.aryan447.mpvium.domain.media.model.Video?
+  val isSeries: Boolean
+  val typeLabel: String
+  val playActionLabel: String
+
+  data class Series(val series: LocalSeries) : FeaturedHeroItem {
+    override val key: String get() = "series_${series.id}"
+    override val title: String get() = series.title
+    override val originalTitle: String? get() = series.originalTitle
+    override val year: String? get() = series.year
+    override val originalYear: String? get() = series.originalYear
+    override val rating: Float? get() = series.rating
+    override val tmdbId: Int? get() = series.tmdbId
+    override val logoUrl: String? get() = series.logoUrl
+    override val imageUrl: String? get() = series.backdropUrl ?: series.posterUrl
+    override val fallbackVideo: app.aryan447.mpvium.domain.media.model.Video?
+      get() = series.nextEpisodeToWatch?.video ?: series.seasons.values.firstOrNull()?.firstOrNull()?.video
+    override val isSeries: Boolean get() = true
+    override val typeLabel: String get() = "TV Show"
+    override val playActionLabel: String
+      get() = when {
+        series.lastWatchedEpisode != null && !series.lastWatchedEpisode.isWatched ->
+          "Resume ${series.lastWatchedEpisode.formattedEpisodeTag}"
+        series.nextEpisodeToWatch != null ->
+          "Play ${series.nextEpisodeToWatch.formattedEpisodeTag}"
+        else -> "Play Show"
+      }
+  }
+
+  data class Movie(val movie: LocalMovie) : FeaturedHeroItem {
+    override val key: String get() = "movie_${movie.video.id}"
+    override val title: String get() = movie.title
+    override val originalTitle: String? get() = movie.originalTitle
+    override val year: String? get() = movie.year
+    override val originalYear: String? get() = movie.originalYear
+    override val rating: Float? get() = movie.rating
+    override val tmdbId: Int? get() = movie.tmdbId
+    override val logoUrl: String? get() = movie.logoUrl
+    override val imageUrl: String? get() = movie.backdropUrl ?: movie.posterUrl
+    override val fallbackVideo: app.aryan447.mpvium.domain.media.model.Video get() = movie.video
+    override val isSeries: Boolean get() = false
+    override val typeLabel: String get() = "Movie"
+    override val playActionLabel: String
+      get() {
+        val isResumable = !movie.isWatched && movie.progressPercentage > 0f && movie.video.duration > 0L
+        return if (isResumable) {
+          val watchedMs = (movie.video.duration * (movie.progressPercentage / 100f)).toLong()
+          val remainingMin = ((movie.video.duration - watchedMs) / 60_000L).coerceAtLeast(1L)
+          "Resume · ${remainingMin}m left"
+        } else {
+          "Play Movie"
+        }
+      }
+  }
+}
+
 /**
  * Full-bleed immersive swipeable hero carousel for the Home screen.
  * Uses a HorizontalPager with subtle image & content parallax, dynamic
@@ -370,15 +437,15 @@ fun StreamingHeroBanner(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun StreamingHeroCarousel(
-  seriesList: List<LocalSeries>,
-  onPlayClick: (LocalSeries) -> Unit,
-  onDetailsClick: (LocalSeries) -> Unit,
+  items: List<FeaturedHeroItem>,
+  onPlayClick: (FeaturedHeroItem) -> Unit,
+  onDetailsClick: (FeaturedHeroItem) -> Unit,
   modifier: Modifier = Modifier,
   heroHeight: Dp = Dp.Unspecified,
   previewArtworkBrush: Brush? = null,
   showRating: Boolean = false,
 ) {
-  if (seriesList.isEmpty()) return
+  if (items.isEmpty()) return
 
   val context = LocalContext.current
   val isInspection = LocalInspectionMode.current
@@ -395,7 +462,7 @@ fun StreamingHeroCarousel(
     }
   }
   val haptic = LocalHapticFeedback.current
-  val pagerState = rememberPagerState(pageCount = { seriesList.size })
+  val pagerState = rememberPagerState(pageCount = { items.size })
   val backgroundColor = MaterialTheme.colorScheme.background
   val isDark = backgroundColor.luminance() < 0.5f
   val heroTextColor = if (isDark) Color.White else Color(0xFF111114)
@@ -411,13 +478,13 @@ fun StreamingHeroCarousel(
       state = pagerState,
       modifier = Modifier.fillMaxSize(),
     ) { page ->
-      val series = seriesList[page]
+      val item = items[page]
       val pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
-      val fallbackVideo = series.nextEpisodeToWatch?.video ?: series.seasons.values.firstOrNull()?.firstOrNull()?.video
-      val imageUrl = series.backdropUrl ?: series.posterUrl
+      val fallbackVideo = item.fallbackVideo
+      val imageUrl = item.imageUrl
 
-      var loadedBitmap by remember(imageUrl, series.id) { mutableStateOf<Bitmap?>(null) }
-      var resolvedAmbient by remember(imageUrl, series.id, isDark) { mutableStateOf(backgroundColor) }
+      var loadedBitmap by remember(imageUrl, item.key) { mutableStateOf<Bitmap?>(null) }
+      var resolvedAmbient by remember(imageUrl, item.key, isDark) { mutableStateOf(backgroundColor) }
 
       LaunchedEffect(loadedBitmap, isDark, backgroundColor) {
         val bmp = loadedBitmap ?: return@LaunchedEffect
@@ -434,7 +501,7 @@ fun StreamingHeroCarousel(
         modifier = Modifier
           .fillMaxSize()
           .clipToBounds()
-          .clickable { onDetailsClick(series) },
+          .clickable { onDetailsClick(item) },
       ) {
         if (previewArtworkBrush != null) {
           Box(
@@ -449,7 +516,7 @@ fun StreamingHeroCarousel(
           StreamingImage(
             url = imageUrl,
             fallbackVideo = fallbackVideo,
-            isSeries = true,
+            isSeries = item.isSeries,
             contentScale = ContentScale.Crop,
             maxDimensionPx = maxOf(
               context.resources.displayMetrics.widthPixels,
@@ -486,27 +553,27 @@ fun StreamingHeroCarousel(
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
             .padding(horizontal = 24.dp)
-            .padding(bottom = if (seriesList.size > 1) 42.dp else 20.dp)
+            .padding(bottom = if (items.size > 1) 42.dp else 20.dp)
             .graphicsLayer {
               translationX = -pageOffset * 48.dp.toPx()
               alpha = (1f - abs(pageOffset) * 1.15f).coerceIn(0f, 1f)
             },
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          val titleLogoUrl = remember(series.id, series.logoUrl) { mutableStateOf(series.logoUrl) }
-          LaunchedEffect(series.id, series.tmdbId, series.logoUrl) {
+          val titleLogoUrl = remember(item.key, item.logoUrl) { mutableStateOf(item.logoUrl) }
+          LaunchedEffect(item.key, item.tmdbId, item.logoUrl) {
             if (titleLogoUrl.value == null && !isInspection && metadataRepository != null) {
               titleLogoUrl.value = metadataRepository.fetchTitleLogo(
-                title = series.originalTitle ?: series.title,
-                year = series.originalYear ?: series.year,
-                isTv = true,
-                tmdbId = series.tmdbId,
+                title = item.originalTitle ?: item.title,
+                year = item.originalYear ?: item.year,
+                isTv = item.isSeries,
+                tmdbId = item.tmdbId,
               )
             }
           }
 
           HeroTitleOrLogo(
-            title = series.title,
+            title = item.title,
             logoUrl = titleLogoUrl.value,
             textStyle = MaterialTheme.typography.headlineLarge.copy(
               fontWeight = FontWeight.ExtraBold,
@@ -516,10 +583,10 @@ fun StreamingHeroCarousel(
           )
 
           val metadataParts = buildList {
-            add("TV Show")
-            series.year?.takeIf { it.isNotBlank() }?.let { add(it) }
+            add(item.typeLabel)
+            item.year?.takeIf { it.isNotBlank() }?.let { add(it) }
             if (showRating) {
-              series.rating?.takeIf { it > 0f }?.let { add("★ ${String.format(java.util.Locale.US, "%.1f", it)}") }
+              item.rating?.takeIf { it > 0f }?.let { add("★ ${String.format(java.util.Locale.US, "%.1f", it)}") }
             }
           }
           Spacer(modifier = Modifier.height(6.dp))
@@ -534,13 +601,7 @@ fun StreamingHeroCarousel(
 
           Spacer(modifier = Modifier.height(16.dp))
 
-          val playActionLabel = when {
-            series.lastWatchedEpisode != null && !series.lastWatchedEpisode.isWatched ->
-              "Resume ${series.lastWatchedEpisode.formattedEpisodeTag}"
-            series.nextEpisodeToWatch != null ->
-              "Play ${series.nextEpisodeToWatch.formattedEpisodeTag}"
-            else -> "Play Show"
-          }
+          val playActionLabel = item.playActionLabel
 
           Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -549,7 +610,7 @@ fun StreamingHeroCarousel(
             Button(
               onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onPlayClick(series)
+                onPlayClick(item)
               },
               shape = CircleShape,
               colors = ButtonDefaults.buttonColors(
@@ -578,7 +639,7 @@ fun StreamingHeroCarousel(
             Surface(
               onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onDetailsClick(series)
+                onDetailsClick(item)
               },
               shape = CircleShape,
               color = heroTextColor.copy(alpha = 0.16f),
@@ -600,7 +661,7 @@ fun StreamingHeroCarousel(
     }
 
     // Anchored capsule + dot page indicator
-    if (seriesList.size > 1) {
+    if (items.size > 1) {
       Row(
         modifier = Modifier
           .align(Alignment.BottomCenter)
@@ -608,7 +669,7 @@ fun StreamingHeroCarousel(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        repeat(seriesList.size) { index ->
+        repeat(items.size) { index ->
           val isSelected = index == pagerState.currentPage
           val dotWidth by animateDpAsState(
             targetValue = if (isSelected) 22.dp else 6.dp,
@@ -682,7 +743,7 @@ private fun StreamingHeroCarouselPreview() {
   MaterialTheme(colorScheme = darkColorScheme(background = Color.Black)) {
     Column(modifier = Modifier.fillMaxSize().background(Color.Black)) {
       StreamingHeroCarousel(
-        seriesList = sampleSeries,
+        items = sampleSeries.map { FeaturedHeroItem.Series(it) },
         onPlayClick = {},
         onDetailsClick = {},
         previewArtworkBrush = Brush.verticalGradient(

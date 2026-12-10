@@ -55,7 +55,7 @@
 - Updated the "What Did They Say?" Clarify Rewind icon to an ear icon so it is distinct from Captions and Rewind 10s.
 - Redesigned both Movie Detail and Series Detail pages across phones, tablets, and Android TV with a full-bleed hero (distinct portrait hero artwork on phones and landscape backdrops on TV/landscape tablets), inline MORE synopsis pill, compact technical badges, season dropdown with horizontal episode cards, and smooth scale-and-fade open/close transitions.
 - Updated the Standard-style vertical volume and brightness sliders to match the Modern player's clean pill seekbar without a thumb dot.
-- Updated the Home screen to default to a swipeable full-bleed featured hero carousel with parallax transitions and capsule page indicators, with Speed Binge turned off by default.
+- Updated the Home screen to default to a swipeable full-bleed featured hero carousel (featuring both TV shows and movies) with parallax transitions and capsule page indicators, with Speed Binge turned off by default.
 - Added official transparent title logos from TMDB on the Home hero carousel and Movie/Series Detail hero screens, falling back cleanly to text when unavailable.
 - Made the Home screen edge-to-edge, removed the category filter chips, unified top actions into a 3-dot menu, made featured and detail Play buttons theme-aware, preferred textless backdrop art on hero banners, and removed the extra season/episode badge pill.
 

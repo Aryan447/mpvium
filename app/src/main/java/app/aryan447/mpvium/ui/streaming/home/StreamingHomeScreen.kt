@@ -136,6 +136,7 @@ import app.aryan447.mpvium.ui.streaming.components.MoviePosterCard
 import app.aryan447.mpvium.ui.streaming.components.SeriesPosterCard
 import app.aryan447.mpvium.ui.streaming.components.SpeedBingeCard
 import app.aryan447.mpvium.ui.streaming.components.SpeedBingeItem
+import app.aryan447.mpvium.ui.streaming.components.FeaturedHeroItem
 import app.aryan447.mpvium.ui.streaming.components.StreamingHeroCarousel
 import app.aryan447.mpvium.domain.streaming.MovieLibraryClassifier
 import app.aryan447.mpvium.domain.streaming.MovieLibraryKind
@@ -596,27 +597,57 @@ object StreamingHomeScreen : Screen {
                   }
 
                   HomeSection.FEATURED -> {
-                    // Full-bleed Featured Hero Carousel (shown in ALL or SERIES mode)
-                    if (showFeaturedHero && (state.selectedCategory == StreamingCategory.ALL || state.selectedCategory == StreamingCategory.SERIES)) {
-                      val featuredSeries = buildList {
-                        state.heroSeries?.let { add(it) }
-                        state.series.forEach { s ->
-                          if (none { it.id == s.id } && size < 8) add(s)
+                    // Full-bleed Featured Hero Carousel (TV Shows and Movies)
+                    if (showFeaturedHero) {
+                      val featuredItems = buildList {
+                        val includeSeries = state.selectedCategory == StreamingCategory.ALL || state.selectedCategory == StreamingCategory.SERIES
+                        val includeMovies = state.selectedCategory == StreamingCategory.ALL || state.selectedCategory == StreamingCategory.MOVIES
+                        val seriesCandidates = if (includeSeries) {
+                          buildList {
+                            state.heroSeries?.let { add(it) }
+                            state.series.forEach { s -> if (none { it.id == s.id }) add(s) }
+                          }
+                        } else {
+                          emptyList()
+                        }
+                        val movieCandidates = if (includeMovies) state.movies else emptyList()
+                        val maxCount = 8
+                        var sIdx = 0
+                        var mIdx = 0
+                        while (size < maxCount && (sIdx < seriesCandidates.size || mIdx < movieCandidates.size)) {
+                          if (sIdx < seriesCandidates.size) {
+                            add(FeaturedHeroItem.Series(seriesCandidates[sIdx++]))
+                          }
+                          if (size < maxCount && mIdx < movieCandidates.size) {
+                            add(FeaturedHeroItem.Movie(movieCandidates[mIdx++]))
+                          }
                         }
                       }
-                      if (featuredSeries.isNotEmpty()) {
+                      if (featuredItems.isNotEmpty()) {
                         item(key = "home_featured") {
                           StreamingHeroCarousel(
-                            seriesList = featuredSeries,
+                            items = featuredItems,
                             onPlayClick = { hero ->
-                              val videoToPlay = hero.nextEpisodeToWatch?.video
-                                ?: hero.seasons.values.firstOrNull()?.firstOrNull()?.video
-                              if (videoToPlay != null) {
-                                MediaUtils.playFile(videoToPlay, context, "hero_play")
+                              when (hero) {
+                                is FeaturedHeroItem.Series -> {
+                                  val videoToPlay = hero.series.nextEpisodeToWatch?.video
+                                    ?: hero.series.seasons.values.firstOrNull()?.firstOrNull()?.video
+                                  if (videoToPlay != null) {
+                                    MediaUtils.playFile(videoToPlay, context, "hero_play")
+                                  }
+                                }
+                                is FeaturedHeroItem.Movie -> {
+                                  MediaUtils.playFile(hero.movie.video, context, "hero_play")
+                                }
                               }
                             },
                             onDetailsClick = { hero ->
-                              backstack.add(SeriesDetailScreen(hero.id))
+                              when (hero) {
+                                is FeaturedHeroItem.Series -> backstack.add(SeriesDetailScreen(hero.series.id))
+                                is FeaturedHeroItem.Movie -> backstack.add(
+                                  MovieDetailScreen(hero.movie.video.id, hero.movie.title, hero.movie.posterUrl),
+                                )
+                              }
                             },
                             showRating = showPosterRatings,
                           )
