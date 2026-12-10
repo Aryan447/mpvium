@@ -447,6 +447,11 @@ class MPVView(
     // otherwise stretch the bitmap canvas onto the video area and distort the
     // text. No effect on square-pixel video or on PGS/text subtitles.
     MpvConfigWriter.setOptionString("stretch-dvd-subs", "yes")
+
+    // Cropped widescreen encodes (e.g. 1920x800) often carry 16:9 PGS/VOBSUB
+    // canvases (1920x1080); matching image-sub resolution to the video keeps
+    // bitmap subtitles anchored at the bottom instead of floating mid-frame.
+    MpvConfigWriter.setOptionString("image-subs-video-resolution", "yes")
   }
 
 

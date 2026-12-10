@@ -62,6 +62,7 @@
 
 ### Fixed
 
+- Fixed PGS and VOBSUB bitmap subtitles appearing too high on cropped widescreen videos by matching image-subtitle resolution to the video frame.
 - Fixed the One-Handed Thumb Arc menu staying visible on screen when player controls are hidden, and improved its spacing above the bottom controls.
 
 - Fixed single-episode series pulling unrelated videos from the same folder into the Now Playing queue.
