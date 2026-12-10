@@ -73,7 +73,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayerFilter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -1853,6 +1855,7 @@ fun PlayerControls(
         }
 
       }
+      }
 
       val gesturePreferences = koinInject<GesturePreferences>()
       val thumbArcEnabled by gesturePreferences.thumbArcEnabled.collectAsState()
@@ -1884,7 +1887,6 @@ fun PlayerControls(
             onDismiss = viewModel::hideTvChapterStrip,
           )
         }
-      }
       }
 
       if (!isTv && thumbArcEnabled && !areControlsLocked && currentSheet == Sheets.None && currentPanel == Panels.None) {
