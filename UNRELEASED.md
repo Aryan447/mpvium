@@ -1,4 +1,5 @@
 ### Added
+- Added an Add to Library button beside Paste and Play in Network → Stream Link so stream URLs can be titled and added to your Titles tab and Home featured banners.
 - Added a 4-second Marked Watched · Undo pill in Series Detail when returning from a video that just crossed the watched threshold.
 - Added Quiet Next Episode Pre-Warm during the last 20 seconds of playback to resolve the next playlist item's metadata and saved state in the background for hitch-free transitions.
 - Added subtle edge scrim breathing so player gradient scrims glide in slightly before controls and fade out softly afterward.

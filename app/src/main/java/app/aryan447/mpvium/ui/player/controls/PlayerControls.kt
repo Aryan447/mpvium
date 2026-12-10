@@ -68,6 +68,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -357,11 +358,10 @@ fun PlayerControls(
     }
   }
 
-  @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
   val scrimSpec = if (controlsShown && !areControlsLocked) {
-    MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    playerControlsEnterAnimationSpec<Float>()
   } else {
-    MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    playerControlsExitAnimationSpec<Float>()
   }
   val transparentOverlay by animateFloatAsState(
     if (controlsShown && !areControlsLocked) .8f else 0f,
@@ -417,57 +417,59 @@ fun PlayerControls(
       var classicPauseButtonHeightPx by remember { mutableIntStateOf(0) }
       var classicBottomRightHeightPx by remember { mutableIntStateOf(0) }
 
+      Box(modifier = modifier.fillMaxSize()) {
+        if (isModern) {
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .graphicsLayer { alpha = (transparentOverlay / 0.8f).coerceIn(0f, 1f) }
+              .drawWithCache {
+                val topAlpha = if (amoledMode) 0.78f else 0.65f
+                val bottomAlpha = if (amoledMode) 0.82f else 0.70f
+                val topScrimHeight = (if (isPortrait) 150.dp else 130.dp).toPx()
+                val bottomScrimHeight = (if (isPortrait) 300.dp else 160.dp).toPx()
+                val topBrush = Brush.verticalGradient(
+                  0.00f to Color.Black.copy(alpha = topAlpha),
+                  0.20f to Color.Black.copy(alpha = topAlpha * 0.85f),
+                  0.40f to Color.Black.copy(alpha = topAlpha * 0.60f),
+                  0.65f to Color.Black.copy(alpha = topAlpha * 0.30f),
+                  0.85f to Color.Black.copy(alpha = topAlpha * 0.10f),
+                  1.00f to Color.Transparent,
+                  startY = 0f,
+                  endY = topScrimHeight,
+                )
+                val bottomBrush = Brush.verticalGradient(
+                  0.00f to Color.Transparent,
+                  0.15f to Color.Black.copy(alpha = bottomAlpha * 0.10f),
+                  0.35f to Color.Black.copy(alpha = bottomAlpha * 0.30f),
+                  0.60f to Color.Black.copy(alpha = bottomAlpha * 0.60f),
+                  0.80f to Color.Black.copy(alpha = bottomAlpha * 0.85f),
+                  1.00f to Color.Black.copy(alpha = bottomAlpha),
+                  startY = size.height - bottomScrimHeight,
+                  endY = size.height,
+                )
+                onDrawBehind {
+                  drawRect(brush = topBrush, size = Size(size.width, topScrimHeight))
+                  drawRect(
+                    brush = bottomBrush,
+                    topLeft = Offset(0f, size.height - bottomScrimHeight),
+                    size = Size(size.width, bottomScrimHeight),
+                  )
+                }
+              },
+          )
+        }
+
       ConstraintLayout(
         modifier =
-          modifier
+          Modifier
             .fillMaxSize()
             .onSizeChanged { size ->
               containerWidthPx = size.width
               containerHeightPx = size.height
             }
             .then(
-              if (isModern) {
-                Modifier.drawBehind {
-                  val alpha = transparentOverlay
-                  if (alpha > 0f) {
-                    val topAlpha = if (amoledMode) 0.78f else 0.65f
-                    val bottomAlpha = if (amoledMode) 0.82f else 0.70f
-                    val topScrimHeight = (if (isPortrait) 150.dp else 130.dp).toPx()
-                    // Portrait stacks seekbar -> transport -> bottom row, so the
-                    // scrim has to reach past the seekbar's new insets.
-                    val bottomScrimHeight = (if (isPortrait) 300.dp else 160.dp).toPx()
-
-                    drawRect(
-                      brush = Brush.verticalGradient(
-                        0.00f to Color.Black.copy(alpha = topAlpha * alpha),
-                        0.20f to Color.Black.copy(alpha = topAlpha * 0.85f * alpha),
-                        0.40f to Color.Black.copy(alpha = topAlpha * 0.60f * alpha),
-                        0.65f to Color.Black.copy(alpha = topAlpha * 0.30f * alpha),
-                        0.85f to Color.Black.copy(alpha = topAlpha * 0.10f * alpha),
-                        1.00f to Color.Transparent,
-                        startY = 0f,
-                        endY = topScrimHeight,
-                      ),
-                      size = Size(size.width, topScrimHeight),
-                    )
-
-                    drawRect(
-                      brush = Brush.verticalGradient(
-                        0.00f to Color.Transparent,
-                        0.15f to Color.Black.copy(alpha = bottomAlpha * 0.10f * alpha),
-                        0.35f to Color.Black.copy(alpha = bottomAlpha * 0.30f * alpha),
-                        0.60f to Color.Black.copy(alpha = bottomAlpha * 0.60f * alpha),
-                        0.80f to Color.Black.copy(alpha = bottomAlpha * 0.85f * alpha),
-                        1.00f to Color.Black.copy(alpha = bottomAlpha * alpha),
-                        startY = size.height - bottomScrimHeight,
-                        endY = size.height,
-                      ),
-                      topLeft = Offset(0f, size.height - bottomScrimHeight),
-                      size = Size(size.width, bottomScrimHeight),
-                    )
-                  }
-                }
-              } else {
+              if (!isModern) {
                 Modifier.background(
                   Brush.verticalGradient(
                     Pair(0f, Color.Black),
@@ -478,6 +480,8 @@ fun PlayerControls(
                   // No vignette in the Glass theme: chrome floats clean over video.
                   alpha = if (LocalGlass.current || !showVignette) 0f else transparentOverlay,
                 )
+              } else {
+                Modifier
               }
             ),
       ) {
@@ -1880,6 +1884,7 @@ fun PlayerControls(
             onDismiss = viewModel::hideTvChapterStrip,
           )
         }
+      }
       }
 
       if (!isTv && thumbArcEnabled && !areControlsLocked && currentSheet == Sheets.None && currentPanel == Panels.None) {

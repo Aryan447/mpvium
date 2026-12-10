@@ -29,4 +29,37 @@ class FoldersPreferences(
 
   // Scan mode: AUTO (scan storage on tab open) vs MANUAL (load snapshot, rescan on pull-to-refresh)
   val libraryScanMode = preferenceStore.getEnum("library_scan_mode", LibraryScanMode.AUTO)
+
+  // Saved stream URLs added to the media library ("<url>\n<title>")
+  val libraryStreamLinks = preferenceStore.getStringSet("library_stream_links", emptySet())
+
+  fun addLibraryStreamLink(url: String, title: String? = null) {
+    val trimmedUrl = url.trim()
+    if (trimmedUrl.isBlank()) return
+    val resolvedTitle = title?.trim()?.takeIf { it.isNotBlank() } ?: deriveStreamTitle(trimmedUrl)
+    val updated = libraryStreamLinks.get()
+      .filterNot { it.substringBefore('\n') == trimmedUrl }
+      .toMutableSet()
+    updated.add("$trimmedUrl\n$resolvedTitle")
+    libraryStreamLinks.set(updated)
+  }
+
+  fun removeLibraryStreamLink(url: String) {
+    val trimmedUrl = url.trim()
+    val updated = libraryStreamLinks.get()
+      .filterNot { it.substringBefore('\n') == trimmedUrl }
+      .toSet()
+    libraryStreamLinks.set(updated)
+  }
+
+  companion object {
+    fun deriveStreamTitle(url: String): String {
+      val clean = url.substringBefore('?').substringBefore('#').trimEnd('/')
+      val segment = clean.substringAfterLast('/', "").trim()
+      val decoded = runCatching { java.net.URLDecoder.decode(segment, "UTF-8") }.getOrDefault(segment)
+      return decoded.takeIf { it.isNotBlank() }
+        ?: runCatching { android.net.Uri.parse(url).host }.getOrNull()?.takeIf { it.isNotBlank() }
+        ?: "Stream Video"
+    }
+  }
 }
