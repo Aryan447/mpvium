@@ -20,7 +20,7 @@
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
 
-        <!-- Iridescent Prism Open-Stroke Play Triangle Glyph (Light Preview) -->
+        <!-- Electric Prism Open-Stroke Play Triangle Glyph (Light Preview) -->
         <path
             android:pathData="M 38.5,27.5 L 74.5,49 Q 83.5,54 74.5,59 L 46.5,76.5 Q 38.5,81 38.5,72.5 L 38.5,44.5"
             android:strokeWidth="8.6"
@@ -31,16 +31,16 @@
                     android:type="sweep"
                     android:centerX="52"
                     android:centerY="54">
-                    <item android:offset="0.000" android:color="#FAD9B0" />
-                    <item android:offset="0.150" android:color="#F8B8B0" />
-                    <item android:offset="0.260" android:color="#ACE8B5" />
-                    <item android:offset="0.340" android:color="#66DCF2" />
-                    <item android:offset="0.410" android:color="#ACB9F5" />
-                    <item android:offset="0.500" android:color="#D9C8EE" />
-                    <item android:offset="0.598" android:color="#E5E5EA" />
-                    <item android:offset="0.675" android:color="#AC8CFF" />
-                    <item android:offset="0.810" android:color="#ED6AD3" />
-                    <item android:offset="1.000" android:color="#FAD9B0" />
+                    <item android:offset="0.000" android:color="#FF8EB8" />
+                    <item android:offset="0.140" android:color="#FF5C93" />
+                    <item android:offset="0.260" android:color="#C85CFF" />
+                    <item android:offset="0.350" android:color="#6B7EFF" />
+                    <item android:offset="0.450" android:color="#2CD4DE" />
+                    <item android:offset="0.560" android:color="#C5D5F8" />
+                    <item android:offset="0.610" android:color="#E4E6EE" />
+                    <item android:offset="0.680" android:color="#7C8CFF" />
+                    <item android:offset="0.820" android:color="#D96BFF" />
+                    <item android:offset="1.000" android:color="#FF8EB8" />
                 </gradient>
             </aapt:attr>
         </path>

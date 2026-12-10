@@ -377,33 +377,32 @@ private fun DrawScope.drawPortalSplash(
     lineTo(cx - 15.5f * unit, cy - 9.5f * unit)
   }
 
-  // Frosted Iridescent Prism sweep gradient centered at (52, 54) -> (cx - 2*unit, cy)
+  // Electric Prism sweep gradient centered at (52, 54) -> (cx - 2*unit, cy)
   val prismCenter = Offset(cx - 2.0f * unit, cy)
   val colorStops = if (isDark) {
     arrayOf(
-      0.000f to Color(0xFFF2D2DC).copy(alpha = strokeAlpha),
-      0.150f to Color(0xFFF7BFA6).copy(alpha = strokeAlpha),
-      0.260f to Color(0xFFB5E8AE).copy(alpha = strokeAlpha),
-      0.340f to Color(0xFF69E2F5).copy(alpha = strokeAlpha),
-      0.410f to Color(0xFFA8B7F5).copy(alpha = strokeAlpha),
-      0.500f to Color(0xFFD9CCF0).copy(alpha = strokeAlpha),
-      0.598f to Color(0xFFEAEAEF).copy(alpha = strokeAlpha),
-      0.675f to Color(0xFFECECF0).copy(alpha = strokeAlpha),
-      0.820f to Color(0xFFEBEBEF).copy(alpha = strokeAlpha),
-      1.000f to Color(0xFFF2D2DC).copy(alpha = strokeAlpha),
+      0.000f to Color(0xFFE8C8F8).copy(alpha = strokeAlpha),
+      0.140f to Color(0xFFFF6B9D).copy(alpha = strokeAlpha),
+      0.260f to Color(0xFFD96BFF).copy(alpha = strokeAlpha),
+      0.350f to Color(0xFF7C8CFF).copy(alpha = strokeAlpha),
+      0.450f to Color(0xFF5CE1E6).copy(alpha = strokeAlpha),
+      0.560f to Color(0xFFC8D8F8).copy(alpha = strokeAlpha),
+      0.630f to Color(0xFFECECF2).copy(alpha = strokeAlpha),
+      0.820f to Color(0xFFEAEAF0).copy(alpha = strokeAlpha),
+      1.000f to Color(0xFFE8C8F8).copy(alpha = strokeAlpha),
     )
   } else {
     arrayOf(
-      0.000f to Color(0xFFFAD9B0).copy(alpha = strokeAlpha),
-      0.150f to Color(0xFFF8B8B0).copy(alpha = strokeAlpha),
-      0.260f to Color(0xFFACE8B5).copy(alpha = strokeAlpha),
-      0.340f to Color(0xFF66DCF2).copy(alpha = strokeAlpha),
-      0.410f to Color(0xFFACB9F5).copy(alpha = strokeAlpha),
-      0.500f to Color(0xFFD9C8EE).copy(alpha = strokeAlpha),
-      0.598f to Color(0xFFE5E5EA).copy(alpha = strokeAlpha),
-      0.675f to Color(0xFFAC8CFF).copy(alpha = strokeAlpha),
-      0.810f to Color(0xFFED6AD3).copy(alpha = strokeAlpha),
-      1.000f to Color(0xFFFAD9B0).copy(alpha = strokeAlpha),
+      0.000f to Color(0xFFFF8EB8).copy(alpha = strokeAlpha),
+      0.140f to Color(0xFFFF5C93).copy(alpha = strokeAlpha),
+      0.260f to Color(0xFFC85CFF).copy(alpha = strokeAlpha),
+      0.350f to Color(0xFF6B7EFF).copy(alpha = strokeAlpha),
+      0.450f to Color(0xFF2CD4DE).copy(alpha = strokeAlpha),
+      0.560f to Color(0xFFC5D5F8).copy(alpha = strokeAlpha),
+      0.610f to Color(0xFFE4E6EE).copy(alpha = strokeAlpha),
+      0.680f to Color(0xFF7C8CFF).copy(alpha = strokeAlpha),
+      0.820f to Color(0xFFD96BFF).copy(alpha = strokeAlpha),
+      1.000f to Color(0xFFFF8EB8).copy(alpha = strokeAlpha),
     )
   }
 

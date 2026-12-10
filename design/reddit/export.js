@@ -42,34 +42,33 @@ function generateDesktopSvg() {
     </linearGradient>
 
     <radialGradient id="glow_brand" cx="500" cy="240" r="480" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#69E2F5" stop-opacity="0.16" />
-      <stop offset="45%" stop-color="#A8B7F5" stop-opacity="0.07" />
+      <stop offset="0%" stop-color="#5CE1E6" stop-opacity="0.16" />
+      <stop offset="45%" stop-color="#7C8CFF" stop-opacity="0.08" />
       <stop offset="100%" stop-color="#000000" stop-opacity="0" />
     </radialGradient>
 
     <radialGradient id="glow_devices" cx="1900" cy="256" r="600" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#A8B7F5" stop-opacity="0.16" />
-      <stop offset="45%" stop-color="#69E2F5" stop-opacity="0.08" />
+      <stop offset="0%" stop-color="#7C8CFF" stop-opacity="0.16" />
+      <stop offset="45%" stop-color="#5CE1E6" stop-opacity="0.08" />
       <stop offset="100%" stop-color="#000000" stop-opacity="0" />
     </radialGradient>
 
     <!-- Top Filmstrip Accent Gradient -->
     <linearGradient id="top_border_grad" x1="0" y1="0" x2="2560" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#A8B7F5" stop-opacity="0" />
-      <stop offset="20%" stop-color="#69E2F5" stop-opacity="0.45" />
-      <stop offset="50%" stop-color="#B5E8AE" stop-opacity="0.65" />
-      <stop offset="80%" stop-color="#F7BFA6" stop-opacity="0.50" />
-      <stop offset="100%" stop-color="#F2D2DC" stop-opacity="0" />
+      <stop offset="0%" stop-color="#7C8CFF" stop-opacity="0" />
+      <stop offset="20%" stop-color="#5CE1E6" stop-opacity="0.45" />
+      <stop offset="50%" stop-color="#D96BFF" stop-opacity="0.65" />
+      <stop offset="80%" stop-color="#FF6B9D" stop-opacity="0.50" />
+      <stop offset="100%" stop-color="#FF6B9D" stop-opacity="0" />
     </linearGradient>
 
-    <!-- Wordmark Gradient: Matches the Frosted Prism palette -->
+    <!-- Wordmark Gradient: Matches the Electric Prism palette -->
     <linearGradient id="wordmark_grad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#EAEAF0" />
-      <stop offset="22%" stop-color="#D9CCF0" />
-      <stop offset="42%" stop-color="#A8B7F5" />
-      <stop offset="62%" stop-color="#69E2F5" />
-      <stop offset="80%" stop-color="#B5E8AE" />
-      <stop offset="100%" stop-color="#F7BFA6" />
+      <stop offset="32%" stop-color="#5CE1E6" />
+      <stop offset="58%" stop-color="#7C8CFF" />
+      <stop offset="80%" stop-color="#D96BFF" />
+      <stop offset="100%" stop-color="#FF6B9D" />
     </linearGradient>
 
     <!-- Glass Glare Reflection -->
@@ -82,8 +81,8 @@ function generateDesktopSvg() {
     <!-- Device Rim Light -->
     <linearGradient id="device_rim" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30" />
-      <stop offset="35%" stop-color="#A8B7F5" stop-opacity="0.38" />
-      <stop offset="70%" stop-color="#69E2F5" stop-opacity="0.28" />
+      <stop offset="35%" stop-color="#7C8CFF" stop-opacity="0.38" />
+      <stop offset="70%" stop-color="#5CE1E6" stop-opacity="0.28" />
       <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.10" />
     </linearGradient>
 
@@ -268,32 +267,31 @@ function generateMobileSvg() {
     </linearGradient>
 
     <radialGradient id="mobile_glow_brand" cx="340" cy="220" r="420" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#69E2F5" stop-opacity="0.18" />
-      <stop offset="45%" stop-color="#A8B7F5" stop-opacity="0.07" />
+      <stop offset="0%" stop-color="#5CE1E6" stop-opacity="0.18" />
+      <stop offset="45%" stop-color="#7C8CFF" stop-opacity="0.08" />
       <stop offset="100%" stop-color="#000000" stop-opacity="0" />
     </radialGradient>
 
     <radialGradient id="mobile_glow_device" cx="1240" cy="240" r="480" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#A8B7F5" stop-opacity="0.16" />
-      <stop offset="45%" stop-color="#69E2F5" stop-opacity="0.09" />
+      <stop offset="0%" stop-color="#7C8CFF" stop-opacity="0.16" />
+      <stop offset="45%" stop-color="#5CE1E6" stop-opacity="0.09" />
       <stop offset="100%" stop-color="#000000" stop-opacity="0" />
     </radialGradient>
 
     <linearGradient id="mobile_top_border" x1="0" y1="0" x2="1600" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#A8B7F5" stop-opacity="0" />
-      <stop offset="20%" stop-color="#69E2F5" stop-opacity="0.45" />
-      <stop offset="50%" stop-color="#B5E8AE" stop-opacity="0.65" />
-      <stop offset="80%" stop-color="#F7BFA6" stop-opacity="0.50" />
-      <stop offset="100%" stop-color="#F2D2DC" stop-opacity="0" />
+      <stop offset="0%" stop-color="#7C8CFF" stop-opacity="0" />
+      <stop offset="20%" stop-color="#5CE1E6" stop-opacity="0.45" />
+      <stop offset="50%" stop-color="#D96BFF" stop-opacity="0.65" />
+      <stop offset="80%" stop-color="#FF6B9D" stop-opacity="0.50" />
+      <stop offset="100%" stop-color="#FF6B9D" stop-opacity="0" />
     </linearGradient>
 
     <linearGradient id="mobile_wordmark_grad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#EAEAF0" />
-      <stop offset="22%" stop-color="#D9CCF0" />
-      <stop offset="42%" stop-color="#A8B7F5" />
-      <stop offset="62%" stop-color="#69E2F5" />
-      <stop offset="80%" stop-color="#B5E8AE" />
-      <stop offset="100%" stop-color="#F7BFA6" />
+      <stop offset="32%" stop-color="#5CE1E6" />
+      <stop offset="58%" stop-color="#7C8CFF" />
+      <stop offset="80%" stop-color="#D96BFF" />
+      <stop offset="100%" stop-color="#FF6B9D" />
     </linearGradient>
 
     <linearGradient id="mobile_glass_glare" x1="0" y1="0" x2="1" y2="1">
@@ -304,8 +302,8 @@ function generateMobileSvg() {
 
     <linearGradient id="mobile_device_rim" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32" />
-      <stop offset="35%" stop-color="#A8B7F5" stop-opacity="0.40" />
-      <stop offset="70%" stop-color="#69E2F5" stop-opacity="0.28" />
+      <stop offset="35%" stop-color="#7C8CFF" stop-opacity="0.40" />
+      <stop offset="70%" stop-color="#5CE1E6" stop-opacity="0.28" />
       <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.12" />
     </linearGradient>
 

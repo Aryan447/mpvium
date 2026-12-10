@@ -23,12 +23,12 @@ data class AuraPalette(
  * extraction is rejected (e.g. monochrome, muddy, low-chroma, or poor contrast).
  */
 val AuraFallbackPalette = AuraPalette(
-  primaryLight = Color(0xFF0E7C90),
-  primaryDark = Color(0xFF69E2F5),
-  secondaryLight = Color(0xFF4B5CA8),
-  secondaryDark = Color(0xFFA8B7F5),
-  tertiaryLight = Color(0xFFA84E3A),
-  tertiaryDark = Color(0xFFF7BFA6),
+  primaryLight = Color(0xFF0E7C86),
+  primaryDark = Color(0xFF5CE1E6),
+  secondaryLight = Color(0xFF4A5BD6),
+  secondaryDark = Color(0xFF7C8CFF),
+  tertiaryLight = Color(0xFFC2356B),
+  tertiaryDark = Color(0xFFFF6B9D),
 )
 
 data class RawPaletteCandidate(

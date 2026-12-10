@@ -20,7 +20,7 @@
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
 
-        <!-- Frosted Iridescent Prism Open-Stroke Play Triangle Glyph (Dark Mode) -->
+        <!-- Electric Prism Open-Stroke Play Triangle Glyph (Dark Mode) -->
         <path
             android:pathData="M 38.5,27.5 L 74.5,49 Q 83.5,54 74.5,59 L 46.5,76.5 Q 38.5,81 38.5,72.5 L 38.5,44.5"
             android:strokeWidth="8.2"
@@ -31,16 +31,15 @@
                     android:type="sweep"
                     android:centerX="52"
                     android:centerY="54">
-                    <item android:offset="0.000" android:color="#F2D2DC" />
-                    <item android:offset="0.150" android:color="#F7BFA6" />
-                    <item android:offset="0.260" android:color="#B5E8AE" />
-                    <item android:offset="0.340" android:color="#69E2F5" />
-                    <item android:offset="0.410" android:color="#A8B7F5" />
-                    <item android:offset="0.500" android:color="#D9CCF0" />
-                    <item android:offset="0.598" android:color="#EAEAEF" />
-                    <item android:offset="0.675" android:color="#ECECF0" />
-                    <item android:offset="0.820" android:color="#EBEBEF" />
-                    <item android:offset="1.000" android:color="#F2D2DC" />
+                    <item android:offset="0.000" android:color="#E8C8F8" />
+                    <item android:offset="0.140" android:color="#FF6B9D" />
+                    <item android:offset="0.260" android:color="#D96BFF" />
+                    <item android:offset="0.350" android:color="#7C8CFF" />
+                    <item android:offset="0.450" android:color="#5CE1E6" />
+                    <item android:offset="0.560" android:color="#C8D8F8" />
+                    <item android:offset="0.630" android:color="#ECECF2" />
+                    <item android:offset="0.820" android:color="#EAEAF0" />
+                    <item android:offset="1.000" android:color="#E8C8F8" />
                 </gradient>
             </aapt:attr>
         </path>

@@ -45,9 +45,9 @@ html[data-theme="aura"] {
   --bg: #080a0f;
   --surface: #10141e;
   --surface2: #171d2b;
-  --primary: #69e2f5;
-  --secondary: #a8b7f5;
-  --tertiary: #f7bfa6;
+  --primary: #5ce1e6;
+  --secondary: #7c8cff;
+  --tertiary: #ff6b9d;
   --text: #eef2f8;
   --muted: #9aa7bd;
   --border: #263044;
@@ -211,17 +211,16 @@ body {
   background: linear-gradient(
     135deg,
     #eaeaf0 0%,
-    #d9ccf0 22%,
-    #a8b7f5 42%,
-    #69e2f5 62%,
-    #b5e8ae 80%,
-    #f7bfa6 100%
+    #5ce1e6 32%,
+    #7c8cff 58%,
+    #d96bff 80%,
+    #ff6b9d 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   -webkit-text-stroke: 0.6px rgba(255, 255, 255, 0.35);
-  filter: drop-shadow(0 0 18px rgba(105, 226, 245, 0.28))
+  filter: drop-shadow(0 0 18px rgba(92, 225, 230, 0.28))
     drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
 }
 
