@@ -35,38 +35,38 @@ function generateDesktopSvg() {
   <defs>
     <!-- Background Gradients -->
     <linearGradient id="desktop_bg" x1="0" y1="0" x2="2560" y2="512" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#12091F" />
-      <stop offset="30%" stop-color="#0B0613" />
-      <stop offset="65%" stop-color="#06040A" />
-      <stop offset="100%" stop-color="#030206" />
+      <stop offset="0%" stop-color="#090B10" />
+      <stop offset="30%" stop-color="#06070B" />
+      <stop offset="65%" stop-color="#040406" />
+      <stop offset="100%" stop-color="#020203" />
     </linearGradient>
 
     <radialGradient id="glow_brand" cx="500" cy="240" r="480" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#8A2BE2" stop-opacity="0.20" />
-      <stop offset="50%" stop-color="#8A2BE2" stop-opacity="0.06" />
-      <stop offset="100%" stop-color="#8A2BE2" stop-opacity="0" />
+      <stop offset="0%" stop-color="#69E2F5" stop-opacity="0.16" />
+      <stop offset="45%" stop-color="#A8B7F5" stop-opacity="0.07" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
     </radialGradient>
 
     <radialGradient id="glow_devices" cx="1900" cy="256" r="600" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#6B1FB2" stop-opacity="0.25" />
-      <stop offset="45%" stop-color="#00D2FF" stop-opacity="0.08" />
+      <stop offset="0%" stop-color="#A8B7F5" stop-opacity="0.16" />
+      <stop offset="45%" stop-color="#69E2F5" stop-opacity="0.08" />
       <stop offset="100%" stop-color="#000000" stop-opacity="0" />
     </radialGradient>
 
     <!-- Top Filmstrip Accent Gradient -->
     <linearGradient id="top_border_grad" x1="0" y1="0" x2="2560" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FF758F" stop-opacity="0" />
-      <stop offset="15%" stop-color="#FF758F" stop-opacity="0.45" />
-      <stop offset="50%" stop-color="#9D3BE8" stop-opacity="0.75" />
-      <stop offset="85%" stop-color="#4B7BF5" stop-opacity="0.5" />
-      <stop offset="100%" stop-color="#4B7BF5" stop-opacity="0" />
+      <stop offset="0%" stop-color="#A8B7F5" stop-opacity="0" />
+      <stop offset="20%" stop-color="#69E2F5" stop-opacity="0.45" />
+      <stop offset="50%" stop-color="#B5E8AE" stop-opacity="0.65" />
+      <stop offset="80%" stop-color="#F7BFA6" stop-opacity="0.50" />
+      <stop offset="100%" stop-color="#F2D2DC" stop-opacity="0" />
     </linearGradient>
 
-    <!-- Wordmark Gradient: Matches the official play glyph streaming colors -->
+    <!-- Wordmark Gradient: Matches the Frosted Prism palette -->
     <linearGradient id="wordmark_grad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#FFA8BC" />
-      <stop offset="45%" stop-color="#D0BCFF" />
-      <stop offset="100%" stop-color="#70D7EB" />
+      <stop offset="0%" stop-color="#D9CCF0" />
+      <stop offset="50%" stop-color="#69E2F5" />
+      <stop offset="100%" stop-color="#B5E8AE" />
     </linearGradient>
 
     <!-- Glass Glare Reflection -->
@@ -79,8 +79,8 @@ function generateDesktopSvg() {
     <!-- Device Rim Light -->
     <linearGradient id="device_rim" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30" />
-      <stop offset="35%" stop-color="#8A2BE2" stop-opacity="0.40" />
-      <stop offset="70%" stop-color="#00D2FF" stop-opacity="0.25" />
+      <stop offset="35%" stop-color="#A8B7F5" stop-opacity="0.38" />
+      <stop offset="70%" stop-color="#69E2F5" stop-opacity="0.28" />
       <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.10" />
     </linearGradient>
 
@@ -105,7 +105,7 @@ function generateDesktopSvg() {
 
     <filter id="shadow_icon" x="-20%" y="-20%" width="140%" height="140%">
       <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.7" />
-      <feDropShadow dx="0" dy="0" stdDeviation="22" flood-color="#8A2BE2" flood-opacity="0.35" />
+      <feDropShadow dx="0" dy="0" stdDeviation="20" flood-color="#69E2F5" flood-opacity="0.26" />
     </filter>
 
     <!-- Subtle Film Perforation Pattern -->
@@ -122,7 +122,7 @@ function generateDesktopSvg() {
   <circle cx="1900" cy="256" r="600" fill="url(#glow_devices)" />
 
   <!-- Subtle Cinematic Filmstrip Edge (Top) -->
-  <rect x="0" y="0" width="2560" height="8" fill="#181126" />
+  <rect x="0" y="0" width="2560" height="8" fill="#0D1017" />
   <rect x="0" y="0" width="2560" height="8" fill="url(#film_perfs)" />
   <line x1="0" y1="8" x2="2560" y2="8" stroke="url(#top_border_grad)" stroke-width="1.5" />
 
@@ -179,11 +179,11 @@ function generateDesktopSvg() {
   <g id="brand_content">
     <!-- Top Pill: Category & Engine Badge -->
     <g id="category_badge">
-      <rect x="180" y="68" width="345" height="30" rx="15" fill="rgba(138, 43, 226, 0.14)" stroke="rgba(138, 43, 226, 0.38)" stroke-width="1" />
+      <rect x="180" y="68" width="345" height="30" rx="15" fill="rgba(105, 226, 245, 0.08)" stroke="rgba(168, 183, 245, 0.30)" stroke-width="1" />
       <!-- Live Indicator Dot -->
-      <circle cx="200" cy="83" r="3.5" fill="#00D2FF" />
-      <circle cx="200" cy="83" r="7" fill="none" stroke="#00D2FF" stroke-opacity="0.3" stroke-width="1.2" />
-      <text x="216" y="87" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.5" fill="#E0D4FC">FREE &amp; OPEN SOURCE · POWERED BY LIBMPV</text>
+      <circle cx="200" cy="83" r="3.5" fill="#69E2F5" />
+      <circle cx="200" cy="83" r="7" fill="none" stroke="#69E2F5" stroke-opacity="0.3" stroke-width="1.2" />
+      <text x="216" y="87" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.5" fill="#DCE8F8">FREE &amp; OPEN SOURCE · POWERED BY LIBMPV</text>
     </g>
 
     <!-- Official Brand Lockup: Official Squircle Icon + Bold Wordmark -->
@@ -196,15 +196,11 @@ function generateDesktopSvg() {
 
       <!-- Brand Wordmark -->
       <text x="298" y="194" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="76" font-weight="900" letter-spacing="-2.5px" fill="#FFFFFF">mpv<tspan fill="url(#wordmark_grad)">ium</tspan></text>
-
-      <!-- Subtitle Version / Platform Badge -->
-      <rect x="618" y="150" width="86" height="24" rx="12" fill="rgba(255, 255, 255, 0.06)" stroke="rgba(255, 255, 255, 0.12)" stroke-width="1" />
-      <text x="661" y="166" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="700" letter-spacing="1" fill="#A8ADB9">v1.5 · APP</text>
     </g>
 
     <!-- Tagline: "Sane defaults, pro-level control." -->
     <text x="180" y="264" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="30" font-weight="700" letter-spacing="-0.5px" fill="#F2ECF3">
-      Sane defaults, <tspan fill="#D0BCFF">pro-level control.</tspan>
+      Sane defaults, <tspan fill="#A8B7F5">pro-level control.</tspan>
     </text>
 
     <!-- Subtitle / Brand Descriptor -->
@@ -216,37 +212,37 @@ function generateDesktopSvg() {
     <g id="feature_pills" transform="translate(180, 356)">
       <!-- Pill 1: Powerful Playback (libmpv) -->
       <g transform="translate(0, 0)">
-        <rect width="174" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(138, 43, 226, 0.32)" stroke-width="1" />
+        <rect width="174" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(168, 183, 245, 0.25)" stroke-width="1" />
         <g transform="translate(14, 9)">${icons.play}</g>
-        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#DDD5E8">Libmpv Playback</text>
+        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">Libmpv Playback</text>
       </g>
 
       <!-- Pill 2: Modern Material 3 UI -->
       <g transform="translate(186, 0)">
-        <rect width="154" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(138, 43, 226, 0.32)" stroke-width="1" />
+        <rect width="154" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(168, 183, 245, 0.25)" stroke-width="1" />
         <g transform="translate(14, 9)">${icons.ui}</g>
-        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#DDD5E8">Material 3 UI</text>
+        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">Material 3 UI</text>
       </g>
 
       <!-- Pill 3: Network Streaming -->
       <g transform="translate(352, 0)">
-        <rect width="190" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(138, 43, 226, 0.32)" stroke-width="1" />
+        <rect width="190" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(168, 183, 245, 0.25)" stroke-width="1" />
         <g transform="translate(14, 9)">${icons.stream}</g>
-        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#DDD5E8">Network Streaming</text>
+        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">Network Streaming</text>
       </g>
 
       <!-- Pill 4: Full mpv.conf & Lua -->
       <g transform="translate(554, 0)">
-        <rect width="180" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(138, 43, 226, 0.32)" stroke-width="1" />
+        <rect width="180" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(168, 183, 245, 0.25)" stroke-width="1" />
         <g transform="translate(14, 9)">${icons.config}</g>
-        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#DDD5E8">mpv.conf &amp; Lua</text>
+        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">mpv.conf &amp; Lua</text>
       </g>
 
       <!-- Pill 5: No Ads, No Trackers -->
       <g transform="translate(746, 0)">
-        <rect width="206" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(138, 43, 226, 0.32)" stroke-width="1" />
+        <rect width="206" height="36" rx="10" fill="rgba(255, 255, 255, 0.04)" stroke="rgba(168, 183, 245, 0.25)" stroke-width="1" />
         <g transform="translate(14, 9)">${icons.shield}</g>
-        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#DDD5E8">No Ads · No Trackers</text>
+        <text x="38" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" fill="#E2E8F4">No Ads · No Trackers</text>
       </g>
     </g>
   </g>
@@ -262,36 +258,36 @@ function generateMobileSvg() {
   <defs>
     <!-- Background Gradients -->
     <linearGradient id="mobile_bg" x1="0" y1="0" x2="1600" y2="480" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#140A24" />
-      <stop offset="35%" stop-color="#0C0715" />
-      <stop offset="70%" stop-color="#06040A" />
-      <stop offset="100%" stop-color="#030206" />
+      <stop offset="0%" stop-color="#090B10" />
+      <stop offset="35%" stop-color="#06070B" />
+      <stop offset="70%" stop-color="#040406" />
+      <stop offset="100%" stop-color="#020203" />
     </linearGradient>
 
     <radialGradient id="mobile_glow_brand" cx="340" cy="220" r="420" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#8A2BE2" stop-opacity="0.22" />
-      <stop offset="50%" stop-color="#8A2BE2" stop-opacity="0.06" />
-      <stop offset="100%" stop-color="#8A2BE2" stop-opacity="0" />
+      <stop offset="0%" stop-color="#69E2F5" stop-opacity="0.18" />
+      <stop offset="45%" stop-color="#A8B7F5" stop-opacity="0.07" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
     </radialGradient>
 
     <radialGradient id="mobile_glow_device" cx="1240" cy="240" r="480" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#6B1FB2" stop-opacity="0.25" />
-      <stop offset="45%" stop-color="#00D2FF" stop-opacity="0.09" />
+      <stop offset="0%" stop-color="#A8B7F5" stop-opacity="0.16" />
+      <stop offset="45%" stop-color="#69E2F5" stop-opacity="0.09" />
       <stop offset="100%" stop-color="#000000" stop-opacity="0" />
     </radialGradient>
 
     <linearGradient id="mobile_top_border" x1="0" y1="0" x2="1600" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FF758F" stop-opacity="0" />
-      <stop offset="20%" stop-color="#FF758F" stop-opacity="0.45" />
-      <stop offset="50%" stop-color="#9D3BE8" stop-opacity="0.75" />
-      <stop offset="80%" stop-color="#4B7BF5" stop-opacity="0.5" />
-      <stop offset="100%" stop-color="#4B7BF5" stop-opacity="0" />
+      <stop offset="0%" stop-color="#A8B7F5" stop-opacity="0" />
+      <stop offset="20%" stop-color="#69E2F5" stop-opacity="0.45" />
+      <stop offset="50%" stop-color="#B5E8AE" stop-opacity="0.65" />
+      <stop offset="80%" stop-color="#F7BFA6" stop-opacity="0.50" />
+      <stop offset="100%" stop-color="#F2D2DC" stop-opacity="0" />
     </linearGradient>
 
     <linearGradient id="mobile_wordmark_grad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#FFA8BC" />
-      <stop offset="45%" stop-color="#D0BCFF" />
-      <stop offset="100%" stop-color="#70D7EB" />
+      <stop offset="0%" stop-color="#D9CCF0" />
+      <stop offset="50%" stop-color="#69E2F5" />
+      <stop offset="100%" stop-color="#B5E8AE" />
     </linearGradient>
 
     <linearGradient id="mobile_glass_glare" x1="0" y1="0" x2="1" y2="1">
@@ -302,8 +298,8 @@ function generateMobileSvg() {
 
     <linearGradient id="mobile_device_rim" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32" />
-      <stop offset="35%" stop-color="#8A2BE2" stop-opacity="0.42" />
-      <stop offset="70%" stop-color="#00D2FF" stop-opacity="0.28" />
+      <stop offset="35%" stop-color="#A8B7F5" stop-opacity="0.40" />
+      <stop offset="70%" stop-color="#69E2F5" stop-opacity="0.28" />
       <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.12" />
     </linearGradient>
 
@@ -324,7 +320,7 @@ function generateMobileSvg() {
 
     <filter id="mobile_shadow_icon" x="-20%" y="-20%" width="140%" height="140%">
       <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity="0.7" />
-      <feDropShadow dx="0" dy="0" stdDeviation="18" flood-color="#8A2BE2" flood-opacity="0.35" />
+      <feDropShadow dx="0" dy="0" stdDeviation="18" flood-color="#69E2F5" flood-opacity="0.26" />
     </filter>
 
     <pattern id="mobile_film_perfs" width="18" height="6" patternUnits="userSpaceOnUse">
@@ -340,7 +336,7 @@ function generateMobileSvg() {
   <circle cx="1240" cy="240" r="480" fill="url(#mobile_glow_device)" />
 
   <!-- Cinematic Top Accent -->
-  <rect x="0" y="0" width="1600" height="6" fill="#181126" />
+  <rect x="0" y="0" width="1600" height="6" fill="#0D1017" />
   <rect x="0" y="0" width="1600" height="6" fill="url(#mobile_film_perfs)" />
   <line x1="0" y1="6" x2="1600" y2="6" stroke="url(#mobile_top_border)" stroke-width="1.5" />
 
@@ -376,10 +372,10 @@ function generateMobileSvg() {
   <g id="mobile_brand_content">
     <!-- Top Pill: Category -->
     <g id="mobile_category_badge">
-      <rect x="90" y="58" width="300" height="28" rx="14" fill="rgba(138, 43, 226, 0.16)" stroke="rgba(138, 43, 226, 0.40)" stroke-width="1" />
-      <circle cx="108" cy="72" r="3.2" fill="#00D2FF" />
-      <circle cx="108" cy="72" r="6" fill="none" stroke="#00D2FF" stroke-opacity="0.3" stroke-width="1.2" />
-      <text x="124" y="76" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="700" letter-spacing="1.4" fill="#E0D4FC">LIBMPV · ANDROID MEDIA PLAYER</text>
+      <rect x="90" y="58" width="300" height="28" rx="14" fill="rgba(105, 226, 245, 0.08)" stroke="rgba(168, 183, 245, 0.30)" stroke-width="1" />
+      <circle cx="108" cy="72" r="3.2" fill="#69E2F5" />
+      <circle cx="108" cy="72" r="6" fill="none" stroke="#69E2F5" stroke-opacity="0.3" stroke-width="1.2" />
+      <text x="124" y="76" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="700" letter-spacing="1.4" fill="#DCE8F8">LIBMPV · ANDROID MEDIA PLAYER</text>
     </g>
 
     <!-- Brand Lockup: Official App Icon + High Legibility Wordmark -->
@@ -391,15 +387,11 @@ function generateMobileSvg() {
 
       <!-- Wordmark -->
       <text x="194" y="172" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="64" font-weight="900" letter-spacing="-2px" fill="#FFFFFF">mpv<tspan fill="url(#mobile_wordmark_grad)">ium</tspan></text>
-      
-      <!-- Sub-badge -->
-      <rect x="472" y="132" width="76" height="22" rx="11" fill="rgba(255, 255, 255, 0.06)" stroke="rgba(255, 255, 255, 0.12)" stroke-width="1" />
-      <text x="510" y="147" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="700" letter-spacing="1" fill="#A8ADB9">v1.5</text>
     </g>
 
     <!-- Tagline: Large & High Contrast -->
     <text x="90" y="232" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="25" font-weight="700" letter-spacing="-0.4px" fill="#F2ECF3">
-      Sane defaults, <tspan fill="#D0BCFF">pro-level control.</tspan>
+      Sane defaults, <tspan fill="#A8B7F5">pro-level control.</tspan>
     </text>
 
     <!-- Clean Subtitle Descriptor -->
@@ -411,23 +403,23 @@ function generateMobileSvg() {
     <g id="mobile_feature_pills" transform="translate(90, 312)">
       <!-- Pill 1 -->
       <g transform="translate(0, 0)">
-        <rect width="148" height="34" rx="9" fill="rgba(255, 255, 255, 0.05)" stroke="rgba(138, 43, 226, 0.35)" stroke-width="1" />
+        <rect width="148" height="34" rx="9" fill="rgba(255, 255, 255, 0.05)" stroke="rgba(168, 183, 245, 0.26)" stroke-width="1" />
         <g transform="translate(12, 8)">${icons.play}</g>
-        <text x="36" y="22" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#DDD5E8">Libmpv Core</text>
+        <text x="36" y="22" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F4">Libmpv Core</text>
       </g>
 
       <!-- Pill 2 -->
       <g transform="translate(160, 0)">
-        <rect width="168" height="34" rx="9" fill="rgba(255, 255, 255, 0.05)" stroke="rgba(138, 43, 226, 0.35)" stroke-width="1" />
+        <rect width="168" height="34" rx="9" fill="rgba(255, 255, 255, 0.05)" stroke="rgba(168, 183, 245, 0.26)" stroke-width="1" />
         <g transform="translate(12, 8)">${icons.config}</g>
-        <text x="36" y="22" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#DDD5E8">Full mpv.conf</text>
+        <text x="36" y="22" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F4">Full mpv.conf</text>
       </g>
 
       <!-- Pill 3 -->
       <g transform="translate(340, 0)">
-        <rect width="144" height="34" rx="9" fill="rgba(255, 255, 255, 0.05)" stroke="rgba(138, 43, 226, 0.35)" stroke-width="1" />
+        <rect width="144" height="34" rx="9" fill="rgba(255, 255, 255, 0.05)" stroke="rgba(168, 183, 245, 0.26)" stroke-width="1" />
         <g transform="translate(12, 8)">${icons.shield}</g>
-        <text x="36" y="22" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#DDD5E8">100% Private</text>
+        <text x="36" y="22" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#E2E8F4">100% Private</text>
       </g>
     </g>
   </g>
