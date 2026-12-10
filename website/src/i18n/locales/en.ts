@@ -23,6 +23,9 @@ export const en: SiteTranslations = {
     supportTitle: "Support — mpvium",
     supportDescription:
       "Support mpvium's development with Buy Me a Coffee or by starring the repository on GitHub.",
+    privacyTitle: "Privacy Policy — mpvium",
+    privacyDescription:
+      "mpvium collects no personal data, has no accounts, no analytics, and no ads. Playback history and preferences stay on your device.",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "Page not found.",
   },
@@ -258,6 +261,59 @@ export const en: SiteTranslations = {
     starButton: "Star on GitHub",
     note: "Every feature in mpvium stays free and open under GPL-3.0-or-later, whether you donate or not.",
   },
+  privacyPage: {
+    heading: "Privacy Policy",
+    intro:
+      "mpvium is built on privacy by subtraction: no accounts, no analytics, no ads, and no cloud tracking. Your media and playback data stay on your device.",
+    lastUpdated: "Last updated: December 10, 2026",
+    sections: [
+      {
+        title: "No data collection",
+        paragraphs: [
+          "mpvium does not collect, sell, or share any personal information or usage data. There is no account to create, no advertising SDK, no analytics SDK, and no background telemetry.",
+        ],
+      },
+      {
+        title: "On-device storage",
+        paragraphs: [
+          "All application data is stored locally on your device and never uploaded to any server operated by mpvium:",
+        ],
+        bullets: [
+          "Local video and audio library metadata scanned from your device",
+          "Playback history, resume positions, and watch progress",
+          "Playlists, series groupings, and player/app preferences",
+          "Saved network server bookmarks (such as SMB, FTP, or WebDAV connection details)",
+        ],
+      },
+      {
+        title: "User-initiated network requests",
+        paragraphs: [
+          "mpvium only uses the network when you explicitly initiate an action:",
+        ],
+        bullets: [
+          "Playing a network stream or connecting to a media server you configured (HTTP/HTTPS, SMB, FTP, WebDAV, or supported video links)",
+          "Searching for and downloading subtitles from third-party subtitle providers",
+          "Checking for app updates on GitHub (only in the direct GitHub build; disabled in the Google Play Store build)",
+        ],
+      },
+      {
+        title: "Device permissions",
+        paragraphs: [
+          "mpvium requests permissions only for core media playback features:",
+        ],
+        bullets: [
+          "Media/storage permissions to discover and play local video, audio, and subtitle files on your device",
+          "Foreground service media playback and notification permissions to keep playback and media controls active in the background or Picture-in-Picture mode",
+        ],
+      },
+      {
+        title: "Open source & contact",
+        paragraphs: [
+          "mpvium is free and open-source software licensed under GPL-3.0-or-later. If you have questions about this privacy policy or how mpvium handles data, you can inspect the source code or open an issue on GitHub.",
+        ],
+      },
+    ],
+  },
   notFoundPage: {
     title: "This reel is missing.",
     body: "The page you're looking for doesn't exist.",
@@ -267,6 +323,7 @@ export const en: SiteTranslations = {
     releases: "Releases",
     doctrine: "Doctrine",
     support: "Support",
+    privacy: "Privacy",
     abiNote: "Stable and preview APKs are arm64-v8a. Other ABIs on the releases page.",
   },
 };
