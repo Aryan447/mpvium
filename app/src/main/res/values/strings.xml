@@ -188,7 +188,7 @@
   <string name="pref_appearance_chapters_in_seekbar_summary">Show chapter boundaries on the seekbar track</string>
   <string name="video_label_new">NEW</string>
   <!-- Theme names -->
-  <string name="theme_default">Default</string>
+  <string name="theme_default">Orchid</string>
   <string name="theme_dynamic">Dynamic</string>
   <string name="theme_aura">Aura</string>
   <string name="theme_cinema">Cinema</string>

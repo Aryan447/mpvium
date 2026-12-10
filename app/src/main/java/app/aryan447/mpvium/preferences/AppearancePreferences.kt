@@ -13,7 +13,7 @@ class AppearancePreferences(
   preferenceStore: PreferenceStore,
 ) {
   val darkMode = preferenceStore.getEnum("dark_mode", DarkMode.System)
-  val appTheme = preferenceStore.getEnum("app_theme", AppTheme.Default)
+  val appTheme = preferenceStore.getEnum("app_theme", AppTheme.Aura)
   val customThemes =
     preferenceStore.getObject(
       "custom_themes",

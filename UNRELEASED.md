@@ -52,12 +52,13 @@
 
 - Online subtitle results now show the season and episode (or season, for a pack) instead of video tags like 1080p, NF, and x264, which do not describe a subtitle.
 - Enabled AMOLED Black Mode by default for dark themes.
+- Changed the default app theme on new installs to Aura, and renamed the classic purple theme to Orchid.
 - Positioned the Modern player's Seek Undo pill beside the top-left pill (matching the top-right 8dp gap) when no top custom buttons are present, or just above the bottom-right action shortcuts pill matching its height and shape.
 - Updated the "What Did They Say?" Clarify Rewind icon to an ear icon so it is distinct from Captions and Rewind 10s.
 - Redesigned both Movie Detail and Series Detail pages across phones, tablets, and Android TV with a full-bleed hero (distinct portrait hero artwork on phones and landscape backdrops on TV/landscape tablets), inline MORE synopsis pill, compact technical badges, season dropdown with horizontal episode cards, and smooth scale-and-fade open/close transitions.
 - Updated the Standard-style vertical volume and brightness sliders to match the Modern player's clean pill seekbar without a thumb dot.
 - Updated the Home screen to default to a swipeable full-bleed featured hero carousel (featuring both TV shows and movies) with parallax transitions and capsule page indicators, with Speed Binge turned off by default.
-- Added official transparent title logos from TMDB on the Home hero carousel and Movie/Series Detail hero screens, falling back cleanly to text when unavailable.
+- Enabled official transparent title logos from TMDB on the Home hero carousel, Movie/Series Detail hero screens, and in-player HUD by default (configurable in Settings → Player → Titles & continuity), falling back cleanly to text when unavailable.
 - Made the Home screen edge-to-edge, removed the category filter chips, unified top actions into a 3-dot menu, made featured and detail Play buttons theme-aware, preferred textless backdrop art on hero banners, and removed the extra season/episode badge pill.
 
 ### Fixed

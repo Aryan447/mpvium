@@ -94,7 +94,7 @@ class PlayerPreferences(
   val titleMode = preferenceStore.getEnum("player_title_mode", PlayerTitleMode.TwoLine)
 
   // Replace show/movie title text in player controls with its official title logo when available.
-  val showPlayerTitleLogo = preferenceStore.getBoolean("show_player_title_logo", false)
+  val showPlayerTitleLogo = preferenceStore.getBoolean("show_player_title_logo", true)
 
   val autoPiPOnNavigation = preferenceStore.getBoolean("auto_pip_on_navigation", false)
 
