@@ -19,6 +19,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -2351,14 +2353,22 @@ private fun PlayerTitleTextOrLogo(
   textStyle: TextStyle,
   modifier: Modifier = Modifier,
 ) {
-  var logoLoaded by remember(logoUrl) { mutableStateOf(false) }
-  var logoAspectRatio by remember(logoUrl) { mutableFloatStateOf(3f) }
+  var rawBitmap by remember(logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
+  var trimmedBitmap by remember(logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
+
+  LaunchedEffect(rawBitmap) {
+    val bmp = rawBitmap ?: return@LaunchedEffect
+    trimmedBitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+      trimTransparentBitmapBounds(bmp)
+    }
+  }
 
   Box(
     modifier = modifier,
     contentAlignment = Alignment.CenterStart,
   ) {
-    if (!logoLoaded || logoUrl.isNullOrBlank()) {
+    val activeLogo = trimmedBitmap
+    if (activeLogo == null || logoUrl.isNullOrBlank()) {
       Text(
         text = title,
         style = textStyle,
@@ -2367,23 +2377,67 @@ private fun PlayerTitleTextOrLogo(
       )
     }
     if (!logoUrl.isNullOrBlank()) {
-      StreamingImage(
-        url = logoUrl,
-        contentScale = ContentScale.Fit,
-        contentDescription = title,
-        maxDimensionPx = 400,
-        showPlaceholder = false,
-        onBitmapLoaded = { bmp ->
-          logoAspectRatio = (bmp.width.toFloat() / bmp.height.coerceAtLeast(1)).coerceIn(1f, 8f)
-          logoLoaded = true
-        },
-        modifier = Modifier
-          .heightIn(max = 42.dp)
-          .widthIn(max = 240.dp)
-          .aspectRatio(logoAspectRatio, matchHeightConstraintsFirst = true),
-      )
+      if (activeLogo == null) {
+        // Load logo off-screen without shifting layout until trimmed bounds are ready
+        StreamingImage(
+          url = logoUrl,
+          contentScale = ContentScale.Fit,
+          alignment = Alignment.CenterStart,
+          contentDescription = null,
+          maxDimensionPx = 400,
+          showPlaceholder = false,
+          onBitmapLoaded = { rawBitmap = it },
+          modifier = Modifier
+            .size(1.dp)
+            .graphicsLayer { alpha = 0f },
+        )
+      } else {
+        val ratio = (activeLogo.width.toFloat() / activeLogo.height.coerceAtLeast(1)).coerceIn(0.6f, 8f)
+        Image(
+          bitmap = activeLogo.asImageBitmap(),
+          contentDescription = title,
+          contentScale = ContentScale.Fit,
+          alignment = Alignment.CenterStart,
+          modifier = Modifier
+            .heightIn(max = 42.dp)
+            .widthIn(max = 240.dp)
+            .aspectRatio(ratio, matchHeightConstraintsFirst = true),
+        )
+      }
     }
   }
+}
+
+private fun trimTransparentBitmapBounds(bitmap: android.graphics.Bitmap): android.graphics.Bitmap {
+  if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return bitmap
+  val w = bitmap.width
+  val h = bitmap.height
+  val pixels = IntArray(w * h)
+  bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+
+  var minX = w
+  var minY = h
+  var maxX = -1
+  var maxY = -1
+
+  for (y in 0 until h) {
+    val rowOffset = y * w
+    for (x in 0 until w) {
+      val alpha = (pixels[rowOffset + x] ushr 24) and 0xFF
+      if (alpha > 8) {
+        if (x < minX) minX = x
+        if (x > maxX) maxX = x
+        if (y < minY) minY = y
+        if (y > maxY) maxY = y
+      }
+    }
+  }
+
+  if (maxX < minX || maxY < minY) return bitmap
+  val cropW = maxX - minX + 1
+  val cropH = maxY - minY + 1
+  if (cropW == w && cropH == h) return bitmap
+  return runCatching { android.graphics.Bitmap.createBitmap(bitmap, minX, minY, cropW, cropH) }.getOrDefault(bitmap)
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGlowActiveBar(

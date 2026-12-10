@@ -44,6 +44,7 @@ fun StreamingImage(
   fallbackVideo: Video? = null,
   isSeries: Boolean = true,
   contentScale: ContentScale = ContentScale.Crop,
+  alignment: Alignment = Alignment.Center,
   contentDescription: String? = null,
   maxDimensionPx: Int = StreamingArtworkStore.DEFAULT_MAX_DIMENSION,
   showPlaceholder: Boolean = true,
@@ -119,6 +120,7 @@ fun StreamingImage(
         contentDescription = contentDescription,
         modifier = Modifier.fillMaxSize(),
         contentScale = contentScale,
+        alignment = alignment,
       )
     } else if (showPlaceholder) {
       // Sleek streaming placeholder with subtle gradient
