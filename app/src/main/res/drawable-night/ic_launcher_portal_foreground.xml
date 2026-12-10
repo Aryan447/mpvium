@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
@@ -11,20 +12,37 @@
         android:scaleX="0.58"
         android:scaleY="0.58">
 
-        <!-- Subtle ambient drop shadow beneath the white open stroke -->
+        <!-- Crisp outer glass edge rim -->
         <path
-            android:pathData="M 38.5,29 L 74.5,50.5 Q 83.5,55.5 74.5,60.5 L 46.5,78 Q 38.5,82.5 38.5,74 L 38.5,46"
-            android:strokeColor="#2E000000"
-            android:strokeWidth="8.6"
+            android:pathData="M 38.5,27.5 L 74.5,49 Q 83.5,54 74.5,59 L 46.5,76.5 Q 38.5,81 38.5,72.5 L 38.5,44.5"
+            android:strokeColor="#66FFFFFF"
+            android:strokeWidth="9.0"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
 
-        <!-- Crisp White Portal Open-Stroke Play Triangle Glyph for Dark Mode -->
+        <!-- Frosted Iridescent Prism Open-Stroke Play Triangle Glyph (Dark Mode) -->
         <path
             android:pathData="M 38.5,27.5 L 74.5,49 Q 83.5,54 74.5,59 L 46.5,76.5 Q 38.5,81 38.5,72.5 L 38.5,44.5"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="8.6"
+            android:strokeWidth="8.2"
             android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
+            android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="sweep"
+                    android:centerX="52"
+                    android:centerY="54">
+                    <item android:offset="0.000" android:color="#F2D2DC" />
+                    <item android:offset="0.150" android:color="#F7BFA6" />
+                    <item android:offset="0.260" android:color="#B5E8AE" />
+                    <item android:offset="0.340" android:color="#69E2F5" />
+                    <item android:offset="0.410" android:color="#A8B7F5" />
+                    <item android:offset="0.500" android:color="#D9CCF0" />
+                    <item android:offset="0.598" android:color="#EAEAEF" />
+                    <item android:offset="0.675" android:color="#ECECF0" />
+                    <item android:offset="0.820" android:color="#EBEBEF" />
+                    <item android:offset="1.000" android:color="#F2D2DC" />
+                </gradient>
+            </aapt:attr>
+        </path>
     </group>
 </vector>

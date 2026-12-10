@@ -28,9 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -143,23 +141,12 @@ private fun AppIconOptionCard(
     Box(contentAlignment = Alignment.TopEnd) {
       val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
       val iconBackground = when (icon) {
-        AppIcon.PORTAL -> if (isDark) {
-          Brush.linearGradient(
-            colors = listOf(
-              Color(0xFFFF6B8B),
-              Color(0xFFE040FB),
-              Color(0xFF7C4DFF),
-              Color(0xFF448AFF),
-            ),
-          )
-        } else {
-          SolidColor(Color.White)
-        }
-        AppIcon.CLASSIC -> SolidColor(Color(0xFF0E0B14))
+        AppIcon.PORTAL -> if (isDark) Color.Black else Color.White
+        AppIcon.CLASSIC -> Color(0xFF0E0B14)
       }
       val previewDrawable = when (icon) {
         AppIcon.PORTAL -> if (isDark) {
-          R.drawable.ic_launcher_portal_monochrome
+          R.drawable.ic_portal_prism_dark
         } else {
           R.drawable.ic_splash_portal_foreground
         }

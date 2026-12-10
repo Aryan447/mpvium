@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.dp
@@ -264,6 +265,7 @@ private fun MpviumSplashCanvas(
             cx = cx,
             cy = cy,
             unit = unit,
+            isDark = backgroundColor.luminance() < 0.5f,
             strokeAlpha = 1.0f,
           )
         }
@@ -328,6 +330,7 @@ private fun DrawScope.drawPortalSplash(
   cx: Float,
   cy: Float,
   unit: Float,
+  isDark: Boolean,
   strokeAlpha: Float,
 ) {
   // 1. Inner Triangular Cutout Path (bridges top-left gap cleanly along outer contour)
@@ -374,22 +377,59 @@ private fun DrawScope.drawPortalSplash(
     lineTo(cx - 15.5f * unit, cy - 9.5f * unit)
   }
 
-  // Multi-stop diagonal linear gradient: #FF6B8B -> #9D3BE8 -> #448AFF
-  val portalGradient = Brush.linearGradient(
-    colorStops = arrayOf(
-      0.0f to Color(0xFFFF6B8B).copy(alpha = strokeAlpha),
-      0.45f to Color(0xFF9D3BE8).copy(alpha = strokeAlpha),
-      1.0f to Color(0xFF448AFF).copy(alpha = strokeAlpha),
-    ),
-    start = Offset(cx - 17.0f * unit, cy - 27.0f * unit),
-    end = Offset(cx + 31.0f * unit, cy + 29.0f * unit),
+  // Frosted Iridescent Prism sweep gradient centered at (52, 54) -> (cx - 2*unit, cy)
+  val prismCenter = Offset(cx - 2.0f * unit, cy)
+  val colorStops = if (isDark) {
+    arrayOf(
+      0.000f to Color(0xFFF2D2DC).copy(alpha = strokeAlpha),
+      0.150f to Color(0xFFF7BFA6).copy(alpha = strokeAlpha),
+      0.260f to Color(0xFFB5E8AE).copy(alpha = strokeAlpha),
+      0.340f to Color(0xFF69E2F5).copy(alpha = strokeAlpha),
+      0.410f to Color(0xFFA8B7F5).copy(alpha = strokeAlpha),
+      0.500f to Color(0xFFD9CCF0).copy(alpha = strokeAlpha),
+      0.598f to Color(0xFFEAEAEF).copy(alpha = strokeAlpha),
+      0.675f to Color(0xFFECECF0).copy(alpha = strokeAlpha),
+      0.820f to Color(0xFFEBEBEF).copy(alpha = strokeAlpha),
+      1.000f to Color(0xFFF2D2DC).copy(alpha = strokeAlpha),
+    )
+  } else {
+    arrayOf(
+      0.000f to Color(0xFFFAD9B0).copy(alpha = strokeAlpha),
+      0.150f to Color(0xFFF8B8B0).copy(alpha = strokeAlpha),
+      0.260f to Color(0xFFACE8B5).copy(alpha = strokeAlpha),
+      0.340f to Color(0xFF66DCF2).copy(alpha = strokeAlpha),
+      0.410f to Color(0xFFACB9F5).copy(alpha = strokeAlpha),
+      0.500f to Color(0xFFD9C8EE).copy(alpha = strokeAlpha),
+      0.598f to Color(0xFFE5E5EA).copy(alpha = strokeAlpha),
+      0.675f to Color(0xFFAC8CFF).copy(alpha = strokeAlpha),
+      0.810f to Color(0xFFED6AD3).copy(alpha = strokeAlpha),
+      1.000f to Color(0xFFFAD9B0).copy(alpha = strokeAlpha),
+    )
+  }
+
+  val portalGradient = Brush.sweepGradient(
+    colorStops = colorStops,
+    center = prismCenter,
   )
+
+  if (isDark) {
+    // Crisp outer glass edge rim in dark mode
+    drawPath(
+      path = strokePath,
+      color = Color(0x66FFFFFF).copy(alpha = 0.4f * strokeAlpha),
+      style = Stroke(
+        width = 9.0f * unit,
+        cap = StrokeCap.Round,
+        join = StrokeJoin.Round,
+      ),
+    )
+  }
 
   drawPath(
     path = strokePath,
     brush = portalGradient,
     style = Stroke(
-      width = 8.6f * unit,
+      width = if (isDark) 8.2f * unit else 8.6f * unit,
       cap = StrokeCap.Round,
       join = StrokeJoin.Round,
     ),
