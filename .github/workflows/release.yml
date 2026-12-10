@@ -132,3 +132,78 @@ jobs:
           prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  release-for-playstore:
+    name: "Release for Play Store"
+    runs-on: ubuntu-latest
+    if: ${{ !contains(github.ref, 'preview') }}
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: 17
+          cache: 'gradle'
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Build playstore release bundle
+        run: ./gradlew bundlePlaystoreRelease -PbundleBuild --stacktrace
+
+      - name: Sign AAB
+        run: |
+          set -euo pipefail
+          AAB_PATH="app/build/outputs/bundle/playstoreRelease/app-playstore-release.aab"
+          if [ ! -f "$AAB_PATH" ]; then
+            echo "::error file=$AAB_PATH::Play Store AAB was not found"
+            exit 1
+          fi
+
+          trap 'rm -f release.keystore' EXIT
+          echo "${{ secrets.SIGNING_KEYSTORE }}" | base64 -d > release.keystore
+
+          jarsigner -verbose \
+            -sigalg SHA256withRSA \
+            -digestalg SHA-256 \
+            -keystore release.keystore \
+            -storepass "${{ secrets.SIGNING_STORE_PASSWORD }}" \
+            -keypass "${{ secrets.KEY_PASSWORD }}" \
+            "$AAB_PATH" \
+            "${{ secrets.SIGNING_KEY_ALIAS }}"
+
+          jarsigner -verify "$AAB_PATH"
+
+      - name: Upload signed AAB artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-playstore-release-bundle-signed
+          path: app/build/outputs/bundle/playstoreRelease/app-playstore-release.aab
+
+      - name: Check Play Store service account secret
+        id: check-play-secret
+        env:
+          PLAY_SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$PLAY_SA" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::PLAY_SERVICE_ACCOUNT_JSON secret is not set; skipping automatic Play Store upload."
+          fi
+
+      - name: Upload to Google Play Store
+        if: steps.check-play-secret.outputs.configured == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: app.aryan447.mpvium
+          releaseFiles: app/build/outputs/bundle/playstoreRelease/app-playstore-release.aab
+          track: production
+          status: completed
