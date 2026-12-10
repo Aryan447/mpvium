@@ -39,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +72,7 @@ import app.aryan447.mpvium.domain.streaming.model.LocalMovie
 import app.aryan447.mpvium.domain.streaming.model.LocalSeries
 import org.koin.compose.koinInject
 import app.aryan447.mpvium.ui.theme.AppTheme
+import app.aryan447.mpvium.ui.theme.AuraThemeManager
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.theme.LocalGlass
@@ -463,6 +465,18 @@ fun StreamingHeroCarousel(
   }
   val haptic = LocalHapticFeedback.current
   val pagerState = rememberPagerState(pageCount = { items.size })
+  val isAuraTheme = LocalAppTheme.current == AppTheme.Aura
+  val activeFeaturedArtwork = items.getOrNull(pagerState.currentPage)?.imageUrl
+  DisposableEffect(activeFeaturedArtwork, isAuraTheme, isInspection) {
+    if (isAuraTheme && !isInspection && !activeFeaturedArtwork.isNullOrBlank()) {
+      AuraThemeManager.setFeaturedArtwork(activeFeaturedArtwork)
+    }
+    onDispose {
+      if (!activeFeaturedArtwork.isNullOrBlank()) {
+        AuraThemeManager.clearFeaturedArtwork(activeFeaturedArtwork)
+      }
+    }
+  }
   val backgroundColor = MaterialTheme.colorScheme.background
   val isDark = backgroundColor.luminance() < 0.5f
   val heroTextColor = if (isDark) Color.White else Color(0xFF111114)
