@@ -123,7 +123,18 @@ fun rememberTvTextFieldState(
   return state
 }
 
-suspend fun PointerInputScope.detectAnyPress(
+/**
+ * Detects a single primary pointer press during [PointerEventPass.Initial] without consuming the event.
+ *
+ * Replaces `detectTapGestures` when an underlying text field consumes the press event before [PointerEventPass.Main],
+ * which otherwise prevents tap callbacks from triggering editing mode and showing the IME on pointer clicks
+ * (e.g., mouse, air mouse, or touchpad).
+ *
+ * See [#297](https://github.com/Aryan447/mpvium/pull/297) for more context.
+ *
+ * @param onPress Invoked when an unconsumed primary pointer press is detected.
+ */
+private suspend fun PointerInputScope.detectAnyPress(
   onPress: () -> Unit,
 ) {
   awaitPointerEventScope {
@@ -131,7 +142,6 @@ suspend fun PointerInputScope.detectAnyPress(
       val event = awaitPointerEvent(PointerEventPass.Initial)
       if (event.type != PointerEventType.Press) continue
 
-      // Ignore multi-pointer events (e.g., two-finger taps on a touchpad)
       val change = event.changes.singleOrNull { it.pressed } ?: continue
 
       // Ensure the pointer actually transitioned to down in this event and wasn't already consumed
