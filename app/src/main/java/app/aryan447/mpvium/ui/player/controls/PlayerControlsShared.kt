@@ -719,14 +719,17 @@ fun RenderPlayerButton(
                   .size(buttonSize - 4.dp)
                   .clip(CircleShape)
                   .clickable(onClick = {
-                    viewModel.clearABLoop()
-                    viewModel.toggleABLoopExpanded()
+                    if (loopA != null || loopB != null) {
+                      viewModel.clearABLoop()
+                    } else {
+                      viewModel.toggleABLoopExpanded()
+                    }
                   }),
               ) {
                 Box(contentAlignment = Alignment.Center) {
                   Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Clear Loop",
+                    contentDescription = if (loopA != null || loopB != null) "Clear Loop" else "Collapse A-B Loop",
                     tint = if (isModern) ModernChrome.glyph else colors.controlIconContent,
                     modifier = Modifier.size(16.dp),
                   )
