@@ -1,11 +1,16 @@
 package app.aryan447.mpvium.ui.player.controls.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,6 +36,8 @@ fun IntroSkipChip(
   modifier: Modifier = Modifier,
   detail: String? = null,
   icon: ImageVector = Icons.Default.FastForward,
+  countdownSeconds: Int? = null,
+  onCancelCountdown: (() -> Unit)? = null,
   onClick: () -> Unit = {},
 ) {
   val haptic = LocalHapticFeedback.current
@@ -53,18 +60,49 @@ fun IntroSkipChip(
       modifier = Modifier
         .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.smaller),
     ) {
-      Icon(
-        icon,
-        contentDescription = null,
-        tint = colors.chipIconContent,
-        modifier = Modifier.padding(end = MaterialTheme.spacing.extraSmall),
-      )
+      if (countdownSeconds != null) {
+        CircularProgressIndicator(
+          progress = { (countdownSeconds / 3f).coerceIn(0f, 1f) },
+          color = colors.accent,
+          trackColor = colors.controlBorder,
+          strokeWidth = 2.dp,
+          modifier = Modifier
+            .padding(end = MaterialTheme.spacing.smaller)
+            .size(16.dp),
+        )
+      } else {
+        Icon(
+          icon,
+          contentDescription = null,
+          tint = colors.chipIconContent,
+          modifier = Modifier.padding(end = MaterialTheme.spacing.extraSmall),
+        )
+      }
       Text(
-        text = if (detail != null) "$label • $detail" else label,
+        text = when {
+          countdownSeconds != null -> "$label in ${countdownSeconds}s"
+          detail != null -> "$label • $detail"
+          else -> label
+        },
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
+      if (countdownSeconds != null && onCancelCountdown != null) {
+        Icon(
+          imageVector = Icons.Default.Close,
+          contentDescription = "Cancel auto-skip",
+          tint = colors.chipContent.copy(alpha = 0.78f),
+          modifier = Modifier
+            .padding(start = MaterialTheme.spacing.smaller)
+            .clip(CircleShape)
+            .clickable {
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              onCancelCountdown()
+            }
+            .size(16.dp),
+        )
+      }
     }
   }
 }

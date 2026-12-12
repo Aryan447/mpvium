@@ -27,11 +27,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -115,6 +120,7 @@ private fun VerticalBar(
     SeekbarStyle.Standard -> StandardVerticalBar(animatedFraction, animatedOverflow, modifier)
     SeekbarStyle.Wavy -> WavyVerticalBar(animatedFraction, animatedOverflow, modifier)
     SeekbarStyle.Thick -> ThickVerticalBar(animatedFraction, animatedOverflow, modifier)
+    SeekbarStyle.Glow -> GlowVerticalBar(animatedFraction, animatedOverflow, modifier)
   }
 }
 
@@ -127,10 +133,10 @@ private fun StandardVerticalBar(
   val primary = MaterialTheme.colorScheme.primary
   val overflowColor = MaterialTheme.colorScheme.errorContainer
   Canvas(modifier = modifier.height(120.dp).width(24.dp)) {
-    val trackWidth = 4.dp.toPx()
+    val trackWidth = 5.dp.toPx()
     val centerX = size.width / 2f
-    val levelY = size.height * (1f - fraction)
-    // Unplayed track
+    val levelY = (size.height * (1f - fraction)).coerceIn(0f, size.height)
+    // Unplayed track (matches theme primary tint)
     drawRoundRect(
       color = primary.copy(alpha = 0.3f),
       topLeft = Offset(centerX - trackWidth / 2f, 0f),
@@ -157,12 +163,6 @@ private fun StandardVerticalBar(
         cornerRadius = androidx.compose.ui.geometry.CornerRadius(trackWidth / 2f),
       )
     }
-    // Thumb
-    drawCircle(
-      color = primary,
-      radius = 7.dp.toPx(),
-      center = Offset(centerX, levelY.coerceIn(0f, size.height)),
-    )
   }
 }
 
@@ -276,16 +276,92 @@ private fun WavyVerticalBar(
 }
 
 @Composable
+private fun GlowVerticalBar(
+  fraction: Float,
+  overflowFraction: Float,
+  modifier: Modifier = Modifier,
+) {
+  val primary = MaterialTheme.colorScheme.primary
+  val overflowColor = MaterialTheme.colorScheme.errorContainer
+  Canvas(modifier = modifier.height(120.dp).width(24.dp)) {
+    val trackWidth = 5.dp.toPx()
+    val centerX = size.width / 2f
+    val levelY = (size.height * (1f - fraction)).coerceIn(0f, size.height)
+    val trackRadius = androidx.compose.ui.geometry.CornerRadius(trackWidth / 2f)
+
+    // Unplayed track
+    drawRoundRect(
+      color = primary.copy(alpha = 0.22f),
+      topLeft = Offset(centerX - trackWidth / 2f, 0f),
+      size = Size(trackWidth, size.height),
+      cornerRadius = trackRadius,
+    )
+
+    val playedHeight = size.height - levelY
+    if (playedHeight > 0.5f) {
+      // Subtle soft edge along the active bar
+      val softEdgeWidth = trackWidth + 4.dp.toPx()
+      drawRoundRect(
+        color = primary.copy(alpha = 0.16f),
+        topLeft = Offset(centerX - softEdgeWidth / 2f, levelY),
+        size = Size(softEdgeWidth, playedHeight),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(softEdgeWidth / 2f),
+      )
+
+      // Crisp bar: vibrant primary for most of the track, fading cleanly to white at the top tip
+      val tipBrush = Brush.verticalGradient(
+        0.0f to Color.White,
+        0.08f to lerp(primary, Color.White, 0.72f),
+        0.28f to lerp(primary, Color.White, 0.12f),
+        1.0f to primary,
+        startY = levelY,
+        endY = size.height,
+      )
+      drawRoundRect(
+        brush = tipBrush,
+        topLeft = Offset(centerX - trackWidth / 2f, levelY),
+        size = Size(trackWidth, playedHeight),
+        cornerRadius = trackRadius,
+      )
+    }
+
+    // Volume-boost overflow from the bottom
+    val overflowHeight = size.height * overflowFraction
+    if (overflowFraction > 0f && overflowHeight > 0.5f) {
+      drawRoundRect(
+        color = overflowColor,
+        topLeft = Offset(centerX - trackWidth / 2f, size.height - overflowHeight),
+        size = Size(trackWidth, overflowHeight),
+        cornerRadius = trackRadius,
+      )
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
 fun BrightnessSlider(
   brightness: Float,
   range: ClosedFloatingPointRange<Float>,
   modifier: Modifier = Modifier,
   seekbarStyle: SeekbarStyle = SeekbarStyle.Standard,
+  overscroll: Float = 0f,
 ) {
   val coercedBrightness = brightness.coerceIn(range)
   val colors = LocalPlayerColors.current
+  val animatedOverscroll by animateFloatAsState(
+    targetValue = overscroll.coerceIn(-1f, 1f),
+    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    label = "brightnessOverscroll",
+  )
+  val absOverscroll = kotlin.math.abs(animatedOverscroll)
   Surface(
-    modifier = modifier,
+    modifier = modifier.graphicsLayer {
+      scaleY = 1f + absOverscroll * 0.08f
+      scaleX = 1f - absOverscroll * 0.03f
+      translationY = -animatedOverscroll * 10.dp.toPx()
+      transformOrigin = TransformOrigin(0.5f, if (animatedOverscroll >= 0f) 1f else 0f)
+    },
     shape = RoundedCornerShape(20.dp),
     color = colors.controlFill,
     contentColor = colors.controlContent,
@@ -321,6 +397,7 @@ fun BrightnessSlider(
   }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun VolumeSlider(
   volume: Int,
@@ -331,12 +408,24 @@ fun VolumeSlider(
   displayAsPercentage: Boolean = false,
   seekbarStyle: SeekbarStyle = SeekbarStyle.Standard,
   preciseVolume: Int? = null,
+  overscroll: Float = 0f,
 ) {
   val percentage = preciseVolume ?: (percentage(volume, range) * 100).roundToInt()
   val usePercentage = displayAsPercentage || preciseVolume != null
   val colors = LocalPlayerColors.current
+  val animatedOverscroll by animateFloatAsState(
+    targetValue = overscroll.coerceIn(-1f, 1f),
+    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    label = "volumeOverscroll",
+  )
+  val absOverscroll = kotlin.math.abs(animatedOverscroll)
   Surface(
-    modifier = modifier,
+    modifier = modifier.graphicsLayer {
+      scaleY = 1f + absOverscroll * 0.08f
+      scaleX = 1f - absOverscroll * 0.03f
+      translationY = -animatedOverscroll * 10.dp.toPx()
+      transformOrigin = TransformOrigin(0.5f, if (animatedOverscroll >= 0f) 1f else 0f)
+    },
     shape = RoundedCornerShape(20.dp),
     color = colors.controlFill,
     contentColor = colors.controlContent,

@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.ui.theme.GlassKind
@@ -56,6 +58,7 @@ fun PullRefreshBox(
   content: @Composable BoxScope.() -> Unit,
 ) {
   val coroutineScope = rememberCoroutineScope()
+  val haptic = LocalHapticFeedback.current
 
   // Only enable pull-to-refresh when at the top of the list
   val canRefresh by remember(listState) {
@@ -70,6 +73,7 @@ fun PullRefreshBox(
       onRefresh = {
         // Only trigger refresh if we're at the top or no listState provided
         if (enabled && (listState == null || canRefresh)) {
+          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
           isRefreshing.value = true
           coroutineScope.launch {
             onRefresh()

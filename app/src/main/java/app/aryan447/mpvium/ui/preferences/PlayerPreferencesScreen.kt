@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.Animation
 import androidx.compose.material.icons.outlined.AspectRatio
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.BrightnessMedium
 import androidx.compose.material.icons.outlined.Close
@@ -84,6 +86,7 @@ object PlayerPreferencesScreen : Screen {
         "player.orientation" to 1,
         "player.save_position_on_quit" to 1,
         "player.save_position_interval" to 1,
+        "player.time_aware_resume_rewind" to 1,
         "player.close_after_eof" to 1,
         "player.autoplay" to 3,
         "player.autoplay_next" to 1,
@@ -93,6 +96,7 @@ object PlayerPreferencesScreen : Screen {
         "player.seek_splash_ovals" to 7,
         "player.seek_show_time" to 7,
         "player.use_precise_seeking" to 7,
+        "player.seek_undo" to 7,
         "player.gestures.brightness" to 9,
         "player.gestures.volume" to 9,
         "player.gestures.precise_volume" to 9,
@@ -112,6 +116,7 @@ object PlayerPreferencesScreen : Screen {
         "player.display.status_bar" to 13,
         "player.display.navigation_bar" to 13,
         "player.display.reduce_animation" to 13,
+        "player.display.dark_room_comfort" to 13,
       ),
     )
 
@@ -193,6 +198,24 @@ object PlayerPreferencesScreen : Screen {
 
               PreferenceDivider()
 
+              val timeAwareResumeRewind by preferences.timeAwareResumeRewind.collectAsState()
+              HapticSwitchPreference(
+                value = timeAwareResumeRewind,
+                onValueChange = preferences.timeAwareResumeRewind::set,
+                enabled = savePositionOnQuit,
+                icon = { PreferenceRowIcon(icon = Icons.Outlined.Replay) },
+                title = { Text(stringResource(R.string.pref_player_time_aware_resume_rewind)) },
+                summary = {
+                  Text(
+                    text = stringResource(R.string.pref_player_time_aware_resume_rewind_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.time_aware_resume_rewind"),
+              )
+
+              PreferenceDivider()
+
               val closeAfterEndOfVideo by preferences.closeAfterReachingEndOfVideo.collectAsState()
               HapticSwitchPreference(
                 value = closeAfterEndOfVideo,
@@ -268,6 +291,23 @@ object PlayerPreferencesScreen : Screen {
                       color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                   },
+                )
+
+                PreferenceDivider()
+
+                val showPlayerTitleLogo by preferences.showPlayerTitleLogo.collectAsState()
+                HapticSwitchPreference(
+                  value = showPlayerTitleLogo,
+                  onValueChange = preferences.showPlayerTitleLogo::set,
+                  icon = { PreferenceRowIcon(icon = Icons.Outlined.TextFields) },
+                  title = { Text(text = stringResource(R.string.pref_player_title_logo_title)) },
+                  summary = {
+                    Text(
+                      text = stringResource(R.string.pref_player_title_logo_summary),
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  },
+                  modifier = Modifier.settingsHighlightTarget(highlightState, "player.title_logo"),
                 )
               }
 
@@ -385,6 +425,23 @@ object PlayerPreferencesScreen : Screen {
                 icon = { PreferenceRowIcon(icon = Icons.Outlined.GpsFixed) },
                 title = { Text(stringResource(R.string.pref_player_use_precise_seeking)) },
                 modifier = Modifier.settingsHighlightTarget(highlightState, "player.use_precise_seeking"),
+              )
+
+              PreferenceDivider()
+
+              val accidentalSeekUndo by preferences.accidentalSeekUndo.collectAsState()
+              HapticSwitchPreference(
+                value = accidentalSeekUndo,
+                onValueChange = preferences.accidentalSeekUndo::set,
+                icon = { PreferenceRowIcon(icon = Icons.AutoMirrored.Outlined.Undo) },
+                title = { Text(stringResource(R.string.pref_player_accidental_seek_undo)) },
+                summary = {
+                  Text(
+                    text = stringResource(R.string.pref_player_accidental_seek_undo_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.seek_undo"),
               )
 
               PreferenceDivider()
@@ -780,6 +837,23 @@ object PlayerPreferencesScreen : Screen {
                 icon = { PreferenceRowIcon(icon = Icons.Outlined.Animation) },
                 title = { Text(stringResource(R.string.pref_player_display_reduce_player_animation)) },
                 modifier = Modifier.settingsHighlightTarget(highlightState, "player.display.reduce_animation"),
+              )
+
+              PreferenceDivider()
+
+              val darkRoomComfort by preferences.darkRoomComfort.collectAsState()
+              HapticSwitchPreference(
+                value = darkRoomComfort,
+                onValueChange = preferences.darkRoomComfort::set,
+                icon = { PreferenceRowIcon(icon = Icons.Outlined.Bedtime) },
+                title = { Text(stringResource(R.string.pref_player_dark_room_comfort)) },
+                summary = {
+                  Text(
+                    text = stringResource(R.string.pref_player_dark_room_comfort_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.display.dark_room_comfort"),
               )
             }
           }

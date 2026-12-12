@@ -18,9 +18,12 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -28,6 +31,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -42,9 +46,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -53,14 +59,19 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
+import app.aryan447.mpvium.ui.streaming.components.StreamingImage
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeMute
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BrightnessMedium
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
@@ -73,6 +84,8 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Replay10
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -109,6 +122,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import app.aryan447.mpvium.R
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -130,6 +145,7 @@ import app.aryan447.mpvium.ui.player.SeekCacheResolver
 import app.aryan447.mpvium.ui.player.Sheets
 import app.aryan447.mpvium.ui.player.VideoAspect
 import app.aryan447.mpvium.ui.player.controls.components.CustomButtonsRow
+import app.aryan447.mpvium.ui.player.controls.components.SeekUndoPill
 import app.aryan447.mpvium.ui.player.controls.components.transportShadow
 import app.aryan447.mpvium.utils.media.EpisodeTitleFormatter
 import app.aryan447.mpvium.utils.media.MediaInfoParser
@@ -180,9 +196,11 @@ fun ModernPlayerControls(
   forwardCacheDuration: Float,
   isLeanSeekCacheEnabled: Boolean,
   invertDuration: Boolean,
+  showEndTime: Boolean = false,
   onToggleInvertDuration: () -> Unit,
   mediaTitle: String = "",
   tmdbEpisodeTitle: String? = null,
+  titleLogoUrl: String? = null,
   showEpisodeHeader: Boolean = true,
   titleMode: PlayerTitleMode = PlayerTitleMode.TwoLine,
   topRightButtons: List<PlayerButton> = emptyList(),
@@ -230,6 +248,11 @@ fun ModernPlayerControls(
 
   val surfaceColor = if (amoledMode) Color(0xCC0A0B0E) else Color(0x9916181D)
   val borderStroke = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
+  val accidentalSeekUndo by viewModel.accidentalSeekUndo.collectAsState()
+  val topCustomButtons = remember(customButtons) {
+    customButtons.filter { it.position.equals("top", ignoreCase = true) }
+  }
+  val hasTopCustomButtons = topCustomButtons.isNotEmpty()
 
   // Clean titles & title formatting for Modern player
   val cleanTitle = remember(mediaTitle, tmdbEpisodeTitle, showEpisodeHeader) {
@@ -254,91 +277,148 @@ fun ModernPlayerControls(
         .fillMaxWidth()
         .padding(top = topSafeInset, start = startSafeInset, end = endSafeInset),
     ) {
-      val topCustomButtons = remember(customButtons) {
-        customButtons.filter { it.position.equals("top", ignoreCase = true) }
-      }
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        // Top-left Glass Pill: [ Close (✕) | PiP | ... ]
-        val displayTopLeftButtons = if (topLeftButtons.isNotEmpty()) {
-          topLeftButtons
-        } else {
-          listOf(PlayerButton.BACK_ARROW, PlayerButton.PICTURE_IN_PICTURE)
-        }
-        Surface(
-          modifier = Modifier.height(42.dp),
-          shape = RoundedCornerShape(21.dp),
-          color = surfaceColor,
-          border = borderStroke,
+        // Top-left Glass Pill + optional Seek Undo pill beside it (8.dp gap matching top-right)
+        Row(
+          modifier = Modifier.weight(1f, fill = false),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+          val displayTopLeftButtons = if (topLeftButtons.isNotEmpty()) {
+            topLeftButtons
+          } else {
+            listOf(PlayerButton.BACK_ARROW, PlayerButton.PICTURE_IN_PICTURE)
+          }
+          Surface(
+            modifier = Modifier.height(42.dp),
+            shape = RoundedCornerShape(21.dp),
+            color = surfaceColor,
+            border = borderStroke,
           ) {
-            displayTopLeftButtons.forEach { button ->
-              when (button) {
-                PlayerButton.BACK_ARROW -> {
-                  ModernActionIconButton(
-                    icon = Icons.Default.Close,
-                    contentDescription = "Close",
-                    onClick = {
-                      resetControlsTimestamp()
-                      onBackPress()
-                    },
-                  )
-                }
+            Row(
+              modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+              displayTopLeftButtons.forEach { button ->
+                when (button) {
+                  PlayerButton.BACK_ARROW -> {
+                    var showCloseQuickMenu by remember { mutableStateOf(false) }
+                    Box {
+                      ModernActionIconButton(
+                        icon = Icons.Default.Close,
+                        contentDescription = "Close",
+                        onClick = {
+                          resetControlsTimestamp()
+                          onBackPress()
+                        },
+                        onLongClick = {
+                          resetControlsTimestamp()
+                          showCloseQuickMenu = true
+                        },
+                      )
+                      DropdownMenu(
+                        expanded = showCloseQuickMenu,
+                        onDismissRequest = { showCloseQuickMenu = false },
+                      ) {
+                        DropdownMenuItem(
+                          text = { Text("Minimize to PiP") },
+                          leadingIcon = {
+                            Icon(Icons.Default.PictureInPictureAlt, contentDescription = null)
+                          },
+                          onClick = {
+                            showCloseQuickMenu = false
+                            activity.enterPipModeHidingOverlay()
+                          },
+                        )
+                        DropdownMenuItem(
+                          text = { Text("Stop & Mark Watched") },
+                          leadingIcon = {
+                            Icon(Icons.Default.CheckCircle, contentDescription = null)
+                          },
+                          onClick = {
+                            showCloseQuickMenu = false
+                            val dur = viewModel.duration ?: 0
+                            if (dur > 0) viewModel.seekTo(dur)
+                            onBackPress()
+                          },
+                        )
+                      }
+                    }
+                  }
 
-                PlayerButton.PICTURE_IN_PICTURE -> {
-                  ModernActionIconButton(
-                    icon = Icons.Default.PictureInPictureAlt,
-                    contentDescription = "Picture in Picture",
-                    onClick = {
-                      resetControlsTimestamp()
-                      activity.enterPipModeHidingOverlay()
-                    },
-                  )
-                }
+                  PlayerButton.PICTURE_IN_PICTURE -> {
+                    ModernActionIconButton(
+                      icon = Icons.Default.PictureInPictureAlt,
+                      contentDescription = "Picture in Picture",
+                      onClick = {
+                        resetControlsTimestamp()
+                        activity.enterPipModeHidingOverlay()
+                      },
+                    )
+                  }
 
-                else -> {
-                  RenderPlayerButton(
-                    button = button,
-                    chapters = chapters,
-                    currentChapter = currentChapter,
-                    isPortrait = false,
-                    isSpeedNonOne = isSpeedNonOne,
-                    currentZoom = currentZoom,
-                    aspect = aspect,
-                    mediaTitle = null,
-                    hideBackground = true,
-                    decoder = decoder,
-                    playbackSpeed = playbackSpeed,
-                    onBackPress = onBackPress,
-                    onOpenSheet = { sheet ->
-                      haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                      resetControlsTimestamp()
-                      onOpenSheet(sheet)
-                    },
-                    onOpenPanel = { panel ->
-                      haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                      resetControlsTimestamp()
-                      onOpenPanel(panel)
-                    },
-                    viewModel = viewModel,
-                    activity = activity,
-                    buttonSize = 30.dp,
-                  )
+                  else -> {
+                    RenderPlayerButton(
+                      button = button,
+                      chapters = chapters,
+                      currentChapter = currentChapter,
+                      isPortrait = false,
+                      isSpeedNonOne = isSpeedNonOne,
+                      currentZoom = currentZoom,
+                      aspect = aspect,
+                      mediaTitle = null,
+                      hideBackground = true,
+                      decoder = decoder,
+                      playbackSpeed = playbackSpeed,
+                      onBackPress = onBackPress,
+                      onOpenSheet = { sheet ->
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        resetControlsTimestamp()
+                        onOpenSheet(sheet)
+                      },
+                      onOpenPanel = { panel ->
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        resetControlsTimestamp()
+                        onOpenPanel(panel)
+                      },
+                      viewModel = viewModel,
+                      activity = activity,
+                      buttonSize = 30.dp,
+                    )
+                  }
                 }
+              }
+            }
+          }
+
+          if (!hasTopCustomButtons) {
+            androidx.compose.animation.AnimatedVisibility(
+              visible = accidentalSeekUndo != null,
+              enter = fadeIn(playerControlsEnterAnimationSpec()),
+              exit = fadeOut(playerControlsExitAnimationSpec()),
+            ) {
+              accidentalSeekUndo?.let { undo ->
+                SeekUndoPill(
+                  deltaSeconds = undo.deltaSeconds,
+                  onUndo = viewModel::undoAccidentalSeek,
+                  height = 42.dp,
+                  shape = RoundedCornerShape(21.dp),
+                  containerColor = surfaceColor,
+                  contentColor = Color.White,
+                  borderStroke = borderStroke,
+                )
               }
             }
           }
         }
 
         // Top custom controls between [ ✕ | PiP ] and Volume
-        if (topCustomButtons.isNotEmpty()) {
+        if (hasTopCustomButtons) {
           Spacer(modifier = Modifier.width(12.dp))
           CustomButtonsRow(
             buttons = topCustomButtons,
@@ -349,6 +429,8 @@ fun ModernPlayerControls(
             modifier = Modifier.weight(1f, fill = false),
           )
           Spacer(modifier = Modifier.width(12.dp))
+        } else {
+          Spacer(modifier = Modifier.width(8.dp))
         }
 
         // Top-right Expandable Volume & Brightness Controls
@@ -424,6 +506,27 @@ fun ModernPlayerControls(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
+        if (hasTopCustomButtons) {
+          AnimatedVisibility(
+            visible = accidentalSeekUndo != null,
+            enter = slideInVertically(playerControlsEnterAnimationSpec()) { it / 2 } + fadeIn(playerControlsEnterAnimationSpec()),
+            exit = slideOutVertically(playerControlsExitAnimationSpec()) { it / 2 } + fadeOut(playerControlsExitAnimationSpec()),
+            modifier = Modifier.align(Alignment.End),
+          ) {
+            accidentalSeekUndo?.let { undo ->
+              SeekUndoPill(
+                deltaSeconds = undo.deltaSeconds,
+                onUndo = viewModel::undoAccidentalSeek,
+                height = 42.dp,
+                shape = RoundedCornerShape(21.dp),
+                containerColor = surfaceColor,
+                contentColor = Color.White,
+                borderStroke = borderStroke,
+              )
+            }
+          }
+        }
+
         // Row above seekbar: Title on left, Custom Buttons in center, Actions pill on right
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -433,6 +536,21 @@ fun ModernPlayerControls(
           // Title Block (Two-line for TV show / subtitle, or single-line for movie / single-line mode / raw title)
           val hasSubtitle = cleanTitle?.subtitle != null
           val showTwoLines = showEpisodeHeader && titleMode == PlayerTitleMode.TwoLine && hasSubtitle
+          val hasPlaylist = viewModel.hasPlaylistSupport()
+          val canOpenTitleSheet = hasPlaylist || chapters.isNotEmpty()
+          val titleRowClickModifier = if (canOpenTitleSheet) {
+            Modifier.clickable {
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              resetControlsTimestamp()
+              if (hasPlaylist) {
+                onOpenSheet(Sheets.Playlist)
+              } else if (chapters.isNotEmpty()) {
+                onOpenSheet(Sheets.Chapters)
+              }
+            }
+          } else {
+            Modifier
+          }
 
           if (showTwoLines && cleanTitle != null && cleanTitle.subtitle != null) {
             Column(
@@ -455,33 +573,26 @@ fun ModernPlayerControls(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
                   .clip(RoundedCornerShape(4.dp))
-                  .clickable {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    resetControlsTimestamp()
-                    if (viewModel.hasPlaylistSupport()) {
-                      onOpenSheet(Sheets.Playlist)
-                    } else {
-                      onOpenSheet(Sheets.Chapters)
-                    }
-                  },
+                  .then(titleRowClickModifier),
               ) {
-                Text(
-                  text = cleanTitle.title,
-                  style = MaterialTheme.typography.titleLarge.copy(
+                PlayerTitleTextOrLogo(
+                  title = cleanTitle.title,
+                  logoUrl = titleLogoUrl,
+                  textStyle = MaterialTheme.typography.titleLarge.copy(
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 19.sp,
                     shadow = Shadow(color = Color.Black.copy(alpha = 0.6f), blurRadius = 6f),
                   ),
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
                 )
-                Icon(
-                  imageVector = Icons.Filled.ChevronRight,
-                  contentDescription = "Episodes / Chapters",
-                  tint = Color.White.copy(alpha = 0.80f),
-                  modifier = Modifier.size(22.dp),
-                )
+                if (canOpenTitleSheet) {
+                  Icon(
+                    imageVector = Icons.Filled.ChevronRight,
+                    contentDescription = "Episodes / Chapters",
+                    tint = Color.White.copy(alpha = 0.80f),
+                    modifier = Modifier.size(22.dp),
+                  )
+                }
               }
             }
           } else {
@@ -499,33 +610,26 @@ fun ModernPlayerControls(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier
                   .clip(RoundedCornerShape(4.dp))
-                  .clickable {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    resetControlsTimestamp()
-                    if (viewModel.hasPlaylistSupport()) {
-                      onOpenSheet(Sheets.Playlist)
-                    } else {
-                      onOpenSheet(Sheets.Chapters)
-                    }
-                  },
+                  .then(titleRowClickModifier),
               ) {
-                Text(
-                  text = displayText,
-                  style = MaterialTheme.typography.titleLarge.copy(
+                PlayerTitleTextOrLogo(
+                  title = displayText,
+                  logoUrl = if (showEpisodeHeader && cleanTitle != null) titleLogoUrl else null,
+                  textStyle = MaterialTheme.typography.titleLarge.copy(
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 19.sp,
                     shadow = Shadow(color = Color.Black.copy(alpha = 0.6f), blurRadius = 6f),
                   ),
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
                 )
-                Icon(
-                  imageVector = Icons.Filled.ChevronRight,
-                  contentDescription = "Episodes / Chapters",
-                  tint = Color.White.copy(alpha = 0.80f),
-                  modifier = Modifier.size(22.dp),
-                )
+                if (canOpenTitleSheet) {
+                  Icon(
+                    imageVector = Icons.Filled.ChevronRight,
+                    contentDescription = "Episodes / Chapters",
+                    tint = Color.White.copy(alpha = 0.80f),
+                    modifier = Modifier.size(22.dp),
+                  )
+                }
               }
             }
           }
@@ -612,9 +716,57 @@ fun ModernPlayerControls(
           },
           onSeekingChanged = onSeekingChanged,
             invertDuration = invertDuration,
+            showEndTime = showEndTime,
+            playbackSpeed = playbackSpeed,
             onToggleInvertDuration = onToggleInvertDuration,
           )
         }
+      }
+    }
+
+    // Fallback SeekUndoPill when controls are hidden during a gesture seek
+    AnimatedVisibility(
+      visible = !controlsShown && !areControlsLocked && accidentalSeekUndo != null && !hasTopCustomButtons,
+      enter = slideInVertically(playerControlsEnterAnimationSpec()) { -it / 2 } + fadeIn(playerControlsEnterAnimationSpec()),
+      exit = slideOutVertically(playerControlsExitAnimationSpec()) { -it / 2 } + fadeOut(playerControlsExitAnimationSpec()),
+      modifier = Modifier
+        .align(Alignment.TopCenter)
+        .padding(top = topSafeInset, start = startSafeInset, end = endSafeInset),
+    ) {
+      accidentalSeekUndo?.let { undo ->
+        SeekUndoPill(
+          deltaSeconds = undo.deltaSeconds,
+          onUndo = viewModel::undoAccidentalSeek,
+          height = 42.dp,
+          shape = RoundedCornerShape(21.dp),
+          containerColor = surfaceColor,
+          contentColor = Color.White,
+          borderStroke = borderStroke,
+        )
+      }
+    }
+
+    AnimatedVisibility(
+      visible = !controlsShown && !areControlsLocked && accidentalSeekUndo != null && hasTopCustomButtons,
+      enter = slideInVertically(playerControlsEnterAnimationSpec()) { it / 2 } + fadeIn(playerControlsEnterAnimationSpec()),
+      exit = slideOutVertically(playerControlsExitAnimationSpec()) { it / 2 } + fadeOut(playerControlsExitAnimationSpec()),
+      modifier = Modifier
+        .align(Alignment.BottomEnd)
+        .padding(
+          end = endSafeInset,
+          bottom = gestureSafeBottom + tabletBottomOffset + 96.dp,
+        ),
+    ) {
+      accidentalSeekUndo?.let { undo ->
+        SeekUndoPill(
+          deltaSeconds = undo.deltaSeconds,
+          onUndo = viewModel::undoAccidentalSeek,
+          height = 42.dp,
+          shape = RoundedCornerShape(21.dp),
+          containerColor = surfaceColor,
+          contentColor = Color.White,
+          borderStroke = borderStroke,
+        )
       }
     }
   }
@@ -647,6 +799,9 @@ fun ModernTopRightControls(
   modifier: Modifier = Modifier,
 ) {
   val haptic = LocalHapticFeedback.current
+  val appearancePreferences = koinInject<AppearancePreferences>()
+  val volumeSliderStyle by appearancePreferences.volumeSliderStyle.collectAsState()
+  val brightnessSliderStyle by appearancePreferences.brightnessSliderStyle.collectAsState()
   val currentVolume by viewModel.currentVolume.collectAsState()
   val preciseVolume by viewModel.preciseVolume.collectAsState()
   val maxVolume = viewModel.maxVolume.coerceAtLeast(1)
@@ -730,7 +885,7 @@ fun ModernTopRightControls(
   val themePrimary = MaterialTheme.colorScheme.primary
 
   val speakerIcon = when {
-    (preciseVolume ?: currentVolume) == 0 -> Icons.AutoMirrored.Filled.VolumeMute
+    (preciseVolume ?: currentVolume) == 0 -> Icons.AutoMirrored.Filled.VolumeOff
     preciseVolume != null && preciseVolume!! < 50 -> Icons.AutoMirrored.Filled.VolumeDown
     preciseVolume == null && currentVolume < maxVolume / 2 -> Icons.AutoMirrored.Filled.VolumeDown
     else -> Icons.AutoMirrored.Filled.VolumeUp
@@ -880,24 +1035,55 @@ fun ModernTopRightControls(
                   cornerRadius = radius,
                 )
 
-                // Filled active volume with theme primary color
+                // Filled active volume with theme primary color (or Glow style)
                 val filledWidth = volumeFraction * w
                 if (filledWidth > 0.5f) {
-                  drawRoundRect(
-                    color = themePrimary,
-                    size = Size(filledWidth, h),
-                    cornerRadius = radius,
-                  )
+                  if (volumeSliderStyle == SeekbarStyle.Glow) {
+                    drawGlowActiveBar(
+                      filledWidth = filledWidth,
+                      trackHeight = h,
+                      primaryColor = themePrimary,
+                      isInteracting = isVolumeAdjusting,
+                    )
+                  } else {
+                    drawRoundRect(
+                      color = themePrimary,
+                      size = Size(filledWidth, h),
+                      cornerRadius = radius,
+                    )
+                  }
                 }
               }
             }
 
-            // Trailing slot: if scrubbing or volume changed, display number; otherwise speaker icon
+            // Trailing slot: tap to mute/unmute; shows live % while actively adjusting
+            val isMuted = (preciseVolume ?: currentVolume) == 0
             Box(
-              modifier = Modifier.widthIn(min = 28.dp),
+              modifier = Modifier
+                .widthIn(min = 32.dp)
+                .height(30.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .clickable(
+                  interactionSource = remember { MutableInteractionSource() },
+                  indication = ripple(bounded = true, radius = 16.dp),
+                ) {
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  resetControlsTimestamp()
+                  if (!isMuted) {
+                    val savedStep = if (preciseVolume != null) {
+                      ((preciseVolume!! / 100f) * maxVolume).roundToInt().coerceAtLeast(1)
+                    } else {
+                      currentVolume
+                    }
+                    previousVolume = savedStep
+                    viewModel.changeVolumeTo(0)
+                  } else {
+                    viewModel.changeVolumeTo(previousVolume.takeIf { it > 0 } ?: (maxVolume / 2))
+                  }
+                },
               contentAlignment = Alignment.Center,
             ) {
-              if (isVolumeAdjusting) {
+              if (isVolumeAdjusting && !isMuted) {
                 Text(
                   text = "${(volumeFraction * 100).roundToInt()}%",
                   style = MaterialTheme.typography.labelSmall.copy(
@@ -911,21 +1097,9 @@ fun ModernTopRightControls(
               } else {
                 Icon(
                   imageVector = speakerIcon,
-                  contentDescription = "Mute / Unmute",
-                  tint = Color.White,
-                  modifier = Modifier
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .clickable {
-                      haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                      resetControlsTimestamp()
-                      if (currentVolume > 0) {
-                        previousVolume = currentVolume
-                        viewModel.changeVolumeTo(0)
-                      } else {
-                        viewModel.changeVolumeTo(previousVolume.takeIf { it > 0 } ?: (maxVolume / 2))
-                      }
-                    },
+                  contentDescription = if (isMuted) "Unmute" else "Mute",
+                  tint = if (isMuted) themePrimary else Color.White,
+                  modifier = Modifier.size(20.dp),
                 )
               }
             }
@@ -1052,14 +1226,23 @@ fun ModernTopRightControls(
                   cornerRadius = radius,
                 )
 
-                // Filled brightness track with theme primary color
+                // Filled brightness track with theme primary color (or Glow style)
                 val filledWidth = brightnessFraction * w
                 if (filledWidth > 0.5f) {
-                  drawRoundRect(
-                    color = themePrimary,
-                    size = Size(filledWidth, h),
-                    cornerRadius = radius,
-                  )
+                  if (brightnessSliderStyle == SeekbarStyle.Glow) {
+                    drawGlowActiveBar(
+                      filledWidth = filledWidth,
+                      trackHeight = h,
+                      primaryColor = themePrimary,
+                      isInteracting = isBrightnessAdjusting,
+                    )
+                  } else {
+                    drawRoundRect(
+                      color = themePrimary,
+                      size = Size(filledWidth, h),
+                      cornerRadius = radius,
+                    )
+                  }
                 }
               }
             }
@@ -1288,6 +1471,7 @@ fun ModernCenterTransportControls(
 /**
  * Action icon button with focus ring and scale animation for remote D-Pad navigation.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ModernActionIconButton(
   icon: ImageVector,
@@ -1296,6 +1480,7 @@ fun ModernActionIconButton(
   modifier: Modifier = Modifier,
   iconSize: androidx.compose.ui.unit.Dp = 20.dp,
   buttonSize: androidx.compose.ui.unit.Dp = 30.dp,
+  onLongClick: (() -> Unit)? = null,
 ) {
   val haptic = LocalHapticFeedback.current
   val interaction = remember { MutableInteractionSource() }
@@ -1306,6 +1491,29 @@ fun ModernActionIconButton(
     animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
     label = "actionBtnScale",
   )
+  val clickModifier = if (onLongClick != null) {
+    Modifier.combinedClickable(
+      interactionSource = interaction,
+      indication = ripple(bounded = true, radius = buttonSize / 2),
+      onClick = {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        onClick()
+      },
+      onLongClick = {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        onLongClick()
+      },
+    )
+  } else {
+    Modifier.clickable(
+      interactionSource = interaction,
+      indication = ripple(bounded = true, radius = buttonSize / 2),
+      onClick = {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        onClick()
+      },
+    )
+  }
   Box(
     modifier = modifier
       .size(buttonSize)
@@ -1315,14 +1523,7 @@ fun ModernActionIconButton(
       }
       .clip(CircleShape)
       .focusable(interactionSource = interaction)
-      .clickable(
-        interactionSource = interaction,
-        indication = ripple(bounded = true, radius = buttonSize / 2),
-        onClick = {
-          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-          onClick()
-        },
-      )
+      .then(clickModifier)
       .then(
         if (isFocused) {
           Modifier
@@ -1407,10 +1608,45 @@ fun ModernBottomActionsPill(
           }
 
           PlayerButton.AUDIO_TRACK -> {
+            var preMuteVol by remember { mutableIntStateOf(viewModel?.maxVolume?.div(2) ?: 7) }
             ModernActionIconButton(
               icon = Icons.Outlined.GraphicEq,
               contentDescription = "Audio Tracks",
               onClick = onOpenAudio,
+              onLongClick = if (viewModel != null) {
+                {
+                  resetControlsTimestamp()
+                  val cur = viewModel.currentVolume.value
+                  val precise = viewModel.preciseVolume.value
+                  if ((precise ?: cur) > 0) {
+                    preMuteVol = if (precise != null) {
+                      ((precise / 100f) * viewModel.maxVolume).roundToInt().coerceAtLeast(1)
+                    } else {
+                      cur
+                    }
+                    viewModel.changeVolumeTo(0)
+                  } else {
+                    viewModel.changeVolumeTo(preMuteVol.takeIf { it > 0 } ?: (viewModel.maxVolume / 2))
+                  }
+                }
+              } else {
+                null
+              },
+            )
+          }
+
+          PlayerButton.PLAYBACK_SPEED -> {
+            ModernActionIconButton(
+              icon = Icons.Outlined.Speed,
+              contentDescription = "Playback Speed",
+              onClick = {
+                resetControlsTimestamp()
+                onOpenSheet(Sheets.PlaybackSpeed)
+              },
+              onLongClick = {
+                resetControlsTimestamp()
+                viewModel?.setPlaybackSpeed(1f)
+              },
             )
           }
 
@@ -1486,12 +1722,15 @@ fun ModernSeekbarSection(
   onSeekTo: (Float, Boolean) -> Unit,
   onSeekingChanged: (Boolean) -> Unit,
   invertDuration: Boolean,
+  showEndTime: Boolean = false,
+  playbackSpeed: Float = 1f,
   onToggleInvertDuration: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val haptic = LocalHapticFeedback.current
   var isDragging by remember { mutableStateOf(false) }
   var dragPosition by remember { mutableFloatStateOf(position) }
+  var fineScrubMultiplier by remember { mutableFloatStateOf(1f) }
 
   val effectivePosition = if (isDragging) dragPosition else position
 
@@ -1501,6 +1740,27 @@ fun ModernSeekbarSection(
       .systemGestureExclusion(),
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) {
+    if (isDragging && fineScrubMultiplier < 1f) {
+      val rateLabel = if (fineScrubMultiplier <= 0.25f) "0.25×" else "0.5×"
+      Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+      ) {
+        Surface(
+          shape = RoundedCornerShape(50),
+          color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+          contentColor = MaterialTheme.colorScheme.onSurface,
+          tonalElevation = 4.dp,
+        ) {
+          Text(
+            text = stringResource(R.string.player_fine_scrubbing_label, rateLabel),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+          )
+        }
+      }
+    }
+
     // Progress bar
     ModernSeekbarTrack(
       position = position,
@@ -1511,9 +1771,11 @@ fun ModernSeekbarSection(
       onSeekTo = onSeekTo,
       onSeekingChanged = { seeking ->
         isDragging = seeking
+        if (!seeking) fineScrubMultiplier = 1f
         onSeekingChanged(seeking)
       },
       onDragPositionChange = { dragPosition = it },
+      onScrubMultiplierChange = { fineScrubMultiplier = it },
     )
 
     // Timers row
@@ -1534,9 +1796,18 @@ fun ModernSeekbarSection(
         ),
       )
 
-      // Remaining / total duration timer
+      // Remaining / total duration / end-time timer
+      val context = androidx.compose.ui.platform.LocalContext.current
       val rightTimerValue = if (invertDuration) effectivePosition - duration else duration
-      val durationFormatted = Utils.prettyTime(rightTimerValue.toInt(), invertDuration)
+      val durationFormatted = if (showEndTime && duration > 0f) {
+        app.aryan447.mpvium.ui.player.controls.components.formatPlaybackEndTime(
+          context = context,
+          remainingSeconds = (duration - effectivePosition).coerceAtLeast(0f),
+          playbackSpeed = playbackSpeed,
+        )
+      } else {
+        Utils.prettyTime(rightTimerValue.toInt(), invertDuration)
+      }
 
       Text(
         text = durationFormatted,
@@ -1573,6 +1844,7 @@ fun ModernSeekbarTrack(
   onSeekTo: (Float, Boolean) -> Unit,
   onSeekingChanged: (Boolean) -> Unit,
   onDragPositionChange: (Float) -> Unit = {},
+  onScrubMultiplierChange: (Float) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val appearancePreferences = koinInject<AppearancePreferences>()
@@ -1585,10 +1857,16 @@ fun ModernSeekbarTrack(
 
   val density = LocalDensity.current
   val scrubTierStepPx = with(density) { 48.dp.toPx() }
+  val cancelThresholdPx = with(density) { 72.dp.toPx() }
+  val haptic = LocalHapticFeedback.current
+  var preScrubPosition by remember { mutableFloatStateOf(position) }
+  var isScrubCancelled by remember { mutableStateOf(false) }
   var scrubTier by remember { mutableIntStateOf(0) }
   var dragAnchor by remember { mutableFloatStateOf(0f) }
   var scaledDragDxPx by remember { mutableFloatStateOf(0f) }
   var verticalDragPx by remember { mutableFloatStateOf(0f) }
+  var lastScrubChapterIndex by remember { mutableIntStateOf(-1) }
+  val latestChapters by rememberUpdatedState(chapters)
   val scrubRate = 1 shl scrubTier.coerceIn(0, 3)
 
   val latestDuration by rememberUpdatedState(duration)
@@ -1596,8 +1874,13 @@ fun ModernSeekbarTrack(
   val latestOnSeekTo by rememberUpdatedState(onSeekTo)
   val latestOnSeekingChanged by rememberUpdatedState(onSeekingChanged)
   val latestOnDragPositionChange by rememberUpdatedState(onDragPositionChange)
+  val latestOnScrubMultiplierChange by rememberUpdatedState(onScrubMultiplierChange)
 
-  val displayPosition = if (isDragging) dragPosition else position
+  val displayPosition = if (isDragging) {
+    if (isScrubCancelled) preScrubPosition else dragPosition
+  } else {
+    position
+  }
   val playedFraction = if (duration > 0f) (displayPosition / duration).coerceIn(0f, 1f) else 0f
 
   val isWavy = seekbarStyle == SeekbarStyle.Wavy
@@ -1720,12 +2003,16 @@ fun ModernSeekbarTrack(
             val currDuration = latestDuration
             if (currDuration <= 0f || trackWidthPx <= 0) return@detectDragGestures
             isDragging = true
+            isScrubCancelled = false
+            preScrubPosition = latestPosition
             latestOnSeekingChanged(true)
             dragAnchor = (offset.x / trackWidthPx.toFloat()).coerceIn(0f, 1f) * currDuration
             scaledDragDxPx = 0f
             verticalDragPx = 0f
             scrubTier = 0
             dragPosition = dragAnchor
+            lastScrubChapterIndex = latestChapters.indexOfLast { it.start <= dragPosition }
+            latestOnScrubMultiplierChange(1f)
             latestOnDragPositionChange(dragPosition)
             latestOnSeekTo(dragPosition, true)
           },
@@ -1733,13 +2020,23 @@ fun ModernSeekbarTrack(
             isDragging = false
             latestOnSeekingChanged(false)
             scrubTier = 0
-            latestOnSeekTo(dragPosition, false)
+            latestOnScrubMultiplierChange(1f)
+            if (isScrubCancelled) {
+              isScrubCancelled = false
+              dragPosition = preScrubPosition
+              latestOnDragPositionChange(preScrubPosition)
+              latestOnSeekTo(preScrubPosition, false)
+            } else {
+              latestOnSeekTo(dragPosition, false)
+            }
           },
           onDragCancel = {
             isDragging = false
+            isScrubCancelled = false
             latestOnSeekingChanged(false)
             scrubTier = 0
-            dragPosition = latestPosition
+            latestOnScrubMultiplierChange(1f)
+            dragPosition = preScrubPosition
             latestOnDragPositionChange(dragPosition)
           },
           onDrag = { change, dragAmount ->
@@ -1747,13 +2044,39 @@ fun ModernSeekbarTrack(
             val currDuration = latestDuration
             if (currDuration <= 0f || trackWidthPx <= 0) return@detectDragGestures
             verticalDragPx += dragAmount.y
-            val newTier = ((-verticalDragPx) / scrubTierStepPx).toInt().coerceIn(0, 3)
-            if (newTier != scrubTier) scrubTier = newTier
-            scaledDragDxPx += dragAmount.x * (1 shl scrubTier)
+            val nowCancelled = verticalDragPx > cancelThresholdPx
+            if (nowCancelled != isScrubCancelled) {
+              isScrubCancelled = nowCancelled
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              if (nowCancelled) {
+                latestOnScrubMultiplierChange(1f)
+                latestOnDragPositionChange(preScrubPosition)
+                latestOnSeekTo(preScrubPosition, true)
+                return@detectDragGestures
+              }
+            }
+            if (isScrubCancelled) return@detectDragGestures
+            val newTier = ((-verticalDragPx) / scrubTierStepPx).toInt().coerceIn(0, 2)
+            val multiplier = when (newTier) {
+              1 -> 0.5f
+              2 -> 0.25f
+              else -> 1f
+            }
+            if (newTier != scrubTier) {
+              scrubTier = newTier
+              haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+              latestOnScrubMultiplierChange(multiplier)
+            }
+            scaledDragDxPx += dragAmount.x * multiplier
             val anchorFraction = dragAnchor.toDouble() / currDuration.toDouble()
             val deltaFraction = scaledDragDxPx.toDouble() / trackWidthPx.toDouble()
             dragPosition = ((anchorFraction + deltaFraction) * currDuration.toDouble())
               .toFloat().coerceIn(0f, currDuration)
+            val newChapterIdx = latestChapters.indexOfLast { it.start <= dragPosition }
+            if (latestChapters.isNotEmpty() && newChapterIdx != lastScrubChapterIndex) {
+              lastScrubChapterIndex = newChapterIdx
+              haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            }
             latestOnDragPositionChange(dragPosition)
             latestOnSeekTo(dragPosition, true)
           }
@@ -1945,10 +2268,19 @@ fun ModernSeekbarTrack(
         // 3. Played progress track (themed with MaterialTheme.colorScheme.primary)
         val playedWidth = playedFraction * w
         if (playedWidth > 0.5f) {
-          val playedPath = Path().apply {
-            addRoundRect(RoundRect(0f, 0f, playedWidth, h, cornerRadius))
+          if (seekbarStyle == SeekbarStyle.Glow) {
+            drawGlowActiveBar(
+              filledWidth = playedWidth,
+              trackHeight = h,
+              primaryColor = themePrimary,
+              isInteracting = isDragging || isSeekbarFocused,
+            )
+          } else {
+            val playedPath = Path().apply {
+              addRoundRect(RoundRect(0f, 0f, playedWidth, h, cornerRadius))
+            }
+            drawPath(playedPath, themePrimary)
           }
-          drawPath(playedPath, themePrimary)
         }
 
         // 4. Chapter ticks (gaps) - strictly gated by chaptersInSeekbar preference
@@ -1967,8 +2299,8 @@ fun ModernSeekbarTrack(
           }
         }
 
-        // 5. Thumb indicator when dragging or focused
-        if ((isDragging || isSeekbarFocused) && playedWidth > 0.5f) {
+        // 5. Thumb indicator when dragging or focused (Glow uses its luminous tip instead of a dot)
+        if (seekbarStyle != SeekbarStyle.Glow && (isDragging || isSeekbarFocused) && playedWidth > 0.5f) {
           drawCircle(
             color = Color.White,
             radius = (h / 2f) + 2.5.dp.toPx(),
@@ -2012,4 +2344,133 @@ fun ModernSeekbarTrack(
       }
     }
   }
+}
+
+@Composable
+private fun PlayerTitleTextOrLogo(
+  title: String,
+  logoUrl: String?,
+  textStyle: TextStyle,
+  modifier: Modifier = Modifier,
+) {
+  var rawBitmap by remember(logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
+  var trimmedBitmap by remember(logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
+
+  LaunchedEffect(rawBitmap) {
+    val bmp = rawBitmap ?: return@LaunchedEffect
+    trimmedBitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+      trimTransparentBitmapBounds(bmp)
+    }
+  }
+
+  Box(
+    modifier = modifier,
+    contentAlignment = Alignment.CenterStart,
+  ) {
+    val activeLogo = trimmedBitmap
+    if (activeLogo == null || logoUrl.isNullOrBlank()) {
+      Text(
+        text = title,
+        style = textStyle,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
+    if (!logoUrl.isNullOrBlank()) {
+      if (activeLogo == null) {
+        // Load logo off-screen without shifting layout until trimmed bounds are ready
+        StreamingImage(
+          url = logoUrl,
+          contentScale = ContentScale.Fit,
+          alignment = Alignment.CenterStart,
+          contentDescription = null,
+          maxDimensionPx = 400,
+          showPlaceholder = false,
+          onBitmapLoaded = { rawBitmap = it },
+          modifier = Modifier
+            .size(1.dp)
+            .graphicsLayer { alpha = 0f },
+        )
+      } else {
+        val ratio = (activeLogo.width.toFloat() / activeLogo.height.coerceAtLeast(1)).coerceIn(0.6f, 8f)
+        Image(
+          bitmap = activeLogo.asImageBitmap(),
+          contentDescription = title,
+          contentScale = ContentScale.Fit,
+          alignment = Alignment.CenterStart,
+          modifier = Modifier
+            .heightIn(max = 42.dp)
+            .widthIn(max = 240.dp)
+            .aspectRatio(ratio, matchHeightConstraintsFirst = true),
+        )
+      }
+    }
+  }
+}
+
+private fun trimTransparentBitmapBounds(bitmap: android.graphics.Bitmap): android.graphics.Bitmap {
+  if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return bitmap
+  val w = bitmap.width
+  val h = bitmap.height
+  val pixels = IntArray(w * h)
+  bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+
+  var minX = w
+  var minY = h
+  var maxX = -1
+  var maxY = -1
+
+  for (y in 0 until h) {
+    val rowOffset = y * w
+    for (x in 0 until w) {
+      val alpha = (pixels[rowOffset + x] ushr 24) and 0xFF
+      if (alpha > 8) {
+        if (x < minX) minX = x
+        if (x > maxX) maxX = x
+        if (y < minY) minY = y
+        if (y > maxY) maxY = y
+      }
+    }
+  }
+
+  if (maxX < minX || maxY < minY) return bitmap
+  val cropW = maxX - minX + 1
+  val cropH = maxY - minY + 1
+  if (cropW == w && cropH == h) return bitmap
+  return runCatching { android.graphics.Bitmap.createBitmap(bitmap, minX, minY, cropW, cropH) }.getOrDefault(bitmap)
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGlowActiveBar(
+  filledWidth: Float,
+  trackHeight: Float,
+  primaryColor: Color,
+  isInteracting: Boolean,
+) {
+  val centerY = trackHeight / 2f
+  val tipCenter = Offset(filledWidth, centerY)
+
+  // Subtle soft edge along the active bar
+  val softEdgeH = trackHeight + 4.dp.toPx()
+  drawRoundRect(
+    color = primaryColor.copy(alpha = 0.16f),
+    topLeft = Offset(0f, centerY - softEdgeH / 2f),
+    size = Size(filledWidth, softEdgeH),
+    cornerRadius = CornerRadius(softEdgeH / 2f),
+  )
+
+  // Crisp bar: vibrant primary for most of the track, fading cleanly to white at the tip
+  val glowBrush = Brush.horizontalGradient(
+    0.0f to primaryColor,
+    0.72f to androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.12f),
+    0.92f to androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.72f),
+    1.0f to Color.White,
+    startX = 0f,
+    endX = filledWidth,
+  )
+  drawRoundRect(
+    brush = glowBrush,
+    topLeft = Offset(0f, 0f),
+    size = Size(filledWidth, trackHeight),
+    cornerRadius = CornerRadius(trackHeight / 2f),
+  )
 }

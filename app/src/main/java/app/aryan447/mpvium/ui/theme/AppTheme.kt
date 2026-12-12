@@ -24,6 +24,17 @@ enum class AppTheme(
   val backgroundDark: Color,
   val isDynamic: Boolean = false,
 ) {
+  Aura(
+    titleRes = R.string.theme_aura,
+    primaryLight = AuraFallbackPalette.primaryLight,
+    primaryDark = AuraFallbackPalette.primaryDark,
+    secondaryLight = AuraFallbackPalette.secondaryLight,
+    secondaryDark = AuraFallbackPalette.secondaryDark,
+    tertiaryLight = AuraFallbackPalette.tertiaryLight,
+    tertiaryDark = AuraFallbackPalette.tertiaryDark,
+    backgroundLight = Color(0xFFF8F9FA),
+    backgroundDark = Color(0xFF121316),
+  ),
   Default(
     titleRes = R.string.theme_default,
     primaryLight = Color(0xFF794F81),
@@ -46,17 +57,6 @@ enum class AppTheme(
     backgroundLight = Color(0xFFFFFBFF),
     backgroundDark = Color(0xFF1C1B1F),
     isDynamic = true,
-  ),
-  Aura(
-    titleRes = R.string.theme_aura,
-    primaryLight = AuraFallbackPalette.primaryLight,
-    primaryDark = AuraFallbackPalette.primaryDark,
-    secondaryLight = AuraFallbackPalette.secondaryLight,
-    secondaryDark = AuraFallbackPalette.secondaryDark,
-    tertiaryLight = AuraFallbackPalette.tertiaryLight,
-    tertiaryDark = AuraFallbackPalette.tertiaryDark,
-    backgroundLight = Color(0xFFF8F9FA),
-    backgroundDark = Color(0xFF121316),
   ),
   Cinema(
     titleRes = R.string.theme_cinema,

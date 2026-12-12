@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -28,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
@@ -63,6 +65,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ripple
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -78,6 +82,7 @@ fun MoreSheet(
   onEnterFiltersPanel: () -> Unit,
   onAnime4KChanged: () -> Unit = {},
   onOpenSheet: (Sheets) -> Unit = {},
+  onToggleDarkRoomComfort: (Boolean) -> Unit = {},
   showStreamQuality: Boolean = false,
   currentQualityLabel: String? = null,
   modifier: Modifier = Modifier,
@@ -85,7 +90,9 @@ fun MoreSheet(
   val advancedPreferences = koinInject<AdvancedPreferences>()
   val decoderPreferences = koinInject<DecoderPreferences>()
   val anime4kManager = koinInject<Anime4KManager>()
-  koinInject<PlayerPreferences>()
+  val playerPreferences = koinInject<PlayerPreferences>()
+  val darkRoomComfort by playerPreferences.darkRoomComfort.collectAsState()
+  val haptic = LocalHapticFeedback.current
   val statisticsPage by advancedPreferences.enabledStatisticsPage.collectAsState()
 
   val enableAnime4K by decoderPreferences.enableAnime4K.collectAsState()
@@ -370,6 +377,58 @@ val scope = rememberCoroutineScope()
             )
           }
         }
+      }
+      val darkRoomInteraction = remember { MutableInteractionSource() }
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .tvFocusHighlight(
+            shape = RoundedCornerShape(10.dp),
+            interactionSource = darkRoomInteraction,
+            scale = 1.02f,
+          )
+          .clip(RoundedCornerShape(10.dp))
+          .clickable(
+            interactionSource = darkRoomInteraction,
+            indication = ripple(),
+            onClick = {
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              onToggleDarkRoomComfort(!darkRoomComfort)
+            },
+          )
+          .padding(vertical = 8.dp, horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier = Modifier.weight(1f),
+        ) {
+          Icon(
+            imageVector = Icons.Outlined.Bedtime,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Spacer(modifier = Modifier.width(MaterialTheme.spacing.small))
+          Column {
+            Text(
+              text = stringResource(R.string.pref_player_dark_room_comfort),
+              style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+              text = stringResource(R.string.pref_player_dark_room_comfort_summary),
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
+        Switch(
+          checked = darkRoomComfort,
+          onCheckedChange = {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            onToggleDarkRoomComfort(it)
+          },
+        )
       }
       proControlRows.forEach { (button, sheet) ->
         val rowInteraction = remember(button) { MutableInteractionSource() }

@@ -142,6 +142,7 @@ class PlayerActivity :
    * Preferences for player settings.
    */
   private val playerPreferences: PlayerPreferences by inject()
+  private val gesturePreferences: app.aryan447.mpvium.preferences.GesturePreferences by inject()
 
   /**
    * Preferences for audio settings.
@@ -187,6 +188,7 @@ class PlayerActivity :
    * Library index repository for resolving series episodes across folders.
    */
   private val libraryIndexRepository: LibraryIndexRepository by inject()
+  private val thumbnailRepository: app.aryan447.mpvium.domain.thumbnail.ThumbnailRepository by inject()
 
   /**
    * Store for audio artwork.
@@ -373,7 +375,7 @@ class PlayerActivity :
         intent: Intent?,
       ) {
         if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-          viewModel.pause()
+          viewModel.onAudioBecomingNoisy()
           window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
       }
@@ -680,6 +682,15 @@ class PlayerActivity :
       androidx.compose.runtime.CompositionLocalProvider(
         app.aryan447.mpvium.ui.utils.LocalIsTv provides isTv,
       ) {
+        val currentPos = viewModel.pos
+        val totalDuration = viewModel.duration
+        androidx.compose.runtime.LaunchedEffect(currentPos, totalDuration) {
+          val p = currentPos ?: 0
+          val d = totalDuration ?: 0
+          if (d > 20 && (d - p) in 1..20) {
+            prewarmNextPlaylistItemIfNeeded()
+          }
+        }
         MpviumTheme {
           PlayerControls(
             viewModel = viewModel,
@@ -702,11 +713,13 @@ class PlayerActivity :
   }
 
   private fun setupAudio() {
-    audioPreferences.audioChannels.get().let {
-      runCatching {
-        MpvConfigWriter.setPropertyString(it.property, it.value)
-      }.onFailure { e ->
-        Log.e(TAG, "Error setting audio channels: ${it.property}=${it.value}", e)
+    if (MpvPlayer.isReady) {
+      audioPreferences.audioChannels.get().let {
+        runCatching {
+          MpvConfigWriter.setPropertyString(it.property, it.value)
+        }.onFailure { e ->
+          Log.e(TAG, "Error setting audio channels: ${it.property}=${it.value}", e)
+        }
       }
     }
 
@@ -2549,12 +2562,19 @@ class PlayerActivity :
     MpvConfigWriter.setPropertyString("sub-justify", subtitlesPreferences.justification.get().value)
     MpvConfigWriter.setPropertyString("sub-border-style", subtitlesPreferences.borderStyle.get().value)
     MpvConfigWriter.setPropertyInt("sub-outline-size", subtitlesPreferences.borderSize.get())
-    MpvConfigWriter.setPropertyInt("sub-shadow-offset", subtitlesPreferences.shadowOffset.get())
+    val contrastBoost = subtitlesPreferences.contrastBoost.get()
+    MpvConfigWriter.setPropertyInt(
+      "sub-shadow-offset",
+      if (contrastBoost) 2 else subtitlesPreferences.shadowOffset.get(),
+    )
 
     // Color settings
     MpvConfigWriter.setPropertyString("sub-color", subtitlesPreferences.textColor.get().toColorHexString())
     MpvConfigWriter.setPropertyString("sub-border-color", subtitlesPreferences.borderColor.get().toColorHexString())
-    MpvConfigWriter.setPropertyString("sub-back-color", subtitlesPreferences.backgroundColor.get().toColorHexString())
+    MpvConfigWriter.setPropertyString(
+      "sub-back-color",
+      if (contrastBoost) "#99000000" else subtitlesPreferences.backgroundColor.get().toColorHexString(),
+    )
 
     // Miscellaneous settings
     val overrideAssSubs = subtitlesPreferences.overrideAssSubs.get()
@@ -2694,12 +2714,40 @@ class PlayerActivity :
 
               isCurrentlyWatched || isFinished || wasWatchedThisSession || (oldState?.hasBeenWatched == true)
             },
+            lastWatchedAt = System.currentTimeMillis(),
           ),
         )
 
         // Keep last successfully written value
         lastSavedPositions[snapshotIdentifier] = lastPosition
         lastSavedCheckpointPosition = lastPosition
+
+        // Capture a resume frame snapshot for local files so Continue Watching
+        // cards show the exact scene where the user left off.
+        val snapPath = viewModel.currentFilePath.orEmpty().ifBlank { intent.data?.toString().orEmpty() }
+        if (snapPath.isNotBlank()) {
+          runCatching {
+            thumbnailRepository.updateResumeSnapshot(snapPath, lastPosition)
+          }
+        }
+
+        val newlyWatched = run {
+          val watchedThreshold = snapshotWatchedThreshold
+          val durationSeconds = duration.toFloat()
+          val currentPos = snapshotPos
+          val isFinished = (durationSeconds > 0) && (currentPos >= durationSeconds - 1)
+          val progress = if (durationSeconds > 0) currentPos.toFloat() / durationSeconds else 0f
+          val isCurrentlyWatched = progress >= (watchedThreshold / 100f)
+          val oldProgress = if (durationSeconds > 0) lastPosition.toFloat() / durationSeconds else 0f
+          val wasWatchedThisSession = oldProgress >= (watchedThreshold / 100f)
+          (isCurrentlyWatched || isFinished || wasWatchedThisSession) && (oldState?.hasBeenWatched != true)
+        }
+        if (newlyWatched) {
+          MediaLibraryEvents.postRecentlyMarkedWatched(
+            mediaIdentifier = snapshotIdentifier,
+            previousPosition = previousPosition ?: 0,
+          )
+        }
 
         // Notify after the latest position is persisted so episode/detail
         // screens refresh with the newly saved remaining time instead of
@@ -2888,7 +2936,40 @@ class PlayerActivity :
     viewModel.setVideoZoom(state.videoZoom)
 
     if (playerPreferences.savePositionOnQuit.get() && state.lastPosition != 0) {
-      MpvPlayer.mpv.setPropertyInt("time-pos", state.lastPosition)
+      val savedPos = state.lastPosition
+      val rewindSeconds = if (playerPreferences.timeAwareResumeRewind.get()) {
+        calculateContextRewindSeconds(
+          lastPosition = savedPos,
+          lastWatchedAtMs = state.lastWatchedAt,
+          nowMs = System.currentTimeMillis(),
+        )
+      } else {
+        0
+      }
+      val resumedPos = (savedPos - rewindSeconds).coerceAtLeast(0)
+      val actualRewind = savedPos - resumedPos
+      MpvPlayer.mpv.setPropertyInt("time-pos", resumedPos)
+      if (actualRewind > 0) {
+        viewModel.showResumeContextRewind(
+          savedPosition = savedPos,
+          rewoundSeconds = actualRewind,
+        )
+      }
+    }
+  }
+
+  private fun calculateContextRewindSeconds(
+    lastPosition: Int,
+    lastWatchedAtMs: Long,
+    nowMs: Long,
+  ): Int {
+    if (lastPosition <= 0 || lastWatchedAtMs <= 0L) return 0
+    val elapsedMs = (nowMs - lastWatchedAtMs).coerceAtLeast(0L)
+    return when {
+      elapsedMs < 60_000L -> 0
+      elapsedMs < 3_600_000L -> 3
+      elapsedMs < 86_400_000L -> 5
+      else -> 10
     }
   }
 
@@ -3526,7 +3607,29 @@ class PlayerActivity :
   /**
    * System-volume steps per hardware key press (Settings > Audio).
    */
+  private var clarifyLongPressConsumed = false
+
   private fun volumeStep(): Int = audioPreferences.volumeStep.get().coerceAtLeast(1)
+
+  override fun onKeyLongPress(
+    keyCode: Int,
+    event: KeyEvent?,
+  ): Boolean {
+    val isNoSheetOpen = viewModel.sheetShown.value == Sheets.None && viewModel.panelShown.value == Panels.None
+    val areControlsVisible = viewModel.controlsShown.value
+    if (!areControlsVisible && isNoSheetOpen) {
+      val clarifyKey = gesturePreferences.tvRemoteClarifyKey.get()
+      if ((keyCode == KeyEvent.KEYCODE_DPAD_LEFT && clarifyKey == TvClarifyKey.LongPressLeft) ||
+        ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) &&
+          clarifyKey == TvClarifyKey.LongPressCenter)
+      ) {
+        clarifyLongPressConsumed = true
+        viewModel.triggerClarifyRewind()
+        return true
+      }
+    }
+    return super.onKeyLongPress(keyCode, event)
+  }
 
   @Suppress("ReturnCount", "CyclomaticComplexMethod", "LongMethod")
   override fun onKeyDown(
@@ -3535,13 +3638,46 @@ class PlayerActivity :
   ): Boolean {
     val isNoSheetOpen = viewModel.sheetShown.value == Sheets.None && viewModel.panelShown.value == Panels.None
     val areControlsVisible = viewModel.controlsShown.value
+    val isTv = app.aryan447.mpvium.utils.DeviceUtils.isTv(this)
+
+    if (viewModel.tvChapterStripIndex.value != null) {
+      when (keyCode) {
+        KeyEvent.KEYCODE_DPAD_LEFT -> {
+          viewModel.moveTvChapterStripSelection(-1)
+          return true
+        }
+        KeyEvent.KEYCODE_DPAD_RIGHT -> {
+          viewModel.moveTvChapterStripSelection(1)
+          return true
+        }
+        KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+          viewModel.confirmTvChapterStripSelection()
+          return true
+        }
+        KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> {
+          viewModel.hideTvChapterStrip()
+          return true
+        }
+      }
+    }
 
     if (areControlsVisible) {
       viewModel.keepControlsAlive()
     }
 
     when (keyCode) {
-      KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
+      KeyEvent.KEYCODE_DPAD_UP -> {
+        if (!areControlsVisible && isNoSheetOpen) {
+          if (isTv && viewModel.showTvChapterStrip()) {
+            return true
+          }
+          viewModel.showControls()
+          return true
+        }
+        return super.onKeyDown(keyCode, event)
+      }
+
+      KeyEvent.KEYCODE_DPAD_DOWN -> {
         if (!areControlsVisible && isNoSheetOpen) {
           viewModel.showControls()
           return true
@@ -3567,6 +3703,13 @@ class PlayerActivity :
         }
 
         if (!areControlsVisible) {
+          if (gesturePreferences.tvRemoteClarifyKey.get() == TvClarifyKey.LongPressLeft) {
+            if (event?.repeatCount == 0) {
+              clarifyLongPressConsumed = false
+              event.startTracking()
+            }
+            return true
+          }
           viewModel.handleLeftDoubleTap()
           return true
         }
@@ -3578,8 +3721,23 @@ class PlayerActivity :
           return super.onKeyDown(keyCode, event)
         }
         if (!areControlsVisible) {
+          if (gesturePreferences.tvRemoteClarifyKey.get() == TvClarifyKey.LongPressCenter) {
+            if (event?.repeatCount == 0) {
+              clarifyLongPressConsumed = false
+              event.startTracking()
+            }
+            return true
+          }
           viewModel.pauseUnpause()
           viewModel.showControls()
+          return true
+        }
+        return super.onKeyDown(keyCode, event)
+      }
+
+      KeyEvent.KEYCODE_CAPTIONS -> {
+        if (isNoSheetOpen && gesturePreferences.tvRemoteClarifyKey.get() == TvClarifyKey.CaptionsButton) {
+          viewModel.triggerClarifyRewind()
           return true
         }
         return super.onKeyDown(keyCode, event)
@@ -3696,6 +3854,24 @@ class PlayerActivity :
         // Prevent key release from triggering mpv bindings (like seek 10 on RIGHT) while navigating sheets or controls
         if (!isNoSheetOpen || (areControlsVisible && isDpadKey)) {
           return super.onKeyUp(keyCode, event)
+        }
+        val clarifyKey = gesturePreferences.tvRemoteClarifyKey.get()
+        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && clarifyKey == TvClarifyKey.LongPressLeft) {
+          if (event?.isCanceled != true && !clarifyLongPressConsumed) {
+            viewModel.handleLeftDoubleTap()
+          }
+          clarifyLongPressConsumed = false
+          return true
+        }
+        if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) &&
+          clarifyKey == TvClarifyKey.LongPressCenter
+        ) {
+          if (event?.isCanceled != true && !clarifyLongPressConsumed) {
+            viewModel.pauseUnpause()
+            viewModel.showControls()
+          }
+          clarifyLongPressConsumed = false
+          return true
         }
         event?.let {
           if (player.onKey(it)) return true
@@ -4065,6 +4241,18 @@ class PlayerActivity :
    * Play the next video in the playlist
    */
   fun playNext() {
+    if (app.aryan447.mpvium.utils.media.PlaybackQueueStore.hasPending()) {
+      val queued = app.aryan447.mpvium.utils.media.PlaybackQueueStore.drainAll()
+      if (playlist.isEmpty()) {
+        val currentUri = intent.data
+        playlist = if (currentUri != null) listOf(currentUri) + queued else queued
+        playlistIndex = 0
+      } else {
+        val insertAt = (playlistIndex + 1).coerceIn(0, playlist.size)
+        playlist = playlist.toMutableList().apply { addAll(insertAt, queued) }
+      }
+      viewModel.refreshPlaylistItems()
+    }
     if (playlist.isEmpty()) return
 
     // Use total count if we're doing windowed loading, otherwise use playlist size
@@ -4152,6 +4340,61 @@ class PlayerActivity :
     loadPlaylistItemInternal(index)
   }
 
+  private data class PrewarmedPlaylistItem(
+    val index: Int,
+    val uri: Uri,
+    val fileName: String,
+    val mediaIdentifier: String,
+  )
+
+  @Volatile
+  private var prewarmedNextItem: PrewarmedPlaylistItem? = null
+  private var prewarmedForSourceIndex: Int = -1
+
+  private fun prewarmNextPlaylistItemIfNeeded() {
+    if (!hasNext() || playlist.isEmpty()) return
+    if (prewarmedForSourceIndex == playlistIndex) return
+    val nextIdx = resolveNextPlaylistIndex() ?: return
+    val nextUri = playlist.getOrNull(nextIdx) ?: return
+    prewarmedForSourceIndex = playlistIndex
+    lifecycleScope.launch(Dispatchers.IO) {
+      runCatching {
+        val nextName = getFileNameFromUri(nextUri)
+        val nextId = getMediaIdentifierFromUri(nextUri, nextName)
+        playbackStateRepository.getVideoDataByTitle(nextId)
+        prewarmedNextItem = PrewarmedPlaylistItem(
+          index = nextIdx,
+          uri = nextUri,
+          fileName = nextName,
+          mediaIdentifier = nextId,
+        )
+      }
+    }
+  }
+
+  private fun resolveNextPlaylistIndex(): Int? {
+    if (playlist.isEmpty()) return null
+    val effectiveSize = if (playlistTotalCount > 0) playlistTotalCount else playlist.size
+    return if (viewModel.shuffleEnabled.value) {
+      if (shuffledIndices.isEmpty()) return null
+      if (shuffledPosition < shuffledIndices.size - 1) {
+        shuffledIndices[shuffledPosition + 1]
+      } else if (viewModel.shouldRepeatPlaylist()) {
+        shuffledIndices.firstOrNull()
+      } else {
+        null
+      }
+    } else {
+      if (playlistIndex < effectiveSize - 1) {
+        playlistIndex + 1
+      } else if (viewModel.shouldRepeatPlaylist()) {
+        0
+      } else {
+        null
+      }
+    }
+  }
+
   /**
    * Internal method to load a playlist item
    */
@@ -4172,16 +4415,20 @@ class PlayerActivity :
     playlistIndex = index
 
     if (YouTubeExtractor.isYouTubeUrl(uri.toString())) {
+      prewarmedNextItem = null
+      prewarmedForSourceIndex = -1
       loadYouTubePlaylistItem(uri)
       return
     }
 
     val playableUri = uri.openContentFd(this) ?: uri.toString()
 
-    // Extract and set the new file name
-    fileName = getFileNameFromUri(uri)
-    // Generate new media identifier for playback state
-    mediaIdentifier = getMediaIdentifierFromUri(uri, fileName)
+    // Reuse pre-warmed metadata if available for instant transition
+    val cached = prewarmedNextItem?.takeIf { it.index == index && it.uri == uri }
+    fileName = cached?.fileName ?: getFileNameFromUri(uri)
+    mediaIdentifier = cached?.mediaIdentifier ?: getMediaIdentifierFromUri(uri, fileName)
+    prewarmedNextItem = null
+    prewarmedForSourceIndex = -1
 
     if (viewModel.isAudioMode.value) {
       viewModel.setAudioMode(
@@ -4655,6 +4902,7 @@ class PlayerActivity :
                 return@runCatching
               }
             }
+            return@runCatching
           }
         }
 

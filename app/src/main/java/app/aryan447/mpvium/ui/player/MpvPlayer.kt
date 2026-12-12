@@ -16,6 +16,9 @@ object MpvPlayer {
   val mpv: MPV
     get() = current ?: error("MPV is not initialized")
 
+  val mpvOrNull: MPV?
+    get() = current
+
   val isReady: Boolean
     get() = current != null
 

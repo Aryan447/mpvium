@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Check
@@ -113,7 +114,10 @@ private fun <S> SortMenuButton(
     DropdownMenu(
       expanded = sortExpanded,
       onDismissRequest = { sortExpanded = false },
-      containerColor = glassMenuContainerColor(MenuDefaults.containerColor),
+      shape = RoundedCornerShape(20.dp),
+      containerColor = glassMenuContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+      tonalElevation = 3.dp,
+      shadowElevation = 6.dp,
     ) {
       sorts.forEach { sort ->
         val isSelected = sort.value == selectedSort
@@ -222,7 +226,10 @@ fun MovieDurationFilterButton(
     DropdownMenu(
       expanded = expanded,
       onDismissRequest = { expanded = false },
-      containerColor = glassMenuContainerColor(MenuDefaults.containerColor),
+      shape = RoundedCornerShape(20.dp),
+      containerColor = glassMenuContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+      tonalElevation = 3.dp,
+      shadowElevation = 6.dp,
     ) {
       MovieDurationFilter.entries.forEach { filter ->
         val isSelected = filter == selected
@@ -298,7 +305,10 @@ fun TitleWatchFilterButton(
     DropdownMenu(
       expanded = expanded,
       onDismissRequest = { expanded = false },
-      containerColor = glassMenuContainerColor(MenuDefaults.containerColor),
+      shape = RoundedCornerShape(20.dp),
+      containerColor = glassMenuContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+      tonalElevation = 3.dp,
+      shadowElevation = 6.dp,
     ) {
       TitleWatchFilter.entries.forEach { filter ->
         val isSelected = filter == selected

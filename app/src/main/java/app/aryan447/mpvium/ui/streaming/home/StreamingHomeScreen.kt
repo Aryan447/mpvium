@@ -10,6 +10,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,12 +23,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -41,16 +45,23 @@ import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
@@ -60,6 +71,7 @@ import app.aryan447.mpvium.ui.theme.glassButtonContentColor
 import app.aryan447.mpvium.ui.theme.glassChrome
 import app.aryan447.mpvium.ui.theme.glassFrostColor
 import app.aryan447.mpvium.ui.theme.glassHazeStyle
+import app.aryan447.mpvium.ui.theme.glassMenuContainerColor
 import app.aryan447.mpvium.ui.theme.glassRimColor
 import app.aryan447.mpvium.ui.theme.glassSheen
 import app.aryan447.mpvium.ui.theme.glassSearchBarColors
@@ -124,7 +136,8 @@ import app.aryan447.mpvium.ui.streaming.components.MoviePosterCard
 import app.aryan447.mpvium.ui.streaming.components.SeriesPosterCard
 import app.aryan447.mpvium.ui.streaming.components.SpeedBingeCard
 import app.aryan447.mpvium.ui.streaming.components.SpeedBingeItem
-import app.aryan447.mpvium.ui.streaming.components.StreamingHeroBanner
+import app.aryan447.mpvium.ui.streaming.components.FeaturedHeroItem
+import app.aryan447.mpvium.ui.streaming.components.StreamingHeroCarousel
 import app.aryan447.mpvium.domain.streaming.MovieLibraryClassifier
 import app.aryan447.mpvium.domain.streaming.MovieLibraryKind
 import app.aryan447.mpvium.ui.streaming.movies.MovieDetailScreen
@@ -162,6 +175,7 @@ object StreamingHomeScreen : Screen {
     val foldersPreferences = koinInject<FoldersPreferences>()
     val showSpeedBinge by appearancePreferences.showSpeedBinge.collectAsState()
     val showFeaturedHero by appearancePreferences.showFeaturedHero.collectAsState()
+    val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
     val homeSectionOrder by appearancePreferences.homeSectionOrder.collectAsState()
     val showContinueWatching by appearancePreferences.showContinueWatching.collectAsState()
     val showContinueListening by appearancePreferences.showContinueListening.collectAsState()
@@ -194,164 +208,27 @@ object StreamingHomeScreen : Screen {
       viewModel.setSearching(false)
     }
 
+    val isHeroShowing = showFeaturedHero &&
+      !state.isSearching &&
+      !state.isLoading &&
+      (state.heroSeries != null || state.series.isNotEmpty())
+    var homeMenuExpanded by remember { mutableStateOf(false) }
+
     Scaffold(
       containerColor = Color.Transparent,
-      topBar = {
-        val isGlass = LocalGlass.current
-        val glassHaze = rememberGlassHazeState()
-        val glassStyle = glassHazeStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
-        if (state.isSearching) {
-          SearchBar(
-            inputField = {
-              SearchBarDefaults.InputField(
-                query = state.searchQuery,
-                onQueryChange = { viewModel.setSearchQuery(it) },
-                onSearch = {},
-                expanded = false,
-                onExpandedChange = {},
-                placeholder = { Text(stringResource(R.string.home_search_hint)) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) },
-                trailingIcon = {
-                  IconButton(onClick = { viewModel.setSearching(false) }) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close))
-                  }
-                },
-              )
-            },
-            expanded = false,
-            onExpandedChange = {},
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp, vertical = 6.dp),
-            colors = glassSearchBarColors(),
-            shape = RoundedCornerShape(28.dp),
-            tonalElevation = 6.dp,
-          ) {}
-        } else {
-          TopAppBar(
-            title = {
-              Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                  Text(
-                    text = "mpvium",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                      fontWeight = FontWeight.Black,
-                      letterSpacing = (-0.5).sp,
-                    ),
-                    color = MaterialTheme.colorScheme.primary,
-                  )
-                  Spacer(modifier = Modifier.width(6.dp))
-                  val themeBadge = themeBadgeLabel()
-                  if (themeBadge != null) {
-                    Surface(
-                      color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                      shape = RoundedCornerShape(6.dp)
-                    ) {
-                      Text(
-                        text = themeBadge,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                          fontWeight = FontWeight.Bold,
-                          fontSize = 9.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                      )
-                    }
-                  }
-                }
-                DynamicGreetingText()
-              }
-            },
-            actions = {
-              val dark = isSystemInDarkTheme()
-              val primary = MaterialTheme.colorScheme.primary
-              val iconGlass = Modifier
-                .clip(CircleShape)
-                .background(glassFrostColor(isDark = dark, kind = GlassKind.Chip))
-                .border(1.dp, glassRimColor(dark), CircleShape)
-                .glassSheen(CircleShape, true)
-
-              var refreshFocused by remember { mutableStateOf(false) }
-              IconButton(
-                onClick = { viewModel.refreshMetadata() },
-                modifier = (if (isGlass) iconGlass else Modifier)
-                  .onFocusChanged { refreshFocused = it.isFocused || it.hasFocus }
-                  .clip(CircleShape)
-                  .then(
-                    if (refreshFocused) {
-                      Modifier
-                        .background(primary.copy(alpha = 0.2f), CircleShape)
-                        .border(BorderStroke(2.dp, primary), CircleShape)
-                    } else Modifier
-                  ),
-                colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
-                  contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSurface),
-                ),
-              ) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Refresh details")
-              }
-
-              var searchFocused by remember { mutableStateOf(false) }
-              IconButton(
-                onClick = { viewModel.setSearching(true) },
-                modifier = (if (isGlass) iconGlass else Modifier)
-                  .onFocusChanged { searchFocused = it.isFocused || it.hasFocus }
-                  .clip(CircleShape)
-                  .then(
-                    if (searchFocused) {
-                      Modifier
-                        .background(primary.copy(alpha = 0.2f), CircleShape)
-                        .border(BorderStroke(2.dp, primary), CircleShape)
-                    } else Modifier
-                  ),
-                colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
-                  contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSurface),
-                ),
-              ) {
-                Icon(Icons.Filled.Search, contentDescription = "Search")
-              }
-
-              var settingsFocused by remember { mutableStateOf(false) }
-              IconButton(
-                onClick = { backstack.add(PreferencesScreen) },
-                modifier = (if (isGlass) iconGlass else Modifier)
-                  .onFocusChanged { settingsFocused = it.isFocused || it.hasFocus }
-                  .clip(CircleShape)
-                  .then(
-                    if (settingsFocused) {
-                      Modifier
-                        .background(primary.copy(alpha = 0.2f), CircleShape)
-                        .border(BorderStroke(2.dp, primary), CircleShape)
-                    } else Modifier
-                  ),
-                colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
-                  contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSurface),
-                ),
-              ) {
-                Icon(Icons.Filled.Settings, contentDescription = "Settings")
-              }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-              containerColor = Color.Transparent,
-            ),
-            modifier = Modifier.glassChrome(
-              state = glassHaze,
-              style = glassStyle,
-              shape = RoundedCornerShape(0.dp),
-              enabled = isGlass,
-            ),
-          )
-        }
-      },
+      contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
-      PullRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = { viewModel.refresh() },
-        listState = listState,
+      Box(
         modifier = Modifier
           .fillMaxSize()
           .padding(innerPadding),
       ) {
+        PullRefreshBox(
+          isRefreshing = isRefreshing,
+          onRefresh = { viewModel.refresh() },
+          listState = listState,
+          modifier = Modifier.fillMaxSize(),
+        ) {
         when {
           state.isLoading && state.series.isEmpty() && state.movies.isEmpty() -> {
             Box(
@@ -390,8 +267,10 @@ object StreamingHomeScreen : Screen {
               )
             } else {
               LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = navigationBarHeight + 20.dp, start = 16.dp, end = 16.dp, top = 8.dp),
+                modifier = Modifier
+                  .fillMaxSize()
+                  .statusBarsPadding(),
+                contentPadding = PaddingValues(top = 68.dp, bottom = navigationBarHeight + 20.dp, start = 16.dp, end = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
               ) {
                 if (filteredSeries.isNotEmpty()) {
@@ -499,22 +378,78 @@ object StreamingHomeScreen : Screen {
               if (speedBingeItems.isEmpty()) 0 else (speedBingeItems.size + speedBingeItemsPerPage - 1) / speedBingeItemsPerPage
             }
             val speedBingePagerState = rememberPagerState(pageCount = { speedBingePageCount })
+            val tvResumeHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
             LazyColumn(
               state = listState,
               modifier = Modifier.fillMaxSize(),
-              contentPadding = PaddingValues(bottom = navigationBarHeight + 32.dp),
+              contentPadding = PaddingValues(
+                top = if (isHeroShowing) 0.dp else 88.dp,
+                bottom = navigationBarHeight + 32.dp,
+              ),
             ) {
-              // Category Filter Chips
-              item {
-                CategoryChipsRow(
-                  selectedCategory = state.selectedCategory,
-                  onCategorySelect = { viewModel.setCategory(it) },
-                  modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                )
-              }
 
               // Home sections in user order (Appearance > Home). A hidden
               // section stays hidden everywhere, including category filters.
+              if (isTv) {
+                val resumeCandidate = state.continueWatching.firstOrNull {
+                  it.progressPercentage > 0f && it.progressPercentage < 0.98f
+                }
+                if (resumeCandidate != null) {
+                  item(key = "tv_now_playing_resume_pill") {
+                    val remainingSec = ((resumeCandidate.totalDurationMs - resumeCandidate.playbackPositionMs)
+                      .coerceAtLeast(0L) / 1000L).toInt()
+                    val remainingFormatted = `is`.xyz.mpv.Utils.prettyTime(remainingSec)
+                    val interaction = remember { MutableInteractionSource() }
+                    val isFocused by interaction.collectIsFocusedAsState()
+                    val scheme = MaterialTheme.colorScheme
+                    Box(
+                      modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    ) {
+                      Surface(
+                        onClick = {
+                          tvResumeHaptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                          MediaUtils.playFile(resumeCandidate.video, context, "tv_now_playing_pill")
+                        },
+                        interactionSource = interaction,
+                        shape = RoundedCornerShape(50),
+                        color = if (isFocused) scheme.primaryContainer else scheme.surfaceContainerHigh,
+                        contentColor = if (isFocused) scheme.onPrimaryContainer else scheme.onSurface,
+                        border = BorderStroke(
+                          width = if (isFocused) 2.5.dp else 1.dp,
+                          color = if (isFocused) scheme.primary else scheme.outlineVariant.copy(alpha = 0.4f),
+                        ),
+                        tonalElevation = 4.dp,
+                      ) {
+                        Row(
+                          verticalAlignment = Alignment.CenterVertically,
+                          horizontalArrangement = Arrangement.spacedBy(8.dp),
+                          modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        ) {
+                          Icon(
+                            imageVector = Icons.Filled.PlayArrow,
+                            contentDescription = null,
+                            tint = scheme.primary,
+                            modifier = Modifier.size(18.dp),
+                          )
+                          Text(
+                            text = stringResource(
+                              R.string.tv_library_resume_pill,
+                              resumeCandidate.title,
+                              remainingFormatted,
+                            ),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                          )
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+
               homeSections.forEach { section ->
                 when (section) {
                   HomeSection.SPEED_BINGE -> {
@@ -662,22 +597,59 @@ object StreamingHomeScreen : Screen {
                   }
 
                   HomeSection.FEATURED -> {
-                    // Featured Hero Spotlight Banner (shown in ALL or SERIES mode)
-                    if (showFeaturedHero && (state.selectedCategory == StreamingCategory.ALL || state.selectedCategory == StreamingCategory.SERIES)) {
-                      state.heroSeries?.let { hero ->
+                    // Full-bleed Featured Hero Carousel (TV Shows and Movies)
+                    if (showFeaturedHero) {
+                      val featuredItems = buildList {
+                        val includeSeries = state.selectedCategory == StreamingCategory.ALL || state.selectedCategory == StreamingCategory.SERIES
+                        val includeMovies = state.selectedCategory == StreamingCategory.ALL || state.selectedCategory == StreamingCategory.MOVIES
+                        val seriesCandidates = if (includeSeries) {
+                          buildList {
+                            state.heroSeries?.let { add(it) }
+                            state.series.forEach { s -> if (none { it.id == s.id }) add(s) }
+                          }
+                        } else {
+                          emptyList()
+                        }
+                        val movieCandidates = if (includeMovies) state.movies else emptyList()
+                        val maxCount = 8
+                        var sIdx = 0
+                        var mIdx = 0
+                        while (size < maxCount && (sIdx < seriesCandidates.size || mIdx < movieCandidates.size)) {
+                          if (sIdx < seriesCandidates.size) {
+                            add(FeaturedHeroItem.Series(seriesCandidates[sIdx++]))
+                          }
+                          if (size < maxCount && mIdx < movieCandidates.size) {
+                            add(FeaturedHeroItem.Movie(movieCandidates[mIdx++]))
+                          }
+                        }
+                      }
+                      if (featuredItems.isNotEmpty()) {
                         item(key = "home_featured") {
-                          StreamingHeroBanner(
-                            series = hero,
-                            onPlayClick = {
-                              val videoToPlay = hero.nextEpisodeToWatch?.video
-                                ?: hero.seasons.values.firstOrNull()?.firstOrNull()?.video
-                              if (videoToPlay != null) {
-                                MediaUtils.playFile(videoToPlay, context, "hero_play")
+                          StreamingHeroCarousel(
+                            items = featuredItems,
+                            onPlayClick = { hero ->
+                              when (hero) {
+                                is FeaturedHeroItem.Series -> {
+                                  val videoToPlay = hero.series.nextEpisodeToWatch?.video
+                                    ?: hero.series.seasons.values.firstOrNull()?.firstOrNull()?.video
+                                  if (videoToPlay != null) {
+                                    MediaUtils.playFile(videoToPlay, context, "hero_play")
+                                  }
+                                }
+                                is FeaturedHeroItem.Movie -> {
+                                  MediaUtils.playFile(hero.movie.video, context, "hero_play")
+                                }
                               }
                             },
-                            onDetailsClick = {
-                              backstack.add(SeriesDetailScreen(hero.id))
+                            onDetailsClick = { hero ->
+                              when (hero) {
+                                is FeaturedHeroItem.Series -> backstack.add(SeriesDetailScreen(hero.series.id))
+                                is FeaturedHeroItem.Movie -> backstack.add(
+                                  MovieDetailScreen(hero.movie.video.id, hero.movie.title, hero.movie.posterUrl),
+                                )
+                              }
                             },
+                            showRating = showPosterRatings,
                           )
                           Spacer(modifier = Modifier.height(16.dp))
                         }
@@ -892,6 +864,135 @@ object StreamingHomeScreen : Screen {
             }
           }
         }
+        }
+
+        // Transparent floating top bar overlaid edge-to-edge over the hero
+        if (state.isSearching) {
+          SearchBar(
+            inputField = {
+              SearchBarDefaults.InputField(
+                query = state.searchQuery,
+                onQueryChange = { viewModel.setSearchQuery(it) },
+                onSearch = {},
+                expanded = false,
+                onExpandedChange = {},
+                placeholder = { Text(stringResource(R.string.home_search_hint)) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) },
+                trailingIcon = {
+                  IconButton(onClick = { viewModel.setSearching(false) }) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close))
+                  }
+                },
+              )
+            },
+            expanded = false,
+            onExpandedChange = {},
+            modifier = Modifier
+              .align(Alignment.TopCenter)
+              .statusBarsPadding()
+              .fillMaxWidth()
+              .padding(horizontal = 16.dp, vertical = 6.dp),
+            colors = glassSearchBarColors(),
+            shape = RoundedCornerShape(28.dp),
+            tonalElevation = 6.dp,
+          ) {}
+        } else {
+          Row(
+            modifier = Modifier
+              .align(Alignment.TopCenter)
+              .statusBarsPadding()
+              .fillMaxWidth()
+              .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Text(
+                text = "mpvium",
+                style = MaterialTheme.typography.headlineSmall.copy(
+                  fontWeight = FontWeight.Black,
+                  letterSpacing = (-0.5).sp,
+                ),
+                color = if (isHeroShowing) Color.White else MaterialTheme.colorScheme.onSurface,
+              )
+              val themeBadge = themeBadgeLabel()
+              if (themeBadge != null) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Surface(
+                  color = if (isHeroShowing) Color.White.copy(alpha = 0.18f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                  shape = RoundedCornerShape(6.dp),
+                ) {
+                  Text(
+                    text = themeBadge,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                      fontWeight = FontWeight.Bold,
+                      fontSize = 9.sp,
+                    ),
+                    color = if (isHeroShowing) Color.White else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                  )
+                }
+              }
+            }
+
+            Box {
+              FilledTonalIconButton(
+                onClick = { homeMenuExpanded = true },
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                  containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f),
+                  contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+                modifier = Modifier.size(42.dp),
+              ) {
+                Icon(
+                  Icons.Filled.MoreVert,
+                  contentDescription = stringResource(R.string.more_options),
+                )
+              }
+
+              DropdownMenu(
+                expanded = homeMenuExpanded,
+                onDismissRequest = { homeMenuExpanded = false },
+                shape = RoundedCornerShape(20.dp),
+                containerColor = glassMenuContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+                tonalElevation = 3.dp,
+                shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
+              ) {
+                DropdownMenuItem(
+                  text = { Text(stringResource(R.string.search)) },
+                  trailingIcon = {
+                    Icon(Icons.Filled.Search, contentDescription = null)
+                  },
+                  onClick = {
+                    homeMenuExpanded = false
+                    viewModel.setSearching(true)
+                  },
+                )
+                DropdownMenuItem(
+                  text = { Text("Refresh") },
+                  trailingIcon = {
+                    Icon(Icons.Filled.Refresh, contentDescription = null)
+                  },
+                  onClick = {
+                    homeMenuExpanded = false
+                    viewModel.refreshMetadata()
+                  },
+                )
+                DropdownMenuItem(
+                  text = { Text("Settings") },
+                  trailingIcon = {
+                    Icon(Icons.Filled.Settings, contentDescription = null)
+                  },
+                  onClick = {
+                    homeMenuExpanded = false
+                    backstack.add(PreferencesScreen)
+                  },
+                )
+              }
+            }
+          }
+        }
       }
 
       // Manual watch status (issue #94): long-press a card -> Mark as… ->
@@ -901,6 +1002,14 @@ object StreamingHomeScreen : Screen {
         isOpen = markAsTarget != null,
         selectedCount = 1,
         onDismiss = { markAsTarget = null },
+        onOpenAllEpisodes = markAsTarget?.takeIf { it.isSeries && !it.seriesId.isNullOrBlank() }?.let { item ->
+          {
+            val sid = item.seriesId!!
+            val poster = item.posterUrl
+            markAsTarget = null
+            backstack.add(SeriesDetailScreen(sid, poster))
+          }
+        },
         onSelect = { status ->
           val target = markAsTarget
           markAsTarget = null

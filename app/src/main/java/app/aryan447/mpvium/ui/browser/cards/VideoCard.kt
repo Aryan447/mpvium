@@ -52,6 +52,8 @@ import app.aryan447.mpvium.preferences.BrowserPreferences
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import app.aryan447.mpvium.ui.browser.components.MotionPreviewOverlay
+import app.aryan447.mpvium.ui.browser.components.rememberMotionPreviewActive
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filter
@@ -113,7 +115,18 @@ fun VideoCard(
   // Use override parameters if provided, otherwise use preferences
   val showSizeChip = overrideShowSizeChip ?: showSizeChipPref
   val showResolutionChip = overrideShowResolutionChip ?: showResolutionChipPref
+  val motionPreviewEnabled by appearancePreferences.motionPreviewEnabled.collectAsState()
   val cardInteraction = remember { MutableInteractionSource() }
+  val thumbInteraction = remember { MutableInteractionSource() }
+  val isCardMotionActive = rememberMotionPreviewActive(
+    interactionSource = cardInteraction,
+    enabled = motionPreviewEnabled && showThumbnails,
+  )
+  val isThumbMotionActive = rememberMotionPreviewActive(
+    interactionSource = thumbInteraction,
+    enabled = motionPreviewEnabled && showThumbnails,
+  )
+  val motionPreviewActive = isCardMotionActive || isThumbMotionActive
 
   Card(
     modifier = modifier
@@ -193,6 +206,8 @@ fun VideoCard(
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .then(if (isCinema) Modifier.cinemaFilmStrip(enabled = true) else Modifier)
             .combinedClickable(
+              interactionSource = thumbInteraction,
+              indication = null,
               onClick = onThumbClick,
               onLongClick = onLongClick,
             ),
@@ -214,6 +229,11 @@ fun VideoCard(
                 tint = MaterialTheme.colorScheme.secondary,
               )
             }
+            MotionPreviewOverlay(
+              video = video,
+              active = motionPreviewActive,
+              modifier = Modifier.matchParentSize(),
+            )
           } else {
             Icon(
               Icons.Filled.PlayArrow,
@@ -465,6 +485,8 @@ fun VideoCard(
               .background(MaterialTheme.colorScheme.surfaceContainerHigh)
               .then(if (isCinema) Modifier.cinemaFilmStrip(enabled = true) else Modifier)
               .combinedClickable(
+                interactionSource = thumbInteraction,
+                indication = null,
                 onClick = onThumbClick,
                 onLongClick = onLongClick,
               ),
@@ -486,6 +508,11 @@ fun VideoCard(
                 tint = MaterialTheme.colorScheme.secondary,
               )
             }
+            MotionPreviewOverlay(
+              video = video,
+              active = motionPreviewActive,
+              modifier = Modifier.matchParentSize(),
+            )
           } else {
             Icon(
               Icons.Filled.PlayArrow,

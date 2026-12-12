@@ -33,6 +33,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -109,7 +110,11 @@ class Media3PlayerView @JvmOverloads constructor(
   private var currentTitle: String? = null
   private val externalSubtitles = mutableListOf<MediaItem.SubtitleConfiguration>()
   private var positionPollJob: Job? = null
+  private var bufferingDebounceJob: Job? = null
   private var lastAppliedFrameRate = 0f
+  private var isScrubbing = false
+  private var lastSeekTargetMs = 0L
+  private var ioRecoveryAttempts = 0
 
   // Track mapping: TrackNode.id -> (TrackGroup index, track index inside group)
   private val trackLookup = mutableMapOf<Int, Pair<Tracks.Group, Int>>()
@@ -178,6 +183,7 @@ class Media3PlayerView @JvmOverloads constructor(
     val okHttpClient = OkHttpClient.Builder()
       .connectTimeout(15, TimeUnit.SECONDS)
       .readTimeout(30, TimeUnit.SECONDS)
+      .retryOnConnectionFailure(true)
       .followRedirects(true)
       .followSslRedirects(true)
       .build()
@@ -263,6 +269,8 @@ class Media3PlayerView @JvmOverloads constructor(
     currentMediaUri = uri
     currentTitle = title
     externalSubtitles.clear()
+    lastSeekTargetMs = startPositionMs.coerceAtLeast(0L)
+    ioRecoveryAttempts = 0
     title?.let { _mediaTitle.value = it }
 
     val mediaItem = buildMediaItem(uri, title)
@@ -310,7 +318,15 @@ class Media3PlayerView @JvmOverloads constructor(
     player.playWhenReady = !player.playWhenReady
   }
 
-  fun seekToSeconds(seconds: Float) {
+  fun setScrubbing(scrubbing: Boolean) {
+    isScrubbing = scrubbing
+    if (scrubbing) {
+      bufferingDebounceJob?.cancel()
+      _buffering.value = false
+    }
+  }
+
+  fun seekToSeconds(seconds: Float, exact: Boolean = false) {
     val player = exoPlayer ?: return
     val targetMs = (seconds * 1000f).toLong().coerceAtLeast(0L)
     val durationMs = player.duration
@@ -319,6 +335,8 @@ class Media3PlayerView @JvmOverloads constructor(
     } else {
       targetMs
     }
+    lastSeekTargetMs = clampedMs
+    player.setSeekParameters(if (exact) SeekParameters.EXACT else SeekParameters.CLOSEST_SYNC)
     player.seekTo(clampedMs)
     _precisePositionSeconds.value = clampedMs / 1000f
     _positionSeconds.value = (clampedMs / 1000L).toInt()
@@ -404,6 +422,8 @@ class Media3PlayerView @JvmOverloads constructor(
   fun release() {
     positionPollJob?.cancel()
     positionPollJob = null
+    bufferingDebounceJob?.cancel()
+    bufferingDebounceJob = null
     scope.cancel()
     Media3PlayerHolder.detach(this)
     exoPlayer?.removeListener(playerListener)
@@ -417,7 +437,7 @@ class Media3PlayerView @JvmOverloads constructor(
     positionPollJob = scope.launch {
       while (isActive) {
         val player = exoPlayer
-        if (player != null) {
+        if (player != null && !isScrubbing) {
           val posMs = player.currentPosition.coerceAtLeast(0L)
           val durMs = player.duration
           _precisePositionSeconds.value = posMs / 1000f
@@ -443,8 +463,21 @@ class Media3PlayerView @JvmOverloads constructor(
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
-      _buffering.value = playbackState == Player.STATE_BUFFERING
+      if (playbackState == Player.STATE_BUFFERING) {
+        if (!isScrubbing && bufferingDebounceJob?.isActive != true) {
+          bufferingDebounceJob = scope.launch {
+            delay(280L)
+            if (!isScrubbing && exoPlayer?.playbackState == Player.STATE_BUFFERING) {
+              _buffering.value = true
+            }
+          }
+        }
+      } else {
+        bufferingDebounceJob?.cancel()
+        _buffering.value = false
+      }
       if (playbackState == Player.STATE_READY) {
+        ioRecoveryAttempts = 0
         val durMs = exoPlayer?.duration ?: C.TIME_UNSET
         if (durMs != C.TIME_UNSET && durMs > 0L) {
           _preciseDurationSeconds.value = durMs / 1000f
@@ -477,6 +510,20 @@ class Media3PlayerView @JvmOverloads constructor(
     }
 
     override fun onPlayerError(error: PlaybackException) {
+      val player = exoPlayer
+      val isRecoverableIo = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+        error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ||
+        error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED ||
+        error.errorCode == PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE ||
+        error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
+      if (player != null && isRecoverableIo && ioRecoveryAttempts < 2) {
+        ioRecoveryAttempts++
+        val resumeMs = lastSeekTargetMs.takeIf { it > 0L } ?: player.currentPosition.coerceAtLeast(0L)
+        Log.w(TAG, "Recovering Media3 from ${error.errorCodeName} at ${resumeMs}ms (attempt $ioRecoveryAttempts)")
+        player.prepare()
+        player.seekTo(resumeMs)
+        return
+      }
       Log.e(TAG, "Media3 playback error: ${error.errorCodeName}", error)
       onPlaybackError?.invoke(error.localizedMessage ?: error.errorCodeName)
     }
