@@ -69,12 +69,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -700,13 +702,28 @@ fun RenderPlayerButton(
                   .clickable(onClick = { viewModel.setLoopA() }),
               ) {
                 Box(contentAlignment = Alignment.Center) {
-                  Text(
-                    text = if (loopA != null) viewModel.formatTimestamp(loopA!!) else "A",
-                    style = abTextStyle,
-                    fontFamily = FontFamily.Monospace,
-                    color = if (loopA != null) colors.activeContent else abDefaultTextColor,
-                    modifier = Modifier.padding(horizontal = if (loopA != null) 8.dp else 0.dp),
-                  )
+                  Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                  ) {
+                    // Reserve minimum width for H:MM:SS timestamps to prevent layout jumps
+                    Text(
+                      text = "0:00:00",
+                      style = abTextStyle,
+                      fontFamily = FontFamily.Monospace,
+                      maxLines = 1,
+                      modifier = Modifier
+                        .alpha(0f)
+                        .clearAndSetSemantics {},
+                    )
+                    Text(
+                      text = if (loopA != null) viewModel.formatTimestamp(loopA!!) else "A",
+                      style = abTextStyle,
+                      fontFamily = FontFamily.Monospace,
+                      maxLines = 1,
+                      color = if (loopA != null) colors.activeContent else abDefaultTextColor,
+                    )
+                  }
                 }
               }
 
@@ -747,13 +764,27 @@ fun RenderPlayerButton(
                   .clickable(onClick = { viewModel.setLoopB() }),
               ) {
                 Box(contentAlignment = Alignment.Center) {
-                  Text(
-                    text = if (loopB != null) viewModel.formatTimestamp(loopB!!) else "B",
-                    style = abTextStyle,
-                    fontFamily = FontFamily.Monospace,
-                    color = if (loopB != null) colors.activeContent else abDefaultTextColor,
-                    modifier = Modifier.padding(horizontal = if (loopB != null) 8.dp else 0.dp),
-                  )
+                  Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                  ) {
+                    // Reserve minimum width for H:MM:SS timestamps to prevent layout jumps
+                    Text(
+                      text = "0:00:00",
+                      style = abTextStyle,
+                      fontFamily = FontFamily.Monospace,
+                      maxLines = 1,
+                      modifier = Modifier
+                        .alpha(0f)
+                        .clearAndSetSemantics {},
+                    )
+                    Text(
+                      text = if (loopB != null) viewModel.formatTimestamp(loopB!!) else "B",
+                      style = abTextStyle,
+                      fontFamily = FontFamily.Monospace,
+                      color = if (loopB != null) colors.activeContent else abDefaultTextColor,
+                    )
+                  }
                 }
               }
             }
