@@ -466,7 +466,7 @@ data class MovieDetailScreen(
           if (isResumable) {
             val watchedMs = (currentMovie.video.duration * (currentMovie.progressPercentage / 100f)).toLong()
             val remainingMin = ((currentMovie.video.duration - watchedMs) / 60_000L).coerceAtLeast(1L)
-            "Resume · ${remainingMin}m left"
+            "Resume · ${app.aryan447.mpvium.ui.streaming.components.formatRemainingDuration(remainingMin)} left"
           } else {
             "Play Movie"
           }

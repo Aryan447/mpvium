@@ -265,7 +265,10 @@ fun ImmersiveDetailHero(
             Spacer(modifier = Modifier.width(4.dp))
             Text(
               text = playLabel,
-              style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+              style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+              ),
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
@@ -558,6 +561,17 @@ fun Modifier.swipeDownToDismiss(
  * Renders the official transparent title-logo image when available and decoded,
  * falling back seamlessly to styled text while loading or when unavailable.
  */
+internal fun formatRemainingDuration(remainingMin: Long): String {
+  val clamped = remainingMin.coerceAtLeast(1L)
+  val hours = clamped / 60L
+  val mins = clamped % 60L
+  return when {
+    hours > 0L && mins > 0L -> "${hours}h ${mins}m"
+    hours > 0L -> "${hours}h"
+    else -> "${mins}m"
+  }
+}
+
 @Composable
 internal fun HeroTitleOrLogo(
   title: String,

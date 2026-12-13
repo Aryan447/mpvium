@@ -430,7 +430,7 @@ sealed interface FeaturedHeroItem {
         return if (isResumable) {
           val watchedMs = (movie.video.duration * (movie.progressPercentage / 100f)).toLong()
           val remainingMin = ((movie.video.duration - watchedMs) / 60_000L).coerceAtLeast(1L)
-          "Resume · ${remainingMin}m left"
+          "Resume · ${formatRemainingDuration(remainingMin)} left"
         } else {
           "Play Movie"
         }
