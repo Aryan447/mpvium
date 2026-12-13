@@ -22,6 +22,8 @@ const t = getTranslations(locale);
       {" · "}
       <a class="text-[var(--primary)] hover:underline" href={localePath(locale, "/support")}>{t.footer.support}</a>
       {" · "}
+      <a class="text-[var(--primary)] hover:underline" href={localePath(locale, "/privacy")}>{t.footer.privacy ?? "Privacy"}</a>
+      {" · "}
       <a class="text-[var(--primary)] hover:underline" href={links.discord}>Discord</a>
       {" · "}
       <a class="text-[var(--primary)] hover:underline" href={links.telegram}>Telegram</a>

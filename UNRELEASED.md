@@ -28,6 +28,7 @@
 - Added "What Did They Say?" Clarify Rewind, a customizable button, gesture, and TV remote mapping that rewinds 8 seconds and temporarily enables subtitles for 10 seconds.
 - Added Time-Aware Resume Context Rewind, stepping back 3–10 seconds based on how long ago you last watched a video, with a 2-second pill to jump back to the exact saved spot and a toggle in Settings → Player.
 - Added an Undo pill for 4 seconds after jumping more than 25 seconds via seekbar tap, scrub, or gesture, with a toggle in Settings → Player → Seek.
+
 - Added Android Media3 (ExoPlayer) native playback support for hardware Dolby Vision, with an Auto mode in Settings → Decoder → Playback Engine and an in-player engine switcher in the Decoder sheet.
 - Added Smart Subtitle Contrast Boost toggle in the Subtitles sheet for a subtle dark backdrop pill behind subtitles on bright scenes.
 - Added a 4-second Subtitle Delay Quick-Nudge pill (-0.5s / +0.5s) after adjusting subtitle delay.
@@ -39,7 +40,7 @@
 - YouTube playlist links now load every video into the player queue, so next, previous, shuffle, and repeat work across the playlist.
 - Added an optional Support link in About that opens the website's support page.
 - Added four keyless subtitle sources — SubtitleCat, Moviesubtitles.org, Tvsubtitles, and MySubs — to online subtitle search, with a Keyless Sources filter in Settings → Subtitles.
-
+- Added a Stream Quality selector (Auto, Highest, Data Saver, 4K, 2K, 1080p, 720p, 480p, 240p, 144p) in the player menu for YouTube and network streams.
 - Automatically lift subtitles above the seekbar and playback controls when the player UI is visible and subtitles fall below the seekbar, with a toggle in Settings → Subtitles → Avoid seekbar overlap.
 - Added an optional Precise volume setting (on by default) under Player → Gestures so touch gestures can adjust volume in 1% steps while hardware volume buttons keep using system volume steps.
 
@@ -70,6 +71,7 @@
 - Fixed single-episode series pulling unrelated videos from the same folder into the Now Playing queue.
 - Fixed player UI freezing when tapping the title chevron on a single-episode series with no chapters.
 - Reduced battery drain during video playback by stopping background position polling, overlay recompositions, and 1 Hz notification updates while controls are hidden, and matching the display refresh rate to the video on Android 11+.
+- Opening the on-screen keyboard when the Settings search field is clicked.
 - Modern and TV layouts now respect the configured controls auto-hide delay setting instead of using hardcoded values.
 - Fixed incorrect settings search navigation in TV layout, where results could lead to the wrong settings (Player Layout screen only).
 - Fixed the Movie and Series Detail hero gradient turning into a washed-out light-grey fog, tightened its height to keep artwork clear, and fixed the MORE/LESS synopsis pill overlapping text.

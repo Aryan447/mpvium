@@ -14,6 +14,8 @@ export interface SiteTranslations {
     downloadDescription: string;
     supportTitle: string;
     supportDescription: string;
+    privacyTitle?: string;
+    privacyDescription?: string;
     notFoundTitle: string;
     notFoundDescription: string;
   };
@@ -132,6 +134,16 @@ export interface SiteTranslations {
     starButton: string;
     note: string;
   };
+  privacyPage?: {
+    heading: string;
+    intro: string;
+    lastUpdated: string;
+    sections: Array<{
+      title: string;
+      paragraphs: string[];
+      bullets?: string[];
+    }>;
+  };
   notFoundPage: {
     title: string;
     body: string;
@@ -141,6 +153,7 @@ export interface SiteTranslations {
     releases: string;
     doctrine: string;
     support: string;
+    privacy?: string;
     abiNote: string;
   };
 }
