@@ -52,11 +52,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import app.aryan447.mpvium.ui.utils.LocalIsTv
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.preferences.AppearancePreferences
+import app.aryan447.mpvium.preferences.BottomNavLabels
 import app.aryan447.mpvium.preferences.HomeSection
 import app.aryan447.mpvium.preferences.BrowserPreferences
 import app.aryan447.mpvium.preferences.GesturePreferences
@@ -134,6 +136,7 @@ object AppearancePreferencesScreen : Screen {
                 "appearance.theme" to 1,
                 "appearance.amoled" to 1,
                 "appearance.pill_nav" to 1,
+                "appearance.compact_nav" to 1,
                 "appearance.bottom_nav_labels" to 1,
                 "appearance.bottom_nav_tabs" to 3,
                 "appearance.unified_titles_tab" to 3,
@@ -257,18 +260,38 @@ object AppearancePreferencesScreen : Screen {
 
                                 PreferenceDivider()
 
-                                // Bottom navigation tab labels toggle (issue #17)
-                                val showBottomNavLabels by preferences.showBottomNavLabels.collectAsState()
+                                // Compact navigation bar toggle
+                                val compactNavigationBar by preferences.compactNavigationBar.collectAsState()
                                 HapticSwitchPreference(
-                                    value = showBottomNavLabels,
+                                    value = compactNavigationBar,
                                     onValueChange = { newValue ->
-                                        preferences.showBottomNavLabels.set(newValue)
+                                        preferences.compactNavigationBar.set(newValue)
                                     },
-                                    icon = { PreferenceRowIcon(icon = Icons.Outlined.TextFields) },
-                                    title = { Text(text = stringResource(id = R.string.pref_appearance_show_bottom_nav_labels_title)) },
+                                    icon = { PreferenceRowIcon(icon = Icons.Outlined.Smartphone) },
+                                    title = { Text(text = stringResource(id = R.string.pref_appearance_compact_nav_title)) },
                                     summary = {
                                         Text(
-                                            text = stringResource(id = R.string.pref_appearance_show_bottom_nav_labels_summary),
+                                            text = stringResource(id = R.string.pref_appearance_compact_nav_summary),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    },
+                                    modifier = Modifier.settingsHighlightTarget(highlightState, "appearance.compact_nav"),
+                                )
+
+                                PreferenceDivider()
+
+                                // Bottom navigation tab labels mode
+                                val bottomNavLabels by preferences.bottomNavLabels.collectAsState()
+                                ExpressiveListPreference(
+                                    value = bottomNavLabels,
+                                    onValueChange = preferences.bottomNavLabels::set,
+                                    values = BottomNavLabels.entries,
+                                    valueToText = { AnnotatedString(stringResource(it.titleRes)) },
+                                    icon = { PreferenceRowIcon(icon = Icons.Outlined.TextFields) },
+                                    title = { Text(text = stringResource(id = R.string.pref_appearance_bottom_nav_labels_title)) },
+                                    summary = {
+                                        Text(
+                                            text = stringResource(id = bottomNavLabels.titleRes),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     },

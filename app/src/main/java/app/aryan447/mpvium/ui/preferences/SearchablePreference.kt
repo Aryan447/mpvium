@@ -60,10 +60,18 @@ object SearchablePreferences {
                 screen = AppearancePreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "appearance.compact_nav",
+                titleRes = R.string.pref_appearance_compact_nav_title,
+                summaryRes = R.string.pref_appearance_compact_nav_summary,
+                keywords = listOf("compact", "navigation bar", "pill", "short", "bottom bar", "hug"),
+                category = "Appearance",
+                screen = AppearancePreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "appearance.bottom_nav_labels",
-                titleRes = R.string.pref_appearance_show_bottom_nav_labels_title,
-                summaryRes = R.string.pref_appearance_show_bottom_nav_labels_summary,
-                keywords = listOf("bottom", "navigation", "labels", "tabs", "text", "icons", "pill", "hide"),
+                titleRes = R.string.pref_appearance_bottom_nav_labels_title,
+                summaryRes = R.string.pref_appearance_bottom_nav_labels_summary,
+                keywords = listOf("bottom", "navigation", "labels", "tabs", "text", "icons", "pill", "always", "selected", "never", "hide"),
                 category = "Appearance",
                 screen = AppearancePreferencesScreen,
             ))

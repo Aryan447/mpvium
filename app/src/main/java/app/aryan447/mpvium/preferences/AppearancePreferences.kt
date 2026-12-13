@@ -1,5 +1,6 @@
 package app.aryan447.mpvium.preferences
 
+import androidx.annotation.StringRes
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.preferences.preference.PreferenceStore
 import app.aryan447.mpvium.preferences.preference.getEnum
@@ -8,6 +9,12 @@ import app.aryan447.mpvium.ui.theme.CustomTheme
 import app.aryan447.mpvium.ui.theme.DarkMode
 import app.aryan447.mpvium.ui.theme.decodeCustomThemes
 import app.aryan447.mpvium.ui.theme.encodeCustomThemes
+
+enum class BottomNavLabels(@param:StringRes val titleRes: Int) {
+  Always(R.string.pref_appearance_bottom_nav_labels_always),
+  Selected(R.string.pref_appearance_bottom_nav_labels_selected),
+  Never(R.string.pref_appearance_bottom_nav_labels_never),
+}
 
 class AppearancePreferences(
   preferenceStore: PreferenceStore,
@@ -32,8 +39,22 @@ class AppearancePreferences(
       deserializer = { PlayerLayout.fromString(it) },
     )
   val pillNavigationBar = preferenceStore.getBoolean("pill_navigation_bar", true)
-  val showBottomNavLabels = preferenceStore.getBoolean("show_bottom_nav_labels", true)
+  val compactNavigationBar = preferenceStore.getBoolean("compact_navigation_bar", true)
+  val bottomNavLabels = preferenceStore.getEnum("bottom_nav_labels", BottomNavLabels.Always)
   val unifiedTitlesTab = preferenceStore.getBoolean("unified_titles_tab", true)
+
+  init {
+    val allPrefs = preferenceStore.getAll()
+    if (allPrefs.containsKey("show_bottom_nav_labels")) {
+      val legacyValue = allPrefs["show_bottom_nav_labels"] as? Boolean ?: true
+      if (!bottomNavLabels.isSet()) {
+        bottomNavLabels.set(
+          if (legacyValue) BottomNavLabels.Always else BottomNavLabels.Never,
+        )
+      }
+      preferenceStore.getBoolean("show_bottom_nav_labels", true).delete()
+    }
+  }
   val bottomNavTabs =
     preferenceStore.getStringSet(
       "bottom_nav_tabs",
