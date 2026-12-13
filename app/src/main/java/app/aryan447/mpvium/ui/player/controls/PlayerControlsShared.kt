@@ -1,5 +1,6 @@
 package app.aryan447.mpvium.ui.player.controls
 
+import android.util.Log
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -101,7 +102,11 @@ import app.aryan447.mpvium.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 import java.util.Locale
 
-private fun formatTimestamp(seconds: Double): String {
+/**
+ * Formats a time value in seconds as `MM:SS` (or `H:MM:SS` when >= 1 hour) for on-screen display.
+ * Uses [Locale.ROOT] to guarantee ASCII digits on Arabic and Persian locales.
+ */
+internal fun formatTimestamp(seconds: Double): String {
   val totalSec = seconds.toInt()
   val h = totalSec / 3600
   val m = (totalSec % 3600) / 60
@@ -114,6 +119,16 @@ private fun formatTimestamp(seconds: Double): String {
 }
 
 /**
+ * Builds a zero-filled placeholder matching the maximum width of [formatTimestamp]
+ * for a given duration, allowing UI elements to reserve space upfront and avoid layout jumps.
+ * Kept in sync with [formatTimestamp] via unit tests.
+ */
+internal fun maxTimestampPlaceholder(durationSeconds: Int): String {
+  val h = durationSeconds / 3600
+  return if (h > 0) "${"0".repeat(h.toString().length)}:00:00" else "00:00"
+}
+
+/**
  * Point A/B button for the A-B loop control.
  * Remains transparent until a timestamp is set, and reserves minimum width
  * for `H:MM:SS` timestamps to prevent layout jumps.
@@ -122,6 +137,7 @@ private fun formatTimestamp(seconds: Double): String {
 private fun ABLoopPointButton(
   label: String,
   timestamp: Double?,
+  maxTimestamp: Int?,
   buttonSize: Dp,
   textStyle: TextStyle,
   defaultTextColor: Color,
@@ -144,7 +160,7 @@ private fun ABLoopPointButton(
       modifier = Modifier.padding(horizontal = 8.dp),
     ) {
       Text(
-        text = "0:00:00",
+        text = maxTimestamp?.let(::maxTimestampPlaceholder) ?: "0:00:00",
         style = textStyle,
         fontFamily = FontFamily.Monospace,
         maxLines = 1,
@@ -793,6 +809,7 @@ fun RenderPlayerButton(
               ABLoopPointButton(
                 label = "A",
                 timestamp = loopA,
+                maxTimestamp = viewModel.duration,
                 buttonSize = buttonSize,
                 textStyle = abTextStyle,
                 defaultTextColor = abDefaultTextColor,
@@ -822,6 +839,7 @@ fun RenderPlayerButton(
               ABLoopPointButton(
                 label = "B",
                 timestamp = loopB,
+                maxTimestamp = viewModel.duration,
                 buttonSize = buttonSize,
                 textStyle = abTextStyle,
                 defaultTextColor = abDefaultTextColor,
