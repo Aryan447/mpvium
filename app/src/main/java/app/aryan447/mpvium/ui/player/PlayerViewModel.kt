@@ -1829,14 +1829,8 @@ class PlayerViewModel(
     }
   }
 
-  fun isSubtitleSelected(id: Int): Boolean {
-    if (_isMedia3Active.value) {
-      return _subtitleTracks.value.any { it.id == id && it.isSelected }
-    }
-    val primarySid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
-    val secondarySid = MpvPlayer.mpv.getPropertyInt("secondary-sid") ?: 0
-    return (id == primarySid && primarySid > 0) || (id == secondarySid && secondarySid > 0)
-  }
+  fun isSubtitleSelected(id: Int): Boolean =
+    _subtitleTracks.value.any { it.id == id && it.isSelected }
 
   fun resetSubtitleScale() {
     viewModelScope.launch(Dispatchers.IO) {
