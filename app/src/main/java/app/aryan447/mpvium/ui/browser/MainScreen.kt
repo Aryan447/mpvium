@@ -430,6 +430,7 @@ object MainScreen : Screen {
           }
         }
           }
+        }
       }
     }
   }
@@ -487,7 +488,7 @@ private fun MainBottomBar(
   isGlass: Boolean,
   isDark: Boolean,
   glassHaze: dev.chrisbanes.haze.HazeState?,
-  glassStyle: dev.chrisbanes.haze.HazeStyle?,
+  glassStyle: app.aryan447.mpvium.ui.theme.GlassStyle?,
   onBarHeightChanged: (Int) -> Unit,
   onSelectTab: (Int) -> Unit,
 ) {
