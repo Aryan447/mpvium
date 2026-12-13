@@ -445,6 +445,22 @@ class PlayerActivity :
       }
     }
 
+    // Persist playback position immediately whenever playback is paused
+    // (including from the notification panel / MediaSession during background playback)
+    lifecycleScope.launch {
+      var wasPlaying = false
+      viewModel.pausedFlow.collect { isPaused ->
+        if (isPaused == false) {
+          wasPlaying = true
+        } else if (isPaused == true && wasPlaying) {
+          wasPlaying = false
+          if (isReady && !isFinishing && !player.isExiting && fileName.isNotBlank()) {
+            saveVideoPlaybackState(fileName)
+          }
+        }
+      }
+    }
+
     playlistId = intent.getIntExtra("playlist_id", -1).takeIf { it != -1 }
     playlistIndex = intent.getIntExtra("playlist_index", 0)
 
@@ -2858,22 +2874,21 @@ class PlayerActivity :
         if (player.isExiting || fileName.isBlank() || mediaIdentifier.isBlank()) continue
 
         val isPlaying = !(viewModel.paused ?: true)
-        val currentPos = viewModel.pos ?: runCatching { MpvPlayer.mpv.getPropertyInt("time-pos") }.getOrNull() ?: 0
-        val currentDuration = viewModel.duration ?: runCatching { MpvPlayer.mpv.getPropertyInt("duration") }.getOrNull() ?: 0
         val savePositionEnabled = playerPreferences.savePositionOnQuit.get()
 
-        if (PlaybackCheckpointDecider.shouldPeriodicCheckpoint(
-            isPlaying = isPlaying,
-            currentPosition = currentPos,
-            duration = currentDuration,
-            lastSavedPosition = lastSavedCheckpointPosition,
-            savePositionEnabled = savePositionEnabled,
-          )
-        ) {
-          withContext(Dispatchers.Main) {
-            if (!player.isExiting && fileName.isNotBlank()) {
-              saveVideoPlaybackState(fileName)
-            }
+        withContext(Dispatchers.Main) {
+          if (player.isExiting || fileName.isBlank() || mediaIdentifier.isBlank()) return@withContext
+          val currentPos = captureLivePositionSeconds()
+          val currentDuration = captureLiveDurationSeconds()
+          if (PlaybackCheckpointDecider.shouldPeriodicCheckpoint(
+              isPlaying = isPlaying,
+              currentPosition = currentPos,
+              duration = currentDuration,
+              lastSavedPosition = lastSavedCheckpointPosition,
+              savePositionEnabled = savePositionEnabled,
+            )
+          ) {
+            saveVideoPlaybackState(fileName)
           }
         }
       }
