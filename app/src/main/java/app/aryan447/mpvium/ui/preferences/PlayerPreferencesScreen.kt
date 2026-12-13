@@ -97,6 +97,7 @@ object PlayerPreferencesScreen : Screen {
         "player.seek_show_time" to 7,
         "player.use_precise_seeking" to 7,
         "player.seek_undo" to 7,
+        "player.skip_intro_enabled" to 7,
         "player.gestures.brightness" to 9,
         "player.gestures.volume" to 9,
         "player.gestures.precise_volume" to 9,
@@ -462,6 +463,23 @@ object PlayerPreferencesScreen : Screen {
                 },
                 onSliderValueChange = { preferences.customSkipDuration.set(it.roundToInt()) },
                 sliderValue = customSkipDuration.toFloat(),
+              )
+
+              PreferenceDivider()
+
+              val skipIntroEnabled by preferences.skipIntroEnabled.collectAsState()
+              HapticSwitchPreference(
+                value = skipIntroEnabled,
+                onValueChange = preferences.skipIntroEnabled::set,
+                icon = { PreferenceRowIcon(icon = Icons.Outlined.FastForward) },
+                title = { Text(stringResource(R.string.pref_player_skip_intro_enabled_title)) },
+                summary = {
+                  Text(
+                    text = stringResource(R.string.pref_player_skip_intro_enabled_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.skip_intro_enabled"),
               )
 
               PreferenceDivider()

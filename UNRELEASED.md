@@ -1,4 +1,5 @@
 ### Added
+- Added horizontal swipe-to-dismiss on the player's Skip Intro / Skip Recap chip and a **Skip intro and recap** toggle in Settings → Player → Seeking to disable the prompt and its intro lookups.
 - Added long-press tooltips on icon-only buttons across player controls, track sheets, hero actions, and library filter bars to show each icon's label.
 - Added an Add to Library button beside Paste and Play in Network → Stream Link so stream URLs can be titled and added to your Titles tab and Home featured banners.
 - Added a 4-second Marked Watched · Undo pill in Series Detail when returning from a video that just crossed the watched threshold.

@@ -712,6 +712,8 @@
   <string name="pref_player_use_precise_seeking">Use precise seeking</string>
   <string name="pref_player_accidental_seek_undo">Undo accidental seek</string>
   <string name="pref_player_accidental_seek_undo_summary">Show an Undo pill for 4 seconds after jumping more than 25 seconds</string>
+  <string name="pref_player_skip_intro_enabled_title">Skip intro and recap</string>
+  <string name="pref_player_skip_intro_enabled_summary">Offer to skip intros and recaps using chapter titles and online data</string>
   <string name="pref_player_time_aware_resume_rewind">Time-aware resume rewind</string>
   <string name="pref_player_time_aware_resume_rewind_summary">Step back 3–10 seconds when resuming a video after a break</string>
   <string name="pref_gesture_clarify_rewind">Clarify rewind (-8s + subtitles)</string>

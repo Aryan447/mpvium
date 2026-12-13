@@ -1624,6 +1624,8 @@ fun PlayerControls(
                 skipCountdownCancelled = true
                 skipCountdownSeconds = null
               },
+              reduceMotion = reduceMotion,
+              onDismiss = viewModel::dismissSmartSkip,
               onClick = viewModel::skipSmart,
             )
           }

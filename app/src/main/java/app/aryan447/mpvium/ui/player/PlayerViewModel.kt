@@ -261,6 +261,7 @@ class PlayerViewModel(
 
   private var introSkipTitle = ""
   private val dismissedWindows = mutableSetOf<app.aryan447.mpvium.repository.intro.IntroWindow>()
+  private val dismissedChapterStarts = mutableSetOf<Int>()
 
   // Media title for subtitle association (must be declared before init blocks that reference it)
   var currentMediaTitle: String = ""
@@ -328,6 +329,12 @@ class PlayerViewModel(
             MpvPlayer.mpv.getPropertyDouble("time-pos")?.toInt()
               ?: MpvPlayer.mpv.getPropertyInt("time-pos")
               ?: 0
+          }
+
+          if (!playerPreferences.skipIntroEnabled.get()) {
+            _introSkipWindow.value = null
+            _introSkipShown.value = false
+            break
           }
 
           // Un-dismiss windows if user seeks backward before their start
@@ -1172,13 +1179,17 @@ class PlayerViewModel(
   private fun loadIntroSkip(mediaTitle: String) {
     introSkipTitle = mediaTitle
     dismissedWindows.clear()
+    dismissedChapterStarts.clear()
     _introSkipShown.value = false
     _introSkipWindows.value = emptyList()
     _introSkipWindow.value = null
+    _smartSkip.value = null
+    _smartSkipRemaining.value = 0
     // New media gets a fresh upscale/compare state as well.
     shadersBypassed = false
     activeShaderChain = null
     _shaderPeek.value = ShaderPeekState.Hidden
+    if (!playerPreferences.skipIntroEnabled.get()) return
     viewModelScope.launch(Dispatchers.IO) {
       val windows = introSkipRepository.getSkipWindows(mediaTitle)
       if (introSkipTitle == mediaTitle) {
@@ -1205,29 +1216,42 @@ class PlayerViewModel(
   val smartSkipRemaining: StateFlow<Int> = _smartSkipRemaining.asStateFlow()
 
   private fun detectChapterSkip(pos: Int): SmartSkip? {
+    // Un-dismiss chapters if user seeks backward before their start
+    dismissedChapterStarts.removeAll { it > pos }
     val segments = chapters.value
     if (segments.size < 2) return null
     val index = segments.indexOfLast { it.start <= pos }
     if (index < 0) return null
     val segment = segments[index]
+    val segStart = segment.start.toInt()
+    if (segStart in dismissedChapterStarts) return null
     val segEnd = segments.getOrNull(index + 1)?.start?.toInt()
       ?: duration
       ?: return null
-    if (segEnd - segment.start.toInt() > MAX_SMART_SKIP_CHAPTER_SECONDS) return null
+    if (segEnd - segStart > MAX_SMART_SKIP_CHAPTER_SECONDS) return null
     if (pos >= segEnd - 2) return null
     val title = segment.name.lowercase()
     val isRecap = "recap" in title || "previously" in title
     val isIntro = "intro" in title || "opening" in title || title == "op" || "prologue" in title
     if (!isIntro && !isRecap) return null
-    return SmartSkip(isRecap = isRecap, targetSeconds = segEnd)
+    return SmartSkip(isRecap = isRecap, targetSeconds = segEnd, chapterStartSeconds = segStart)
+  }
+
+  private fun recordCurrentSmartSkipDismissal() {
+    _introSkipWindow.value?.let { dismissedWindows.add(it) }
+    _smartSkip.value?.chapterStartSeconds?.let { dismissedChapterStarts.add(it) }
+    _introSkipWindow.value = null
+    _introSkipShown.value = false
+    _smartSkip.value = null
+  }
+
+  fun dismissSmartSkip() {
+    recordCurrentSmartSkipDismissal()
   }
 
   fun skipSmart() {
     val target = _smartSkip.value?.targetSeconds ?: return
-    _introSkipWindow.value?.let { dismissedWindows.add(it) }
-    _introSkipWindow.value = null
-    _introSkipShown.value = false
-    _smartSkip.value = null
+    recordCurrentSmartSkipDismissal()
     seekTo(target.coerceIn(0, duration ?: 0))
   }
 
@@ -1456,16 +1480,20 @@ class PlayerViewModel(
 
         // Smart Skip: the API window wins, otherwise fall back to the
         // chapter-title heuristic (e.g. "Opening", "Recap").
-        val apiActive = _introSkipWindow.value
-        val smart = if (apiActive != null) {
-          SmartSkip(
-            isRecap = apiActive.type == app.aryan447.mpvium.repository.intro.IntroSegmentType.RECAP,
-            targetSeconds = apiActive.endSeconds,
-          )
-        } else if (chapters.value.isNotEmpty()) {
-          detectChapterSkip(pos)
-        } else {
+        val smart = if (!playerPreferences.skipIntroEnabled.get()) {
           null
+        } else {
+          val apiActive = _introSkipWindow.value
+          if (apiActive != null) {
+            SmartSkip(
+              isRecap = apiActive.type == app.aryan447.mpvium.repository.intro.IntroSegmentType.RECAP,
+              targetSeconds = apiActive.endSeconds,
+            )
+          } else if (chapters.value.isNotEmpty()) {
+            detectChapterSkip(pos)
+          } else {
+            null
+          }
         }
         if (smart != _smartSkip.value) {
           _smartSkip.value = smart
@@ -3722,6 +3750,7 @@ class PlayerViewModel(
 data class SmartSkip(
   val isRecap: Boolean,
   val targetSeconds: Int,
+  val chapterStartSeconds: Int? = null,
 )
 
 // Shader Peek overlay state for one-tap Anime4K upscale + compare.

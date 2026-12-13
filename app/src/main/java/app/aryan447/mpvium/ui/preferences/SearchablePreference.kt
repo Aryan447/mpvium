@@ -375,6 +375,14 @@ object SearchablePreferences {
                 screen = PlayerPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "player.skip_intro_enabled",
+                titleRes = R.string.pref_player_skip_intro_enabled_title,
+                summaryRes = R.string.pref_player_skip_intro_enabled_summary,
+                keywords = listOf("skip", "intro", "recap", "opening", "chapter", "prompt"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "player.gestures.brightness",
                 titleRes = R.string.pref_player_gestures_brightness,
                 keywords = listOf("brightness", "gesture", "swipe", "display", "control"),
