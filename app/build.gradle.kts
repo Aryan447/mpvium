@@ -20,8 +20,8 @@ android {
     applicationId = "app.aryan447.mpvium"
     minSdk = 26
     targetSdk = 36
-    versionCode = 160
-    versionName = "1.6.0"
+    versionCode = 162
+    versionName = "1.6.2"
 
     vectorDrawables {
       useSupportLibrary = true

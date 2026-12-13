@@ -20,8 +20,25 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 -dontobfuscate
+-dontoptimize
 -keep class is.xyz.mpv.** { *; }
 -keep,allowoptimization class net.mediaarea.mediainfo.lib.** { public protected *; }
+
+# Settings and the Compose preference library.
+# 1.6.0 playstoreRelease crashed with
+#   NoSuchMethodError: No static method m(...GapComposer...) in Ljava/lang/Record;
+# as soon as Settings was opened or a preference row was tapped: R8 had merged
+# its synthetic outline helpers for composable bodies into the record-desugaring
+# stub whose name resolves to the platform java.lang.Record on Android 14+, so
+# the helpers were unreachable at runtime. Pin both settings packages so their
+# classes, members and lambdas are neither shrunk, renamed, nor merged away.
+-keep class me.zhanghai.compose.preference.** { *; }
+-keep class app.aryan447.mpvium.ui.preferences.** { *; }
+
+# java.lang.Record only exists from API 34; R8 synthesizes a stub of that name
+# for older devices. Never warn about the platform class.
+-dontwarn java.lang.Record
+
 -dontwarn org.xmlpull.v1.**
 -dontnote org.xmlpull.v1.**
 -dontwarn org.slf4j.impl.StaticLoggerBinder
