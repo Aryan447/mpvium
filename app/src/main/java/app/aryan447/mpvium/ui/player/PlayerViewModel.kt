@@ -1768,6 +1768,10 @@ class PlayerViewModel(
     val wasSelected = isSubtitleSelected(id)
     if (_isMedia3Active.value) {
       val currentlySelected = _subtitleTracks.value.any { it.id == id && it.isSelected }
+      val nextSelectedId = if (currentlySelected) null else id
+      _subtitleTracks.value = _subtitleTracks.value.map { track ->
+        track.copy(selected = track.id == nextSelectedId)
+      }.toImmutableList()
       if (currentlySelected) {
         Media3PlayerHolder.current?.disableTrackType(androidx.media3.common.C.TRACK_TYPE_TEXT)
       } else {
@@ -1778,13 +1782,35 @@ class PlayerViewModel(
     val primarySid = MpvPlayer.mpv.getPropertyInt("sid") ?: 0
     val secondarySid = MpvPlayer.mpv.getPropertyInt("secondary-sid") ?: 0
 
+    var nextPrimary = primarySid
+    var nextSecondary = secondarySid
     when {
-      id == primarySid -> MpvPlayer.mpv.setPropertyString("sid", "no")
-      id == secondarySid -> MpvPlayer.mpv.setPropertyString("secondary-sid", "no")
-      primarySid <= 0 -> MpvPlayer.mpv.setPropertyInt("sid", id)
-      secondarySid <= 0 -> MpvPlayer.mpv.setPropertyInt("secondary-sid", id)
-      else -> MpvPlayer.mpv.setPropertyInt("sid", id)
+      id == primarySid -> {
+        nextPrimary = 0
+        MpvPlayer.mpv.setPropertyString("sid", "no")
+      }
+      id == secondarySid -> {
+        nextSecondary = 0
+        MpvPlayer.mpv.setPropertyString("secondary-sid", "no")
+      }
+      primarySid <= 0 -> {
+        nextPrimary = id
+        MpvPlayer.mpv.setPropertyInt("sid", id)
+      }
+      secondarySid <= 0 -> {
+        nextSecondary = id
+        MpvPlayer.mpv.setPropertyInt("secondary-sid", id)
+      }
+      else -> {
+        nextPrimary = id
+        MpvPlayer.mpv.setPropertyInt("sid", id)
+      }
     }
+    _subtitleTracks.value = _subtitleTracks.value.map { track ->
+      val isNowSelected = (track.id == nextPrimary && nextPrimary > 0) ||
+        (track.id == nextSecondary && nextSecondary > 0)
+      track.copy(selected = isNowSelected)
+    }.toImmutableList()
 
     if (!wasSelected) {
       val track = _subtitleTracks.value.find { it.id == id }
