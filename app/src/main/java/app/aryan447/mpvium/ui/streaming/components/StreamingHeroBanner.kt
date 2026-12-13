@@ -3,7 +3,10 @@ package app.aryan447.mpvium.ui.streaming.components
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -466,9 +470,14 @@ fun StreamingHeroCarousel(
   }
   val haptic = LocalHapticFeedback.current
   val pagerState = rememberPagerState(pageCount = { items.size })
-  LaunchedEffect(items.size, pagerState.isScrollInProgress, isInspection) {
+  val autoAdvanceProgress = remember { Animatable(0f) }
+  LaunchedEffect(pagerState.currentPage, items.size, pagerState.isScrollInProgress, isInspection) {
+    autoAdvanceProgress.snapTo(0f)
     if (isInspection || items.size <= 1 || pagerState.isScrollInProgress) return@LaunchedEffect
-    kotlinx.coroutines.delay(5_000L)
+    autoAdvanceProgress.animateTo(
+      targetValue = 1f,
+      animationSpec = tween(durationMillis = 5_000, easing = LinearEasing),
+    )
     val nextPage = (pagerState.currentPage + 1) % items.size
     pagerState.animateScrollToPage(nextPage)
   }
@@ -704,9 +713,19 @@ fun StreamingHeroCarousel(
               .height(6.dp)
               .clip(CircleShape)
               .background(
-                if (isSelected) heroTextColor else heroTextColor.copy(alpha = 0.38f),
+                if (isSelected) heroTextColor.copy(alpha = 0.32f) else heroTextColor.copy(alpha = 0.38f),
               ),
-          )
+          ) {
+            if (isSelected) {
+              Box(
+                modifier = Modifier
+                  .fillMaxHeight()
+                  .fillMaxWidth(fraction = autoAdvanceProgress.value.coerceIn(0f, 1f))
+                  .clip(CircleShape)
+                  .background(heroTextColor),
+              )
+            }
+          }
         }
       }
     }

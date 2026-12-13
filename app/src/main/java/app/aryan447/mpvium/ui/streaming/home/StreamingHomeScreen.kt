@@ -611,7 +611,14 @@ object StreamingHomeScreen : Screen {
                           emptyList()
                         }
                         val movieCandidates = if (includeMovies) {
-                          state.movies.sortedByDescending { !it.backdropUrl.isNullOrBlank() || !it.posterUrl.isNullOrBlank() }
+                          state.movies
+                            .filter {
+                              app.aryan447.mpvium.domain.streaming.MovieLibraryClassifier.isMovieLibraryItem(
+                                it,
+                                isTv = isTv,
+                              )
+                            }
+                            .sortedByDescending { !it.backdropUrl.isNullOrBlank() || !it.posterUrl.isNullOrBlank() }
                         } else {
                           emptyList()
                         }

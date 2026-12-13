@@ -15,11 +15,14 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -27,15 +30,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationItemColors
 import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
@@ -66,6 +74,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
@@ -536,7 +545,7 @@ private fun MainBottomBar(
         },
       ) {
         if (useCompactPill) {
-          val estimatedUnselectedWidth = 48.dp
+          val estimatedUnselectedWidth = 44.dp
           val pillHorizontalPadding = 16.dp
           val selectedMaxWidth = if (maxPillWidth != Dp.Unspecified) {
             (maxPillWidth - pillHorizontalPadding - estimatedUnselectedWidth * (navItems.size - 1).coerceAtLeast(0))
@@ -544,25 +553,43 @@ private fun MainBottomBar(
           } else {
             Dp.Unspecified
           }
+          val itemColors = glassShortNavigationBarItemColors()
           Row(
             modifier = Modifier
               .selectableGroup()
-              .padding(horizontal = 8.dp, vertical = 4.dp),
+              .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            BottomNavItems(
-              navItems = navItems,
-              selectedCanonicalIndex = selectedCanonicalIndex,
-              labelMode = labelMode,
-              iconPositionForSelected = if (labelMode == BottomNavLabels.Selected) {
-                NavigationItemIconPosition.Start
-              } else {
-                NavigationItemIconPosition.Top
-              },
-              selectedItemMaxWidth = selectedMaxWidth,
-              onSelectTab = onSelectTab,
-            )
+            navItems.forEach { tab ->
+              val isSelected = selectedCanonicalIndex == tab.canonicalIndex
+              val showLabel = labelMode == BottomNavLabels.Selected && isSelected
+              CompactPillNavItem(
+                icon = {
+                  Icon(
+                    tab.icon,
+                    contentDescription = stringResource(tab.labelRes),
+                    modifier = Modifier.size(24.dp),
+                  )
+                },
+                label = if (showLabel) ({
+                  Text(
+                    text = stringResource(tab.labelRes),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                }) else null,
+                selected = isSelected,
+                colors = itemColors,
+                modifier = if (isSelected && selectedMaxWidth != Dp.Unspecified) {
+                  Modifier.widthIn(max = selectedMaxWidth)
+                } else {
+                  Modifier
+                },
+                onClick = { onSelectTab(tab.canonicalIndex) },
+              )
+            }
           }
         } else {
           val verticalPad = if (compactNavigationBar) 4.dp else 6.dp
@@ -621,6 +648,53 @@ private fun MainBottomBar(
         },
         onSelectTab = onSelectTab,
       )
+    }
+  }
+}
+
+@Composable
+private fun CompactPillNavItem(
+  icon: @Composable () -> Unit,
+  label: @Composable (() -> Unit)?,
+  selected: Boolean,
+  colors: NavigationItemColors,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val interactionSource = remember { MutableInteractionSource() }
+  val containerColor = if (selected) colors.selectedIndicatorColor else Color.Transparent
+  val contentColor = if (selected) colors.selectedIconColor else colors.unselectedIconColor
+  val textColor = if (selected) colors.selectedTextColorStartIconPosition else colors.unselectedTextColor
+  Surface(
+    modifier = modifier
+      .clip(CircleShape)
+      .selectable(
+        selected = selected,
+        onClick = onClick,
+        role = Role.Tab,
+        interactionSource = interactionSource,
+        indication = null,
+      ),
+    shape = CircleShape,
+    color = containerColor,
+  ) {
+    Row(
+      modifier = Modifier.padding(
+        horizontal = if (label != null) 14.dp else 10.dp,
+        vertical = 8.dp,
+      ),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.Center,
+    ) {
+      CompositionLocalProvider(LocalContentColor provides contentColor) {
+        icon()
+      }
+      if (label != null) {
+        Spacer(modifier = Modifier.width(6.dp))
+        CompositionLocalProvider(LocalContentColor provides textColor) {
+          label()
+        }
+      }
     }
   }
 }
