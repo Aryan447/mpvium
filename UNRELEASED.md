@@ -46,8 +46,6 @@
 - Added a Stream Quality selector (Auto, Highest, Data Saver, 4K, 2K, 1080p, 720p, 480p, 240p, 144p) in the player menu for YouTube and network streams.
 - Automatically lift subtitles above the seekbar and playback controls when the player UI is visible and subtitles fall below the seekbar, with a toggle in Settings → Subtitles → Avoid seekbar overlap.
 - Added an optional Precise volume setting (on by default) under Player → Gestures so touch gestures can adjust volume in 1% steps while hardware volume buttons keep using system volume steps.
-
-- Added a Stream Quality selector (Auto, Highest, Data Saver, 4K, 2K, 1080p, 720p, 480p, 240p, 144p) in the player menu for YouTube and network streams.
 - A unified slider to configure the player controls auto-hide delay, including a "Never" option to keep controls visible until manually toggled.
 - Added **Glow** style option for the player seekbar, volume slider, and brightness slider with a luminous gradient fill, soft bloom, and glowing tip.
 - Added **Show title logo in player** setting under Settings → Player (off by default) to replace the player title text with the show or movie's official logo.
@@ -76,6 +74,7 @@
 
 - Fixed single-episode series pulling unrelated videos from the same folder into the Now Playing queue.
 - Fixed player UI freezing when tapping the title chevron on a single-episode series with no chapters.
+- Settings no longer crashes when opened or tapped on Play Store builds.
 - Reduced battery drain during video playback by stopping background position polling, overlay recompositions, and 1 Hz notification updates while controls are hidden, and matching the display refresh rate to the video on Android 11+.
 - Opening the on-screen keyboard when the Settings search field is clicked.
 - Modern and TV layouts now respect the configured controls auto-hide delay setting instead of using hardcoded values.
