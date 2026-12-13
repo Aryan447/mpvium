@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.palette.graphics.Palette
 import app.aryan447.mpvium.domain.media.model.Video
+import app.aryan447.mpvium.ui.components.IconTooltipBox
 import app.aryan447.mpvium.ui.theme.glassButtonContainerColor
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
 import kotlinx.coroutines.Dispatchers
@@ -269,45 +270,49 @@ fun ImmersiveDetailHero(
           }
 
           if (leadingActionIcon != null && onLeadingActionClick != null) {
-            Surface(
-              onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onLeadingActionClick()
-              },
-              shape = CircleShape,
-              color = sideButtonColor,
-              contentColor = heroTextColor,
-              border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.16f)),
-              modifier = Modifier.size(48.dp),
-            ) {
-              Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                Icon(
-                  imageVector = leadingActionIcon,
-                  contentDescription = leadingActionContentDescription,
-                  modifier = Modifier.size(21.dp),
-                )
+            IconTooltipBox(tooltipText = leadingActionContentDescription) {
+              Surface(
+                onClick = {
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  onLeadingActionClick()
+                },
+                shape = CircleShape,
+                color = sideButtonColor,
+                contentColor = heroTextColor,
+                border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.16f)),
+                modifier = Modifier.size(48.dp),
+              ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                  Icon(
+                    imageVector = leadingActionIcon,
+                    contentDescription = leadingActionContentDescription,
+                    modifier = Modifier.size(21.dp),
+                  )
+                }
               }
             }
           }
 
           if (trailingActionIcon != null && onTrailingActionClick != null) {
-            Surface(
-              onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onTrailingActionClick()
-              },
-              shape = CircleShape,
-              color = sideButtonColor,
-              contentColor = heroTextColor,
-              border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.16f)),
-              modifier = Modifier.size(48.dp),
-            ) {
-              Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                Icon(
-                  imageVector = trailingActionIcon,
-                  contentDescription = trailingActionContentDescription,
-                  modifier = Modifier.size(20.dp),
-                )
+            IconTooltipBox(tooltipText = trailingActionContentDescription) {
+              Surface(
+                onClick = {
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  onTrailingActionClick()
+                },
+                shape = CircleShape,
+                color = sideButtonColor,
+                contentColor = heroTextColor,
+                border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.16f)),
+                modifier = Modifier.size(48.dp),
+              ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                  Icon(
+                    imageVector = trailingActionIcon,
+                    contentDescription = trailingActionContentDescription,
+                    modifier = Modifier.size(20.dp),
+                  )
+                }
               }
             }
           }

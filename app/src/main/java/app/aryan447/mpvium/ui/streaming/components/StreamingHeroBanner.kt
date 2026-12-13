@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository
+import app.aryan447.mpvium.ui.components.IconTooltipBox
 import app.aryan447.mpvium.domain.streaming.model.LocalMovie
 import app.aryan447.mpvium.domain.streaming.model.LocalSeries
 import org.koin.compose.koinInject
@@ -650,23 +651,25 @@ fun StreamingHeroCarousel(
               )
             }
 
-            Surface(
-              onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onDetailsClick(item)
-              },
-              shape = CircleShape,
-              color = heroTextColor.copy(alpha = 0.16f),
-              contentColor = heroTextColor,
-              border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.18f)),
-              modifier = Modifier.size(48.dp),
-            ) {
-              Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                Icon(
-                  imageVector = Icons.Outlined.Info,
-                  contentDescription = "Details",
-                  modifier = Modifier.size(22.dp),
-                )
+            IconTooltipBox(tooltipText = "Details") {
+              Surface(
+                onClick = {
+                  haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                  onDetailsClick(item)
+                },
+                shape = CircleShape,
+                color = heroTextColor.copy(alpha = 0.16f),
+                contentColor = heroTextColor,
+                border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.18f)),
+                modifier = Modifier.size(48.dp),
+              ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                  Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = "Details",
+                    modifier = Modifier.size(22.dp),
+                  )
+                }
               }
             }
           }

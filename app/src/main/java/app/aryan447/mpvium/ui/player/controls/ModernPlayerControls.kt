@@ -91,6 +91,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
+import app.aryan447.mpvium.ui.components.IconTooltipBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -1514,33 +1515,38 @@ fun ModernActionIconButton(
       },
     )
   }
-  Box(
-    modifier = modifier
-      .size(buttonSize)
-      .graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-      }
-      .clip(CircleShape)
-      .focusable(interactionSource = interaction)
-      .then(clickModifier)
-      .then(
-        if (isFocused) {
-          Modifier
-            .background(primary.copy(alpha = 0.35f), CircleShape)
-            .border(BorderStroke(2.dp, primary), CircleShape)
-        } else {
-          Modifier
-        }
-      ),
-    contentAlignment = Alignment.Center,
+  IconTooltipBox(
+    tooltipText = contentDescription,
+    enabled = onLongClick == null,
   ) {
-    Icon(
-      imageVector = icon,
-      contentDescription = contentDescription,
-      tint = Color.White,
-      modifier = Modifier.size(iconSize),
-    )
+    Box(
+      modifier = modifier
+        .size(buttonSize)
+        .graphicsLayer {
+          scaleX = scale
+          scaleY = scale
+        }
+        .clip(CircleShape)
+        .focusable(interactionSource = interaction)
+        .then(clickModifier)
+        .then(
+          if (isFocused) {
+            Modifier
+              .background(primary.copy(alpha = 0.35f), CircleShape)
+              .border(BorderStroke(2.dp, primary), CircleShape)
+          } else {
+            Modifier
+          }
+        ),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        imageVector = icon,
+        contentDescription = contentDescription,
+        tint = Color.White,
+        modifier = Modifier.size(iconSize),
+      )
+    }
   }
 }
 

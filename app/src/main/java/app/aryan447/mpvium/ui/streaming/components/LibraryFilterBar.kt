@@ -20,6 +20,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import app.aryan447.mpvium.ui.components.IconTooltipBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -98,18 +100,24 @@ private fun <S> SortMenuButton(
   val activeSortLabel = sorts.firstOrNull { it.value == selectedSort }?.label
 
   Box {
-    FilledTonalIconButton(
-      onClick = { sortExpanded = true },
-      modifier = Modifier.padding(start = 8.dp),
-      colors = IconButtonDefaults.filledTonalIconButtonColors(
-        containerColor = glassButtonContainerColor(MaterialTheme.colorScheme.secondaryContainer),
-        contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSecondaryContainer),
-      ),
+    val sortTooltip = "Sort${activeSortLabel?.let { ": $it" } ?: ""}"
+    IconTooltipBox(
+      tooltipText = sortTooltip,
+      anchorPosition = TooltipAnchorPosition.Below,
     ) {
-      Icon(
-        imageVector = Icons.AutoMirrored.Filled.Sort,
-        contentDescription = "Sort${activeSortLabel?.let { ": $it" } ?: ""}",
-      )
+      FilledTonalIconButton(
+        onClick = { sortExpanded = true },
+        modifier = Modifier.padding(start = 8.dp),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+          containerColor = glassButtonContainerColor(MaterialTheme.colorScheme.secondaryContainer),
+          contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSecondaryContainer),
+        ),
+      ) {
+        Icon(
+          imageVector = Icons.AutoMirrored.Filled.Sort,
+          contentDescription = sortTooltip,
+        )
+      }
     }
     DropdownMenu(
       expanded = sortExpanded,
@@ -192,36 +200,42 @@ fun MovieDurationFilterButton(
   val selectedLabel = stringResource(selected.labelRes)
 
   Box {
-    FilledTonalIconButton(
-      onClick = { expanded = true },
-      modifier = modifier.padding(start = 8.dp),
-      colors = IconButtonDefaults.filledTonalIconButtonColors(
-        containerColor = glassButtonContainerColor(
-          if (isFiltering) {
-            MaterialTheme.colorScheme.primaryContainer
-          } else {
-            MaterialTheme.colorScheme.secondaryContainer
-          },
-        ),
-        contentColor = glassButtonContentColor(
-          if (isFiltering) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-          } else {
-            MaterialTheme.colorScheme.onSecondaryContainer
-          },
-        ),
-      ),
+    val durationTooltip = stringResource(
+      R.string.movie_duration_filter_content_description,
+      selectedLabel,
+    )
+    IconTooltipBox(
+      tooltipText = durationTooltip,
+      anchorPosition = TooltipAnchorPosition.Below,
     ) {
-      Icon(
-        imageVector = Icons.Filled.Schedule,
-        // Tint the icon with primary while filtering: the filled container above
-        // collapses to frost under Glass, where only the tint still reads.
-        tint = if (isFiltering) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-        contentDescription = stringResource(
-          R.string.movie_duration_filter_content_description,
-          selectedLabel,
+      FilledTonalIconButton(
+        onClick = { expanded = true },
+        modifier = modifier.padding(start = 8.dp),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+          containerColor = glassButtonContainerColor(
+            if (isFiltering) {
+              MaterialTheme.colorScheme.primaryContainer
+            } else {
+              MaterialTheme.colorScheme.secondaryContainer
+            },
+          ),
+          contentColor = glassButtonContentColor(
+            if (isFiltering) {
+              MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+              MaterialTheme.colorScheme.onSecondaryContainer
+            },
+          ),
         ),
-      )
+      ) {
+        Icon(
+          imageVector = Icons.Filled.Schedule,
+          // Tint the icon with primary while filtering: the filled container above
+          // collapses to frost under Glass, where only the tint still reads.
+          tint = if (isFiltering) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+          contentDescription = durationTooltip,
+        )
+      }
     }
     DropdownMenu(
       expanded = expanded,
@@ -273,34 +287,40 @@ fun TitleWatchFilterButton(
   }
 
   Box {
-    FilledTonalIconButton(
-      onClick = { expanded = true },
-      modifier = modifier.padding(start = 8.dp),
-      colors = IconButtonDefaults.filledTonalIconButtonColors(
-        containerColor = glassButtonContainerColor(
-          if (isFiltering) {
-            MaterialTheme.colorScheme.primaryContainer
-          } else {
-            MaterialTheme.colorScheme.secondaryContainer
-          },
-        ),
-        contentColor = glassButtonContentColor(
-          if (isFiltering) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-          } else {
-            MaterialTheme.colorScheme.onSecondaryContainer
-          },
-        ),
-      ),
+    val watchTooltip = stringResource(
+      R.string.title_watch_filter_content_description,
+      selectedLabel,
+    )
+    IconTooltipBox(
+      tooltipText = watchTooltip,
+      anchorPosition = TooltipAnchorPosition.Below,
     ) {
-      Icon(
-        imageVector = Icons.Filled.Visibility,
-        tint = if (isFiltering) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-        contentDescription = stringResource(
-          R.string.title_watch_filter_content_description,
-          selectedLabel,
+      FilledTonalIconButton(
+        onClick = { expanded = true },
+        modifier = modifier.padding(start = 8.dp),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+          containerColor = glassButtonContainerColor(
+            if (isFiltering) {
+              MaterialTheme.colorScheme.primaryContainer
+            } else {
+              MaterialTheme.colorScheme.secondaryContainer
+            },
+          ),
+          contentColor = glassButtonContentColor(
+            if (isFiltering) {
+              MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+              MaterialTheme.colorScheme.onSecondaryContainer
+            },
+          ),
         ),
-      )
+      ) {
+        Icon(
+          imageVector = Icons.Filled.Visibility,
+          tint = if (isFiltering) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+          contentDescription = watchTooltip,
+        )
+      }
     }
     DropdownMenu(
       expanded = expanded,
