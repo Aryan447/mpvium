@@ -11,6 +11,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,6 +71,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.isActive
 import kotlin.math.abs
 import app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository
 import app.aryan447.mpvium.ui.components.IconTooltipBox
@@ -436,6 +438,8 @@ sealed interface FeaturedHeroItem {
   }
 }
 
+private var heroAutoAdvanceStoppedByUser = false
+
 /**
  * Full-bleed immersive swipeable hero carousel for the Home screen.
  * Uses a HorizontalPager with subtle image & content parallax, dynamic
@@ -470,16 +474,31 @@ fun StreamingHeroCarousel(
   }
   val haptic = LocalHapticFeedback.current
   val pagerState = rememberPagerState(pageCount = { items.size })
+  var autoAdvanceEnabled by remember { mutableStateOf(!heroAutoAdvanceStoppedByUser) }
   val autoAdvanceProgress = remember { Animatable(0f) }
-  LaunchedEffect(pagerState.currentPage, items.size, pagerState.isScrollInProgress, isInspection) {
-    autoAdvanceProgress.snapTo(0f)
-    if (isInspection || items.size <= 1 || pagerState.isScrollInProgress) return@LaunchedEffect
-    autoAdvanceProgress.animateTo(
-      targetValue = 1f,
-      animationSpec = tween(durationMillis = 5_000, easing = LinearEasing),
-    )
-    val nextPage = (pagerState.currentPage + 1) % items.size
-    pagerState.animateScrollToPage(nextPage)
+  LaunchedEffect(pagerState) {
+    pagerState.interactionSource.interactions.collect { interaction ->
+      if (interaction is DragInteraction.Start) {
+        heroAutoAdvanceStoppedByUser = true
+        autoAdvanceEnabled = false
+      }
+    }
+  }
+  LaunchedEffect(autoAdvanceEnabled, items.size, isInspection) {
+    if (isInspection || items.size <= 1 || !autoAdvanceEnabled) {
+      autoAdvanceProgress.snapTo(0f)
+      return@LaunchedEffect
+    }
+    while (isActive && autoAdvanceEnabled) {
+      autoAdvanceProgress.snapTo(0f)
+      autoAdvanceProgress.animateTo(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 5_000, easing = LinearEasing),
+      )
+      if (!autoAdvanceEnabled) break
+      val nextPage = (pagerState.currentPage + 1) % items.size
+      pagerState.animateScrollToPage(nextPage)
+    }
   }
   val isAuraTheme = LocalAppTheme.current == AppTheme.Aura
   val activeFeaturedArtwork = items.getOrNull(pagerState.currentPage)?.imageUrl
@@ -713,10 +732,14 @@ fun StreamingHeroCarousel(
               .height(6.dp)
               .clip(CircleShape)
               .background(
-                if (isSelected) heroTextColor.copy(alpha = 0.32f) else heroTextColor.copy(alpha = 0.38f),
+                when {
+                  isSelected && !autoAdvanceEnabled -> heroTextColor
+                  isSelected -> heroTextColor.copy(alpha = 0.32f)
+                  else -> heroTextColor.copy(alpha = 0.38f)
+                },
               ),
           ) {
-            if (isSelected) {
+            if (isSelected && autoAdvanceEnabled) {
               Box(
                 modifier = Modifier
                   .fillMaxHeight()
