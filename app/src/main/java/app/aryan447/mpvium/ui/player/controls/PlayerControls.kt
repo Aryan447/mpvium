@@ -547,7 +547,7 @@ fun PlayerControls(
           }
           val resolvedClean = app.aryan447.mpvium.utils.media.EpisodeTitleFormatter.resolve(raw, tmdbEpisodeTitle)
           val logoLookupTitle = resolvedClean?.title?.takeIf { it.isNotBlank() } ?: info.title
-          val logoIsTv = resolvedClean != null || info.type == "tv"
+          val logoIsTv = info.type == "tv"
           playerTitleLogoUrl = if (showPlayerTitleLogo && logoLookupTitle.isNotBlank()) {
             runCatching {
               metadataRepository.fetchTitleLogo(
