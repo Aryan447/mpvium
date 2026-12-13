@@ -65,6 +65,7 @@
 
 ### Fixed
 
+- Fixed playback position reverting to an older checkpoint when returning from background playback and immediately closing the player with the X button.
 - Fixed a ~1-second delay before subtitle track checkboxes ticked when toggling subtitles in the Subtitles sheet.
 - Fixed PGS and VOBSUB bitmap subtitles appearing too high on cropped widescreen videos by matching image-subtitle resolution to the video frame.
 - Fixed the One-Handed Thumb Arc menu staying visible on screen when player controls are hidden, and improved its spacing above the bottom controls.

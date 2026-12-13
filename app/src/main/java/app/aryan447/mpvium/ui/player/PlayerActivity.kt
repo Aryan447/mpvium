@@ -906,11 +906,16 @@ class PlayerActivity :
       val shouldPause = (!isAudio && !audioPreferences.automaticBackgroundPlayback.get() && !isManualBackgroundPlayback) ||
                         (isUserFinishing && !isManualBackgroundPlayback)
 
+      // Save playback state BEFORE pausing or stopping MPV (command("stop") resets time-pos)
+      saveVideoPlaybackState(fileName)
+
       // OPTIMIZATION: Stop playback immediately if finishing to reduce cleanup overhead
       if (isFinishing && !isManualBackgroundPlayback) {
         viewModel.pause()
         // Tell MPV to stop processing to reduce busywork during cleanup
-        MpvPlayer.mpv.command("stop")
+        if (!isMedia3Engine && MpvPlayer.isReady) {
+          MpvPlayer.mpv.command("stop")
+        }
       } else if (!isInPip && shouldPause) {
         wasPlayingBeforePause = !(viewModel.paused ?: true)
         viewModel.pause()
@@ -920,9 +925,6 @@ class PlayerActivity :
       if (isUserFinishing && !isInPip && !isManualBackgroundPlayback) {
         restoreSystemUI()
       }
-
-      // Always save playback state on pause (pause, PiP enter, backgrounding, or finishing)
-      saveVideoPlaybackState(fileName)
 
       // Keep the Continue Watching widget fresh with the just-saved position.
       ContinueWatchingWidgetProvider.refreshAll(this)
@@ -935,6 +937,9 @@ class PlayerActivity :
 
   override fun finish() {
     runCatching {
+      // Capture and persist live playback position BEFORE tearing down service or marking !isReady
+      saveVideoPlaybackState(fileName)
+
       // Don't restore UI during normal finish to prevent flickering
       // System will handle UI restoration automatically
       isReady = false
@@ -955,10 +960,13 @@ class PlayerActivity :
   // finishAndRemoveTask() was added in API 21, but since our minSdk is 26, it's always available
   override fun finishAndRemoveTask() {
     runCatching {
+      isUserFinishing = true
+      // Capture and persist live playback position BEFORE tearing down service or marking !isReady
+      saveVideoPlaybackState(fileName)
+
       // Don't restore UI during normal finish to prevent flickering
       // System will handle UI restoration automatically
       isReady = false
-      isUserFinishing = true
 
       // Clean up service when finishing
       if (serviceBound || mediaPlaybackService != null) {
@@ -2624,17 +2632,47 @@ class PlayerActivity :
    *
    * @param mediaTitle The title of the media being played
    */
+  private fun captureLivePositionSeconds(): Int {
+    val livePos = if (isMedia3Engine) {
+      Media3PlayerHolder.current?.precisePositionSeconds?.value?.toInt()
+    } else if (MpvPlayer.isReady) {
+      runCatching {
+        MpvPlayer.mpv.getPropertyDouble("time-pos")?.toInt()
+          ?: MpvPlayer.mpv.getPropertyInt("time-pos")
+      }.getOrNull()
+    } else {
+      null
+    }
+    return livePos?.takeIf { it > 0 } ?: viewModel.pos ?: 0
+  }
+
+  private fun captureLiveDurationSeconds(): Int {
+    val liveDur = if (isMedia3Engine) {
+      Media3PlayerHolder.current?.durationSeconds?.value
+    } else if (MpvPlayer.isReady) {
+      runCatching {
+        MpvPlayer.mpv.getPropertyDouble("duration")?.toInt()
+          ?: MpvPlayer.mpv.getPropertyInt("duration")
+      }.getOrNull()
+    } else {
+      null
+    }
+    return liveDur?.takeIf { it > 0 } ?: viewModel.duration ?: 0
+  }
+
   private fun saveVideoPlaybackState(mediaTitle: String): Job? {
     val snapshotIdentifier = mediaIdentifier
     if (snapshotIdentifier.isBlank()) return null
 
-    // Snapshot mutable playback values on the main thread before launching IO work
-    val snapshotPos = viewModel.pos ?: if (!isMedia3Engine && MpvPlayer.isReady) {
-      runCatching { MpvPlayer.mpv.getPropertyInt("time-pos") }.getOrNull() ?: 0
-    } else 0
-    val snapshotDuration = viewModel.duration ?: if (!isMedia3Engine && MpvPlayer.isReady) {
-      runCatching { MpvPlayer.mpv.getPropertyInt("duration") }.getOrNull() ?: 0
-    } else 0
+    // Snapshot live playback values on the main thread before launching IO work
+    val snapshotPos = captureLivePositionSeconds()
+    val snapshotDuration = captureLiveDurationSeconds()
+    if (snapshotPos <= 0 && (lastSavedPositions[snapshotIdentifier] ?: 0) > 0 && (isFinishing || isUserFinishing || !isReady)) {
+      return null
+    }
+    if (snapshotPos > 0) {
+      lastSavedPositions[snapshotIdentifier] = snapshotPos
+    }
     val snapshotSid = if (!isMedia3Engine && MpvPlayer.isReady) player.sid else 0
     val snapshotSecondarySid = if (!isMedia3Engine && MpvPlayer.isReady) player.secondarySid else 0
     val snapshotAid = if (!isMedia3Engine && MpvPlayer.isReady) player.aid else 0
@@ -2663,9 +2701,9 @@ class PlayerActivity :
       ((MpvPlayer.mpv.getPropertyDouble("audio-delay") ?: 0.0) * MILLISECONDS_TO_SECONDS).toInt()
     }.getOrNull() ?: 0
 
-    // Launch new save job in applicationScope so activity destruction cannot cancel it
+    // Launch new save job in applicationScope + NonCancellable so activity destruction cannot abort it
     // Do NOT cancel previous jobs, allowing ongoing writes to complete cleanly
-    val job = applicationScope.launch {
+    val job = applicationScope.launch(kotlinx.coroutines.NonCancellable) {
       runCatching {
         val oldState = playbackStateRepository.getVideoDataByTitle(snapshotIdentifier)
         val previousPosition = oldState?.lastPosition ?: lastSavedPositions[snapshotIdentifier]
@@ -2771,12 +2809,8 @@ class PlayerActivity :
    * @return Position in seconds to save
    */
   private fun calculateSavePosition(oldState: PlaybackStateEntity?): Int {
-    val pos = viewModel.pos ?: if (!isMedia3Engine && MpvPlayer.isReady) {
-      runCatching { MpvPlayer.mpv.getPropertyInt("time-pos") }.getOrNull() ?: 0
-    } else 0
-    val duration = viewModel.duration ?: if (!isMedia3Engine && MpvPlayer.isReady) {
-      runCatching { MpvPlayer.mpv.getPropertyInt("duration") }.getOrNull() ?: 0
-    } else 0
+    val pos = captureLivePositionSeconds()
+    val duration = captureLiveDurationSeconds()
     return PlaybackCheckpointDecider.calculateSavePosition(
       currentPosition = pos,
       duration = duration,
