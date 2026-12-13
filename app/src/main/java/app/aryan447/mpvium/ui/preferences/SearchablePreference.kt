@@ -100,6 +100,14 @@ object SearchablePreferences {
                 screen = AppearancePreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "appearance.compact_folders",
+                titleRes = R.string.pref_appearance_compact_folders_title,
+                summaryRes = R.string.pref_appearance_compact_folders_summary,
+                keywords = listOf("compact", "folders", "borderless", "list", "dense", "layout"),
+                category = "Appearance",
+                screen = AppearancePreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "appearance.show_unplayed_old_video_label",
                 titleRes = R.string.pref_appearance_show_unplayed_old_video_label_title,
                 summaryRes = R.string.pref_appearance_show_unplayed_old_video_label_summary,

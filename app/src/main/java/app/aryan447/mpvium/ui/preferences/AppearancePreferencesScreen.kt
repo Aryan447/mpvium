@@ -140,6 +140,7 @@ object AppearancePreferencesScreen : Screen {
                 "appearance.bottom_nav_labels" to 1,
                 "appearance.bottom_nav_tabs" to 3,
                 "appearance.unified_titles_tab" to 3,
+                "appearance.compact_folders" to 5,
                 "appearance.unlimited_name_lines" to 5,
                 "appearance.show_unplayed_old_video_label" to 5,
                 "appearance.unplayed_old_video_days" to 5,
@@ -398,12 +399,33 @@ object AppearancePreferencesScreen : Screen {
                     item {
                         PreferenceSectionHeader(
                             title = stringResource(id = R.string.pref_appearance_category_file_browser),
-                            count = 7,
+                            count = 8,
                         )
                     }
 
                     item {
                         PreferenceCard {
+                            val compactFolders by browserPreferences.compactFolders.collectAsState()
+                            HapticSwitchPreference(
+                                value = compactFolders,
+                                onValueChange = { browserPreferences.compactFolders.set(it) },
+                                icon = { PreferenceRowIcon(icon = Icons.Outlined.Folder) },
+                                title = {
+                                    Text(
+                                        text = stringResource(id = R.string.pref_appearance_compact_folders_title),
+                                    )
+                                },
+                                summary = {
+                                    Text(
+                                        text = stringResource(id = R.string.pref_appearance_compact_folders_summary),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                                modifier = Modifier.settingsHighlightTarget(highlightState, "appearance.compact_folders"),
+                            )
+
+                            PreferenceDivider()
+
                             val unlimitedNameLines by preferences.unlimitedNameLines.collectAsState()
                             HapticSwitchPreference(
                                 value = unlimitedNameLines,

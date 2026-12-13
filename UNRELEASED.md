@@ -1,4 +1,5 @@
 ### Added
+- Added a **Compact folders** setting (off by default) under Settings → Appearance → File browser for a borderless, tighter folder list layout, and automatically hid the bottom navigation bar when only a single tab is enabled.
 - Added horizontal swipe-to-dismiss on the player's Skip Intro / Skip Recap chip and a **Skip intro and recap** toggle in Settings → Player → Seeking to disable the prompt and its intro lookups.
 - Added long-press tooltips on icon-only buttons across player controls, track sheets, hero actions, and library filter bars to show each icon's label.
 - Added an Add to Library button beside Paste and Play in Network → Stream Link so stream URLs can be titled and added to your Titles tab and Home featured banners.

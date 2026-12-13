@@ -253,6 +253,7 @@ object MainScreen : Screen {
     // Previously this was synced via a 16ms polling loop; collecting the
     // flow suspends until a real change, using zero CPU while idle.
     val hideNavigationBar by hideNavigationBarFlow.collectAsState()
+    val shouldHideBottomBar = hideNavigationBar || navItems.size <= 1
     val tabRequest by _tabRequest.collectAsState()
 
     // Consume any pending external tab request (e.g. launcher shortcut).
@@ -297,7 +298,7 @@ object MainScreen : Screen {
         bottomBar = {
           if (!isWide) {
             AnimatedVisibility(
-              visible = !hideNavigationBar,
+              visible = !shouldHideBottomBar,
               enter = slideInVertically(
                 animationSpec = tween(durationMillis = 300),
                 initialOffsetY = { fullHeight -> fullHeight }
@@ -331,7 +332,7 @@ object MainScreen : Screen {
         // LocalNavigationBarHeight.
         Row(modifier = Modifier.fillMaxSize()) {
           if (isWide) {
-            AnimatedVisibility(visible = !hideNavigationBar) {
+            AnimatedVisibility(visible = !shouldHideBottomBar) {
               NavigationRail(
                 modifier = Modifier.glassChrome(
                   state = glassHaze,
@@ -391,7 +392,7 @@ object MainScreen : Screen {
             }
             val targetFabBottomPadding = when {
               isWide -> 24.dp
-              hideNavigationBar -> tappableBottomPadding
+              shouldHideBottomBar -> tappableBottomPadding
               else -> measuredBottomHeight
             }
             val fabBottomPadding by animateDpAsState(

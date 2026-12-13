@@ -74,6 +74,8 @@ fun FolderCard(
   val showTotalSizeChip by browserPreferences.showTotalSizeChip.collectAsState()
   val showDateChip by browserPreferences.showDateChip.collectAsState()
   val showFolderPath by browserPreferences.showFolderPath.collectAsState()
+  val compactFolders by browserPreferences.compactFolders.collectAsState()
+  val isCompactList = !isGridMode && compactFolders
   val maxLines = if (unlimitedNameLines) Int.MAX_VALUE else 2
 
   // Remove the redundant folder name from the path
@@ -92,6 +94,7 @@ fun FolderCard(
   val cardCorner by animateDpAsState(
     targetValue = when {
       !expressive -> 12.dp
+      isCompactList -> 16.dp
       isSelected || isPressed -> 28.dp
       else -> 20.dp
     },
@@ -102,9 +105,10 @@ fun FolderCard(
   val cardColor = when {
     !expressive -> Color.Transparent
     isSelected -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.72f)
+    isCompactList -> Color.Transparent
     else -> MaterialTheme.colorScheme.surfaceContainer
   }
-  val cardBorder = if (expressive) {
+  val cardBorder = if (expressive && !isCompactList) {
     BorderStroke(
       1.dp,
       if (isSelected) {
@@ -274,14 +278,17 @@ fun FolderCard(
                 Color.Transparent
               },
             )
-            .padding(12.dp),
+            .padding(
+              horizontal = 12.dp,
+              vertical = if (isCompactList) 6.dp else 12.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Box(
           modifier =
             Modifier
-              .size(64.dp)
-              .clip(RoundedCornerShape(12.dp))
+              .size(if (isCompactList) 44.dp else 64.dp)
+              .clip(RoundedCornerShape(if (isCompactList) 10.dp else 12.dp))
               .background(thumbContainer)
               .combinedClickable(
                 interactionSource = thumbInteraction,
@@ -294,7 +301,7 @@ fun FolderCard(
           Icon(
             customIcon ?: Icons.Filled.Folder,
             contentDescription = "Folder",
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(if (isCompactList) 28.dp else 48.dp),
             tint = MaterialTheme.colorScheme.secondary,
           )
 
@@ -321,18 +328,18 @@ fun FolderCard(
 
 
         }
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(if (isCompactList) 12.dp else 16.dp))
         Column(
           modifier = Modifier.weight(1f),
         ) {
           Text(
             folder.name,
-            style = MaterialTheme.typography.titleMedium,
+            style = if (isCompactList) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
             color = if (isRecentlyPlayed) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
           )
-          if (showFolderPath && parentPath.isNotEmpty()) {
+          if (showFolderPath && parentPath.isNotEmpty() && !isCompactList) {
             Text(
               parentPath,
               style = MaterialTheme.typography.bodySmall,
@@ -342,7 +349,7 @@ fun FolderCard(
             )
             Spacer(modifier = Modifier.height(4.dp))
           } else {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(if (isCompactList) 2.dp else 4.dp))
           }
           FlowRow(
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),

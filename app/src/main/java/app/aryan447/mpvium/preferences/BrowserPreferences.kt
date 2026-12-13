@@ -42,6 +42,7 @@ class BrowserPreferences(
   val layoutFolders = preferenceStore.getEnum("layout_folders", MediaLayoutMode.LIST)
   val layoutAudio = preferenceStore.getEnum("layout_audio", MediaLayoutMode.GRID)
   val mediaLayoutMode = layoutFolders
+  val compactFolders = preferenceStore.getBoolean("compact_folders", false)
 
   // Visibility preferences for folder card chips
   val showTotalVideosChip = preferenceStore.getBoolean("show_total_videos_chip", true)
