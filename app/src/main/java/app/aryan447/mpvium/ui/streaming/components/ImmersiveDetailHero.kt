@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -250,10 +251,11 @@ fun ImmersiveDetailHero(
               containerColor = pillContainerColor,
               contentColor = pillContentColor,
             ),
-            contentPadding = PaddingValues(horizontal = 26.dp, vertical = 0.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
             modifier = Modifier
+              .weight(1f, fill = false)
               .height(48.dp)
-              .widthIn(min = 180.dp, max = 260.dp),
+              .widthIn(min = 140.dp, max = 240.dp),
           ) {
             Icon(
               imageVector = Icons.Filled.PlayArrow,
@@ -280,7 +282,7 @@ fun ImmersiveDetailHero(
                 color = sideButtonColor,
                 contentColor = heroTextColor,
                 border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.16f)),
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.requiredSize(48.dp),
               ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                   Icon(
@@ -304,7 +306,7 @@ fun ImmersiveDetailHero(
                 color = sideButtonColor,
                 contentColor = heroTextColor,
                 border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.16f)),
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.requiredSize(48.dp),
               ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                   Icon(
