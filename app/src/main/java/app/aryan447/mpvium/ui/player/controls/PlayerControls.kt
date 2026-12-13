@@ -545,12 +545,15 @@ fun PlayerControls(
               null
             }
           }
-          playerTitleLogoUrl = if (showPlayerTitleLogo && info.title.isNotBlank()) {
+          val resolvedClean = app.aryan447.mpvium.utils.media.EpisodeTitleFormatter.resolve(raw, tmdbEpisodeTitle)
+          val logoLookupTitle = resolvedClean?.title?.takeIf { it.isNotBlank() } ?: info.title
+          val logoIsTv = resolvedClean != null || info.type == "tv"
+          playerTitleLogoUrl = if (showPlayerTitleLogo && logoLookupTitle.isNotBlank()) {
             runCatching {
               metadataRepository.fetchTitleLogo(
-                title = info.title,
+                title = logoLookupTitle,
                 year = info.year?.toString(),
-                isTv = info.type == "tv",
+                isTv = logoIsTv,
                 tmdbId = null,
               )
             }.getOrNull()

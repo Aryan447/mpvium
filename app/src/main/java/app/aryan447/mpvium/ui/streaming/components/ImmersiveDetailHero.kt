@@ -239,7 +239,7 @@ fun ImmersiveDetailHero(
 
         Row(
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+          horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         ) {
           Button(
             onClick = {
@@ -251,18 +251,18 @@ fun ImmersiveDetailHero(
               containerColor = pillContainerColor,
               contentColor = pillContentColor,
             ),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
             modifier = Modifier
               .weight(1f, fill = false)
               .height(48.dp)
-              .widthIn(min = 140.dp, max = 240.dp),
+              .widthIn(min = 140.dp, max = 260.dp),
           ) {
             Icon(
               imageVector = Icons.Filled.PlayArrow,
               contentDescription = null,
               modifier = Modifier.size(20.dp),
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(4.dp))
             Text(
               text = playLabel,
               style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),

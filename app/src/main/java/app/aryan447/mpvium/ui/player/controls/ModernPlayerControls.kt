@@ -2405,8 +2405,8 @@ private fun PlayerTitleTextOrLogo(
           contentScale = ContentScale.Fit,
           alignment = Alignment.CenterStart,
           modifier = Modifier
-            .heightIn(max = 42.dp)
-            .widthIn(max = 240.dp)
+            .heightIn(max = 24.dp)
+            .widthIn(max = 160.dp)
             .aspectRatio(ratio, matchHeightConstraintsFirst = true),
         )
       }
