@@ -466,6 +466,12 @@ fun StreamingHeroCarousel(
   }
   val haptic = LocalHapticFeedback.current
   val pagerState = rememberPagerState(pageCount = { items.size })
+  LaunchedEffect(items.size, pagerState.isScrollInProgress, isInspection) {
+    if (isInspection || items.size <= 1 || pagerState.isScrollInProgress) return@LaunchedEffect
+    kotlinx.coroutines.delay(5_000L)
+    val nextPage = (pagerState.currentPage + 1) % items.size
+    pagerState.animateScrollToPage(nextPage)
+  }
   val isAuraTheme = LocalAppTheme.current == AppTheme.Aura
   val activeFeaturedArtwork = items.getOrNull(pagerState.currentPage)?.imageUrl
   DisposableEffect(activeFeaturedArtwork, isAuraTheme, isInspection) {

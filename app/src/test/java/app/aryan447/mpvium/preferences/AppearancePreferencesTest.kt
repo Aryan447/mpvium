@@ -109,7 +109,7 @@ class AppearancePreferencesTest {
     val store = InMemoryPreferenceStore()
     val prefs = AppearancePreferences(store)
 
-    assertEquals(BottomNavLabels.Always, prefs.bottomNavLabels.get())
+    assertEquals(BottomNavLabels.Selected, prefs.bottomNavLabels.get())
     assertTrue(prefs.compactNavigationBar.get())
   }
 
@@ -118,7 +118,7 @@ class AppearancePreferencesTest {
     val store = InMemoryPreferenceStore(mapOf("show_bottom_nav_labels" to true))
     val prefs = AppearancePreferences(store)
 
-    assertEquals(BottomNavLabels.Always, prefs.bottomNavLabels.get())
+    assertEquals(BottomNavLabels.Selected, prefs.bottomNavLabels.get())
     assertFalse(store.getAll().containsKey("show_bottom_nav_labels"))
   }
 

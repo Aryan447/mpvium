@@ -40,7 +40,7 @@ class AppearancePreferences(
     )
   val pillNavigationBar = preferenceStore.getBoolean("pill_navigation_bar", true)
   val compactNavigationBar = preferenceStore.getBoolean("compact_navigation_bar", true)
-  val bottomNavLabels = preferenceStore.getEnum("bottom_nav_labels", BottomNavLabels.Always)
+  val bottomNavLabels = preferenceStore.getEnum("bottom_nav_labels", BottomNavLabels.Selected)
   val unifiedTitlesTab = preferenceStore.getBoolean("unified_titles_tab", true)
 
   init {

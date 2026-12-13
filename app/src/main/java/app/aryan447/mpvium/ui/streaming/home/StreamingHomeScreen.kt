@@ -606,11 +606,15 @@ object StreamingHomeScreen : Screen {
                           buildList {
                             state.heroSeries?.let { add(it) }
                             state.series.forEach { s -> if (none { it.id == s.id }) add(s) }
-                          }
+                          }.sortedByDescending { !it.backdropUrl.isNullOrBlank() || !it.posterUrl.isNullOrBlank() }
                         } else {
                           emptyList()
                         }
-                        val movieCandidates = if (includeMovies) state.movies else emptyList()
+                        val movieCandidates = if (includeMovies) {
+                          state.movies.sortedByDescending { !it.backdropUrl.isNullOrBlank() || !it.posterUrl.isNullOrBlank() }
+                        } else {
+                          emptyList()
+                        }
                         val maxCount = 8
                         var sIdx = 0
                         var mIdx = 0
