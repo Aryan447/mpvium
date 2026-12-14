@@ -1,5 +1,6 @@
 package app.aryan447.mpvium.ui.browser.networkstreaming
 
+import android.widget.Toast
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -189,7 +190,17 @@ object NetworkStreamingScreen : Screen {
           item {
             StreamLinkSection(
               onPlayLink = { url ->
-                MediaUtils.playFile(url, context, "network_stream")
+                if (!app.aryan447.mpvium.BuildConfig.ENABLE_YOUTUBE_PLAYBACK &&
+                  app.aryan447.mpvium.utils.media.YouTubeExtractor.isYouTubeUrl(url)
+                ) {
+                  Toast.makeText(
+                    context,
+                    R.string.youtube_not_supported_playstore,
+                    Toast.LENGTH_LONG,
+                  ).show()
+                } else {
+                  MediaUtils.playFile(url, context, "network_stream")
+                }
               },
             )
           }
