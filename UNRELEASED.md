@@ -1,5 +1,5 @@
 ### Added
-- Added two-finger trackpad / Samsung DeX swipe support in the player for horizontal seeking and vertical volume/brightness adjustment.
+- Added optional two-finger trackpad swipe gestures (off by default in Settings → Player → Gestures) for seeking, volume, and brightness.
 - Added a notification dot beside the **mpvium** wordmark on Home after app updates that prompts to open the online changelog (`mpvium.pages.dev/changelog`).
 - Added a **Compact folders** setting (off by default) under Settings → Appearance → File browser for a borderless, tighter folder list layout, and automatically hid the bottom navigation bar when only a single tab is enabled.
 - Added horizontal swipe-to-dismiss on the player's Skip Intro / Skip Recap chip and a **Skip intro and recap** toggle in Settings → Player → Seeking to disable the prompt and its intro lookups.

@@ -34,6 +34,7 @@ class PlayerPreferences(
   val pinchToZoomGesture = preferenceStore.getBoolean("pinch_to_zoom_gesture", true)
   val pinchToResizeSubtitles = preferenceStore.getBoolean("pinch_to_resize_subtitles_gesture", true)
   val horizontalSwipeToSeek = preferenceStore.getBoolean("horizontal_swipe_to_seek", true)
+  val trackpadGestures = preferenceStore.getBoolean("trackpad_gestures", false)
   val horizontalSwipeSecondsPerCm = preferenceStore.getFloat("horizontal_swipe_seconds_per_cm", 7f)
   val fullSwipeSeekMode = preferenceStore.getEnum("full_swipe_seek_mode", FullSwipeSeekMode.ThreeMinutes)
   val verticalSwipeSensitivity = preferenceStore.getFloat("vertical_swipe_sensitivity", 1f)

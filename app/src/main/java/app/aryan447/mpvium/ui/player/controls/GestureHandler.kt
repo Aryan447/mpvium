@@ -326,6 +326,7 @@ fun GestureHandler(
   val pinchToResizeSubtitles by playerPreferences.pinchToResizeSubtitles.collectAsState()
   val panAndZoomEnabled by playerPreferences.panAndZoomEnabled.collectAsState()
   val horizontalSwipeToSeek by playerPreferences.horizontalSwipeToSeek.collectAsState()
+  val trackpadGestures by playerPreferences.trackpadGestures.collectAsState()
   val horizontalSwipeSecondsPerCm by playerPreferences.horizontalSwipeSecondsPerCm.collectAsState()
   val fullSwipeSeekMode by playerPreferences.fullSwipeSeekMode.collectAsState()
   val verticalSwipeSensitivity by playerPreferences.verticalSwipeSensitivity.collectAsState()
@@ -373,7 +374,7 @@ fun GestureHandler(
   // Two-finger tap bookkeeping for the subtitle resize reset gesture.
   val subtitleTwoFingerTapTracker = remember { SubtitleTwoFingerTapTracker() }
 
-  // Samsung DeX / trackpad two-finger scroll-to-seek state
+  // Trackpad two-finger scroll-to-seek state
   var trackpadSeekActive by remember { mutableStateOf(false) }
   var trackpadSeekBasePos by remember { mutableFloatStateOf(0f) }
   var trackpadSeekDeltaSeconds by remember { mutableFloatStateOf(0f) }
@@ -1829,6 +1830,7 @@ fun GestureHandler(
         }
       }
       .pointerInput(
+        trackpadGestures,
         areControlsLocked,
         panelShown,
         allowGesturesInPanels,
@@ -1837,6 +1839,7 @@ fun GestureHandler(
         volumeGesture,
         swapVolumeAndBrightness,
       ) {
+        if (!trackpadGestures) return@pointerInput
         awaitPointerEventScope {
           while (true) {
             val event = awaitPointerEvent()

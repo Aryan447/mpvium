@@ -104,6 +104,7 @@ object PlayerPreferencesScreen : Screen {
         "player.gestures.pinch_to_zoom" to 9,
         "player.gestures.pinch_to_resize_subtitles" to 9,
         "player.gestures.horizontal_swipe_to_seek" to 9,
+        "player.gestures.trackpad" to 9,
         "player.gestures.horizontal_swipe_speed" to 9,
         "player.gestures.full_swipe" to 9,
         "player.gestures.swipe_sensitivity" to 9,
@@ -594,6 +595,23 @@ object PlayerPreferencesScreen : Screen {
                 icon = { PreferenceRowIcon(icon = Icons.Outlined.Swipe) },
                 title = { Text(stringResource(R.string.pref_player_gestures_horizontal_swipe_to_seek)) },
                 modifier = Modifier.settingsHighlightTarget(highlightState, "player.gestures.horizontal_swipe_to_seek"),
+              )
+
+              PreferenceDivider()
+
+              val trackpadGestures by preferences.trackpadGestures.collectAsState()
+              HapticSwitchPreference(
+                value = trackpadGestures,
+                onValueChange = preferences.trackpadGestures::set,
+                icon = { PreferenceRowIcon(icon = Icons.Outlined.TouchApp) },
+                title = { Text(stringResource(R.string.pref_player_gestures_trackpad_title)) },
+                summary = {
+                  Text(
+                    text = stringResource(R.string.pref_player_gestures_trackpad_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.gestures.trackpad"),
               )
 
               PreferenceDivider()

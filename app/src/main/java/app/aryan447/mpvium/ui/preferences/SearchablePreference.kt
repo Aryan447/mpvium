@@ -435,6 +435,14 @@ object SearchablePreferences {
                 screen = PlayerPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "player.gestures.trackpad",
+                titleRes = R.string.pref_player_gestures_trackpad_title,
+                summaryRes = R.string.pref_player_gestures_trackpad_summary,
+                keywords = listOf("trackpad", "touchpad", "two-finger", "swipe", "scroll", "mouse", "gesture"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "player.gestures.horizontal_swipe_speed",
                 titleRes = R.string.pref_player_gestures_horizontal_swipe_speed,
                 summaryRes = R.string.pref_player_gestures_horizontal_swipe_speed_summary,
