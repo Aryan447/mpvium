@@ -910,6 +910,7 @@
   <string name="youtube_stream_title">YouTube</string>
   <string name="youtube_playback_failed">Unable to play YouTube video.</string>
   <string name="youtube_playlist_failed">Unable to load this YouTube playlist.</string>
+  <string name="youtube_not_supported_playstore">YouTube playback is not available in the Play Store build.</string>
   <string name="network_stream_url_placeholder">https://example.com/video.mp4 or YouTube video/playlist URL</string>
   <string name="clear_search">Clear search</string>
   <string name="pref_appearance_show_detail_poster_title">Show detail screen poster</string>

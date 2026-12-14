@@ -12,6 +12,7 @@ An Android video player powered by [mpv](https://mpv.io/) and
 [libmpv](https://github.com/mpv-player/mpv).
 
 [![Latest release](https://img.shields.io/github/v/release/aryan447/mpvium?logo=github)](https://github.com/aryan447/mpvium/releases/latest)
+[![Google Play](https://img.shields.io/badge/Google_Play-closed_testing-blue.svg?logo=googleplay)](https://mpvium.pages.dev/download/)
 [![Downloads](https://img.shields.io/github/downloads/aryan447/mpvium/total?logo=github)](https://github.com/aryan447/mpvium/releases)
 [![Discord](https://img.shields.io/badge/discord-join-blue.svg?logo=discord)](https://discord.gg/g72fmqU7Sw)
 [![Telegram](https://img.shields.io/badge/telegram-join-blue.svg?logo=telegram)](https://t.me/mpvium)
@@ -79,7 +80,8 @@ features or bugs.
 ## Download
 
 Download the latest APK from the
-[GitHub Releases](https://github.com/aryan447/mpvium/releases) page.
+[GitHub Releases](https://github.com/aryan447/mpvium/releases) page, or join
+[Google Play closed testing](https://mpvium.pages.dev/download/).
 
 The repository may provide several APKs for different CPU architectures:
 

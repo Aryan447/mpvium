@@ -38,6 +38,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.lifecycleScope
+import app.aryan447.mpvium.BuildConfig
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.database.entities.PlaybackStateEntity
 import app.aryan447.mpvium.databinding.PlayerLayoutBinding
@@ -534,6 +535,11 @@ class PlayerActivity :
     currentRawUri = rawIntentUri
 
     getPlayableUri(intent)?.let { uri ->
+      if (!BuildConfig.ENABLE_YOUTUBE_PLAYBACK && YouTubeExtractor.isYouTubeUrl(uri)) {
+        Toast.makeText(this, R.string.youtube_not_supported_playstore, Toast.LENGTH_LONG).show()
+        finish()
+        return@let
+      }
       currentPlayableUri = uri
       val youtubePlaylistUrl = if (playlistId == null && playlist.isEmpty()) {
         YouTubeExtractor.playlistUrl(uri)
@@ -3276,6 +3282,10 @@ class PlayerActivity :
 
     // Load the new file
     getPlayableUri(intent)?.let { uri ->
+      if (!BuildConfig.ENABLE_YOUTUBE_PLAYBACK && YouTubeExtractor.isYouTubeUrl(uri)) {
+        Toast.makeText(this, R.string.youtube_not_supported_playstore, Toast.LENGTH_LONG).show()
+        return@let
+      }
       applyDecoderOptionsBeforeLoadfile()
       if (incomingPlaylistUrl != null) {
         loadYouTubePlaylist(

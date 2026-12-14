@@ -38,6 +38,7 @@ android {
       dimension = "distribution"
       buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "true")
       buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "false")
+      buildConfigField("boolean", "ENABLE_YOUTUBE_PLAYBACK", "true")
     }
 
     create("playstore") {
@@ -45,6 +46,7 @@ android {
       versionNameSuffix = "-playstore"
       buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "false")
       buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "true")
+      buildConfigField("boolean", "ENABLE_YOUTUBE_PLAYBACK", "false")
     }
   }
 
@@ -258,7 +260,7 @@ dependencies {
     exclude(group = "xpp3", module = "xpp3")
   }
   implementation(libs.nanohttpd)
-  implementation(libs.newpipe.extractor)
+  "standardImplementation"(libs.newpipe.extractor)
   implementation(libs.lazycolumnscrollbar)
   implementation(libs.reorderable)
   implementation(libs.haze)
