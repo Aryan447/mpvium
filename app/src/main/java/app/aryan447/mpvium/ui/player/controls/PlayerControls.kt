@@ -532,14 +532,17 @@ fun PlayerControls(
         LaunchedEffect(lookupRaw, showPlayerTitleLogo) {
           val raw = lookupRaw
           val info = app.aryan447.mpvium.utils.media.MediaInfoParser.parse(raw)
-          if (info.type != "tv" || !info.episodeTitle.isNullOrBlank()) {
+          if (info.type != "tv") {
             tmdbEpisodeTitle = null
           } else {
             val season = info.season
             val episode = info.episode
             tmdbEpisodeTitle = if (season != null && episode != null && info.title.isNotBlank()) {
-              runCatching {
+              val cached = runCatching {
                 metadataRepository.findCachedEpisodeTitle(info.title, season, episode)
+              }.getOrNull()
+              cached ?: runCatching {
+                metadataRepository.fetchEpisodeTitle(info.title, season, episode)
               }.getOrNull()
             } else {
               null

@@ -52,6 +52,7 @@
 
 ### Changed
 
+- Player episode headers now prefer official episode titles fetched from TMDB, keeping the locally parsed filename title as a fallback.
 - Replaced the bottom navigation tab labels switch with a three-way **Tab labels** setting (Always, Selected tab, Never; defaulting to **Selected tab**) plus a **Compact navigation bar** toggle (on by default) that hugs the tabs when labels are hidden or selected-only.
 - Home featured hero banners now auto-advance every 5 seconds and prioritize movies and series with backdrop/poster artwork.
 - Online subtitle results now show the season and episode (or season, for a pack) instead of video tags like 1080p, NF, and x264, which do not describe a subtitle.

@@ -555,6 +555,58 @@ class StreamingMetadataRepository(
     }
 
   /**
+   * Fetches the episode title from TMDB (via cache first, then [wyzieRepository.getSeasonEpisodes])
+   * and caches the season's episode titles for subsequent episodes.
+   */
+  suspend fun fetchEpisodeTitle(showTitle: String, season: Int, episode: Int): String? =
+    withContext(Dispatchers.IO) {
+      findCachedEpisodeTitle(showTitle, season, episode)?.let { return@withContext it }
+      if (showTitle.isBlank()) return@withContext null
+      ensureCacheLoaded()
+
+      val normalized = normalizeKey(showTitle)
+      val directKey = seriesKeyFor(normalized)
+      val cachedEntry = memoryCache.entries.firstOrNull { (key, cached) ->
+        key == directKey ||
+          normalizeKey(cached.title) == normalized ||
+          (cached.customTitle != null && normalizeKey(cached.customTitle) == normalized)
+      }
+
+      val resolvedTmdbId = cachedEntry?.value?.tmdbId ?: runCatching {
+        wyzieRepository.searchMedia(showTitle).getOrNull()
+          ?.firstOrNull { it.mediaType == "tv" }
+          ?.id
+      }.getOrNull() ?: return@withContext null
+
+      val episodes = runCatching {
+        wyzieRepository.getSeasonEpisodes(
+          id = resolvedTmdbId,
+          season = season,
+        ).getOrNull()
+      }.getOrNull() ?: return@withContext null
+
+      val fetchedTitles = mutableMapOf<String, String>()
+      var matchedName: String? = null
+      episodes.forEach { ep ->
+        val name = ep.name?.takeIf { it.isNotBlank() } ?: return@forEach
+        val stdKey = "S${season}E${ep.episode_number}"
+        val padKey = "S${season.toString().padStart(2, '0')}E${ep.episode_number.toString().padStart(2, '0')}"
+        fetchedTitles[stdKey] = name
+        fetchedTitles[padKey] = name
+        if (ep.episode_number == episode) {
+          matchedName = name
+        }
+      }
+
+      if (cachedEntry != null && fetchedTitles.isNotEmpty()) {
+        val mergedTitles = cachedEntry.value.episodeTitles + fetchedTitles
+        memoryCache[cachedEntry.key] = cachedEntry.value.copy(episodeTitles = mergedTitles)
+        persistCache()
+      }
+      matchedName
+    }
+
+  /**
    * Returns search candidates (movies first, then series) so the user can manually fix a match for movies.
    */
   suspend fun searchMovieMatches(title: String): List<WyzieTmdbResult> = withContext(Dispatchers.IO) {
