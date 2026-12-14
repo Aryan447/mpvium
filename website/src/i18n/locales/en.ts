@@ -46,6 +46,7 @@ export const en: SiteTranslations = {
     subtitle:
       "Opinionated for everyday watching, fully customizable for pros — mpv power without the config-file homework. Built for phones, tablets, and Android TV with Material 3, background playback, and picture-in-picture.",
     downloadStable: "Download Stable (arm64-v8a)",
+    getViaPlayStore: "Get it via Play Store",
     checkingPreview: "Checking preview…",
     resolvingVersions: "Resolving latest versions…",
     downloadStableTag: "Download Stable {tag} (arm64-v8a)",

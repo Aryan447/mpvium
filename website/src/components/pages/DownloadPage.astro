@@ -11,6 +11,7 @@ interface Props {
 
 const { locale = DEFAULT_LOCALE } = Astro.props;
 const t = getTranslations(locale);
+const playStoreLabel = t.hero.getViaPlayStore ?? en.hero.getViaPlayStore!;
 const playTesting = t.downloadPage.playTesting ?? en.downloadPage.playTesting!;
 const playTestingUrls = [links.testerGroup, links.playTestingOptIn, links.playStore];
 ---
@@ -37,6 +38,12 @@ const playTestingUrls = [links.testerGroup, links.playTestingOptIn, links.playSt
         class="inline-block w-full rounded-full bg-[var(--primary)] px-5 py-3.5 text-base font-bold text-[#1A1206] hover:brightness-110 sm:w-auto sm:px-7"
       >
         {t.hero.downloadStable}
+      </a>
+      <a
+        href="#play-testing-h"
+        class="inline-block w-full rounded-full border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 text-base font-bold text-[var(--text)] transition hover:border-[var(--primary)] sm:w-auto sm:px-7"
+      >
+        {playStoreLabel}
       </a>
       <a
         id="dl-preview"

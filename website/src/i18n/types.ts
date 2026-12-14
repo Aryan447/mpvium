@@ -35,6 +35,7 @@ export interface SiteTranslations {
     tagline: string;
     subtitle: string;
     downloadStable: string;
+    getViaPlayStore?: string;
     checkingPreview: string;
     resolvingVersions: string;
     downloadStableTag: string;
