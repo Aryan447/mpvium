@@ -12,6 +12,9 @@ export const links = {
   telegram: "https://t.me/mpvium",
   reddit: "https://www.reddit.com/r/mpvium/",
   buyMeACoffee: "https://buymeacoffee.com/aryan4477",
+  testerGroup: "https://groups.google.com/g/mpvium-testers",
+  playTestingOptIn: "https://play.google.com/apps/testing/app.aryan447.mpvium",
+  playStore: "https://play.google.com/store/apps/details?id=app.aryan447.mpvium",
   screenshotsDir: `https://github.com/${REPO}/tree/main/docs/screenshots`,
 };
 

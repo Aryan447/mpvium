@@ -110,6 +110,16 @@ export interface SiteTranslations {
     footerMiddle: string;
     footerReadme: string;
     footerSuffix: string;
+    playTesting?: {
+      badge: string;
+      heading: string;
+      subtitle: string;
+      steps: Array<{
+        title: string;
+        action: string;
+      }>;
+      note: string;
+    };
   };
   doctrinePage: {
     generatedFrom: string;

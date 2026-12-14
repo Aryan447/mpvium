@@ -237,6 +237,26 @@ export const en: SiteTranslations = {
     footerMiddle: ". Prefer building from source? See the",
     footerReadme: "README",
     footerSuffix: ".",
+    playTesting: {
+      badge: "Google Play",
+      heading: "Join closed testing",
+      subtitle: "How to join:",
+      steps: [
+        {
+          title: "Join the tester Google Group",
+          action: "Join Group",
+        },
+        {
+          title: "Opt in on the web",
+          action: "Opt in",
+        },
+        {
+          title: "Download from Google Play",
+          action: "Google Play",
+        },
+      ],
+      note: "Make sure you keep the Play Store version installed for 14 days.",
+    },
   },
   doctrinePage: {
     generatedFrom: "Generated from",
