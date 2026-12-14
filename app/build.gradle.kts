@@ -9,6 +9,11 @@ plugins {
   alias(libs.plugins.room)
 }
 
+val copyChangelogToAssets by tasks.registering(Copy::class) {
+  from(rootProject.file("CHANGELOG.md"))
+  into(layout.buildDirectory.dir("generated/assets/changelog"))
+}
+
 android {
   namespace = "app.aryan447.mpvium"
   // Compose 1.12.x / OkHttp 5.5.0 require compiling against API 37+.
@@ -265,6 +270,14 @@ dependencies {
 
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)
+}
+
+android.sourceSets.getByName("main").assets.srcDir(
+  layout.buildDirectory.dir("generated/assets/changelog"),
+)
+
+tasks.named("preBuild") {
+  dependsOn(copyChangelogToAssets)
 }
 
 /* ---------------- Git helpers ---------------- */

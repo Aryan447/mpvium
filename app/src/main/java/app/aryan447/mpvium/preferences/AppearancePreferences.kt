@@ -61,6 +61,7 @@ class AppearancePreferences(
       app.aryan447.mpvium.ui.browser.MainTab.defaultKeys,
     )
   val onboardingCompleted = preferenceStore.getBoolean("onboarding_completed", false)
+  val lastSeenChangelogVersion = preferenceStore.getString("last_seen_changelog_version", "")
   val unlimitedNameLines = preferenceStore.getBoolean("unlimited_name_lines", false)
   val playerButtonsBackground = preferenceStore.getBoolean("player_buttons_background", false)
   @Deprecated("Use playerButtonsBackground instead")

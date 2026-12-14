@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -195,6 +196,20 @@ object StreamingHomeScreen : Screen {
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     var markAsTarget by remember { mutableStateOf<ContinueWatchingItem?>(null) }
+    var showChangelogSheet by remember { mutableStateOf(false) }
+    val onboardingCompleted by appearancePreferences.onboardingCompleted.collectAsState()
+    val lastSeenChangelogVersion by appearancePreferences.lastSeenChangelogVersion.collectAsState()
+    val currentAppVersion = remember {
+      app.aryan447.mpvium.BuildConfig.VERSION_NAME.substringBefore('-')
+    }
+    val hasUnseenChangelog = onboardingCompleted && lastSeenChangelogVersion != currentAppVersion
+
+    fun openChangelog() {
+      if (hasUnseenChangelog) {
+        appearancePreferences.lastSeenChangelogVersion.set(currentAppVersion)
+      }
+      showChangelogSheet = true
+    }
 
     DisposableEffect(lifecycleOwner) {
       val observer = LifecycleEventObserver { _, event ->
@@ -917,7 +932,13 @@ object StreamingHomeScreen : Screen {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
           ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .clickable { openChangelog() }
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            ) {
               Text(
                 text = "mpvium",
                 style = MaterialTheme.typography.headlineSmall.copy(
@@ -926,6 +947,15 @@ object StreamingHomeScreen : Screen {
                 ),
                 color = if (isHeroShowing) Color.White else MaterialTheme.colorScheme.onSurface,
               )
+              if (hasUnseenChangelog) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Box(
+                  modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+                )
+              }
               val themeBadge = themeBadgeLabel()
               if (themeBadge != null) {
                 Spacer(modifier = Modifier.width(6.dp))
@@ -991,6 +1021,29 @@ object StreamingHomeScreen : Screen {
                   },
                 )
                 DropdownMenuItem(
+                  text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                      Text(stringResource(R.string.home_whats_new))
+                      if (hasUnseenChangelog) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Box(
+                          modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        )
+                      }
+                    }
+                  },
+                  trailingIcon = {
+                    Icon(Icons.Outlined.NewReleases, contentDescription = null)
+                  },
+                  onClick = {
+                    homeMenuExpanded = false
+                    openChangelog()
+                  },
+                )
+                DropdownMenuItem(
                   text = { Text("Settings") },
                   trailingIcon = {
                     Icon(Icons.Filled.Settings, contentDescription = null)
@@ -1004,6 +1057,12 @@ object StreamingHomeScreen : Screen {
             }
           }
         }
+      }
+
+      if (showChangelogSheet) {
+        app.aryan447.mpvium.ui.components.ChangelogSheet(
+          onDismiss = { showChangelogSheet = false },
+        )
       }
 
       // Manual watch status (issue #94): long-press a card -> Mark as… ->

@@ -89,6 +89,8 @@
   <string name="onboarding_next">Next</string>
   <string name="onboarding_get_started">Get started</string>
   <string name="onboarding_replay">Replay welcome tour</string>
+  <string name="home_whats_new">What\'s new</string>
+  <string name="changelog_close">Got it</string>
   <!-- Player Explain (dictionary + references) -->
   <string name="player_explain_title">Explain</string>
   <string name="player_explain_tap_word">Tap a word to look it up</string>
