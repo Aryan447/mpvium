@@ -1,5 +1,6 @@
 ### Added
-- Added a notification dot beside the **mpvium** wordmark on Home after app updates that opens an in-app What's New changelog sheet (also accessible from the Home menu).
+- Added two-finger trackpad / Samsung DeX swipe support in the player for horizontal seeking and vertical volume/brightness adjustment.
+- Added a notification dot beside the **mpvium** wordmark on Home after app updates that prompts to open the online changelog (`mpvium.pages.dev/changelog`).
 - Added a **Compact folders** setting (off by default) under Settings → Appearance → File browser for a borderless, tighter folder list layout, and automatically hid the bottom navigation bar when only a single tab is enabled.
 - Added horizontal swipe-to-dismiss on the player's Skip Intro / Skip Recap chip and a **Skip intro and recap** toggle in Settings → Player → Seeking to disable the prompt and its intro lookups.
 - Added long-press tooltips on icon-only buttons across player controls, track sheets, hero actions, and library filter bars to show each icon's label.

@@ -90,7 +90,11 @@
   <string name="onboarding_get_started">Get started</string>
   <string name="onboarding_replay">Replay welcome tour</string>
   <string name="home_whats_new">What\'s new</string>
-  <string name="changelog_close">Got it</string>
+  <string name="changelog_title">What\'s new in mpvium</string>
+  <string name="changelog_message">mpvium has been updated to %1$s. View the latest release notes and screenshots online.</string>
+  <string name="changelog_open_web">View changelog</string>
+  <string name="changelog_later">Later</string>
+  <string name="changelog_url" translatable="false">https://mpvium.pages.dev/changelog/</string>
   <!-- Player Explain (dictionary + references) -->
   <string name="player_explain_title">Explain</string>
   <string name="player_explain_tap_word">Tap a word to look it up</string>

@@ -37,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -370,6 +372,30 @@ fun GestureHandler(
 
   // Two-finger tap bookkeeping for the subtitle resize reset gesture.
   val subtitleTwoFingerTapTracker = remember { SubtitleTwoFingerTapTracker() }
+
+  // Samsung DeX / trackpad two-finger scroll-to-seek state
+  var trackpadSeekActive by remember { mutableStateOf(false) }
+  var trackpadSeekBasePos by remember { mutableFloatStateOf(0f) }
+  var trackpadSeekDeltaSeconds by remember { mutableFloatStateOf(0f) }
+  var trackpadLastClampedPos by remember { mutableFloatStateOf(0f) }
+  var trackpadWasPaused by remember { mutableStateOf(false) }
+  var trackpadScrollSeq by remember { mutableIntStateOf(0) }
+  var trackpadVerticalVolumeAccum by remember { mutableFloatStateOf(0f) }
+
+  LaunchedEffect(trackpadScrollSeq) {
+    if (trackpadScrollSeq == 0 || !trackpadSeekActive) return@LaunchedEffect
+    delay(280L)
+    val target = trackpadLastClampedPos.roundToInt()
+    if (!trackpadWasPaused) {
+      viewModel.seekToAndResume(target, exact = true)
+    } else {
+      viewModel.seekTo(target, isScrubbing = false, exact = true)
+    }
+    trackpadSeekActive = false
+    trackpadSeekDeltaSeconds = 0f
+    viewModel.playerUpdate.update { PlayerUpdates.None }
+    viewModel.hideSeekBar()
+  }
 
   // Multi-tap seeking state
   var lastSeekRegion by remember { mutableStateOf<String?>(null) }
@@ -1799,6 +1825,94 @@ fun GestureHandler(
             }
             viewModel.playerUpdate.update { PlayerUpdates.None }
             viewModel.hideSeekBar()
+          }
+        }
+      }
+      .pointerInput(
+        areControlsLocked,
+        panelShown,
+        allowGesturesInPanels,
+        horizontalSwipeToSeek,
+        brightnessGesture,
+        volumeGesture,
+        swapVolumeAndBrightness,
+      ) {
+        awaitPointerEventScope {
+          while (true) {
+            val event = awaitPointerEvent()
+            if (event.type != PointerEventType.Scroll) continue
+            if (areControlsLocked || (panelShown != Panels.None && !allowGesturesInPanels)) continue
+            val change = event.changes.firstOrNull() ?: continue
+            val delta = change.scrollDelta
+            if (abs(delta.x) >= abs(delta.y) && abs(delta.x) > 0f && horizontalSwipeToSeek) {
+              if (!trackpadSeekActive) {
+                trackpadSeekActive = true
+                trackpadWasPaused = paused
+                trackpadSeekDeltaSeconds = 0f
+                trackpadSeekBasePos = if (viewModel.isMedia3Active.value) {
+                  viewModel.precisePosition.value.takeIf { it > 0f } ?: (viewModel.pos?.toFloat() ?: 0f)
+                } else {
+                  MpvPlayer.mpvOrNull?.getPropertyDouble("time-pos")?.toFloat()
+                    ?: (viewModel.pos?.toFloat() ?: 0f)
+                }
+                viewModel.showSeekBar()
+              }
+              val maxDuration = (duration?.toFloat()?.takeIf { it > 0f }
+                ?: if (viewModel.isMedia3Active.value) {
+                  viewModel.preciseDuration.value.takeIf { it > 0f }
+                } else {
+                  MpvPlayer.mpvOrNull?.getPropertyDouble("duration")?.toFloat()?.takeIf { it > 0f }
+                }) ?: 0f
+              trackpadSeekDeltaSeconds += delta.x * 5f
+              val rawTarget = (trackpadSeekBasePos + trackpadSeekDeltaSeconds).coerceAtLeast(0f)
+              val clamped = if (maxDuration > 0f) {
+                rawTarget.coerceAtMost(
+                  (maxDuration - SWIPE_SEEK_EOF_GUARD_SECONDS)
+                    .coerceAtLeast(trackpadSeekBasePos)
+                    .coerceAtMost(maxDuration),
+                )
+              } else {
+                rawTarget
+              }
+              trackpadLastClampedPos = clamped
+              val previewSecond = clamped.roundToInt()
+              val seekDelta = previewSecond - trackpadSeekBasePos.roundToInt()
+              val currentTimeStr = formatSeekTime(previewSecond)
+              val deltaStr = if (seekDelta >= 0) {
+                "+${formatSeekTime(seekDelta)}"
+              } else {
+                "-${formatSeekTime(-seekDelta)}"
+              }
+              viewModel.playerUpdate.update {
+                PlayerUpdates.HorizontalSeek(currentTimeStr, deltaStr, previewSecond.toFloat())
+              }
+              trackpadScrollSeq++
+              change.consume()
+            } else if (abs(delta.y) > abs(delta.x) && abs(delta.y) > 0f) {
+              val isLeftSide = change.position.x < size.width / 2f
+              val adjustBrightness = when {
+                brightnessGesture && volumeGesture -> if (swapVolumeAndBrightness) !isLeftSide else isLeftSide
+                brightnessGesture -> true
+                volumeGesture -> false
+                else -> continue
+              }
+              if (adjustBrightness) {
+                val nextBrightness = (viewModel.currentBrightness.value - delta.y * 0.04f).coerceIn(0f, 1f)
+                viewModel.changeBrightnessTo(nextBrightness)
+                viewModel.displayBrightnessSlider()
+              } else {
+                trackpadVerticalVolumeAccum += -delta.y
+                val steps = trackpadVerticalVolumeAccum.toInt()
+                if (steps != 0) {
+                  trackpadVerticalVolumeAccum -= steps
+                  val stepRange = viewModel.volumeRangeSteps()
+                  val nextVol = (viewModel.currentVolume.value + steps).coerceIn(stepRange.first, stepRange.last)
+                  viewModel.changeVolumeTo(nextVol)
+                }
+                viewModel.displayVolumeSlider()
+              }
+              change.consume()
+            }
           }
         }
       },
