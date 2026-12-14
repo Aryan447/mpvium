@@ -39,6 +39,7 @@ android {
       buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "true")
       buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "false")
       buildConfigField("boolean", "ENABLE_YOUTUBE_PLAYBACK", "true")
+      buildConfigField("boolean", "ENABLE_SUPPORT_LINK", "true")
     }
 
     create("playstore") {
@@ -47,6 +48,7 @@ android {
       buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "false")
       buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "true")
       buildConfigField("boolean", "ENABLE_YOUTUBE_PLAYBACK", "false")
+      buildConfigField("boolean", "ENABLE_SUPPORT_LINK", "false")
     }
   }
 
