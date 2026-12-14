@@ -1,6 +1,5 @@
 package app.aryan447.mpvium.ui.player.controls
 
-import android.util.Log
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -121,17 +120,16 @@ internal fun formatTimestamp(seconds: Double): String {
 /**
  * Builds a zero-filled placeholder matching the maximum width of [formatTimestamp]
  * for a given duration, allowing UI elements to reserve space upfront and avoid layout jumps.
- * Kept in sync with [formatTimestamp] via unit tests.
  */
-internal fun maxTimestampPlaceholder(durationSeconds: Int): String {
-  val h = durationSeconds / 3600
-  return if (h > 0) "${"0".repeat(h.toString().length)}:00:00" else "00:00"
-}
+internal fun timestampPlaceholder(durationSeconds: Int): String =
+  formatTimestamp(durationSeconds.toDouble()).map { if (it.isDigit()) '0' else it }.joinToString("")
 
 /**
  * Point A/B button for the A-B loop control.
- * Remains transparent until a timestamp is set, and reserves minimum width
- * for `H:MM:SS` timestamps to prevent layout jumps.
+ *
+ * Displays the formatted [timestamp] (or [label] when unset) with a transparent background
+ * until set. Reserves minimum width based on [maxTimestamp] (falling back to `"0:00:00"`
+ * when `null` or zero) to prevent layout jumps.
  */
 @Composable
 private fun ABLoopPointButton(
@@ -160,7 +158,7 @@ private fun ABLoopPointButton(
       modifier = Modifier.padding(horizontal = 8.dp),
     ) {
       Text(
-        text = maxTimestamp?.let(::maxTimestampPlaceholder) ?: "0:00:00",
+        text = maxTimestamp?.takeIf { it > 0 }?.let { timestampPlaceholder(it) } ?: "0:00:00",
         style = textStyle,
         fontFamily = FontFamily.Monospace,
         maxLines = 1,
@@ -775,6 +773,7 @@ fun RenderPlayerButton(
 
     PlayerButton.AB_LOOP -> {
       val isExpanded by viewModel.isABLoopExpanded.collectAsState()
+      val duration by viewModel.durationFlow.collectAsState()
       val loopA by viewModel.abLoopA.collectAsState()
       val loopB by viewModel.abLoopB.collectAsState()
 
@@ -809,7 +808,7 @@ fun RenderPlayerButton(
               ABLoopPointButton(
                 label = "A",
                 timestamp = loopA,
-                maxTimestamp = viewModel.duration,
+                maxTimestamp = duration,
                 buttonSize = buttonSize,
                 textStyle = abTextStyle,
                 defaultTextColor = abDefaultTextColor,
@@ -839,7 +838,7 @@ fun RenderPlayerButton(
               ABLoopPointButton(
                 label = "B",
                 timestamp = loopB,
-                maxTimestamp = viewModel.duration,
+                maxTimestamp = duration,
                 buttonSize = buttonSize,
                 textStyle = abTextStyle,
                 defaultTextColor = abDefaultTextColor,
