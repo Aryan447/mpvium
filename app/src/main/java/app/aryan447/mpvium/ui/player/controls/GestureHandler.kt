@@ -1850,7 +1850,7 @@ fun GestureHandler(
             if (abs(delta.x) >= abs(delta.y) && abs(delta.x) > 0f && horizontalSwipeToSeek) {
               if (!trackpadSeekActive) {
                 trackpadSeekActive = true
-                trackpadWasPaused = paused
+                trackpadWasPaused = paused == true
                 trackpadSeekDeltaSeconds = 0f
                 trackpadSeekBasePos = if (viewModel.isMedia3Active.value) {
                   viewModel.precisePosition.value.takeIf { it > 0f } ?: (viewModel.pos?.toFloat() ?: 0f)
