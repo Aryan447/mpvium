@@ -2976,7 +2976,6 @@ class PlayerViewModel(
   }
 
   fun clearABLoop() {
-    val hadLoop = _abLoopA.value != null || _abLoopB.value != null
     _abLoopA.value = null
     _abLoopB.value = null
     if (!_isMedia3Active.value && MpvPlayer.isReady) {

@@ -822,7 +822,7 @@ fun RenderPlayerButton(
               val hasPoints = loopA != null || loopB != null
 
               ABLoopCloseButton(
-                contentDescription = if (hasPoints) "Clear Loop" else "Collapse A-B Loop",
+                contentDescription = stringResource(if (hasPoints) R.string.player_ab_clear else R.string.player_ab_collapse),
                 buttonSize = buttonSize,
                 isModern = isModern,
                 fillColor = colors.controlFill,

@@ -264,6 +264,8 @@
   <string name="pref_player_double_tap_seek_duration">Double tap seek duration</string>
   <string name="pref_player_custom_skip_duration_title">Custom skip duration</string>
   <string name="pref_player_custom_skip_duration_summary">Duration to skip forward on custom skip button</string>
+  <string name="player_ab_clear">Clear Loop</string>
+  <string name="player_ab_collapse">Collapse A-B Loop</string>
   <string name="player_skip_intro">Skip intro</string>
   <string name="player_skip_recap">Skip recap</string>
   <string name="pref_player_seeking_title">Seeking</string>

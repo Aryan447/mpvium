@@ -14,9 +14,11 @@
 
 - Online subtitle results now show the season and episode (or season, for a pack) instead of video tags like 1080p, NF, and x264, which do not describe a subtitle.
 - Enabled AMOLED Black Mode by default for dark themes.
+- Make the A-B loop close (`X`) button clear active loop points on the first tap and collapse the panel only when no points are set.
 
 ### Fixed
 
 - Reduced battery drain during video playback by stopping background position polling, overlay recompositions, and 1 Hz notification updates while controls are hidden, and matching the display refresh rate to the video on Android 11+.
 - Modern and TV layouts now respect the configured controls auto-hide delay setting instead of using hardcoded values.
 - Fixed incorrect settings search navigation in TV layout, where results could lead to the wrong settings (Player Layout screen only).
+- Prevent A-B loop control buttons from shifting layout width when timestamps are set.

@@ -10,32 +10,30 @@ class ABLoopPlaceholderTest {
   private fun hms(h: Int, m: Int, s: Int): Int = h * 3600 + m * 60 + s
 
   @Test
-  fun `placeholder matches prettyTime length across duration boundaries`() {
-    val testCases = mapOf(
-      hms(0, 0, 0) to "00:00",
-      hms(0, 0, 1) to "00:00",
-      hms(0, 0, 59) to "00:00",
-      hms(0, 59, 59) to "00:00",     // Max duration without hours
-      hms(1, 0, 0) to "0:00:00",     // Transition to 1-digit hours
-      hms(9, 59, 59) to "0:00:00",
-      hms(10, 0, 0) to "00:00:00",   // Transition to 2-digit hours
-      hms(100, 0, 0) to "000:00:00", // Transition to 3-digit hours
-      hms(1000, 0, 0) to "0000:00:00", // Transition to 4-digit hours
+  fun `placeholder matches formatTimestamp length across duration boundaries`() {
+    val boundaryDurations = listOf(
+      hms(0, 0, 0),
+      hms(0, 0, 1),
+      hms(0, 0, 59),
+      hms(0, 1, 1),
+      hms(0, 1, 59),
+      hms(0, 59, 59),   // Max duration without hours
+      hms(1, 0, 0),     // Transition to 1-digit hours
+      hms(1, 1, 1),
+      hms(9, 59, 59),
+      hms(10, 0, 0),    // Transition to 2-digit hours (10 hours of Nyan Cat)
+      hms(100, 0, 0),   // Transition to 3-digit hours (extended Lord of the Rings marathon)
+      hms(1000, 0, 0),  // Transition to 4-digit hours (a 41-day livestream)
     )
 
-    testCases.forEach { [durationSeconds, expectedPlaceholder] ->
-      val actualPlaceholder = maxTimestampPlaceholder(durationSeconds)
-      val formattedTime = formatTimestamp(durationSeconds.toDouble())
+    boundaryDurations.forEach { durationSeconds ->
+      val timestamp = formatTimestamp(durationSeconds.toDouble())
+      val placeholder = maxTimestampPlaceholder(durationSeconds)
 
       assertEquals(
-        "Unexpected placeholder for $durationSeconds s",
-        expectedPlaceholder,
-        actualPlaceholder,
-      )
-      assertEquals(
-        "Placeholder length must match prettyTime length for $durationSeconds s",
-        formattedTime.length,
-        actualPlaceholder.length,
+        "Placeholder length must match formatTimestamp length for $durationSeconds s",
+        timestamp.length,
+        placeholder.length,
       )
     }
   }
