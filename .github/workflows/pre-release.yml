@@ -123,6 +123,7 @@ jobs:
 
   release-for-playstore-beta:
     name: "Play Store Beta (Open Testing)"
+    needs: release-for-github
     runs-on: ubuntu-latest
 
     steps:

@@ -20,7 +20,7 @@ android {
     applicationId = "app.aryan447.mpvium"
     minSdk = 26
     targetSdk = 36
-    versionCode = 162
+    versionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 162
     versionName = "1.6.2"
 
     vectorDrawables {

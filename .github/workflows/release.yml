@@ -155,6 +155,7 @@ jobs:
 
   release-for-playstore:
     name: "Release for Play Store"
+    needs: release-for-github
     runs-on: ubuntu-latest
     if: ${{ !contains(github.ref, 'preview') }}
 
