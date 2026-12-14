@@ -29,8 +29,8 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Build standard release with Gradle
-        run: ./gradlew assembleStandardRelease --stacktrace
+      - name: Build standard and github releases with Gradle
+        run: ./gradlew assembleStandardRelease assembleGithubRelease --stacktrace
 
       - name: Get tag name
         if: startsWith(github.ref, 'refs/tags/')
@@ -39,33 +39,39 @@ jobs:
       - name: Verify build output
         run: |
           STANDARD_RELEASE_DIR="app/build/outputs/apk/standard/release"
+          GITHUB_RELEASE_DIR="app/build/outputs/apk/github/release"
 
-          if [ ! -d "$STANDARD_RELEASE_DIR" ]; then
-            echo "Standard release directory does not exist!"
-            find app/build/outputs -name "*.apk" -type f
-            exit 1
-          fi
+          for dir in "$STANDARD_RELEASE_DIR" "$GITHUB_RELEASE_DIR"; do
+            if [ ! -d "$dir" ]; then
+              echo "Release directory does not exist: $dir"
+              find app/build/outputs -name "*.apk" -type f
+              exit 1
+            fi
+          done
 
           echo "Standard release APKs:"
           ls -lah "$STANDARD_RELEASE_DIR"
+          echo "GitHub coexist release APKs:"
+          ls -lah "$GITHUB_RELEASE_DIR"
 
       - name: Sign APKs
         run: |
           set -e
           STANDARD_RELEASE_DIR="app/build/outputs/apk/standard/release"
+          GITHUB_RELEASE_DIR="app/build/outputs/apk/github/release"
 
           echo "${{ secrets.SIGNING_KEYSTORE }}" | base64 -d > release.keystore
 
-          # Sign standard APKs
-          APK_COUNT=$(find "$STANDARD_RELEASE_DIR" -name "app-standard-*-release-unsigned.apk" -type f | wc -l)
+          # Sign standard and github coexist APKs
+          APK_COUNT=$(find "$STANDARD_RELEASE_DIR" "$GITHUB_RELEASE_DIR" -name "app-*-release-unsigned.apk" -type f | wc -l)
           if [ "$APK_COUNT" -eq 0 ]; then
-            echo "No unsigned standard APK files found"
-            ls -lah "$STANDARD_RELEASE_DIR"
+            echo "No unsigned APK files found"
+            ls -lah "$STANDARD_RELEASE_DIR" "$GITHUB_RELEASE_DIR"
             rm release.keystore
             exit 1
           fi
 
-          find "$STANDARD_RELEASE_DIR" -name "app-standard-*-release-unsigned.apk" -type f | while read -r apk; do
+          find "$STANDARD_RELEASE_DIR" "$GITHUB_RELEASE_DIR" -name "app-*-release-unsigned.apk" -type f | while read -r apk; do
             signed_apk="${apk/-unsigned/}"
 
             $ANDROID_HOME/build-tools/34.0.0/apksigner sign \
@@ -83,6 +89,8 @@ jobs:
           rm release.keystore
           echo "Standard APKs:"
           ls -lh "$STANDARD_RELEASE_DIR"/app-standard-*-release.apk
+          echo "GitHub coexist APKs:"
+          ls -lh "$GITHUB_RELEASE_DIR"/app-github-*-release.apk
 
       - name: Copy build artifacts
         run: |
@@ -103,6 +111,16 @@ jobs:
             echo "$varname=$checksum" >> "$GITHUB_ENV"
           done
 
+          # GitHub coexist universal APK (separate package ID for side-by-side Play Store install)
+          github_src="app/build/outputs/apk/github/release/app-github-universal-release.apk"
+          github_dst="mpvium-github-universal-${VERSION_TAG}.apk"
+          if [ ! -f "$github_src" ]; then
+            echo "::error file=$github_src::Signed github coexist universal APK was not found"
+            exit 1
+          fi
+          cp "$github_src" "$github_dst"
+          echo "apk_github_universal_sha256=$(sha256sum "$github_dst" | awk '{ print $1 }')" >> "$GITHUB_ENV"
+
           ls -lah mpvium-*.apk
 
       - name: Create GitHub Release
@@ -119,11 +137,13 @@ jobs:
             | arm64-v8a | ${{ env.apk_arm64_v8a_sha256 }} |
             | armeabi-v7a | ${{ env.apk_armeabi_v7a_sha256 }} |
             | Universal | ${{ env.apk_universal_sha256 }} |
+            | Universal (GitHub coexist) | ${{ env.apk_github_universal_sha256 }} |
             | x86 | ${{ env.apk_x86_sha256 }} |
             | x86_64 | ${{ env.apk_x86_64_sha256 }} |
 
           files: |
             mpvium-universal-${{ env.VERSION_TAG }}.apk
+            mpvium-github-universal-${{ env.VERSION_TAG }}.apk
             mpvium-arm64-v8a-${{ env.VERSION_TAG }}.apk
             mpvium-armeabi-v7a-${{ env.VERSION_TAG }}.apk
             mpvium-x86-${{ env.VERSION_TAG }}.apk

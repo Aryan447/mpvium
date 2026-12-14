@@ -42,6 +42,15 @@ android {
       buildConfigField("boolean", "ENABLE_SUPPORT_LINK", "true")
     }
 
+    create("github") {
+      dimension = "distribution"
+      applicationIdSuffix = ".github"
+      buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "true")
+      buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "false")
+      buildConfigField("boolean", "ENABLE_YOUTUBE_PLAYBACK", "true")
+      buildConfigField("boolean", "ENABLE_SUPPORT_LINK", "true")
+    }
+
     create("playstore") {
       dimension = "distribution"
       versionNameSuffix = "-playstore"
@@ -161,6 +170,12 @@ android {
   androidResources {
     generateLocaleConfig = true
   }
+
+  sourceSets {
+    getByName("github") {
+      java.srcDirs("src/standard/java")
+    }
+  }
 }
 
 androidComponents {
@@ -263,6 +278,7 @@ dependencies {
   }
   implementation(libs.nanohttpd)
   "standardImplementation"(libs.newpipe.extractor)
+  "githubImplementation"(libs.newpipe.extractor)
   implementation(libs.lazycolumnscrollbar)
   implementation(libs.reorderable)
   implementation(libs.haze)

@@ -25,8 +25,8 @@ jobs:
             "$RELEASE_URL/assets" \
             -o assets.json
 
-          # Prefer the universal APK so Telegram gets a single installable file.
-          APK_URL=$(jq -r '.[] | select(.name | endswith(".apk")) | "\(.name) \(.browser_download_url)"' assets.json | grep -m1 "universal" | cut -d' ' -f2- || true)
+          # Prefer the primary universal APK so Telegram gets a single installable file.
+          APK_URL=$(jq -r '.[] | select(.name | endswith(".apk")) | "\(.name) \(.browser_download_url)"' assets.json | grep -m1 "mpvium-universal" | cut -d' ' -f2- || true)
           if [ -z "$APK_URL" ]; then
             APK_URL=$(jq -r '.[] | select(.name | endswith(".apk")) | .browser_download_url' assets.json | head -1)
           fi

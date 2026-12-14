@@ -154,10 +154,16 @@ class UpdateManager(
 
     private fun selectBestApkAsset(assets: List<Asset>): Asset? {
         val deviceArch = getDeviceArchitecture()
+        val isGithubFlavor = BuildConfig.FLAVOR == "github"
+        val apkAssets = assets.filter { it.name.endsWith(".apk") }
+        val flavorAssets = apkAssets.filter { asset ->
+            val isGithubApk = asset.name.contains("-github-", ignoreCase = true)
+            if (isGithubFlavor) isGithubApk else !isGithubApk
+        }.ifEmpty { apkAssets }
 
         // First, try to find architecture-specific APK
-        val archSpecificApk = assets.firstOrNull { asset ->
-            asset.name.endsWith(".apk") && asset.name.contains(deviceArch, ignoreCase = true)
+        val archSpecificApk = flavorAssets.firstOrNull { asset ->
+            asset.name.contains(deviceArch, ignoreCase = true)
         }
 
         if (archSpecificApk != null) {
@@ -165,16 +171,16 @@ class UpdateManager(
         }
 
         // Fallback to universal APK
-        val universalApk = assets.firstOrNull { asset ->
-            asset.name.endsWith(".apk") && asset.name.contains("universal", ignoreCase = true)
+        val universalApk = flavorAssets.firstOrNull { asset ->
+            asset.name.contains("universal", ignoreCase = true)
         }
 
         if (universalApk != null) {
             return universalApk
         }
 
-        // Last resort: any APK
-        return assets.firstOrNull { it.name.endsWith(".apk") }
+        // Last resort: any matching APK
+        return flavorAssets.firstOrNull()
     }
 
     private fun getDeviceArchitecture(): String {
