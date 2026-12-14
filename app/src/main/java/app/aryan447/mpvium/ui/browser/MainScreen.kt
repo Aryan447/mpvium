@@ -5,6 +5,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,10 +15,14 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -24,13 +30,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationItemColors
+import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.ShortNavigationBar
@@ -55,13 +69,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.domain.audio.AudioRepository
 import app.aryan447.mpvium.preferences.AppearancePreferences
+import app.aryan447.mpvium.preferences.BottomNavLabels
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.ui.audio.AudioScreen
@@ -156,30 +175,6 @@ object MainScreen : Screen {
     _hideNavigationBar.value = !shouldShow
   }
 
-  @Composable
-  private fun BottomNavItems(
-    navItems: List<MainTab>,
-    selectedCanonicalIndex: Int,
-    showLabels: Boolean,
-    onSelectTab: (Int) -> Unit,
-  ) {
-    navItems.forEach { tab ->
-      ShortNavigationBarItem(
-        icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
-        label = if (showLabels) ({
-          Text(
-            text = stringResource(tab.labelRes),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
-        }) else null,
-        selected = selectedCanonicalIndex == tab.canonicalIndex,
-        onClick = { onSelectTab(tab.canonicalIndex) },
-        colors = glassShortNavigationBarItemColors(),
-      )
-    }
-  }
-
   @OptIn(ExperimentalMaterial3ExpressiveApi::class)
   @Composable
   @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
@@ -200,7 +195,8 @@ object MainScreen : Screen {
 
     val appearancePreferences = koinInject<AppearancePreferences>()
     val pillNavigationBar by appearancePreferences.pillNavigationBar.collectAsState()
-    val showBottomNavLabels by appearancePreferences.showBottomNavLabels.collectAsState()
+    val compactNavigationBar by appearancePreferences.compactNavigationBar.collectAsState()
+    val bottomNavLabels by appearancePreferences.bottomNavLabels.collectAsState()
     val enabledBottomTabs by appearancePreferences.bottomNavTabs.collectAsState()
     val darkMode by appearancePreferences.darkMode.collectAsState()
     val isGlass = LocalGlass.current
@@ -257,6 +253,7 @@ object MainScreen : Screen {
     // Previously this was synced via a 16ms polling loop; collecting the
     // flow suspends until a real change, using zero CPU while idle.
     val hideNavigationBar by hideNavigationBarFlow.collectAsState()
+    val shouldHideBottomBar = hideNavigationBar || navItems.size <= 1
     val tabRequest by _tabRequest.collectAsState()
 
     // Consume any pending external tab request (e.g. launcher shortcut).
@@ -290,7 +287,10 @@ object MainScreen : Screen {
     // Adaptive navigation: rail on tablets / wide screens, bar on phones.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
       val isWide = maxWidth >= 600.dp
+      val maxPillWidth = (maxWidth - 32.dp).coerceAtLeast(0.dp)
       val tappableBottomPadding = WindowInsets.tappableElement.asPaddingValues().calculateBottomPadding()
+      var bottomBarHeightPx by remember { mutableIntStateOf(0) }
+      val density = LocalDensity.current
 
       Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -298,7 +298,7 @@ object MainScreen : Screen {
         bottomBar = {
           if (!isWide) {
             AnimatedVisibility(
-              visible = !hideNavigationBar,
+              visible = !shouldHideBottomBar,
               enter = slideInVertically(
                 animationSpec = tween(durationMillis = 300),
                 initialOffsetY = { fullHeight -> fullHeight }
@@ -308,89 +308,20 @@ object MainScreen : Screen {
                 targetOffsetY = { fullHeight -> fullHeight }
               )
             ) {
-              if (pillNavigationBar) {
-                // Floating pill bar: detached from screen edges, fully
-                // rounded, with a soft shadow. The capsule Surface owns the
-                // background + shadow while the inner bar stays transparent
-                // with real content padding, so edge items and their
-                // indicator pills never collide with the curved corners.
-                // Window insets are disabled on the bar itself; the outer
-                // padding clears the gesture navigation area, while
-                // tappable element insets keep it safely above 3-button navigation.
-                Box(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.tappableElement.only(WindowInsetsSides.Bottom))
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp),
-                  contentAlignment = Alignment.Center,
-                ) {
-                  Surface(
-                    modifier = Modifier.glassChrome(
-                      state = glassHaze,
-                      style = glassStyle,
-                      shape = RoundedCornerShape(32.dp),
-                      enabled = isGlass,
-                    ),
-                    shape = CircleShape,
-                    color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
-                    tonalElevation = 6.dp,
-                    shadowElevation = 8.dp,
-                    border = if (isGlass) {
-                      BorderStroke(1.dp, glassRimBrush(isDark))
-                    } else {
-                      BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                    },
-                  ) {
-                    ShortNavigationBar(
-                      modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                      containerColor = Color.Transparent,
-                      windowInsets = WindowInsets(0, 0, 0, 0),
-                      arrangement = ShortNavigationBarArrangement.EqualWeight,
-                    ) {
-                      BottomNavItems(
-                        navItems = navItems,
-                        selectedCanonicalIndex = selectedTabId,
-                        showLabels = showBottomNavLabels,
-                        onSelectTab = ::selectTab,
-                      )
-                    }
-                  }
-                }
-              } else {
-                ShortNavigationBar(
-                  modifier = Modifier
-                    .clip(
-                      RoundedCornerShape(
-                        topStart = 20.dp,
-                        topEnd = 20.dp,
-                        bottomStart = 0.dp,
-                        bottomEnd = 0.dp
-                      )
-                    )
-                    .glassChrome(
-                      state = glassHaze,
-                      style = glassStyle,
-                      shape = RoundedCornerShape(
-                        topStart = 20.dp,
-                        topEnd = 20.dp,
-                        bottomStart = 0.dp,
-                        bottomEnd = 0.dp
-                      ),
-                      enabled = isGlass,
-                    ),
-                  containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
-                  windowInsets = WindowInsets.tappableElement.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                  arrangement = ShortNavigationBarArrangement.EqualWeight,
-                ) {
-                  BottomNavItems(
-                    navItems = navItems,
-                    selectedCanonicalIndex = selectedTabId,
-                    showLabels = showBottomNavLabels,
-                    onSelectTab = ::selectTab,
-                  )
-                }
-              }
+              MainBottomBar(
+                navItems = navItems,
+                selectedCanonicalIndex = selectedTabId,
+                labelMode = bottomNavLabels,
+                pillNavigationBar = pillNavigationBar,
+                compactNavigationBar = compactNavigationBar,
+                maxPillWidth = maxPillWidth,
+                isGlass = isGlass,
+                isDark = isDark,
+                glassHaze = glassHaze,
+                glassStyle = glassStyle,
+                onBarHeightChanged = { bottomBarHeightPx = it },
+                onSelectTab = ::selectTab,
+              )
             }
           }
         }
@@ -401,7 +332,7 @@ object MainScreen : Screen {
         // LocalNavigationBarHeight.
         Row(modifier = Modifier.fillMaxSize()) {
           if (isWide) {
-            AnimatedVisibility(visible = !hideNavigationBar) {
+            AnimatedVisibility(visible = !shouldHideBottomBar) {
               NavigationRail(
                 modifier = Modifier.glassChrome(
                   state = glassHaze,
@@ -417,14 +348,14 @@ object MainScreen : Screen {
                   val navInteraction = remember(tab) { androidx.compose.foundation.interaction.MutableInteractionSource() }
                   NavigationRailItem(
                     icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
-                    label = if (showBottomNavLabels) ({
+                    label = if (bottomNavLabels != BottomNavLabels.Never) ({
                       Text(
                         text = stringResource(tab.labelRes),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                       )
                     }) else null,
-                    alwaysShowLabel = showBottomNavLabels,
+                    alwaysShowLabel = bottomNavLabels == BottomNavLabels.Always,
                     selected = selectedTabId == tab.canonicalIndex,
                     onClick = { selectTab(tab.canonicalIndex) },
                     interactionSource = navInteraction,
@@ -445,7 +376,30 @@ object MainScreen : Screen {
             }
           }
           Box(modifier = Modifier.fillMaxSize().weight(1f).glassBackdrop(state = glassHaze, enabled = isGlass)) {
-            val fabBottomPadding = if (isWide) 24.dp else 80.dp + tappableBottomPadding
+            val fallbackBottomHeight = if (
+              pillNavigationBar &&
+              compactNavigationBar &&
+              bottomNavLabels != BottomNavLabels.Always
+            ) {
+              68.dp + tappableBottomPadding
+            } else {
+              80.dp + tappableBottomPadding
+            }
+            val measuredBottomHeight = if (bottomBarHeightPx > 0) {
+              with(density) { bottomBarHeightPx.toDp() }
+            } else {
+              fallbackBottomHeight
+            }
+            val targetFabBottomPadding = when {
+              isWide -> 24.dp
+              shouldHideBottomBar -> tappableBottomPadding
+              else -> measuredBottomHeight
+            }
+            val fabBottomPadding by animateDpAsState(
+              targetValue = targetFabBottomPadding,
+              animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+              label = "nav_bar_height",
+            )
 
         AnimatedContent(
           targetState = selectedTabId,
@@ -486,10 +440,264 @@ object MainScreen : Screen {
           }
         }
           }
+        }
       }
     }
   }
 }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun BottomNavItems(
+  navItems: List<MainTab>,
+  selectedCanonicalIndex: Int,
+  labelMode: BottomNavLabels,
+  iconPositionForSelected: NavigationItemIconPosition = NavigationItemIconPosition.Top,
+  selectedItemMaxWidth: Dp = Dp.Unspecified,
+  onSelectTab: (Int) -> Unit,
+) {
+  navItems.forEach { tab ->
+    val isSelected = selectedCanonicalIndex == tab.canonicalIndex
+    val showLabel = when (labelMode) {
+      BottomNavLabels.Always -> true
+      BottomNavLabels.Selected -> isSelected
+      BottomNavLabels.Never -> false
+    }
+    val itemModifier = if (isSelected && selectedItemMaxWidth != Dp.Unspecified) {
+      Modifier.widthIn(max = selectedItemMaxWidth)
+    } else {
+      Modifier
+    }
+    ShortNavigationBarItem(
+      icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
+      label = if (showLabel) ({
+        Text(
+          text = stringResource(tab.labelRes),
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }) else null,
+      selected = isSelected,
+      onClick = { onSelectTab(tab.canonicalIndex) },
+      modifier = itemModifier,
+      iconPosition = if (isSelected) iconPositionForSelected else NavigationItemIconPosition.Top,
+      colors = glassShortNavigationBarItemColors(),
+    )
+  }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun MainBottomBar(
+  navItems: List<MainTab>,
+  selectedCanonicalIndex: Int,
+  labelMode: BottomNavLabels,
+  pillNavigationBar: Boolean,
+  compactNavigationBar: Boolean,
+  maxPillWidth: Dp,
+  isGlass: Boolean,
+  isDark: Boolean,
+  glassHaze: dev.chrisbanes.haze.HazeState?,
+  glassStyle: app.aryan447.mpvium.ui.theme.GlassStyle?,
+  onBarHeightChanged: (Int) -> Unit,
+  onSelectTab: (Int) -> Unit,
+) {
+  if (pillNavigationBar) {
+    val useCompactPill = compactNavigationBar && labelMode != BottomNavLabels.Always
+    Box(
+      modifier = Modifier
+        .fillMaxWidth()
+        .onSizeChanged { onBarHeightChanged(it.height) }
+        .windowInsetsPadding(WindowInsets.tappableElement.only(WindowInsetsSides.Bottom))
+        .padding(horizontal = 16.dp)
+        .padding(bottom = 16.dp),
+      contentAlignment = Alignment.Center,
+    ) {
+      Surface(
+        modifier = Modifier
+          .then(
+            if (maxPillWidth != Dp.Unspecified) {
+              Modifier.widthIn(max = maxPillWidth)
+            } else {
+              Modifier
+            },
+          )
+          .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
+          .then(
+            if (glassHaze != null && glassStyle != null) {
+              Modifier.glassChrome(
+                state = glassHaze,
+                style = glassStyle,
+                shape = RoundedCornerShape(32.dp),
+                enabled = isGlass,
+              )
+            } else {
+              Modifier
+            },
+          ),
+        shape = CircleShape,
+        color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 6.dp,
+        shadowElevation = 8.dp,
+        border = if (isGlass) {
+          BorderStroke(1.dp, glassRimBrush(isDark))
+        } else {
+          BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        },
+      ) {
+        if (useCompactPill) {
+          val estimatedUnselectedWidth = 44.dp
+          val pillHorizontalPadding = 16.dp
+          val selectedMaxWidth = if (maxPillWidth != Dp.Unspecified) {
+            (maxPillWidth - pillHorizontalPadding - estimatedUnselectedWidth * (navItems.size - 1).coerceAtLeast(0))
+              .coerceAtLeast(88.dp)
+          } else {
+            Dp.Unspecified
+          }
+          val itemColors = glassShortNavigationBarItemColors()
+          Row(
+            modifier = Modifier
+              .selectableGroup()
+              .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            navItems.forEach { tab ->
+              val isSelected = selectedCanonicalIndex == tab.canonicalIndex
+              val showLabel = labelMode == BottomNavLabels.Selected && isSelected
+              CompactPillNavItem(
+                icon = {
+                  Icon(
+                    tab.icon,
+                    contentDescription = stringResource(tab.labelRes),
+                    modifier = Modifier.size(24.dp),
+                  )
+                },
+                label = if (showLabel) ({
+                  Text(
+                    text = stringResource(tab.labelRes),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                }) else null,
+                selected = isSelected,
+                colors = itemColors,
+                modifier = if (isSelected && selectedMaxWidth != Dp.Unspecified) {
+                  Modifier.widthIn(max = selectedMaxWidth)
+                } else {
+                  Modifier
+                },
+                onClick = { onSelectTab(tab.canonicalIndex) },
+              )
+            }
+          }
+        } else {
+          val verticalPad = if (compactNavigationBar) 4.dp else 6.dp
+          ShortNavigationBar(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = verticalPad),
+            containerColor = Color.Transparent,
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            arrangement = ShortNavigationBarArrangement.EqualWeight,
+          ) {
+            BottomNavItems(
+              navItems = navItems,
+              selectedCanonicalIndex = selectedCanonicalIndex,
+              labelMode = labelMode,
+              iconPositionForSelected = NavigationItemIconPosition.Top,
+              onSelectTab = onSelectTab,
+            )
+          }
+        }
+      }
+    }
+  } else {
+    val classicShape = RoundedCornerShape(
+      topStart = 20.dp,
+      topEnd = 20.dp,
+      bottomStart = 0.dp,
+      bottomEnd = 0.dp,
+    )
+    ShortNavigationBar(
+      modifier = Modifier
+        .onSizeChanged { onBarHeightChanged(it.height) }
+        .clip(classicShape)
+        .then(
+          if (glassHaze != null && glassStyle != null) {
+            Modifier.glassChrome(
+              state = glassHaze,
+              style = glassStyle,
+              shape = classicShape,
+              enabled = isGlass,
+            )
+          } else {
+            Modifier
+          },
+        ),
+      containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
+      windowInsets = WindowInsets.tappableElement.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+      arrangement = ShortNavigationBarArrangement.EqualWeight,
+    ) {
+      BottomNavItems(
+        navItems = navItems,
+        selectedCanonicalIndex = selectedCanonicalIndex,
+        labelMode = labelMode,
+        iconPositionForSelected = if (compactNavigationBar && labelMode == BottomNavLabels.Selected) {
+          NavigationItemIconPosition.Start
+        } else {
+          NavigationItemIconPosition.Top
+        },
+        onSelectTab = onSelectTab,
+      )
+    }
+  }
+}
+
+@Composable
+private fun CompactPillNavItem(
+  icon: @Composable () -> Unit,
+  label: @Composable (() -> Unit)?,
+  selected: Boolean,
+  colors: NavigationItemColors,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val interactionSource = remember { MutableInteractionSource() }
+  val containerColor = if (selected) colors.selectedIndicatorColor else Color.Transparent
+  val contentColor = if (selected) colors.selectedIconColor else colors.unselectedIconColor
+  val textColor = if (selected) colors.selectedTextColorStartIconPosition else colors.unselectedTextColor
+  Surface(
+    modifier = modifier
+      .clip(CircleShape)
+      .selectable(
+        selected = selected,
+        onClick = onClick,
+        role = Role.Tab,
+        interactionSource = interactionSource,
+        indication = null,
+      ),
+    shape = CircleShape,
+    color = containerColor,
+  ) {
+    Row(
+      modifier = Modifier.padding(
+        horizontal = if (label != null) 14.dp else 10.dp,
+        vertical = 8.dp,
+      ),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.Center,
+    ) {
+      CompositionLocalProvider(LocalContentColor provides contentColor) {
+        icon()
+      }
+      if (label != null) {
+        Spacer(modifier = Modifier.width(6.dp))
+        CompositionLocalProvider(LocalContentColor provides textColor) {
+          label()
+        }
+      }
+    }
+  }
 }
 
 // CompositionLocal for navigation bar height
@@ -500,127 +708,89 @@ val LocalNavigationBarHeight = compositionLocalOf { 0.dp }
 internal fun MainBottomBarPreviewLayout(
   navItems: List<MainTab>,
   selectedCanonicalIndex: Int,
-  showLabels: Boolean,
+  labelMode: BottomNavLabels,
   pillNavigationBar: Boolean,
+  compactNavigationBar: Boolean = true,
 ) {
-  if (pillNavigationBar) {
-    Box(
-      modifier = Modifier
-        .fillMaxWidth()
-        .windowInsetsPadding(WindowInsets.tappableElement.only(WindowInsetsSides.Bottom))
-        .padding(horizontal = 16.dp)
-        .padding(bottom = 16.dp),
-      contentAlignment = Alignment.Center,
-    ) {
-      Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 6.dp,
-        shadowElevation = 8.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-      ) {
-        ShortNavigationBar(
-          modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-          containerColor = Color.Transparent,
-          windowInsets = WindowInsets(0, 0, 0, 0),
-          arrangement = ShortNavigationBarArrangement.EqualWeight,
-        ) {
-          navItems.forEach { tab ->
-            ShortNavigationBarItem(
-              icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
-              label = if (showLabels) ({
-                Text(
-                  text = stringResource(tab.labelRes),
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                )
-              }) else null,
-              selected = selectedCanonicalIndex == tab.canonicalIndex,
-              onClick = {},
-            )
-          }
-        }
-      }
-    }
-  } else {
-    ShortNavigationBar(
-      modifier = Modifier.clip(
-        RoundedCornerShape(
-          topStart = 20.dp,
-          topEnd = 20.dp,
-          bottomStart = 0.dp,
-          bottomEnd = 0.dp,
-        )
-      ),
-      containerColor = MaterialTheme.colorScheme.surfaceContainer,
-      windowInsets = WindowInsets.tappableElement.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-      arrangement = ShortNavigationBarArrangement.EqualWeight,
-    ) {
-      navItems.forEach { tab ->
-        ShortNavigationBarItem(
-          icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
-          label = if (showLabels) ({
-            Text(
-              text = stringResource(tab.labelRes),
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
-          }) else null,
-          selected = selectedCanonicalIndex == tab.canonicalIndex,
-          onClick = {},
-        )
-      }
-    }
+  BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+    val maxPillWidth = (maxWidth - 32.dp).coerceAtLeast(0.dp)
+    MainBottomBar(
+      navItems = navItems,
+      selectedCanonicalIndex = selectedCanonicalIndex,
+      labelMode = labelMode,
+      pillNavigationBar = pillNavigationBar,
+      compactNavigationBar = compactNavigationBar,
+      maxPillWidth = maxPillWidth,
+      isGlass = false,
+      isDark = false,
+      glassHaze = null,
+      glassStyle = null,
+      onBarHeightChanged = {},
+      onSelectTab = {},
+    )
   }
 }
 
-@Preview(name = "5 Tabs - 360dp Pill with Labels", widthDp = 360)
+@Preview(name = "5 Tabs - 360dp Pill Always", widthDp = 360)
 @Composable
-private fun MainBottomBarFiveTabsPillWithLabelsPreview() {
+private fun MainBottomBarFiveTabsPillAlwaysPreview() {
   MaterialTheme {
     MainBottomBarPreviewLayout(
       navItems = MainTab.visibleTabs(MainTab.defaultKeys),
       selectedCanonicalIndex = 5,
-      showLabels = true,
+      labelMode = BottomNavLabels.Always,
       pillNavigationBar = true,
     )
   }
 }
 
-@Preview(name = "5 Tabs - 360dp Pill without Labels", widthDp = 360)
+@Preview(name = "5 Tabs - 360dp Pill Selected", widthDp = 360)
 @Composable
-private fun MainBottomBarFiveTabsPillNoLabelsPreview() {
+private fun MainBottomBarFiveTabsPillSelectedPreview() {
   MaterialTheme {
     MainBottomBarPreviewLayout(
       navItems = MainTab.visibleTabs(MainTab.defaultKeys),
       selectedCanonicalIndex = 5,
-      showLabels = false,
+      labelMode = BottomNavLabels.Selected,
       pillNavigationBar = true,
     )
   }
 }
 
-@Preview(name = "4 Tabs - 360dp Pill with Labels", widthDp = 360)
+@Preview(name = "5 Tabs - 360dp Pill Never", widthDp = 360)
 @Composable
-private fun MainBottomBarFourTabsPillWithLabelsPreview() {
+private fun MainBottomBarFiveTabsPillNeverPreview() {
   MaterialTheme {
     MainBottomBarPreviewLayout(
-      navItems = MainTab.visibleTabs(setOf("HOME", "TITLES", "FOLDERS", "LIBRARY")),
-      selectedCanonicalIndex = 0,
-      showLabels = true,
+      navItems = MainTab.visibleTabs(MainTab.defaultKeys),
+      selectedCanonicalIndex = 5,
+      labelMode = BottomNavLabels.Never,
       pillNavigationBar = true,
     )
   }
 }
 
-@Preview(name = "5 Tabs - 360dp Standard with Labels", widthDp = 360)
+@Preview(name = "5 Tabs - Wide Pill Selected", widthDp = 520)
 @Composable
-private fun MainBottomBarFiveTabsStandardWithLabelsPreview() {
+private fun MainBottomBarFiveTabsWidePillSelectedPreview() {
+  MaterialTheme {
+    MainBottomBarPreviewLayout(
+      navItems = MainTab.visibleTabs(MainTab.defaultKeys),
+      selectedCanonicalIndex = 1,
+      labelMode = BottomNavLabels.Selected,
+      pillNavigationBar = true,
+    )
+  }
+}
+
+@Preview(name = "5 Tabs - 360dp Standard Always", widthDp = 360)
+@Composable
+private fun MainBottomBarFiveTabsStandardAlwaysPreview() {
   MaterialTheme {
     MainBottomBarPreviewLayout(
       navItems = MainTab.visibleTabs(MainTab.defaultKeys),
       selectedCanonicalIndex = 5,
-      showLabels = true,
+      labelMode = BottomNavLabels.Always,
       pillNavigationBar = false,
     )
   }

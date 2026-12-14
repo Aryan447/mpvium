@@ -143,6 +143,7 @@ private fun ZoomVideoSheet(
         onChange = onZoomChange,
         max = 3f,
         min = -1f,
+        onDoubleTapReset = { onZoomChange(0f) },
         modifier = Modifier.weight(1f),
       )
 

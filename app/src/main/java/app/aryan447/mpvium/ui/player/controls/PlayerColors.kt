@@ -75,6 +75,17 @@ fun playerColorsFor(
   fullColors: Boolean,
   modern: Boolean = false,
   cinema: Boolean = modern,
+  darkRoomComfort: Boolean = false,
+): PlayerColors {
+  val base = resolveBasePlayerColors(fullColors = fullColors, modern = modern, cinema = cinema)
+  return if (darkRoomComfort) base.withDarkRoomComfort() else base
+}
+
+@Composable
+private fun resolveBasePlayerColors(
+  fullColors: Boolean,
+  modern: Boolean,
+  cinema: Boolean,
 ): PlayerColors {
   val scheme = MaterialTheme.colorScheme
   if (modern || cinema) {
@@ -154,3 +165,37 @@ fun playerColorsFor(
     chipIconContent = scheme.primary,
   )
 }
+
+private val DarkRoomWarmDim = Color(0xFFC8C4BC)
+
+private fun Color.capDarkRoomLuminance(maxAlpha: Float = alpha): Color {
+  if (alpha <= 0.01f) return this
+  val lum = luminance()
+  val capped = if (lum > 0.55f) {
+    val t = ((lum - 0.55f) / 0.45f).coerceIn(0f, 1f) * 0.55f
+    Color(
+      red = red + (DarkRoomWarmDim.red - red) * t,
+      green = green + (DarkRoomWarmDim.green - green) * t,
+      blue = blue + (DarkRoomWarmDim.blue - blue) * t,
+      alpha = alpha,
+    )
+  } else {
+    this
+  }
+  return capped.copy(alpha = capped.alpha.coerceAtMost(maxAlpha))
+}
+
+private fun PlayerColors.withDarkRoomComfort(): PlayerColors = copy(
+  controlContent = controlContent.capDarkRoomLuminance(0.82f),
+  controlIconContent = controlIconContent.capDarkRoomLuminance(0.82f),
+  onVideoContent = onVideoContent.capDarkRoomLuminance(0.80f),
+  onVideoIconContent = onVideoIconContent.capDarkRoomLuminance(0.80f),
+  accent = accent.capDarkRoomLuminance(0.85f),
+  accentContent = accentContent.capDarkRoomLuminance(0.85f),
+  activeContent = activeContent.capDarkRoomLuminance(0.85f),
+  activeOnVideoContent = activeOnVideoContent.capDarkRoomLuminance(0.85f),
+  playPauseContent = playPauseContent.capDarkRoomLuminance(0.85f),
+  timerContent = timerContent.capDarkRoomLuminance(0.75f),
+  chipContent = chipContent.capDarkRoomLuminance(0.85f),
+  chipIconContent = chipIconContent.capDarkRoomLuminance(0.85f),
+)

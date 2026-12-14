@@ -54,6 +54,7 @@ object AudioPreferencesScreen : Screen {
         "audio.preferred_languages" to 1,
         "audio.pitch_correction" to 3,
         "audio.volume_normalization" to 3,
+        "audio.night_dialogue_boost" to 3,
         "audio.background_playback" to 3,
         "audio.channels" to 3,
         "audio.volume_boost_cap" to 5,
@@ -164,6 +165,25 @@ object AudioPreferencesScreen : Screen {
             summary = {
               Text(
                 stringResource(R.string.pref_audio_volume_normalization_summary),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            },
+          )
+
+          PreferenceDivider()
+          val nightDialogueBoost by preferences.nightDialogueBoost.collectAsState()
+          HapticSwitchPreference(
+            modifier = Modifier.settingsHighlightTarget(
+              state = highlightState,
+              key = "audio.night_dialogue_boost",
+            ),
+            value = nightDialogueBoost,
+            onValueChange = { preferences.nightDialogueBoost.set(it) },
+            icon = { PreferenceRowIcon(icon = Icons.Outlined.GraphicEq) },
+            title = { Text(stringResource(R.string.pref_audio_night_dialogue_title)) },
+            summary = {
+              Text(
+                stringResource(R.string.pref_audio_night_dialogue_summary),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
             },

@@ -396,7 +396,10 @@ private fun SelectionTopBar(
         DropdownMenu(
           expanded = showDropdown,
           onDismissRequest = { showDropdown = false },
-          containerColor = glassMenuContainerColor(MenuDefaults.containerColor),
+          shape = RoundedCornerShape(20.dp),
+          containerColor = glassMenuContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+          tonalElevation = 3.dp,
+          shadowElevation = 6.dp,
         ) {
           if (onSelectAll != null) {
             DropdownMenuItem(

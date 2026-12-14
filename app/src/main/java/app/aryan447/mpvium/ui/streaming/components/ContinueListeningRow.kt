@@ -241,6 +241,10 @@ fun ContinueListeningCard(
       DropdownMenu(
         expanded = showMenu,
         onDismissRequest = { showMenu = false },
+        shape = RoundedCornerShape(20.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp,
+        shadowElevation = 6.dp,
       ) {
         DropdownMenuItem(
           text = { Text(stringResource(R.string.continue_listening_remove)) },

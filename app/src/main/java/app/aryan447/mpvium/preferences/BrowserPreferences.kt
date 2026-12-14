@@ -37,11 +37,12 @@ class BrowserPreferences(
   val showProgressBar = preferenceStore.getBoolean("show_progress_bar", true)
   val layoutTitles = preferenceStore.getEnum("layout_titles", MediaLayoutMode.GRID)
   val layoutShows = preferenceStore.getEnum("layout_shows", MediaLayoutMode.GRID)
-  val layoutEpisodes = preferenceStore.getEnum("layout_episodes", MediaLayoutMode.LIST)
+  val layoutEpisodes = preferenceStore.getEnum("layout_episodes", MediaLayoutMode.GRID)
   val layoutMovies = preferenceStore.getEnum("layout_movies", MediaLayoutMode.GRID)
   val layoutFolders = preferenceStore.getEnum("layout_folders", MediaLayoutMode.LIST)
   val layoutAudio = preferenceStore.getEnum("layout_audio", MediaLayoutMode.GRID)
   val mediaLayoutMode = layoutFolders
+  val compactFolders = preferenceStore.getBoolean("compact_folders", false)
 
   // Visibility preferences for folder card chips
   val showTotalVideosChip = preferenceStore.getBoolean("show_total_videos_chip", true)

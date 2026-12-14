@@ -12,6 +12,7 @@ import app.aryan447.mpvium.domain.media.model.VideoFolder
 import app.aryan447.mpvium.domain.streaming.ContinueWatchingDismissals
 import app.aryan447.mpvium.domain.streaming.LibraryIndexRepository
 import app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository
+import app.aryan447.mpvium.preferences.PlayerPreferences
 import app.aryan447.mpvium.repository.intro.IntroSkipRepository
 import app.aryan447.mpvium.repository.subtitle.SubtitleProfileRepository
 import app.aryan447.mpvium.domain.streaming.model.ContinueWatchingItem
@@ -50,6 +51,7 @@ class StreamingHomeViewModel(
   private val libraryIndexRepository: LibraryIndexRepository by inject(LibraryIndexRepository::class.java)
   private val metadataRepository: StreamingMetadataRepository by inject(StreamingMetadataRepository::class.java)
   private val introSkipRepository: IntroSkipRepository by inject(IntroSkipRepository::class.java)
+  private val playerPreferences: PlayerPreferences by inject(PlayerPreferences::class.java)
   private val subtitleProfileRepository: SubtitleProfileRepository by inject(SubtitleProfileRepository::class.java)
   private val audioCollectionsRepository: AudioCollectionsRepository by inject(AudioCollectionsRepository::class.java)
 
@@ -268,6 +270,9 @@ class StreamingHomeViewModel(
   private fun prefetchIntroWindows(titles: Set<String>) {
     viewModelScope.launch(Dispatchers.IO) {
       runCatching {
+        if (!playerPreferences.skipIntroEnabled.get()) {
+          return@launch
+        }
         if (!introSkipRepository.canPrefetch()) {
           Log.d("StreamingHomeViewModel", "Skipping intro prefetch: no unmetered connection")
           return@launch

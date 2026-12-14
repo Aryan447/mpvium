@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,8 +23,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -46,11 +49,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.domain.player.ControlsHideDelay
 import app.aryan447.mpvium.preferences.AppearancePreferences
+import app.aryan447.mpvium.preferences.GesturePreferences
 import app.aryan447.mpvium.preferences.PlayerButton
 import app.aryan447.mpvium.preferences.PlayerLayout
 import app.aryan447.mpvium.presentation.components.ExpressiveChoiceRow
@@ -58,6 +63,8 @@ import app.aryan447.mpvium.preferences.PlayerPreferences
 import app.aryan447.mpvium.preferences.SeekbarStyle
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.Screen
+import app.aryan447.mpvium.ui.player.ThumbArcAction
+import app.aryan447.mpvium.ui.player.ThumbArcCorner
 import app.aryan447.mpvium.ui.preferences.components.PlayerButtonChip
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.LocalBackStack
@@ -136,7 +143,10 @@ object PlayerControlsPreferencesScreen : Screen {
         "player.controls.portrait_bottom" to 5,
         "player.controls.colors" to if (isTv) 9 else 13,
         "player.controls.buttons_background" to if (isTv) 9 else 13,
+        "player.controls.hide_buttons_background" to if (isTv) 9 else 13,
+        "player.controls.hide_control_time" to if (isTv) 9 else 13,
         "player.behavior.hide_controls" to if (isTv) 11 else 15,
+        "player.controls.thumb_arc" to 15,
       ),
     )
 
@@ -461,6 +471,95 @@ object PlayerControlsPreferencesScreen : Screen {
               }
             }
           }
+
+          if (!isTv) {
+            item {
+              PreferenceSectionHeader(title = stringResource(R.string.pref_thumb_arc_section_title), count = 3)
+            }
+
+            item {
+              val gesturePrefs = koinInject<GesturePreferences>()
+              val thumbArcEnabled by gesturePrefs.thumbArcEnabled.collectAsState()
+              val thumbArcCorner by gesturePrefs.thumbArcCorner.collectAsState()
+              val thumbArcActionsRaw by gesturePrefs.thumbArcActions.collectAsState()
+              val selectedActions = remember(thumbArcActionsRaw) { gesturePrefs.parsedThumbArcActions() }
+
+              PreferenceCard(
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.thumb_arc", isCard = true),
+              ) {
+                HapticSwitchPreference(
+                  value = thumbArcEnabled,
+                  onValueChange = gesturePrefs.thumbArcEnabled::set,
+                  icon = { PreferenceRowIcon(icon = Icons.Outlined.TouchApp) },
+                  title = { Text(text = stringResource(R.string.pref_thumb_arc_title)) },
+                  summary = {
+                    Text(
+                      text = stringResource(R.string.pref_thumb_arc_summary),
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  },
+                )
+
+                if (thumbArcEnabled) {
+                  PreferenceDivider()
+
+                  ExpressiveListPreference(
+                    value = thumbArcCorner,
+                    onValueChange = gesturePrefs.thumbArcCorner::set,
+                    values = ThumbArcCorner.entries,
+                    valueToText = { AnnotatedString(stringResource(it.titleRes)) },
+                    icon = { PreferenceRowIcon(icon = Icons.Outlined.Edit) },
+                    title = { Text(text = stringResource(R.string.pref_thumb_arc_corner_title)) },
+                    summary = {
+                      Text(
+                        text = stringResource(thumbArcCorner.titleRes),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                      )
+                    },
+                  )
+
+                  PreferenceDivider()
+
+                  Column(
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
+                  ) {
+                    Text(
+                      text = stringResource(R.string.pref_thumb_arc_actions_title),
+                      style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                      text = stringResource(R.string.pref_thumb_arc_actions_summary),
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(MaterialTheme.spacing.smaller))
+                    FlowRow(
+                      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+                      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+                    ) {
+                      ThumbArcAction.entries.forEach { action ->
+                        val isSelected = action in selectedActions
+                        FilterChip(
+                          selected = isSelected,
+                          onClick = {
+                            val updated = if (isSelected) {
+                              if (selectedActions.size > 1) selectedActions - action else selectedActions
+                            } else {
+                              if (selectedActions.size < 5) selectedActions + action else selectedActions.drop(1) + action
+                            }
+                            gesturePrefs.thumbArcActions.set(updated.joinToString(",") { it.name })
+                          },
+                          label = { Text(stringResource(action.titleRes)) },
+                        )
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }
@@ -513,6 +612,7 @@ object PlayerControlsPreferencesScreen : Screen {
       SeekbarStyle.Standard -> "Classic thin track"
       SeekbarStyle.Wavy -> "Playful squiggle"
       SeekbarStyle.Thick -> "Bold full-height bar"
+      SeekbarStyle.Glow -> "Luminous gradient & bloom"
     }
 
   /**
@@ -666,6 +766,39 @@ object PlayerControlsPreferencesScreen : Screen {
             cap = StrokeCap.Round,
           )
         }
+        SeekbarStyle.Glow -> {
+          val trackHeight = 4.5.dp.toPx()
+          val radius = CornerRadius(trackHeight / 2f)
+          val top = centerY - trackHeight / 2f
+          drawRoundRect(
+            color = unplayed,
+            topLeft = Offset(0f, top),
+            size = Size(totalWidth, trackHeight),
+            cornerRadius = radius,
+          )
+          // Subtle soft edge
+          drawRoundRect(
+            color = played.copy(alpha = 0.16f),
+            topLeft = Offset(0f, centerY - (trackHeight + 4.dp.toPx()) / 2f),
+            size = Size(progressPx, trackHeight + 4.dp.toPx()),
+            cornerRadius = CornerRadius((trackHeight + 4.dp.toPx()) / 2f),
+          )
+          // Crisp gradient fill to luminous white tip
+          val glowBrush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+            0.0f to played,
+            0.72f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.12f),
+            0.92f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.72f),
+            1.0f to androidx.compose.ui.graphics.Color.White,
+            startX = 0f,
+            endX = progressPx,
+          )
+          drawRoundRect(
+            brush = glowBrush,
+            topLeft = Offset(0f, top),
+            size = Size(progressPx, trackHeight),
+            cornerRadius = radius,
+          )
+        }
       }
     }
   }
@@ -768,6 +901,39 @@ object PlayerControlsPreferencesScreen : Screen {
             strokeWidth = strokeWidth,
             cap = StrokeCap.Round,
           )
+        }
+        SeekbarStyle.Glow -> {
+          val trackWidth = 4.5.dp.toPx()
+          val radius = CornerRadius(trackWidth / 2f)
+          drawRoundRect(
+            color = unplayed,
+            topLeft = Offset(centerX - trackWidth / 2f, 0f),
+            size = Size(trackWidth, size.height),
+            cornerRadius = radius,
+          )
+          val playedHeight = size.height - levelY
+          if (playedHeight > 0.5f) {
+            drawRoundRect(
+              color = played.copy(alpha = 0.16f),
+              topLeft = Offset(centerX - (trackWidth + 4.dp.toPx()) / 2f, levelY),
+              size = Size(trackWidth + 4.dp.toPx(), playedHeight),
+              cornerRadius = CornerRadius((trackWidth + 4.dp.toPx()) / 2f),
+            )
+            val glowBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
+              0.0f to androidx.compose.ui.graphics.Color.White,
+              0.08f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.72f),
+              0.28f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.12f),
+              1.0f to played,
+              startY = levelY,
+              endY = size.height,
+            )
+            drawRoundRect(
+              brush = glowBrush,
+              topLeft = Offset(centerX - trackWidth / 2f, levelY),
+              size = Size(trackWidth, playedHeight),
+              cornerRadius = radius,
+            )
+          }
         }
       }
     }

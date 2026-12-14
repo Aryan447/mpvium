@@ -6,9 +6,9 @@ package app.aryan447.mpvium.utils.media
  * Returns null when the title cannot be parsed so callers fall back to the
  * raw filename/title unchanged.
  *
- * [tmdbEpisodeTitle] is used only for shows, and only when the filename itself
- * carries no episode name (e.g. "Dexter.S02E12.1080p.mkv"). Filename-embedded
- * names always win (e.g. "Breaking.Bad.S05E16.Felina...").
+ * [tmdbEpisodeTitle] is preferred for shows when available so release-group
+ * filename noise does not leak into the header; filename-parsed titles are
+ * kept as the fallback.
  *
  * Examples (raw "Breaking.Bad.S05E16.Felina.720p.mkv"):
  * - single line: "Breaking Bad • S5:E16 \"Felina\""
@@ -43,8 +43,8 @@ object EpisodeTitleFormatter {
     if (info.type == "tv") {
       val season = info.season ?: return null
       val episode = info.episode ?: return null
-      val episodeName = info.episodeTitle?.takeIf { it.isNotBlank() }
-        ?: tmdbEpisodeTitle?.takeIf { it.isNotBlank() }
+      val episodeName = tmdbEpisodeTitle?.takeIf { it.isNotBlank() }
+        ?: info.episodeTitle?.takeIf { it.isNotBlank() }
       val episodePart = buildString {
         append("S${season}:E$episode")
         episodeName?.let { append(" \"$it\"") }

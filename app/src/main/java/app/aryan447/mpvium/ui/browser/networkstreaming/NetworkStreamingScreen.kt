@@ -5,6 +5,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,10 +22,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SignalWifiConnectedNoInternet4
 import androidx.compose.material.icons.rounded.SignalWifiStatusbarConnectedNoInternet4
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -38,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.LaunchedEffect
@@ -188,6 +193,7 @@ object NetworkStreamingScreen : Screen {
       ) {
           // Section 1: Stream Link
           item {
+            val foldersPreferences = koinInject<app.aryan447.mpvium.preferences.FoldersPreferences>()
             StreamLinkSection(
               onPlayLink = { url ->
                 if (!app.aryan447.mpvium.BuildConfig.ENABLE_YOUTUBE_PLAYBACK &&
@@ -201,6 +207,10 @@ object NetworkStreamingScreen : Screen {
                 } else {
                   MediaUtils.playFile(url, context, "network_stream")
                 }
+              },
+              onAddToLibrary = { url, title ->
+                foldersPreferences.addLibraryStreamLink(url, title)
+                android.widget.Toast.makeText(context, "Added to library", android.widget.Toast.LENGTH_SHORT).show()
               },
             )
           }
@@ -335,14 +345,18 @@ object NetworkStreamingScreen : Screen {
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StreamLinkSection(
   onPlayLink: (String) -> Unit,
+  onAddToLibrary: (url: String, title: String) -> Unit,
 ) {
   val context = LocalContext.current
   val isTv = LocalIsTv.current
   val tvState = rememberTvTextFieldState(isTv)
   var linkUrl by rememberSaveable { mutableStateOf("") }
+  var pendingLibraryUrl by rememberSaveable { mutableStateOf<String?>(null) }
+  var pendingLibraryTitle by rememberSaveable { mutableStateOf("") }
 
   Column(
     modifier = Modifier.fillMaxWidth(),
@@ -386,11 +400,12 @@ private fun StreamLinkSection(
             .tvTextFieldControl(tvState),
           singleLine = true,
         )
-        Row(
+        FlowRow(
           modifier = Modifier
             .fillMaxWidth()
             .padding(top = 12.dp),
           horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           FilledTonalButton(
             onClick = {
@@ -424,6 +439,31 @@ private fun StreamLinkSection(
             onClick = {
               val trimmed = linkUrl.trim()
               if (trimmed.isNotBlank()) {
+                pendingLibraryUrl = trimmed
+                pendingLibraryTitle = app.aryan447.mpvium.preferences.FoldersPreferences.deriveStreamTitle(trimmed)
+              }
+            },
+            enabled = linkUrl.isNotBlank(),
+            colors = ButtonDefaults.filledTonalButtonColors(
+              containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+              contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            ),
+          ) {
+            Icon(
+              imageVector = Icons.Filled.LibraryAdd,
+              contentDescription = null,
+              modifier = Modifier.padding(end = 8.dp),
+            )
+            Text(
+              text = "Add to Library",
+              fontWeight = FontWeight.Bold,
+            )
+          }
+
+          FilledTonalButton(
+            onClick = {
+              val trimmed = linkUrl.trim()
+              if (trimmed.isNotBlank()) {
                 onPlayLink(trimmed)
                 linkUrl = ""
               }
@@ -447,5 +487,45 @@ private fun StreamLinkSection(
         }
       }
     }
+  }
+
+  pendingLibraryUrl?.let { url ->
+    AlertDialog(
+      onDismissRequest = { pendingLibraryUrl = null },
+      title = { Text("Add to Library") },
+      text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text(
+            text = "Enter a title (e.g. Movie (2024) or Show S01E01) so it appears in Titles and Featured banners.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          OutlinedTextField(
+            value = pendingLibraryTitle,
+            onValueChange = { pendingLibraryTitle = it },
+            label = { Text("Title") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
+        }
+      },
+      confirmButton = {
+        Button(
+          onClick = {
+            onAddToLibrary(url, pendingLibraryTitle)
+            pendingLibraryUrl = null
+            linkUrl = ""
+          },
+          enabled = pendingLibraryTitle.isNotBlank(),
+        ) {
+          Text("Add")
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { pendingLibraryUrl = null }) {
+          Text("Cancel")
+        }
+      },
+    )
   }
 }

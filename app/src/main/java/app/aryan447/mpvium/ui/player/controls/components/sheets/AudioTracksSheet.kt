@@ -102,11 +102,29 @@ fun AudioTracksSheet(
       )
     },
     footer = {
+      val nightDialogueBoost by audioPreferences.nightDialogueBoost.collectAsState()
       Column(
         modifier = Modifier
           .fillMaxWidth()
           .padding(MaterialTheme.spacing.medium)
       ) {
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.smaller))
+        FilterChip(
+          selected = nightDialogueBoost,
+          onClick = {
+            val next = !nightDialogueBoost
+            audioPreferences.nightDialogueBoost.set(next)
+            val filter = when {
+              next -> "lavfi=[dynaudnorm=f=150:g=15:p=0.9:m=10.0]"
+              audioChannels == AudioChannels.ReverseStereo -> AudioChannels.ReverseStereo.value
+              audioPreferences.volumeNormalization.get() -> "dynaudnorm"
+              else -> ""
+            }
+            app.aryan447.mpvium.ui.player.MpvConfigWriter.setPropertyString("af", filter)
+          },
+          label = { Text(stringResource(R.string.pref_audio_night_dialogue_title)) },
+          colors = glassFilterChipColors(),
+        )
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.medium))
         Text(
           text = stringResource(id = R.string.pref_audio_channels),

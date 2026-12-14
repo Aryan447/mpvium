@@ -28,6 +28,9 @@ data class SubtitleProfile(
   val subPos: Int,
   val subScale: Float,
   val updatedAt: Long = System.currentTimeMillis(),
+  val preferredAudioLang: String? = null,
+  val preferredSubLang: String? = null,
+  val preferredSubTitlePattern: String? = null,
 )
 
 /**
@@ -285,10 +288,36 @@ class SubtitleProfileRepository(
   suspend fun saveProfile(key: String, subPos: Int, subScale: Float) {
     ensureCacheLoaded()
     val canonical = canonicalKey(key)
+    val existing = memoryCache[canonical]
     val profile = SubtitleProfile(
       subPos = subPos,
       subScale = subScale,
       updatedAt = System.currentTimeMillis(),
+      preferredAudioLang = existing?.preferredAudioLang,
+      preferredSubLang = existing?.preferredSubLang,
+      preferredSubTitlePattern = existing?.preferredSubTitlePattern,
+    )
+    memoryCache[canonical] = profile
+    persistCache()
+  }
+
+  suspend fun saveTrackPreference(
+    key: String,
+    audioLang: String? = null,
+    subLang: String? = null,
+    subTitlePattern: String? = null,
+  ) {
+    if (key.startsWith(MOVIE_KEY_PREFIX)) return
+    ensureCacheLoaded()
+    val canonical = canonicalKey(key)
+    val existing = memoryCache[canonical]
+    val profile = SubtitleProfile(
+      subPos = existing?.subPos ?: 100,
+      subScale = existing?.subScale ?: 1f,
+      updatedAt = System.currentTimeMillis(),
+      preferredAudioLang = audioLang ?: existing?.preferredAudioLang,
+      preferredSubLang = subLang ?: existing?.preferredSubLang,
+      preferredSubTitlePattern = subTitlePattern ?: existing?.preferredSubTitlePattern,
     )
     memoryCache[canonical] = profile
     persistCache()

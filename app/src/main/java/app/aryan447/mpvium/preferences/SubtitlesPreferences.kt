@@ -32,11 +32,13 @@ class SubtitlesPreferences(
   val borderStyle = preferenceStore.getEnum("sub_border_style", SubtitlesBorderStyle.OutlineAndShadow)
   val shadowOffset = preferenceStore.getInt("sub_shadow_offset", 0)
   val backgroundColor = preferenceStore.getInt("sub_color_bg", Color.Transparent.toArgb())
+  val contrastBoost = preferenceStore.getBoolean("sub_contrast_boost", false)
 
   val justification = preferenceStore.getEnum("sub_justify", SubtitleJustification.Auto)
   val subPos = preferenceStore.getInt("sub_pos", 100)
   val persistSubPos = preferenceStore.getBoolean("sub_persist_pos", false)
   val autoPositionAboveSeekbar = preferenceStore.getBoolean("sub_auto_position_above_seekbar", true)
+  val muteAwareCaptions = preferenceStore.getBoolean("sub_mute_aware_captions", false)
   val subtitleScope = preferenceStore.getEnum("sub_scope", SubtitleScope.PER_TITLE)
 
   val overrideAssSubs = preferenceStore.getBoolean("sub_override_ass")
