@@ -121,8 +121,8 @@ jobs:
           draft: true
           prerelease: true
 
-  release-for-playstore-beta:
-    name: "Play Store Beta (Open Testing)"
+  release-for-playstore-internal:
+    name: "Play Store Internal Testing"
     needs: release-for-github
     runs-on: ubuntu-latest
 
@@ -142,8 +142,8 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Build playstore release bundle for beta
-        # Uses playstoreRelease (not playstorePreview) because Google Play's beta
+      - name: Build playstore release bundle for internal testing
+        # Uses playstoreRelease (not playstorePreview) because Google Play's internal
         # track requires the exact applicationId (app.aryan447.mpvium) without .preview.
         run: ./gradlew bundlePlaystoreRelease -PbundleBuild --stacktrace
 
@@ -170,10 +170,10 @@ jobs:
 
           jarsigner -verify "$AAB_PATH"
 
-      - name: Upload signed beta AAB artifact
+      - name: Upload signed internal AAB artifact
         uses: actions/upload-artifact@v7
         with:
-          name: app-playstore-beta-bundle-signed
+          name: app-playstore-internal-bundle-signed
           path: app/build/outputs/bundle/playstoreRelease/app-playstore-release.aab
 
       - name: Check Play Store service account secret
@@ -185,17 +185,17 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::PLAY_SERVICE_ACCOUNT_JSON secret is not set; skipping automatic Play Store beta upload."
+            echo "::notice::PLAY_SERVICE_ACCOUNT_JSON secret is not set; skipping automatic Play Store internal upload."
           fi
 
-      - name: Upload to Google Play Beta (Open Testing)
+      - name: Upload to Google Play (Internal Testing)
         if: steps.check-play-secret.outputs.configured == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: app.aryan447.mpvium
           releaseFiles: app/build/outputs/bundle/playstoreRelease/app-playstore-release.aab
-          track: beta
+          track: internal
           status: completed
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
