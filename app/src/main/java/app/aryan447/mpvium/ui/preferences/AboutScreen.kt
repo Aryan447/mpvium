@@ -518,23 +518,25 @@ object AboutScreen : Screen {
             Spacer(Modifier.height(8.dp))
           }
 
-          PreferenceCard {
-            SettingsPreferenceRow(
-              title = stringResource(id = R.string.pref_about_support_title),
-              summary = stringResource(id = R.string.pref_about_support_summary),
-              icon = Icons.Outlined.FavoriteBorder,
-              onClick = {
-                context.startActivity(
-                  Intent(
-                    Intent.ACTION_VIEW,
-                    context.getString(R.string.support_url).toUri(),
-                  ),
-                )
-              },
-            )
-          }
+          if (BuildConfig.ENABLE_SUPPORT_LINK) {
+            PreferenceCard {
+              SettingsPreferenceRow(
+                title = stringResource(id = R.string.pref_about_support_title),
+                summary = stringResource(id = R.string.pref_about_support_summary),
+                icon = Icons.Outlined.FavoriteBorder,
+                onClick = {
+                  context.startActivity(
+                    Intent(
+                      Intent.ACTION_VIEW,
+                      context.getString(R.string.support_url).toUri(),
+                    ),
+                  )
+                },
+              )
+            }
 
-          Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(12.dp))
+          }
         }
       }
     }

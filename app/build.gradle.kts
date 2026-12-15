@@ -20,8 +20,8 @@ android {
     applicationId = "app.aryan447.mpvium"
     minSdk = 26
     targetSdk = 36
-    versionCode = 160
-    versionName = "1.6.0"
+    versionCode = 162
+    versionName = "1.6.2"
 
     vectorDrawables {
       useSupportLibrary = true
@@ -38,6 +38,8 @@ android {
       dimension = "distribution"
       buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "true")
       buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "false")
+      buildConfigField("boolean", "ENABLE_YOUTUBE_PLAYBACK", "true")
+      buildConfigField("boolean", "ENABLE_SUPPORT_LINK", "true")
     }
 
     create("playstore") {
@@ -45,6 +47,8 @@ android {
       versionNameSuffix = "-playstore"
       buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "false")
       buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "true")
+      buildConfigField("boolean", "ENABLE_YOUTUBE_PLAYBACK", "false")
+      buildConfigField("boolean", "ENABLE_SUPPORT_LINK", "false")
     }
   }
 
@@ -258,7 +262,7 @@ dependencies {
     exclude(group = "xpp3", module = "xpp3")
   }
   implementation(libs.nanohttpd)
-  implementation(libs.newpipe.extractor)
+  "standardImplementation"(libs.newpipe.extractor)
   implementation(libs.lazycolumnscrollbar)
   implementation(libs.reorderable)
   implementation(libs.haze)

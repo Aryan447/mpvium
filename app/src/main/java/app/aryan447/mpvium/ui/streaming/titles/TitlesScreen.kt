@@ -1,6 +1,7 @@
 package app.aryan447.mpvium.ui.streaming.titles
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,9 +25,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,11 +61,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -94,6 +100,7 @@ import app.aryan447.mpvium.ui.streaming.components.MovieDurationFilter
 import app.aryan447.mpvium.ui.streaming.components.MovieDurationFilterButton
 import app.aryan447.mpvium.ui.streaming.components.MovieListRow
 import app.aryan447.mpvium.ui.streaming.components.MoviePosterCard
+import app.aryan447.mpvium.ui.streaming.components.ScrollToTopPill
 import app.aryan447.mpvium.ui.streaming.components.SeriesListRow
 import app.aryan447.mpvium.ui.streaming.components.SeriesPosterCard
 import app.aryan447.mpvium.ui.streaming.components.SortOption
@@ -171,6 +178,7 @@ data class TitlesScreen(
     var searchQuery by remember { mutableStateOf("") }
     var isSearching by remember { mutableStateOf(false) }
     var moviePendingDeletion by remember { mutableStateOf<LocalMovie?>(null) }
+    var movieActionTarget by remember { mutableStateOf<LocalMovie?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
     val isRefreshing = remember { mutableStateOf(false) }
     val gridState = rememberLazyGridState()
@@ -478,7 +486,7 @@ data class TitlesScreen(
                   }
                 }
               },
-              onMovieLongClick = { moviePendingDeletion = it },
+              onMovieLongClick = { movieActionTarget = it },
               onCreateSeries = { backstack.add(CustomSeriesBuilderScreen()) },
             )
           }
@@ -530,13 +538,75 @@ data class TitlesScreen(
           onManageLibrarySources = { backstack.add(FoldersPreferencesScreen) },
           onItemClick = { item ->
             when (item) {
-              is TitleItem.Show -> backstack.add(SeriesDetailScreen(item.series.id))
-              is TitleItem.Movie -> backstack.add(MovieDetailScreen(item.movie.video.id, item.movie.title))
+              is TitleItem.Show -> backstack.add(SeriesDetailScreen(item.series.id, item.series.posterUrl))
+              is TitleItem.Movie -> backstack.add(MovieDetailScreen(item.movie.video.id, item.movie.title, item.movie.posterUrl))
             }
           },
-          onMovieLongClick = { moviePendingDeletion = it },
+          onMovieLongClick = { movieActionTarget = it },
           onCreateSeries = { backstack.add(CustomSeriesBuilderScreen()) },
         )
+      }
+    }
+
+    movieActionTarget?.let { target ->
+      androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = { movieActionTarget = null },
+      ) {
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 24.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Text(
+            text = target.title,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(bottom = 8.dp),
+          )
+          androidx.compose.material3.ListItem(
+            headlineContent = { Text("Play Next") },
+            leadingContent = {
+              Icon(Icons.Filled.PlaylistPlay, contentDescription = null)
+            },
+            modifier = Modifier
+              .clip(RoundedCornerShape(12.dp))
+              .clickable {
+                app.aryan447.mpvium.utils.media.PlaybackQueueStore.playNext(target.video.uri)
+                android.widget.Toast.makeText(context, "Playing next", android.widget.Toast.LENGTH_SHORT).show()
+                movieActionTarget = null
+              },
+          )
+          androidx.compose.material3.ListItem(
+            headlineContent = { Text("Add to Queue") },
+            leadingContent = {
+              Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null)
+            },
+            modifier = Modifier
+              .clip(RoundedCornerShape(12.dp))
+              .clickable {
+                val count = app.aryan447.mpvium.utils.media.PlaybackQueueStore.addToQueue(target.video.uri)
+                android.widget.Toast.makeText(context, "Added to queue ($count)", android.widget.Toast.LENGTH_SHORT).show()
+                movieActionTarget = null
+              },
+          )
+          androidx.compose.material3.ListItem(
+            headlineContent = {
+              Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+            },
+            leadingContent = {
+              Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+            },
+            modifier = Modifier
+              .clip(RoundedCornerShape(12.dp))
+              .clickable {
+                moviePendingDeletion = target
+                movieActionTarget = null
+              },
+          )
+        }
       }
     }
 
@@ -831,12 +901,14 @@ private fun TitlesGridContent(
                 series = item.series,
                 onClick = { onItemClick(item) },
                 showRating = showPosterRatings,
+                enableSharedTransition = true,
               )
               is TitleItem.Movie -> MoviePosterCard(
                 movie = item.movie,
                 onClick = { onItemClick(item) },
                 onLongClick = { onMovieLongClick(item.movie) },
                 showRating = showPosterRatings,
+                enableSharedTransition = true,
               )
             }
           }
@@ -885,6 +957,12 @@ private fun TitlesGridContent(
           }
         }
       }
+
+      ScrollToTopPill(
+        gridState = if (layoutMode == MediaLayoutMode.GRID) gridState else null,
+        listState = if (layoutMode != MediaLayoutMode.GRID) listState else null,
+        bottomPadding = navigationBarHeight + 16.dp,
+      )
     }
   }
 }

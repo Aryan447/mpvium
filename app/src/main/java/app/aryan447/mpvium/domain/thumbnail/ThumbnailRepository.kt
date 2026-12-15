@@ -39,6 +39,7 @@ class ThumbnailRepository(
   private val memoryCache: LruCache<String, Bitmap>
   private val diskDir: File = File(context.filesDir, "thumbnails").apply { mkdirs() }
   private val ongoingOperations = ConcurrentHashMap<String, Deferred<Bitmap?>>()
+  private val pathToMemoryKeys = ConcurrentHashMap<String, MutableSet<String>>()
 
   private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val maxconcurrentfolders = 3
@@ -79,6 +80,10 @@ class ThumbnailRepository(
 
       if (isNetworkUrl(video.path) && !appearancePreferences.showNetworkThumbnails.get()) {
         return@withContext null
+      }
+
+      if (video.path.isNotBlank()) {
+        pathToMemoryKeys.getOrPut(video.path) { java.util.Collections.synchronizedSet(mutableSetOf()) }.add(key)
       }
 
       memoryCache.get(key)?.let { return@withContext it }
@@ -252,7 +257,83 @@ class ThumbnailRepository(
     }
   }
 
+  private fun resumeSnapshotFile(path: String): File =
+    File(diskDir, keyToFileName("resume_snap|$path"))
+
+  suspend fun updateResumeSnapshot(
+    path: String,
+    positionSeconds: Int,
+  ) = withContext(Dispatchers.IO) {
+    if (path.isBlank() || isNetworkUrl(path)) return@withContext
+    val snapFile = resumeSnapshotFile(path)
+    if (positionSeconds <= 0) {
+      if (snapFile.exists()) {
+        snapFile.delete()
+        evictMemoryKeysForPath(path)
+      }
+      return@withContext
+    }
+
+    val retriever = android.media.MediaMetadataRetriever()
+    val bitmap = try {
+      if (path.startsWith("content://")) {
+        retriever.setDataSource(context, android.net.Uri.parse(path))
+      } else {
+        retriever.setDataSource(path)
+      }
+      retriever.getFrameAtTime(
+        positionSeconds * 1_000_000L,
+        android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+      )
+    } catch (_: Throwable) {
+      null
+    } finally {
+      runCatching { retriever.release() }
+    } ?: return@withContext
+
+    val scaled = if (bitmap.width > diskCacheDimension && bitmap.width > 0 && bitmap.height > 0) {
+      val ratio = diskCacheDimension.toFloat() / bitmap.width.toFloat()
+      val h = (bitmap.height * ratio).toInt().coerceAtLeast(1)
+      Bitmap.createScaledBitmap(bitmap, diskCacheDimension, h, true).also {
+        if (it !== bitmap) bitmap.recycle()
+      }
+    } else {
+      bitmap
+    }
+
+    runCatching {
+      FileOutputStream(snapFile).use { out ->
+        scaled.compress(Bitmap.CompressFormat.JPEG, diskJpegQuality, out)
+        out.flush()
+      }
+      trimDiskCache()
+    }
+    evictMemoryKeysForPath(path)
+  }
+
+  private fun evictMemoryKeysForPath(path: String) {
+    val keys = pathToMemoryKeys[path]?.toList() ?: return
+    synchronized(memoryCache) {
+      keys.forEach { memoryCache.remove(it) }
+    }
+    keys.forEach { _thumbnailReadyKeys.tryEmit(it) }
+  }
+
   private fun loadFromDisk(video: Video): Bitmap? {
+    if (video.path.isNotBlank()) {
+      val snapFile = resumeSnapshotFile(video.path)
+      if (snapFile.exists()) {
+        runCatching {
+          val options = BitmapFactory.Options().apply {
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+          }
+          BitmapFactory.decodeFile(snapFile.absolutePath, options)?.also {
+            snapFile.setLastModified(System.currentTimeMillis())
+            return it
+          }
+        }
+      }
+    }
     val diskFile = File(diskDir, keyToFileName(diskKey(video)))
     if (!diskFile.exists()) return null
     return runCatching {

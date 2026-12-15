@@ -33,7 +33,7 @@ import app.aryan447.mpvium.domain.network.NetworkConnection
     CustomSeriesEntity::class,
     CustomSeriesItemEntity::class,
   ],
-  version = 10,
+  version = 11,
   exportSchema = true,
 )
 @TypeConverters(NetworkProtocolConverter::class)

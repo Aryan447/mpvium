@@ -3,6 +3,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import { links } from "../../data/site";
 import { DEFAULT_LOCALE, type LocaleCode } from "../../i18n/locales";
 import { getTranslations } from "../../i18n";
+import { en } from "../../i18n/locales/en";
 
 interface Props {
   locale?: LocaleCode;
@@ -10,6 +11,9 @@ interface Props {
 
 const { locale = DEFAULT_LOCALE } = Astro.props;
 const t = getTranslations(locale);
+const playStoreLabel = t.hero.getViaPlayStore ?? en.hero.getViaPlayStore!;
+const playTesting = t.downloadPage.playTesting ?? en.downloadPage.playTesting!;
+const playTestingUrls = [links.testerGroup, links.playTestingOptIn, links.playStore];
 ---
 
 <BaseLayout
@@ -36,6 +40,12 @@ const t = getTranslations(locale);
         {t.hero.downloadStable}
       </a>
       <a
+        href="#play-testing-h"
+        class="inline-block w-full rounded-full border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 text-base font-bold text-[var(--text)] transition hover:border-[var(--primary)] sm:w-auto sm:px-7"
+      >
+        {playStoreLabel}
+      </a>
+      <a
         id="dl-preview"
         aria-disabled="true"
         class="inline-block w-full cursor-not-allowed rounded-full border border-[var(--border)] px-5 py-3.5 text-base font-bold text-[var(--text)] opacity-50 sm:w-auto sm:px-7"
@@ -44,6 +54,49 @@ const t = getTranslations(locale);
       </a>
     </div>
     <p id="dl-meta" class="mt-3 text-[13px] text-[var(--muted)]">{t.hero.resolvingVersions}</p>
+
+    <section
+      aria-labelledby="play-testing-h"
+      class="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-start"
+    >
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="rounded-full border border-[var(--border)] bg-[var(--surface2)] px-3 py-0.5 text-xs font-bold text-[var(--primary)]">
+          {playTesting.badge}
+        </span>
+        <h2 id="play-testing-h" class="text-xl font-extrabold tracking-tight text-[var(--text)]">
+          {playTesting.heading}
+        </h2>
+      </div>
+      <p class="mt-2 text-sm font-semibold text-[var(--muted)]">{playTesting.subtitle}</p>
+
+      <ol class="mt-4 space-y-3">
+        {
+          playTesting.steps.map((step, idx) => (
+            <li class="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-4 py-3 sm:flex-row sm:items-center">
+              <div class="flex items-center gap-3">
+                <span class="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-[var(--primary)] text-xs font-extrabold text-[#1A1206]">
+                  {idx + 1}
+                </span>
+                <span class="text-sm font-semibold text-[var(--text)]">{step.title}</span>
+              </div>
+              <a
+                href={playTestingUrls[idx]}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex flex-none items-center justify-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-1.5 text-xs font-bold text-[var(--primary)] transition hover:border-[var(--primary)]"
+              >
+                <span>{step.action}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+
+      <p class="mt-4 text-sm font-medium text-[var(--primary)]">
+        {playTesting.note}
+      </p>
+    </section>
 
     <div class="mt-10 text-start">
       <div class="overflow-hidden rounded-2xl border border-[var(--border)] sm:hidden">

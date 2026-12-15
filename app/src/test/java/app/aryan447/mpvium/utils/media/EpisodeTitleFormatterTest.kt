@@ -49,16 +49,16 @@ class EpisodeTitleFormatterTest {
   }
 
   @Test
-  fun resolve_tvShowWithEmbeddedTitle_ignoresTmdbFallback() {
+  fun resolve_tvShow_prefersTmdbTitleOverFilename() {
     val clean = EpisodeTitleFormatter.resolve(
       rawTitle = "Breaking.Bad.S05E16.Felina.720p.mkv",
-      tmdbEpisodeTitle = "Ignore This Name",
+      tmdbEpisodeTitle = "Felina (TMDB)",
     )
 
     assertNotNull(clean)
     assertEquals("Breaking Bad", clean!!.title)
-    assertEquals("S5:E16 \"Felina\"", clean.subtitle)
-    assertEquals("Breaking Bad • S5:E16 \"Felina\"", clean.singleLine)
+    assertEquals("S5:E16 \"Felina (TMDB)\"", clean.subtitle)
+    assertEquals("Breaking Bad • S5:E16 \"Felina (TMDB)\"", clean.singleLine)
   }
 
   @Test

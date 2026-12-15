@@ -127,6 +127,7 @@ private data class CinemetaMetaPreview(
     val name: String = "",
     val poster: String? = null,
     val background: String? = null,
+    val logo: String? = null,
     val releaseInfo: String? = null,
     val description: String? = null,
     val overview: String? = null,
@@ -146,6 +147,7 @@ private data class CinemetaMeta(
     val name: String = "",
     val poster: String? = null,
     val background: String? = null,
+    val logo: String? = null,
     val releaseInfo: String? = null,
     val year: String? = null,
     val description: String? = null,
@@ -958,6 +960,111 @@ class WyzieSearchRepository(
         } catch (e: Exception) {
             null
         }
+    }
+
+    /**
+     * Fetches an alternate portrait poster (different from [currentPosterUrl]) for detail screens.
+     */
+    suspend fun getAlternatePortraitPoster(
+        tmdbId: Int?,
+        title: String,
+        isTv: Boolean,
+        currentPosterUrl: String?,
+    ): String? = withContext(Dispatchers.IO) {
+        val currentFile = currentPosterUrl?.substringAfterLast('/')?.substringBefore('?')
+        val type = if (isTv) "tv" else "movie"
+        val wyzieKey = preferences.wyzieApiKey.get().trim()
+        val suffix = if (wyzieKey.isNotBlank()) "?key=${URLEncoder.encode(wyzieKey, "UTF-8")}" else ""
+
+        if (tmdbId != null && tmdbId > 0) {
+            try {
+                val url = "$wyzieBase/api/tmdb/$type/$tmdbId/images$suffix"
+                val request = Request.Builder().url(url).build()
+                client.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) {
+                        val body = response.body?.string()
+                        if (!body.isNullOrBlank()) {
+                            val obj = json.decodeFromString<kotlinx.serialization.json.JsonObject>(body)
+                            val posters = obj["posters"] as? kotlinx.serialization.json.JsonArray
+                            val candidates = posters?.mapNotNull { el ->
+                                val item = el as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                                val path = (item["file_path"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                                    ?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                                val lang = (item["iso_639_1"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                                path to lang
+                            }.orEmpty()
+                            val picked = candidates.firstOrNull { (path, lang) ->
+                                val file = path.substringAfterLast('/')
+                                (currentFile == null || !file.equals(currentFile, ignoreCase = true)) &&
+                                    (lang == null || lang == "en")
+                            } ?: candidates.firstOrNull { (path, _) ->
+                                val file = path.substringAfterLast('/')
+                                currentFile == null || !file.equals(currentFile, ignoreCase = true)
+                            }
+                            if (picked != null) {
+                                return@withContext "https://image.tmdb.org/t/p/w780${picked.first}"
+                            }
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+
+        // Fallback: query TMDB search (different source from Cinemeta/Metahub) for a distinct portrait poster
+        try {
+            val results = tmdbSearch(title)
+            val expectedType = if (isTv) "tv" else "movie"
+            val normalizedTitle = title.trim().lowercase()
+            val match = results
+                .filter { it.mediaType.equals(expectedType, ignoreCase = true) && !it.poster.isNullOrBlank() }
+                .sortedByDescending { it.title.trim().lowercase() == normalizedTitle }
+                .firstOrNull()
+            val candidatePoster = match?.poster
+            if (!candidatePoster.isNullOrBlank()) {
+                val candidateFile = candidatePoster.substringAfterLast('/').substringBefore('?')
+                if (currentPosterUrl == null ||
+                    (!candidatePoster.equals(currentPosterUrl, ignoreCase = true) &&
+                        (currentFile == null || !candidateFile.equals(currentFile, ignoreCase = true)))
+                ) {
+                    return@withContext if (candidatePoster.startsWith("/")) {
+                        "https://image.tmdb.org/t/p/w780$candidatePoster"
+                    } else {
+                        candidatePoster
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
+        null
+    }
+
+    /**
+     * Fetches the transparent title logo (clearlogo) URL from Cinemeta / Metahub.
+     */
+    suspend fun getTitleLogo(
+        title: String,
+        year: String? = null,
+        isTv: Boolean,
+        tmdbId: Int? = null,
+        imdbId: String? = null,
+    ): String? = withContext(Dispatchers.IO) {
+        val ttId = imdbId?.takeIf { it.startsWith("tt", ignoreCase = true) }
+            ?: cinemetaSearchForImdbId(title, year, preferSeries = isTv)
+            ?: return@withContext null
+
+        val catalogType = if (isTv) "series" else "movie"
+        try {
+            val url = "$cinemetaBase/meta/$catalogType/$ttId.json"
+            val request = Request.Builder().url(url).build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val body = response.body?.string()?.takeIf { it.isNotBlank() } ?: return@withContext null
+                val parsed = json.decodeFromString<CinemetaMetaResponse>(body)
+                val logo = parsed.meta?.logo?.takeIf { it.isNotBlank() && !it.endsWith(".svg", ignoreCase = true) }
+                if (logo != null) return@withContext logo
+            }
+        } catch (_: Exception) {}
+        null
     }
 
     suspend fun getSeasonEpisodes(id: Int, season: Int, imdbId: String? = null): Result<List<WyzieEpisode>> = withContext(Dispatchers.IO) {

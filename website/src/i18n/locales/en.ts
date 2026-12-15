@@ -46,6 +46,7 @@ export const en: SiteTranslations = {
     subtitle:
       "Opinionated for everyday watching, fully customizable for pros — mpv power without the config-file homework. Built for phones, tablets, and Android TV with Material 3, background playback, and picture-in-picture.",
     downloadStable: "Download Stable (arm64-v8a)",
+    getViaPlayStore: "Get it via Play Store",
     checkingPreview: "Checking preview…",
     resolvingVersions: "Resolving latest versions…",
     downloadStableTag: "Download Stable {tag} (arm64-v8a)",
@@ -190,7 +191,12 @@ export const en: SiteTranslations = {
       },
     ],
     moreItems: [
-      "Hardware-accelerated, high-quality playback through libmpv",
+      "Hardware-accelerated, high-quality playback through libmpv and Media3 (Dolby Vision)",
+      "One-Handed Thumb Arc quick menu, Seek Undo pill, and \"What Did They Say?\" Clarify Rewind",
+      "Fine-Scrubbing Gear Shift (0.5× / 0.25×) and chapter-boundary haptic ticks",
+      "Dark-Room Comfort mode, Smart Subtitle Contrast Boost, and per-series track language memory",
+      "Spoiler-Free Show Mode, Motion Preview on cards, and color-matched Movie & Series Detail pages",
+      "Tap-to-preview MediaInfo technical sheets and Play Next / Add to Queue actions",
       "Gesture controls, zoom, and screen orientation controls",
       "Chapters, playlists, playback history, and resume support",
       "Local media browsing with folder and tree views",
@@ -237,6 +243,26 @@ export const en: SiteTranslations = {
     footerMiddle: ". Prefer building from source? See the",
     footerReadme: "README",
     footerSuffix: ".",
+    playTesting: {
+      badge: "Google Play",
+      heading: "Join closed testing",
+      subtitle: "How to join:",
+      steps: [
+        {
+          title: "Join the tester Google Group",
+          action: "Join Group",
+        },
+        {
+          title: "Opt in on the web",
+          action: "Opt in",
+        },
+        {
+          title: "Download from Google Play",
+          action: "Google Play",
+        },
+      ],
+      note: "Make sure you keep the Play Store version installed for 14 days.",
+    },
   },
   doctrinePage: {
     generatedFrom: "Generated from",
