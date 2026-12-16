@@ -1,9 +1,13 @@
 package app.aryan447.mpvium.ui.preferences
 
+import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.widget.ImageView
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -32,6 +36,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Description
@@ -85,10 +90,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.aryan447.mpvium.BuildConfig
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.preferences.AppearancePreferences
+import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.presentation.crash.CrashActivity.Companion.collectDeviceInfo
 import app.aryan447.mpvium.ui.onboarding.OnboardingScreen
 import app.aryan447.mpvium.ui.utils.LocalBackStack
+import app.aryan447.mpvium.ui.utils.LocalIsTv
+import app.aryan447.mpvium.utils.announcement.AnnouncementNotificationHelper
+import app.aryan447.mpvium.utils.announcement.AnnouncementWorker
 import app.aryan447.mpvium.utils.update.UpdateViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -517,6 +526,61 @@ object AboutScreen : Screen {
 
             Spacer(Modifier.height(8.dp))
           }
+
+          val isTv = LocalIsTv.current
+          val announcementsEnabled by appearancePreferences.announcementsEnabled.collectAsState()
+          var hasNotificationPermission by remember {
+            mutableStateOf(AnnouncementNotificationHelper.hasNotificationPermission(context))
+          }
+          val notificationPermissionLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+          ) { granted ->
+            hasNotificationPermission = granted
+          }
+
+          PreferenceSectionHeader(title = stringResource(R.string.pref_announcements_section))
+          PreferenceCard {
+            HapticSwitchPreference(
+              value = announcementsEnabled,
+              onValueChange = { enabled ->
+                appearancePreferences.announcementsEnabled.set(enabled)
+                if (enabled) {
+                  AnnouncementWorker.schedulePeriodic(context)
+                  if (!isTv &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    !AnnouncementNotificationHelper.hasNotificationPermission(context)
+                  ) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                  }
+                } else {
+                  AnnouncementWorker.cancel(context)
+                }
+              },
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.Campaign) },
+              title = {
+                Text(
+                  text = stringResource(R.string.pref_announcements_title),
+                  style = MaterialTheme.typography.titleMedium,
+                  fontWeight = FontWeight.SemiBold,
+                  color = cs.onSurface,
+                )
+              },
+              summary = {
+                val summaryRes = when {
+                  !announcementsEnabled -> R.string.pref_announcements_summary_disabled
+                  isTv || !hasNotificationPermission -> R.string.pref_announcements_summary_in_app
+                  else -> R.string.pref_announcements_summary_enabled
+                }
+                Text(
+                  text = stringResource(summaryRes),
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = cs.onSurfaceVariant,
+                )
+              },
+            )
+          }
+
+          Spacer(Modifier.height(8.dp))
 
           if (BuildConfig.ENABLE_SUPPORT_LINK) {
             PreferenceCard {
