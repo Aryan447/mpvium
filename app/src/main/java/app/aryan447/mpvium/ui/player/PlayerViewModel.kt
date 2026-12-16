@@ -3618,7 +3618,7 @@ class PlayerViewModel(
   fun clearABLoopOrCollapsePanel() {
     val hasPoints = _abLoopA.value != null || _abLoopB.value != null
     clearABLoop()
-    if (!hasPoints) toggleABLoopExpanded()
+    if (!hasPoints) _isABLoopExpanded.value = false
   }
 
   // ==================== Mirroring ====================
