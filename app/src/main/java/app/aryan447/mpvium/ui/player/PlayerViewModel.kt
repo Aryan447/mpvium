@@ -373,7 +373,7 @@ class PlayerViewModel(
       launch {
         MpvPlayer.mpv.propFlow<Boolean>("pause").collect { isPaused ->
           _pausedState.value = isPaused
-          dynamicCropController.onPauseChanged(isPaused)
+          dynamicCropController.onPauseChanged(isPaused == true)
         }
       }
       launch {
