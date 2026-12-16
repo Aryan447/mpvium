@@ -1,4 +1,5 @@
 ### Added
+- Added pull-based announcement and update notifications with an **Announcement notifications** toggle in Settings → About, local notification support, and a D-Pad-navigable in-app dialog fallback.
 - Added a separate **mpvium GitHub** coexist APK (`mpvium-github-universal`) to GitHub releases with its own package ID (`app.aryan447.mpvium.github`) so stable GitHub and Play Store builds can be installed side-by-side.
 - Added optional two-finger trackpad swipe gestures (off by default in Settings → Player → Gestures) for seeking, volume, and brightness.
 - Added a notification dot beside the **mpvium** wordmark on Home after app updates that prompts to open the online changelog (`mpvium.pages.dev/changelog`).

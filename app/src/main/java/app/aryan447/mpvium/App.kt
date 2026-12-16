@@ -5,8 +5,11 @@ import app.aryan447.mpvium.database.repository.VideoMetadataCacheRepository
 import app.aryan447.mpvium.di.DatabaseModule
 import app.aryan447.mpvium.di.FileManagerModule
 import app.aryan447.mpvium.di.PreferencesModule
+import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.presentation.crash.CrashActivity
 import app.aryan447.mpvium.presentation.crash.GlobalExceptionHandler
+import app.aryan447.mpvium.utils.announcement.AnnouncementNotificationHelper
+import app.aryan447.mpvium.utils.announcement.AnnouncementWorker
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +24,7 @@ import org.koin.core.annotation.KoinExperimentalAPI
 class App : Application() {
   private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   private val metadataCache: VideoMetadataCacheRepository by inject()
+  private val appearancePreferences: AppearancePreferences by inject()
 
   override fun onCreate() {
     super.onCreate()
@@ -50,6 +54,12 @@ class App : Application() {
       runCatching {
         triggerMediaScanOnLaunch()
       }
+    }
+
+    // Create notification channel and schedule periodic announcement sync if enabled
+    AnnouncementNotificationHelper.createNotificationChannel(this)
+    if (appearancePreferences.announcementsEnabled.get()) {
+      AnnouncementWorker.schedulePeriodic(this)
     }
   }
 

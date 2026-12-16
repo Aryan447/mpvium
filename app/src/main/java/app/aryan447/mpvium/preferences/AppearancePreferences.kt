@@ -62,6 +62,8 @@ class AppearancePreferences(
     )
   val onboardingCompleted = preferenceStore.getBoolean("onboarding_completed", false)
   val lastSeenChangelogVersion = preferenceStore.getString("last_seen_changelog_version", "")
+  val announcementsEnabled = preferenceStore.getBoolean("announcements_enabled", true)
+  val seenAnnouncementIds = preferenceStore.getStringSet("seen_announcement_ids", emptySet())
   val unlimitedNameLines = preferenceStore.getBoolean("unlimited_name_lines", false)
   val playerButtonsBackground = preferenceStore.getBoolean("player_buttons_background", false)
   @Deprecated("Use playerButtonsBackground instead")

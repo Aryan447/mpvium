@@ -29,6 +29,11 @@ android {
 
     buildConfigField("String", "GIT_SHA", "\"${getCommitSha()}\"")
     buildConfigField("int", "GIT_COUNT", getCommitCount())
+    buildConfigField(
+      "String",
+      "ANNOUNCEMENTS_GIST_URL",
+      "\"https://gist.githubusercontent.com/aryan447/<GIST_ID>/raw/announcements.json\""
+    )
   }
 
   flavorDimensions += "distribution"
@@ -248,6 +253,7 @@ dependencies {
 
   implementation(libs.seeker)
   implementation(libs.compose.prefs)
+  implementation(libs.androidx.work.runtime.ktx)
 
   implementation(libs.accompanist.permissions)
 

@@ -1167,4 +1167,15 @@
   <string name="pref_playback_engine_mpv_summary">Always use libmpv (mpv.conf, Lua scripts, shaders, ASS/SSA)</string>
   <string name="pref_playback_engine_media3">Media3 (Native)</string>
   <string name="pref_playback_engine_media3_summary">Always use Android Media3 / ExoPlayer for hardware Dolby Vision and HDR</string>
+
+  <!-- Announcements & Notifications -->
+  <string name="announcement_channel_name">Announcements &amp; Updates</string>
+  <string name="announcement_channel_description">Occasional news, release highlights, and update notices from mpvium</string>
+  <string name="pref_announcements_section">Announcements</string>
+  <string name="pref_announcements_title">Announcement notifications</string>
+  <string name="pref_announcements_summary_enabled">Check periodically for new announcements</string>
+  <string name="pref_announcements_summary_in_app">Shown in-app on launch (system notifications disabled)</string>
+  <string name="pref_announcements_summary_disabled">Disabled</string>
+  <string name="announcement_dialog_open">Open</string>
+  <string name="announcement_dialog_dismiss">Dismiss</string>
 </resources>
