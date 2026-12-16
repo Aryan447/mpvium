@@ -69,7 +69,7 @@ class AppearancePreferences(
   val announcementsEnabled = preferenceStore.getBoolean("announcements_enabled", true)
   val notificationCheckInterval = preferenceStore.getEnum(
     "notification_check_interval",
-    NotificationCheckInterval.Every12Hours,
+    NotificationCheckInterval.Every6Hours,
   )
   val seenAnnouncementIds = preferenceStore.getStringSet("seen_announcement_ids", emptySet())
 

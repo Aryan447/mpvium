@@ -1049,7 +1049,7 @@ object SearchablePreferences {
             add(SearchablePreference(
                 key = "about.notification_interval",
                 titleRes = R.string.pref_notifications_interval_title,
-                summaryRes = R.string.pref_notifications_interval_12h,
+                summaryRes = R.string.pref_notifications_interval_6h,
                 keywords = listOf("notifications", "frequency", "interval", "6 hours", "12 hours", "24 hours", "never", "schedule"),
                 category = "About",
                 screen = AboutScreen,

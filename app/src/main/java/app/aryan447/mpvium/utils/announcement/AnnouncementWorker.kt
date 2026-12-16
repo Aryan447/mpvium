@@ -80,7 +80,7 @@ class AnnouncementWorker(
 
     fun schedulePeriodic(
       context: Context,
-      interval: NotificationCheckInterval = NotificationCheckInterval.Every12Hours,
+      interval: NotificationCheckInterval = NotificationCheckInterval.Every6Hours,
     ) {
       if (interval == NotificationCheckInterval.Never) {
         cancel(context)
