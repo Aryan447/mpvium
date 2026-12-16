@@ -38,6 +38,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -98,6 +99,7 @@ import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.utils.announcement.AnnouncementNotificationHelper
 import app.aryan447.mpvium.utils.announcement.AnnouncementWorker
+import app.aryan447.mpvium.utils.announcement.NotificationCheckInterval
 import app.aryan447.mpvium.utils.update.UpdateViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -529,6 +531,7 @@ object AboutScreen : Screen {
 
           val isTv = LocalIsTv.current
           val announcementsEnabled by appearancePreferences.announcementsEnabled.collectAsState()
+          val notificationInterval by appearancePreferences.notificationCheckInterval.collectAsState()
           var hasNotificationPermission by remember {
             mutableStateOf(AnnouncementNotificationHelper.hasNotificationPermission(context))
           }
@@ -541,11 +544,18 @@ object AboutScreen : Screen {
           PreferenceSectionHeader(title = stringResource(R.string.pref_announcements_section))
           PreferenceCard {
             HapticSwitchPreference(
-              value = announcementsEnabled,
+              value = announcementsEnabled && notificationInterval != NotificationCheckInterval.Never,
               onValueChange = { enabled ->
                 appearancePreferences.announcementsEnabled.set(enabled)
                 if (enabled) {
-                  AnnouncementWorker.schedulePeriodic(context)
+                  val targetInterval = if (notificationInterval == NotificationCheckInterval.Never) {
+                    NotificationCheckInterval.Every12Hours.also {
+                      appearancePreferences.notificationCheckInterval.set(it)
+                    }
+                  } else {
+                    notificationInterval
+                  }
+                  AnnouncementWorker.schedulePeriodic(context, targetInterval)
                   if (!isTv &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     !AnnouncementNotificationHelper.hasNotificationPermission(context)
@@ -567,7 +577,8 @@ object AboutScreen : Screen {
               },
               summary = {
                 val summaryRes = when {
-                  !announcementsEnabled -> R.string.pref_announcements_summary_disabled
+                  !announcementsEnabled || notificationInterval == NotificationCheckInterval.Never ->
+                    R.string.pref_announcements_summary_disabled
                   isTv || !hasNotificationPermission -> R.string.pref_announcements_summary_in_app
                   else -> R.string.pref_announcements_summary_enabled
                 }
@@ -577,6 +588,46 @@ object AboutScreen : Screen {
                   color = cs.onSurfaceVariant,
                 )
               },
+            )
+
+            PreferenceDivider()
+
+            ExpressiveListPreference(
+              value = notificationInterval,
+              onValueChange = { selected ->
+                appearancePreferences.notificationCheckInterval.set(selected)
+                if (selected == NotificationCheckInterval.Never) {
+                  appearancePreferences.announcementsEnabled.set(false)
+                  AnnouncementWorker.cancel(context)
+                } else {
+                  appearancePreferences.announcementsEnabled.set(true)
+                  AnnouncementWorker.schedulePeriodic(context, selected)
+                  if (!isTv &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    !AnnouncementNotificationHelper.hasNotificationPermission(context)
+                  ) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                  }
+                }
+              },
+              values = NotificationCheckInterval.entries,
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.Schedule) },
+              title = {
+                Text(
+                  text = stringResource(R.string.pref_notifications_interval_title),
+                  style = MaterialTheme.typography.titleMedium,
+                  fontWeight = FontWeight.SemiBold,
+                  color = cs.onSurface,
+                )
+              },
+              summary = {
+                Text(
+                  text = stringResource(notificationInterval.titleRes),
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = cs.onSurfaceVariant,
+                )
+              },
+              valueToText = { AnnotatedString(context.getString(it.titleRes)) },
             )
           }
 

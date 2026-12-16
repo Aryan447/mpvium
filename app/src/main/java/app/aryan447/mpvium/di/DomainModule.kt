@@ -15,6 +15,7 @@ import app.aryan447.mpvium.repository.wyzie.SubsourceProvider
 import app.aryan447.mpvium.repository.wyzie.SubtitleSites
 import app.aryan447.mpvium.repository.wyzie.WyzieSearchRepository
 import app.aryan447.mpvium.utils.announcement.AnnouncementRepository
+import app.aryan447.mpvium.utils.announcement.EpisodeReleaseChecker
 import okhttp3.OkHttpClient
 import org.koin.dsl.module
 import org.koin.android.ext.koin.androidContext
@@ -43,4 +44,5 @@ val domainModule = module {
     single { AudioRepository(androidContext(), get()) }
     single { AudioCollectionsRepository(androidContext(), get(), get(), get(), getOrNull()) }
     single { AnnouncementRepository(get()) }
+    single { EpisodeReleaseChecker(get(), get()) }
 }
