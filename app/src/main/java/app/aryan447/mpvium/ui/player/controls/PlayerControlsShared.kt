@@ -838,13 +838,8 @@ fun RenderPlayerButton(
                 fillColor = colors.controlFill,
                 borderColor = colors.controlBorder,
                 iconTint = if (isModern) ModernChrome.glyph else colors.controlIconContent,
-              ) {
-                if (hasPoints) {
-                  viewModel.clearABLoop()
-                } else {
-                  viewModel.toggleABLoopExpanded()
-                }
-              }
+                onClick = viewModel::clearABLoopOrCollapsePanel
+              )
 
               ABLoopPointButton(
                 label = "B",

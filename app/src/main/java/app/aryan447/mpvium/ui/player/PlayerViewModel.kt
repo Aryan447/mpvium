@@ -3609,6 +3609,18 @@ class PlayerViewModel(
     }
   }
 
+  /**
+   * Calls [clearABLoop] and collapses the panel if no points were set;
+   * unconditional clear also resets preset-created mpv loops
+   * see https://github.com/Aryan447/mpvium/pull/309#discussion_r4918501914
+   * and https://github.com/Aryan447/mpvium/pull/309#discussion_r4918501940
+   */
+  fun clearABLoopOrCollapsePanel() {
+    val hasPoints = _abLoopA.value != null || _abLoopB.value != null
+    clearABLoop()
+    if (!hasPoints) toggleABLoopExpanded()
+  }
+
   // ==================== Mirroring ====================
 
   fun toggleMirroring() {
