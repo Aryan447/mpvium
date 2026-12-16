@@ -51,6 +51,8 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -143,6 +145,7 @@ import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalDetailPaneBack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
+import app.aryan447.mpvium.utils.announcement.EpisodeSubscription
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
 import app.aryan447.mpvium.utils.media.MediaUtils
 import app.aryan447.mpvium.utils.media.VideoWatchStatusOps
@@ -177,6 +180,10 @@ data class SeriesDetailScreen(
     val spoilerFreeGlobal by appearancePreferences.spoilerFreeShowMode.collectAsState()
     val spoilerFreeOverrides by appearancePreferences.spoilerFreeSeriesOverrides.collectAsState()
     val motionPreviewEnabled by appearancePreferences.motionPreviewEnabled.collectAsState()
+    val episodeSubscriptions by appearancePreferences.episodeSubscriptions.collectAsState()
+    val isSubscribedToEpisodes = remember(episodeSubscriptions, seriesId) {
+      episodeSubscriptions.any { it.seriesId == seriesId }
+    }
     val isSpoilerFree = remember(spoilerFreeGlobal, spoilerFreeOverrides, seriesId) {
       appearancePreferences.isSpoilerFreeForSeries(seriesId)
     }
@@ -444,6 +451,60 @@ data class SeriesDetailScreen(
                   },
                 )
                 if (!isCustomSeries) {
+                  DropdownMenuItem(
+                    text = {
+                      Text(
+                        stringResource(
+                          if (isSubscribedToEpisodes) {
+                            R.string.series_notify_unsubscribe
+                          } else {
+                            R.string.series_notify_subscribe
+                          },
+                        ),
+                      )
+                    },
+                    trailingIcon = {
+                      Icon(
+                        if (isSubscribedToEpisodes) {
+                          Icons.Outlined.NotificationsActive
+                        } else {
+                          Icons.Outlined.NotificationsNone
+                        },
+                        contentDescription = null,
+                      )
+                    },
+                    onClick = {
+                      menuExpanded = false
+                      if (isSubscribedToEpisodes) {
+                        appearancePreferences.unsubscribeFromSeries(seriesId)
+                        android.widget.Toast.makeText(
+                          context,
+                          context.getString(R.string.series_notify_unsubscribed_toast, currentSeries.title),
+                          android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                      } else {
+                        val allEps = currentSeries.seasons.values.flatten()
+                        val maxSeason = allEps.maxOfOrNull { it.seasonNumber ?: 1 } ?: 1
+                        val maxEpisode = allEps
+                          .filter { (it.seasonNumber ?: 1) == maxSeason }
+                          .maxOfOrNull { it.episodeNumber ?: 0 } ?: 0
+                        appearancePreferences.subscribeToSeries(
+                          EpisodeSubscription(
+                            seriesId = seriesId,
+                            title = currentSeries.originalTitle ?: currentSeries.title,
+                            tmdbId = currentSeries.tmdbId,
+                            lastNotifiedSeason = maxSeason,
+                            lastNotifiedEpisode = maxEpisode,
+                          ),
+                        )
+                        android.widget.Toast.makeText(
+                          context,
+                          context.getString(R.string.series_notify_subscribed_toast, currentSeries.title),
+                          android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                      }
+                    },
+                  )
                   DropdownMenuItem(
                     text = { Text(stringResource(R.string.fix_match)) },
                     trailingIcon = {

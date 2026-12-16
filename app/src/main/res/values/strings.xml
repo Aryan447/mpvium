@@ -1178,4 +1178,21 @@
   <string name="pref_announcements_summary_disabled">Disabled</string>
   <string name="announcement_dialog_open">Open</string>
   <string name="announcement_dialog_dismiss">Dismiss</string>
+  <string name="pref_notifications_interval_title">Check frequency</string>
+  <string name="pref_notifications_interval_6h">Every 6 hours</string>
+  <string name="pref_notifications_interval_12h">Every 12 hours</string>
+  <string name="pref_notifications_interval_24h">Every 24 hours</string>
+  <string name="pref_notifications_interval_never">Never</string>
+  <string name="home_notifications">Notifications</string>
+  <string name="notifications_title">Notifications</string>
+  <string name="notifications_clear_all">Clear all</string>
+  <string name="notifications_empty_title">No notifications</string>
+  <string name="notifications_empty_subtitle">Recent announcements, updates, and subscribed episode alerts will appear here until you delete them.</string>
+  <string name="notifications_delete_item">Delete notification</string>
+  <string name="notifications_subscribed_shows">Subscribed shows</string>
+  <string name="notifications_unsubscribe">Unsubscribe</string>
+  <string name="series_notify_subscribe">Notify for new episodes</string>
+  <string name="series_notify_unsubscribe">Unsubscribe from episode alerts</string>
+  <string name="series_notify_subscribed_toast">Subscribed to new episode alerts for %1$s</string>
+  <string name="series_notify_unsubscribed_toast">Unsubscribed from episode alerts for %1$s</string>
 </resources>

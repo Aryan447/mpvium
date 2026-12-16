@@ -52,6 +52,9 @@ import app.aryan447.mpvium.utils.announcement.Announcement
 import app.aryan447.mpvium.utils.announcement.AnnouncementDialog
 import app.aryan447.mpvium.utils.announcement.AnnouncementNotificationHelper
 import app.aryan447.mpvium.utils.announcement.AnnouncementRepository
+import app.aryan447.mpvium.utils.announcement.EpisodeReleaseChecker
+import app.aryan447.mpvium.utils.announcement.NotificationCheckInterval
+import app.aryan447.mpvium.utils.announcement.NotificationItem
 import app.aryan447.mpvium.utils.update.UpdateDialog
 import app.aryan447.mpvium.utils.update.UpdateViewModel
 import androidx.core.net.toUri
@@ -80,6 +83,7 @@ class MainActivity : AppCompatActivity() {
   private val appearancePreferences by inject<AppearancePreferences>()
   private val networkRepository by inject<NetworkRepository>()
   private val announcementRepository by inject<AnnouncementRepository>()
+  private val episodeReleaseChecker by inject<EpisodeReleaseChecker>()
 
   // Create a coroutine scope tied to the activity lifecycle
   private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -270,27 +274,47 @@ class MainActivity : AppCompatActivity() {
     val downloadProgress by (updateViewModel?.downloadProgress ?: MutableStateFlow(0f)).collectAsState()
     val isTv = remember { app.aryan447.mpvium.utils.DeviceUtils.isTv(context) }
     val announcementsEnabled by appearancePreferences.announcementsEnabled.collectAsState()
+    val notificationInterval by appearancePreferences.notificationCheckInterval.collectAsState()
     var pendingAnnouncements by remember { mutableStateOf<List<Announcement>>(emptyList()) }
 
-    LaunchedEffect(onboardingCompleted, announcementsEnabled) {
-      if (!onboardingCompleted || !announcementsEnabled) return@LaunchedEffect
+    LaunchedEffect(onboardingCompleted, announcementsEnabled, notificationInterval) {
+      if (!onboardingCompleted || !announcementsEnabled || notificationInterval == NotificationCheckInterval.Never) {
+        return@LaunchedEffect
+      }
       val seenIds = appearancePreferences.seenAnnouncementIds.get()
       val eligible = announcementRepository.filterEligible(
         announcements = announcementRepository.fetchAnnouncements(),
         seenIds = seenIds,
       )
-      if (eligible.isEmpty()) return@LaunchedEffect
+      val episodeAlerts = runCatching { episodeReleaseChecker.checkForNewEpisodes() }.getOrDefault(emptyList())
+
+      val inboxItems = eligible.map {
+        NotificationItem(
+          id = it.id,
+          title = it.title,
+          body = it.body,
+          type = it.type,
+          url = it.url,
+        )
+      } + episodeAlerts.map { it.notificationItem }
+
+      if (inboxItems.isNotEmpty()) {
+        appearancePreferences.addNotificationsToInbox(inboxItems)
+      }
+
+      val allAlerts = eligible + episodeAlerts.map { it.announcement }
+      if (allAlerts.isEmpty()) return@LaunchedEffect
 
       if (!isTv && AnnouncementNotificationHelper.hasNotificationPermission(context)) {
-        val postedIds = eligible
-          .filter { AnnouncementNotificationHelper.postNotification(context, it) }
+        val postedAnnouncementIds = allAlerts
+          .filter { AnnouncementNotificationHelper.postNotification(context, it) && it.type != NotificationItem.TYPE_EPISODE }
           .map { it.id }
           .toSet()
-        if (postedIds.isNotEmpty()) {
-          appearancePreferences.seenAnnouncementIds.set(seenIds + postedIds)
+        if (postedAnnouncementIds.isNotEmpty()) {
+          appearancePreferences.seenAnnouncementIds.set(seenIds + postedAnnouncementIds)
         }
       } else {
-        pendingAnnouncements = eligible
+        pendingAnnouncements = allAlerts
       }
     }
 

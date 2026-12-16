@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.outlined.NewReleases
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -129,6 +130,7 @@ import app.aryan447.mpvium.ui.browser.LocalNavigationBarHeight
 import app.aryan447.mpvium.ui.browser.dialogs.MarkAsDialog
 import app.aryan447.mpvium.ui.browser.states.EmptyState
 import app.aryan447.mpvium.ui.browser.videolist.VideoListScreen
+import app.aryan447.mpvium.ui.notifications.NotificationsScreen
 import app.aryan447.mpvium.ui.preferences.PreferencesScreen
 import app.aryan447.mpvium.ui.audio.AudioPlayerLauncher
 import app.aryan447.mpvium.ui.streaming.components.ContinueListeningRow
@@ -199,6 +201,8 @@ object StreamingHomeScreen : Screen {
     var showChangelogSheet by remember { mutableStateOf(false) }
     val onboardingCompleted by appearancePreferences.onboardingCompleted.collectAsState()
     val lastSeenChangelogVersion by appearancePreferences.lastSeenChangelogVersion.collectAsState()
+    val notificationInbox by appearancePreferences.notificationInbox.collectAsState()
+    val hasUnreadNotifications = notificationInbox.any { !it.isRead }
     val currentAppVersion = remember {
       app.aryan447.mpvium.BuildConfig.VERSION_NAME.substringBefore('-')
     }
@@ -947,7 +951,7 @@ object StreamingHomeScreen : Screen {
                 ),
                 color = if (isHeroShowing) Color.White else MaterialTheme.colorScheme.onSurface,
               )
-              if (hasUnseenChangelog) {
+              if (hasUnseenChangelog || hasUnreadNotifications) {
                 Spacer(modifier = Modifier.width(6.dp))
                 Box(
                   modifier = Modifier
@@ -1023,8 +1027,31 @@ object StreamingHomeScreen : Screen {
                 DropdownMenuItem(
                   text = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                      Text(stringResource(R.string.home_notifications))
+                      if (hasUnreadNotifications) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Box(
+                          modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        )
+                      }
+                    }
+                  },
+                  trailingIcon = {
+                    Icon(Icons.Outlined.Notifications, contentDescription = null)
+                  },
+                  onClick = {
+                    homeMenuExpanded = false
+                    backstack.add(NotificationsScreen)
+                  },
+                )
+                DropdownMenuItem(
+                  text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                       Text(stringResource(R.string.home_whats_new))
-                      if (hasUnseenChangelog) {
+                      if (hasUnseenChangelog || hasUnreadNotifications) {
                         Spacer(modifier = Modifier.width(6.dp))
                         Box(
                           modifier = Modifier

@@ -59,7 +59,7 @@ class App : Application() {
     // Create notification channel and schedule periodic announcement sync if enabled
     AnnouncementNotificationHelper.createNotificationChannel(this)
     if (appearancePreferences.announcementsEnabled.get()) {
-      AnnouncementWorker.schedulePeriodic(this)
+      AnnouncementWorker.schedulePeriodic(this, appearancePreferences.notificationCheckInterval.get())
     }
   }
 
