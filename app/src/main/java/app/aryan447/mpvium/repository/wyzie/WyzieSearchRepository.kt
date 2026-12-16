@@ -1121,7 +1121,7 @@ class WyzieSearchRepository(
     }
 
     suspend fun resolveTmdbIdForSeries(title: String): Int? = withContext(Dispatchers.IO) {
-        val cleaned = cleanQueryTitle(title)
+        val cleaned = title.trim()
         if (cleaned.isBlank()) return@withContext null
         runCatching { tmdbSearch(cleaned).firstOrNull()?.id }.getOrNull()
     }
