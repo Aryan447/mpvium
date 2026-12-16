@@ -75,7 +75,7 @@ fun StreamQualitySheet(
   }
 
   if (onSelectMedia3Track != null && media3Tracks.size > 1) {
-    val activeTrack = media3Tracks.firstOrNull { it.selected }
+    val activeTrack = media3Tracks.firstOrNull { it.selected == true }
     val activeTrackHeight = activeTrack?.demuxH?.toInt()?.takeIf { it > 0 }
     val sortedTracks = remember(media3Tracks) {
       media3Tracks.sortedWith(
@@ -114,7 +114,7 @@ fun StreamQualitySheet(
               trackId = track.id,
               title = title,
               subtitle = details,
-              isSelected = !isMedia3AutoQuality && track.selected,
+              isSelected = !isMedia3AutoQuality && track.selected == true,
             ),
           )
         }
