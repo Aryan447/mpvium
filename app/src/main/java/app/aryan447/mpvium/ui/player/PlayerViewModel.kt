@@ -3610,10 +3610,9 @@ class PlayerViewModel(
   }
 
   /**
-   * Calls [clearABLoop] and collapses the panel if no points were set;
-   * unconditional clear also resets preset-created mpv loops
-   * see https://github.com/Aryan447/mpvium/pull/309#discussion_r4918501914
-   * and https://github.com/Aryan447/mpvium/pull/309#discussion_r4918501940
+   * Clears A-B loop points and collapses the panel if none were set.
+   * Reads the live state directly to avoid stale-capture races on rapid taps, and calls
+   * [clearABLoop] unconditionally so loops created via custom-button presets are also cleared.
    */
   fun clearABLoopOrCollapsePanel() {
     val hasPoints = _abLoopA.value != null || _abLoopB.value != null
