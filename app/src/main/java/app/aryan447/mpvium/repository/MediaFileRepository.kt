@@ -343,7 +343,9 @@ object MediaFileRepository {
 
         // Get videos in current directory
         val videos = VideoScanUtils.getVideosInFolder(context, path)
+        val seenPaths = HashSet<String>(videos.size)
         videos.forEach { video ->
+          seenPaths.add(video.path)
           items.add(
             FileSystemItem.VideoFile(
               name = video.displayName,
@@ -352,6 +354,47 @@ object MediaFileRepository {
               video = video,
             ),
           )
+        }
+
+        // Also include local playlist files (.m3u, .m3u8) in the built-in file manager
+        directory.listFiles()?.forEach { file ->
+          if (file.isFile && FileTypeUtils.isPlaylistFile(file) && seenPaths.add(file.absolutePath)) {
+            val filePath = file.absolutePath
+            val fileSize = file.length()
+            val lastModSec = file.lastModified() / 1000L
+            val ext = file.extension.lowercase(Locale.getDefault())
+            val mimeType = if (ext == "m3u8") "application/vnd.apple.mpegurl" else "audio/x-mpegurl"
+            val playlistVideo = Video(
+              id = filePath.hashCode().toLong(),
+              title = file.nameWithoutExtension,
+              displayName = file.name,
+              path = filePath,
+              uri = Uri.fromFile(file),
+              duration = 0L,
+              durationFormatted = "",
+              size = fileSize,
+              sizeFormatted = formatFileSize(fileSize),
+              dateModified = lastModSec,
+              dateAdded = lastModSec,
+              mimeType = mimeType,
+              bucketId = path,
+              bucketDisplayName = directory.name,
+              width = 0,
+              height = 0,
+              fps = 0f,
+              resolution = "",
+              hasEmbeddedSubtitles = false,
+              subtitleCodec = "",
+            )
+            items.add(
+              FileSystemItem.VideoFile(
+                name = file.name,
+                path = filePath,
+                lastModified = file.lastModified(),
+                video = playlistVideo,
+              ),
+            )
+          }
         }
 
         Result.success(items)

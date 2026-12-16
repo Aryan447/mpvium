@@ -536,6 +536,9 @@ class PlayerViewModel(
   private val _youtubeQualitySwitchRequest = MutableSharedFlow<StreamQuality>(extraBufferCapacity = 1)
   val youtubeQualitySwitchRequest: SharedFlow<StreamQuality> = _youtubeQualitySwitchRequest.asSharedFlow()
 
+  private val _isMedia3AutoQuality = MutableStateFlow(true)
+  val isMedia3AutoQuality: StateFlow<Boolean> = _isMedia3AutoQuality.asStateFlow()
+
   fun updateStreamSourceState(
     isYouTube: Boolean,
     isNetwork: Boolean,
@@ -564,9 +567,69 @@ class PlayerViewModel(
     }
   }
 
+  fun selectMedia3VideoTrack(trackId: Int?) {
+    val media3 = Media3PlayerHolder.current ?: return
+    if (trackId == null) {
+      media3.clearVideoQualityOverride()
+      _isMedia3AutoQuality.value = true
+      _currentStreamQuality.value = StreamQuality.Auto
+      val qualityLabel = host.context.getString(StreamQuality.Auto.titleRes)
+      playerUpdate.update {
+        PlayerUpdates.ShowText(host.context.getString(R.string.player_quality_changed, qualityLabel))
+      }
+      return
+    }
+
+    val track = videoTracks.value.firstOrNull { it.id == trackId } ?: return
+    media3.selectTrack(trackId)
+    _isMedia3AutoQuality.value = false
+    val heightLabel = track.demuxH?.takeIf { it > 0 }?.let { "${it}p" }
+      ?: track.title?.takeIf { it.isNotBlank() }
+      ?: "Track ${track.id}"
+    playerUpdate.update {
+      PlayerUpdates.ShowText(host.context.getString(R.string.player_quality_changed, heightLabel))
+    }
+  }
+
   fun applyVideoTrackQuality(quality: StreamQuality) {
     val tracks = videoTracks.value
     if (tracks.size <= 1) return
+
+    val media3 = Media3PlayerHolder.current
+    if (media3 != null && isMedia3Active.value) {
+      if (quality == StreamQuality.Auto) {
+        media3.clearVideoQualityOverride()
+        _isMedia3AutoQuality.value = true
+        return
+      }
+      _isMedia3AutoQuality.value = false
+      val tracksWithHeight = tracks.filter { (it.demuxH ?: 0L) > 0L }
+      val chosen = when {
+        quality == StreamQuality.Highest && tracksWithHeight.isNotEmpty() ->
+          tracksWithHeight.maxWithOrNull(compareBy<TrackNode> { it.demuxH ?: 0L }.thenBy { it.demuxBitrate ?: it.hlsBitrate ?: 0L })
+        quality == StreamQuality.Highest ->
+          tracks.maxByOrNull { it.demuxBitrate ?: it.hlsBitrate ?: 0L }
+        tracksWithHeight.isNotEmpty() -> {
+          val maxHeight = quality.maxHeight ?: return
+          val withinCap = tracksWithHeight.filter { (it.demuxH ?: 0L) <= maxHeight }
+          if (withinCap.isNotEmpty()) {
+            if (quality == StreamQuality.DataSaver) {
+              withinCap.maxWithOrNull(compareBy<TrackNode> { it.demuxH ?: 0L }.thenBy { -(it.demuxBitrate ?: it.hlsBitrate ?: 0L) })
+            } else {
+              withinCap.maxWithOrNull(compareBy<TrackNode> { it.demuxH ?: 0L }.thenBy { it.demuxBitrate ?: it.hlsBitrate ?: 0L })
+            }
+          } else {
+            tracksWithHeight.minWithOrNull(compareBy<TrackNode> { it.demuxH ?: Long.MAX_VALUE }.thenBy { it.demuxBitrate ?: it.hlsBitrate ?: 0L })
+          }
+        }
+        quality == StreamQuality.DataSaver ->
+          tracks.minByOrNull { it.demuxBitrate ?: it.hlsBitrate ?: Long.MAX_VALUE }
+        else ->
+          tracks.maxByOrNull { it.demuxBitrate ?: it.hlsBitrate ?: 0L }
+      }
+      chosen?.let { media3.selectTrack(it.id) }
+      return
+    }
 
     if (quality == StreamQuality.Auto) {
       MpvPlayer.mpv.setPropertyString("vid", "auto")
@@ -3134,9 +3197,11 @@ class PlayerViewModel(
   fun hasPlaylistSupport(): Boolean {
     val activity = host as? PlayerActivity ?: return false
     if (activity.playlist.isEmpty()) return false
-    // A YouTube playlist always gets transport controls; folder playlists
+    // YouTube and M3U playlists always get transport controls; folder playlists
     // still depend on the playlist mode setting.
-    return playerPreferences.playlistMode.get() || activity.isCurrentPlaylistYouTube()
+    return playerPreferences.playlistMode.get() ||
+      activity.isCurrentPlaylistYouTube() ||
+      activity.isCurrentPlaylistM3U()
   }
 
   fun getPlaylistInfo(): String? {

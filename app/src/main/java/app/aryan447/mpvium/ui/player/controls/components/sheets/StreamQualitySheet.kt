@@ -35,9 +35,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.ui.player.StreamQuality
+import app.aryan447.mpvium.ui.player.TrackNode
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import kotlinx.collections.immutable.toImmutableList
+
+private data class Media3QualityOption(
+  val trackId: Int?, // null = Auto
+  val title: String,
+  val subtitle: String? = null,
+  val isSelected: Boolean = false,
+)
 
 @Composable
 fun StreamQualitySheet(
@@ -48,6 +56,9 @@ fun StreamQualitySheet(
   availableHeights: List<Int> = emptyList(),
   activeHeight: Int? = null,
   hasMultipleQualities: Boolean = true,
+  media3Tracks: List<TrackNode> = emptyList(),
+  isMedia3AutoQuality: Boolean = true,
+  onSelectMedia3Track: ((Int?) -> Unit)? = null,
 ) {
   val isTv = LocalIsTv.current
   val initialFocusRequester = remember { FocusRequester() }
@@ -61,6 +72,94 @@ fun StreamQualitySheet(
       } catch (_: Exception) {
       }
     }
+  }
+
+  if (onSelectMedia3Track != null && media3Tracks.size > 1) {
+    val activeTrack = media3Tracks.firstOrNull { it.selected }
+    val activeTrackHeight = activeTrack?.demuxH?.toInt()?.takeIf { it > 0 }
+    val sortedTracks = remember(media3Tracks) {
+      media3Tracks.sortedWith(
+        compareByDescending<TrackNode> { it.demuxH ?: 0L }
+          .thenByDescending { it.demuxBitrate ?: 0L },
+      )
+    }
+    val options = remember(sortedTracks, isMedia3AutoQuality, activeTrackHeight) {
+      buildList {
+        add(
+          Media3QualityOption(
+            trackId = null,
+            title = "Auto",
+            subtitle = activeTrackHeight?.let { "Currently ${it}p" },
+            isSelected = isMedia3AutoQuality,
+          ),
+        )
+        sortedTracks.forEach { track ->
+          val height = track.demuxH?.takeIf { it > 0 }
+          val fps = track.demuxFps?.takeIf { it > 0.0 }?.toInt()
+          val bitrateMbps = track.demuxBitrate?.takeIf { it > 0 }?.let {
+            String.format(java.util.Locale.US, "%.1f Mbps", it / 1_000_000.0)
+          }
+          val title = when {
+            height != null && fps != null && fps > 35 -> "${height}p${fps}"
+            height != null -> "${height}p"
+            !track.title.isNullOrBlank() -> track.title
+            else -> "Track ${track.id}"
+          }
+          val details = listOfNotNull(
+            if (track.demuxW != null && track.demuxH != null) "${track.demuxW}x${track.demuxH}" else null,
+            bitrateMbps,
+          ).joinToString(" • ").ifEmpty { null }
+          add(
+            Media3QualityOption(
+              trackId = track.id,
+              title = title,
+              subtitle = details,
+              isSelected = !isMedia3AutoQuality && track.selected,
+            ),
+          )
+        }
+      }.toImmutableList()
+    }
+
+    GenericTracksSheet(
+      tracks = options,
+      onDismissRequest = onDismissRequest,
+      header = {
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+              horizontal = MaterialTheme.spacing.medium,
+              vertical = MaterialTheme.spacing.small,
+            ),
+          verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+        ) {
+          Text(
+            text = stringResource(R.string.player_quality_title),
+            style = MaterialTheme.typography.titleLarge,
+          )
+        }
+      },
+      track = { option ->
+        StreamQualityRow(
+          title = option.title,
+          subtitle = option.subtitle,
+          isSelected = option.isSelected,
+          enabled = true,
+          onClick = {
+            onSelectMedia3Track(option.trackId)
+            onDismissRequest()
+          },
+          modifier = if (option.isSelected) {
+            Modifier.focusRequester(initialFocusRequester)
+          } else {
+            Modifier
+          },
+        )
+      },
+      modifier = modifier,
+    )
+    return
   }
 
   GenericTracksSheet(

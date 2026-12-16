@@ -51,6 +51,9 @@
 - Added an optional Precise volume setting (on by default) under Player → Gestures so touch gestures can adjust volume in 1% steps while hardware volume buttons keep using system volume steps.
 - A unified slider to configure the player controls auto-hide delay, including a "Never" option to keep controls visible until manually toggled.
 - Added **Glow** style option for the player seekbar, volume slider, and brightness slider with a luminous gradient fill, soft bloom, and glowing tip.
+- Added local `.m3u` and `.m3u8` playlist file visibility and search in the built-in file manager.
+- Added Media3 pipe (`|`) URL parameter parsing for HTTP headers (`Cookie`, `Referer`, `Origin`, `User-Agent`) and ClearKey DRM (`drmScheme=clearkey&drmLicense=<KID>:<KEY>`), automatically routing pipe-parameter streams to Media3.
+- Added an in-player video quality selector button and resolution picker (Auto, 1080p, 720p, 540p, etc.) in Media3 controls for multi-quality `.m3u8` and `.mpd` streams.
 - Added **Show title logo in player** setting under Settings → Player (off by default) to replace the player title text with the show or movie's official logo.
 
 ### Changed
@@ -88,4 +91,5 @@
 - Fixed the Movie and Series Detail hero gradient turning into a washed-out light-grey fog, tightened its height to keep artwork clear, and fixed the MORE/LESS synopsis pill overlapping text.
 - Fixed a crash when tapping or using gestures on the video while playing with the Media3 decoder.
 - Fixed hero ratings showing when **Show poster ratings** is disabled, fixed official title logo fetching, and fixed the MediaInfo preview sheet requiring two swipes to dismiss.
+- Fixed local `.m3u` playlist playback by parsing playlist entries, `#EXTINF` titles, and UTF-8 BOMs directly into the player queue instead of passing raw playlist files to the decoder.
 - Fixed Media3 seekbar scrubbing flashing a loading indicator on every drag frame and triggering transient Source errors.

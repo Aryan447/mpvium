@@ -262,6 +262,13 @@ fun BottomPlayerControlsPortrait(
   viewModel: PlayerViewModel,
   activity: PlayerActivity,
 ) {
+  val isMedia3Active by viewModel.isMedia3Active.collectAsState()
+  val videoTracks by viewModel.videoTracks.collectAsState()
+  val effectiveButtons = if (isMedia3Active && videoTracks.size > 1 && PlayerButton.STREAM_QUALITY !in buttons) {
+    listOf(PlayerButton.STREAM_QUALITY) + buttons
+  } else {
+    buttons
+  }
   Row(
     modifier = Modifier
       .fillMaxWidth()
@@ -271,7 +278,7 @@ fun BottomPlayerControlsPortrait(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     ControlsGroup {
-      buttons.forEach { button ->
+      effectiveButtons.forEach { button ->
         RenderPlayerButton(
           button = button,
           chapters = chapters,
