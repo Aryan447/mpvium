@@ -53,6 +53,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -145,7 +146,12 @@ import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalDetailPaneBack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
+import app.aryan447.mpvium.utils.announcement.EpisodeReleaseChecker
 import app.aryan447.mpvium.utils.announcement.EpisodeSubscription
+import app.aryan447.mpvium.repository.wyzie.WyzieEpisode
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
 import app.aryan447.mpvium.utils.media.MediaUtils
 import app.aryan447.mpvium.utils.media.VideoWatchStatusOps
@@ -174,6 +180,7 @@ data class SeriesDetailScreen(
     val artworkStore = koinInject<StreamingArtworkStore>()
     val introSkipRepository = koinInject<IntroSkipRepository>()
     val appearancePreferences = koinInject<AppearancePreferences>()
+    val episodeReleaseChecker = koinInject<EpisodeReleaseChecker>()
     val browserPreferences = koinInject<BrowserPreferences>()
     val showDetailPoster by appearancePreferences.showDetailPoster.collectAsState()
     val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
@@ -184,6 +191,7 @@ data class SeriesDetailScreen(
     val isSubscribedToEpisodes = remember(episodeSubscriptions, seriesId) {
       episodeSubscriptions.any { it.seriesId == seriesId }
     }
+    var upcomingEpisode by remember(seriesId) { mutableStateOf<WyzieEpisode?>(null) }
     val isSpoilerFree = remember(spoilerFreeGlobal, spoilerFreeOverrides, seriesId) {
       appearancePreferences.isSpoilerFreeForSeries(seriesId)
     }
@@ -611,6 +619,23 @@ data class SeriesDetailScreen(
             )
           }
         }
+        LaunchedEffect(seriesId, currentSeries.tmdbId, currentSeries.title, isCustomSeries) {
+          if (!isCustomSeries) {
+            val allEps = currentSeries.seasons.values.flatten()
+            val maxSeason = allEps.maxOfOrNull { it.seasonNumber ?: 1 } ?: 1
+            val maxEpisode = allEps
+              .filter { (it.seasonNumber ?: 1) == maxSeason }
+              .maxOfOrNull { it.episodeNumber ?: 0 } ?: 0
+            upcomingEpisode = runCatching {
+              episodeReleaseChecker.findNextUpcomingEpisode(
+                title = currentSeries.originalTitle ?: currentSeries.title,
+                tmdbId = currentSeries.tmdbId,
+                lastSeason = maxSeason,
+                lastEpisode = maxEpisode,
+              )
+            }.getOrNull()
+          }
+        }
         val heroImageUrl = if (useClassicLandscapePoster) {
           backdropUrl
         } else {
@@ -780,6 +805,45 @@ data class SeriesDetailScreen(
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                   modifier = Modifier.padding(bottom = 14.dp),
                 )
+              }
+
+              upcomingEpisode?.let { nextEp ->
+                val airDate = nextEp.air_date?.take(10)?.let { raw ->
+                  runCatching { LocalDate.parse(raw) }.getOrNull()
+                }
+                if (airDate != null) {
+                  val code = "S%02dE%02d".format(nextEp.season_number, nextEp.episode_number)
+                  val label = if (airDate == LocalDate.now()) {
+                    stringResource(R.string.series_upcoming_episode_today, code)
+                  } else {
+                    val formatted = airDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+                    stringResource(R.string.series_upcoming_episode, code, formatted)
+                  }
+                  Surface(
+                    shape = RoundedCornerShape(32.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+                    modifier = Modifier.padding(bottom = 12.dp),
+                  ) {
+                    Row(
+                      modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                      Icon(
+                        imageVector = Icons.Outlined.Schedule,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(16.dp),
+                      )
+                      Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                      )
+                    }
+                  }
+                }
               }
 
               var seasonMenuExpanded by remember { mutableStateOf(false) }

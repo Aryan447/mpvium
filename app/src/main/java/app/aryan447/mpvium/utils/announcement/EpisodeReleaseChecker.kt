@@ -81,7 +81,54 @@ class EpisodeReleaseChecker(
     return alerts
   }
 
+  /**
+   * Finds the earliest upcoming episode after ([lastSeason], [lastEpisode]) airing today or later.
+   */
+  suspend fun findNextUpcomingEpisode(
+    title: String,
+    tmdbId: Int?,
+    lastSeason: Int,
+    lastEpisode: Int,
+    today: LocalDate = LocalDate.now(),
+  ): WyzieEpisode? {
+    val resolvedId = tmdbId ?: wyzieSearchRepository.resolveTmdbIdForSeries(title) ?: return null
+    val currentSeasonEps = wyzieSearchRepository
+      .getSeasonEpisodes(resolvedId, lastSeason)
+      .getOrDefault(emptyList())
+    val nextSeasonEps = wyzieSearchRepository
+      .getSeasonEpisodes(resolvedId, lastSeason + 1)
+      .getOrDefault(emptyList())
+
+    return selectNextUpcomingEpisode(
+      episodes = currentSeasonEps + nextSeasonEps,
+      lastSeason = lastSeason,
+      lastEpisode = lastEpisode,
+      today = today,
+    )
+  }
+
   companion object {
+    fun selectNextUpcomingEpisode(
+      episodes: List<WyzieEpisode>,
+      lastSeason: Int,
+      lastEpisode: Int,
+      today: LocalDate = LocalDate.now(),
+    ): WyzieEpisode? {
+      return episodes
+        .filter { ep ->
+          val isNewer = ep.season_number > lastSeason ||
+            (ep.season_number == lastSeason && ep.episode_number > lastEpisode)
+          if (!isNewer) return@filter false
+
+          val airDate = ep.air_date?.take(10)?.let { raw ->
+            runCatching { LocalDate.parse(raw) }.getOrNull()
+          } ?: return@filter false
+
+          !airDate.isBefore(today)
+        }
+        .sortedWith(compareBy<WyzieEpisode> { it.season_number }.thenBy { it.episode_number })
+        .firstOrNull()
+    }
     fun filterNewlyAired(
       episodes: List<WyzieEpisode>,
       lastSeason: Int,

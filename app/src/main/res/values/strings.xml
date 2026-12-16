@@ -1179,10 +1179,15 @@
   <string name="announcement_dialog_open">Open</string>
   <string name="announcement_dialog_dismiss">Dismiss</string>
   <string name="pref_notifications_interval_title">Check frequency</string>
+  <string name="pref_notifications_interval_30m">Every 30 minutes</string>
+  <string name="pref_notifications_interval_1h">Every 1 hour</string>
+  <string name="pref_notifications_interval_3h">Every 3 hours</string>
   <string name="pref_notifications_interval_6h">Every 6 hours</string>
   <string name="pref_notifications_interval_12h">Every 12 hours</string>
   <string name="pref_notifications_interval_24h">Every 24 hours</string>
   <string name="pref_notifications_interval_never">Never</string>
+  <string name="series_upcoming_episode">New episode %1$s coming on %2$s</string>
+  <string name="series_upcoming_episode_today">New episode %1$s airs today</string>
   <string name="home_notifications">Notifications</string>
   <string name="notifications_title">Notifications</string>
   <string name="notifications_clear_all">Clear all</string>

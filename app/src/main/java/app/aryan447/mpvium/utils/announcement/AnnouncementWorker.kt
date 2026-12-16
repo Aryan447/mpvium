@@ -91,7 +91,7 @@ class AnnouncementWorker(
         .setRequiredNetworkType(NetworkType.CONNECTED)
         .build()
 
-      val request = PeriodicWorkRequestBuilder<AnnouncementWorker>(interval.hours, TimeUnit.HOURS)
+      val request = PeriodicWorkRequestBuilder<AnnouncementWorker>(interval.minutes, TimeUnit.MINUTES)
         .setConstraints(constraints)
         .build()
 
