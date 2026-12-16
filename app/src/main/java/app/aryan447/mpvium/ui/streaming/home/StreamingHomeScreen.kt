@@ -212,8 +212,15 @@ object StreamingHomeScreen : Screen {
     }
 
     DisposableEffect(lifecycleOwner) {
+      var resumedOnce = false
       val observer = LifecycleEventObserver { _, event ->
-        if (event == Lifecycle.Event.ON_RESUME) viewModel.refresh()
+        if (event == Lifecycle.Event.ON_RESUME) {
+          if (resumedOnce) {
+            viewModel.refresh()
+          } else {
+            resumedOnce = true
+          }
+        }
       }
       lifecycleOwner.lifecycle.addObserver(observer)
       onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }

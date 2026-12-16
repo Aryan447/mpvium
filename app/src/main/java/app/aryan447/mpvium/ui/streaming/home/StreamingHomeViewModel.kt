@@ -229,40 +229,35 @@ class StreamingHomeViewModel(
 
   private fun enrichSeriesMetadata(seriesList: List<LocalSeries>, moviesList: List<LocalMovie>, forceRefresh: Boolean = false) {
     viewModelScope.launch(Dispatchers.IO) {
-      // Enrich series
       val enrichedSeries = seriesList.map { series ->
-        val enriched = metadataRepository.enrichSeries(series, forceRefresh = forceRefresh)
-        // Update hero if matching
-        _uiState.update { state ->
-          val updatedHero = if (state.heroSeries?.id == enriched.id) enriched else state.heroSeries
-          val updatedSeries = state.series.map { if (it.id == enriched.id) enriched else it }
-          val updatedContinueWatching = state.continueWatching.map { item ->
-            if (item.isSeries && item.seriesId == enriched.id) {
-              item.copy(title = enriched.title, posterUrl = enriched.posterUrl)
-            } else {
-              item
-            }
-          }
-          state.copy(heroSeries = updatedHero, series = updatedSeries, continueWatching = updatedContinueWatching)
-        }
-        enriched
+        metadataRepository.enrichSeries(series, forceRefresh = forceRefresh)
+      }
+      val enrichedMovies = moviesList.map { movie ->
+        metadataRepository.enrichMovie(movie, forceRefresh = forceRefresh)
       }
 
-      // Enrich movies
-      moviesList.map { movie ->
-        val enriched = metadataRepository.enrichMovie(movie, forceRefresh = forceRefresh)
-        _uiState.update { state ->
-          val updatedMovies = state.movies.map { if (it.video.id == enriched.video.id) enriched else it }
-          val updatedContinueWatching = state.continueWatching.map { item ->
-            if (!item.isSeries && item.video.id == enriched.video.id) {
-              item.copy(title = enriched.title, posterUrl = enriched.posterUrl)
-            } else {
-              item
-            }
-          }
-          state.copy(movies = updatedMovies, continueWatching = updatedContinueWatching)
+      _uiState.update { state ->
+        if (state.series == enrichedSeries && state.movies == enrichedMovies) {
+          return@update state
         }
-        enriched
+        val seriesById = enrichedSeries.associateBy { it.id }
+        val movieByVideoId = enrichedMovies.associateBy { it.video.id }
+        val updatedHero = state.heroSeries?.let { seriesById[it.id] ?: it }
+        val updatedContinueWatching = state.continueWatching.map { item ->
+          if (item.isSeries) {
+            val s = seriesById[item.seriesId]
+            if (s != null) item.copy(title = s.title, posterUrl = s.posterUrl) else item
+          } else {
+            val m = movieByVideoId[item.video.id]
+            if (m != null) item.copy(title = m.title, posterUrl = m.posterUrl) else item
+          }
+        }
+        state.copy(
+          heroSeries = updatedHero,
+          series = enrichedSeries,
+          movies = enrichedMovies,
+          continueWatching = updatedContinueWatching,
+        )
       }
     }
   }
