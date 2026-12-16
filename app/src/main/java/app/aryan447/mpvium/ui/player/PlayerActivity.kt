@@ -2014,6 +2014,7 @@ class PlayerActivity :
 
         val aspect = player.getVideoOutAspect()
         Log.d(TAG, "Video dimension changed: $property, aspect: $aspect")
+        viewModel.onVideoDimensionsChanged()
         pipHelper.updatePictureInPictureParams()
         // Update orientation when video dimensions change (fixes Video orientation mode)
         if (playerPreferences.orientation.get() == PlayerOrientation.Video && aspect != null) {

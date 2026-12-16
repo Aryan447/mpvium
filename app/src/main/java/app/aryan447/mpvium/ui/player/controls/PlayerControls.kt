@@ -1924,7 +1924,8 @@ fun PlayerControls(
                 when (viewModel.videoAspect.value) {
                   VideoAspect.Fit -> VideoAspect.Crop
                   VideoAspect.Crop -> VideoAspect.Stretch
-                  VideoAspect.Stretch -> VideoAspect.Fit
+                  VideoAspect.Stretch -> VideoAspect.DynamicCrop
+                  VideoAspect.DynamicCrop -> VideoAspect.Fit
                 },
               )
               ThumbArcAction.Lock -> viewModel.lockControls()

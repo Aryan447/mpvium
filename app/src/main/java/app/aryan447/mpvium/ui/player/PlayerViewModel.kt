@@ -370,7 +370,20 @@ class PlayerViewModel(
     _isMedia3Active.value = false
     _isDolbyVision.value = false
     backendObserverJob = viewModelScope.launch {
-      launch { MpvPlayer.mpv.propFlow<Boolean>("pause").collect { _pausedState.value = it } }
+      launch {
+        MpvPlayer.mpv.propFlow<Boolean>("pause").collect { isPaused ->
+          _pausedState.value = isPaused
+          dynamicCropController.onPauseChanged(isPaused)
+        }
+      }
+      launch {
+        MpvPlayer.mpv.eventFlow.collect { (eventId, _) ->
+          when (eventId) {
+            MPV.mpvEvent.MPV_EVENT_SEEK -> dynamicCropController.onSeek()
+            MPV.mpvEvent.MPV_EVENT_PLAYBACK_RESTART -> dynamicCropController.onPlaybackRestart()
+          }
+        }
+      }
       launch { MpvPlayer.mpv.propFlow<Int>("time-pos").collect { _posState.value = it } }
       launch {
         MpvPlayer.mpv.propFlow<Int>("duration").collect { durInt ->
@@ -512,6 +525,7 @@ class PlayerViewModel(
   // Video aspect ratio (now persisted via preferences)
   private val _videoAspect = MutableStateFlow(playerPreferences.defaultVideoAspect.get())
   val videoAspect: StateFlow<VideoAspect> = _videoAspect.asStateFlow()
+  private val dynamicCropController = DynamicCropController(viewModelScope)
 
   // Current aspect ratio value (for custom ratios and tracking)
   private val _currentAspectRatio = MutableStateFlow(playerPreferences.defaultCustomAspectRatio.get())
@@ -1116,26 +1130,30 @@ class PlayerViewModel(
 
       if (savedCustomRatio > 0) {
         // Apply saved custom aspect ratio
+        dynamicCropController.stop(restoreDecoder = false)
         _currentAspectRatio.value = savedCustomRatio
         runCatching {
           MpvConfigWriter.setPropertyDouble("panscan", 0.0)
           MpvConfigWriter.setPropertyDouble("video-aspect-override", savedCustomRatio)
         }
       } else {
-        // Apply saved standard aspect mode (Fit, Crop, or Stretch)
+        // Apply saved standard aspect mode (Fit, Crop, Stretch, or DynamicCrop)
         _videoAspect.value = savedAspect
         _currentAspectRatio.value = -1.0
         runCatching {
           when (savedAspect) {
             VideoAspect.Fit -> {
+              dynamicCropController.stop(restoreDecoder = false)
               MpvConfigWriter.setPropertyDouble("panscan", 0.0)
               MpvConfigWriter.setPropertyDouble("video-aspect-override", -1.0)
             }
             VideoAspect.Crop -> {
+              dynamicCropController.stop(restoreDecoder = false)
               MpvConfigWriter.setPropertyDouble("video-aspect-override", -1.0)
               MpvConfigWriter.setPropertyDouble("panscan", 1.0)
             }
             VideoAspect.Stretch -> {
+              dynamicCropController.stop(restoreDecoder = false)
               @Suppress("DEPRECATION")
               val dm = DisplayMetrics()
               @Suppress("DEPRECATION")
@@ -1149,6 +1167,10 @@ class PlayerViewModel(
               }
               MpvConfigWriter.setPropertyDouble("video-aspect-override", screenRatio)
               MpvConfigWriter.setPropertyDouble("panscan", 0.0)
+            }
+            VideoAspect.DynamicCrop -> {
+              dynamicCropController.stop(restoreDecoder = false)
+              startDynamicCrop(showUpdate = false)
             }
           }
         }
@@ -2717,6 +2739,9 @@ class PlayerViewModel(
       }
       return
     }
+    if (aspect != VideoAspect.DynamicCrop) {
+      dynamicCropController.stop(restoreDecoder = true)?.let { updateDecoder(it) }
+    }
     when (aspect) {
       VideoAspect.Fit -> {
         // To FIT: Reset both properties to their defaults.
@@ -2753,6 +2778,9 @@ class PlayerViewModel(
         MpvPlayer.mpv.setPropertyDouble("video-aspect-override", screenRatio)
         MpvPlayer.mpv.setPropertyDouble("panscan", 0.0)
       }
+      VideoAspect.DynamicCrop -> {
+        startDynamicCrop(showUpdate = showUpdate)
+      }
     }
 
     // Update the state and persist to preferences
@@ -2767,7 +2795,31 @@ class PlayerViewModel(
     }
   }
 
+  private fun startDynamicCrop(showUpdate: Boolean) {
+    val currentHwdec = runCatching {
+      MpvPlayer.mpv.getPropertyString("hwdec-current") ?: MpvPlayer.mpv.getPropertyString("hwdec")
+    }.getOrNull()
+    dynamicCropController.start(currentHwdec = currentHwdec) {
+      updateDecoder(Decoder.HW)
+      if (showUpdate) {
+        showToast(host.context.getString(R.string.player_dynamic_crop_hw_fallback))
+      }
+    }
+  }
+
+  fun onVideoDimensionsChanged() {
+    if (!dynamicCropController.isRunning()) return
+    val width = runCatching {
+      MpvPlayer.mpv.getPropertyInt("width") ?: MpvPlayer.mpv.getPropertyInt("video-params/w")
+    }.getOrNull() ?: 0
+    val height = runCatching {
+      MpvPlayer.mpv.getPropertyInt("height") ?: MpvPlayer.mpv.getPropertyInt("video-params/h")
+    }.getOrNull() ?: 0
+    dynamicCropController.onVideoDimensionsReady(width, height)
+  }
+
   fun setCustomAspectRatio(ratio: Double) {
+    dynamicCropController.stop(restoreDecoder = true)?.let { updateDecoder(it) }
     MpvPlayer.mpv.setPropertyDouble("panscan", 0.0)
     MpvPlayer.mpv.setPropertyDouble("video-aspect-override", ratio)
     _currentAspectRatio.value = ratio
@@ -3738,6 +3790,7 @@ class PlayerViewModel(
   }
 
   override fun onCleared() {
+    dynamicCropController.stop(restoreDecoder = false)
     cachePollJob?.cancel()
     cachePollJob = null
     decoderSwitchJob?.cancel()

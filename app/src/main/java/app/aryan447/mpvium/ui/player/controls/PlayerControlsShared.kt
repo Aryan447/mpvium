@@ -74,8 +74,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -484,12 +486,14 @@ fun RenderPlayerButton(
             VideoAspect.Fit -> Icons.Default.AspectRatio
             VideoAspect.Stretch -> Icons.Default.ZoomOutMap
             VideoAspect.Crop -> Icons.Default.FitScreen
+            VideoAspect.DynamicCrop -> ImageVector.vectorResource(R.drawable.ic_dynamic_crop_24)
           },
         onClick = {
           when (aspect) {
             VideoAspect.Fit -> viewModel.changeVideoAspect(VideoAspect.Stretch)
             VideoAspect.Stretch -> viewModel.changeVideoAspect(VideoAspect.Crop)
-            VideoAspect.Crop -> viewModel.changeVideoAspect(VideoAspect.Fit)
+            VideoAspect.Crop -> viewModel.changeVideoAspect(VideoAspect.DynamicCrop)
+            VideoAspect.DynamicCrop -> viewModel.changeVideoAspect(VideoAspect.Fit)
           }
         },
         onLongClick = { onOpenSheet(Sheets.AspectRatios) },

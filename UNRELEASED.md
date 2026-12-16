@@ -1,4 +1,5 @@
 ### Added
+- Added built-in **Dynamic Crop** as an optional aspect-ratio mode alongside Fit Screen, Stretch, and Crop to automatically detect and crop black bars without external Lua scripts (automatically falling back from `HW+` to `HW` while active).
 - Added a separate **mpvium GitHub** coexist APK (`mpvium-github-universal`) to GitHub releases with its own package ID (`app.aryan447.mpvium.github`) so stable GitHub and Play Store builds can be installed side-by-side.
 - Added optional two-finger trackpad swipe gestures (off by default in Settings → Player → Gestures) for seeking, volume, and brightness.
 - Added a notification dot beside the **mpvium** wordmark on Home after app updates that prompts to open the online changelog (`mpvium.pages.dev/changelog`).
