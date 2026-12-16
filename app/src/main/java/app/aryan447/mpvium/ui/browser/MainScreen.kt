@@ -63,6 +63,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -401,6 +402,7 @@ object MainScreen : Screen {
               label = "nav_bar_height",
             )
 
+        val tabSaveableStateHolder = rememberSaveableStateHolder()
         AnimatedContent(
           targetState = selectedTabId,
           transitionSpec = {
@@ -424,18 +426,20 @@ object MainScreen : Screen {
           },
           label = "tab_animation"
         ) { targetTab ->
-          CompositionLocalProvider(
-            LocalNavigationBarHeight provides fabBottomPadding
-          ) {
-            when (targetTab) {
-              0 -> StreamingHomeScreen.Content()
-              1 -> if (navItems.any { it == MainTab.SHOWS }) SeriesGridScreen.Content() else TitlesScreen().Content()
-              2 -> if (navItems.any { it == MainTab.MOVIES }) MoviesGridScreen.Content() else TitlesScreen(TitlesTypeFilter.MOVIES).Content()
-              3 -> FolderListScreen.Content()
-              4 -> MoreLibraryScreen.Content()
-              5 -> PlaylistScreen.Content()
-              6 -> AudioScreen.Content()
-              else -> TitlesScreen().Content()
+          tabSaveableStateHolder.SaveableStateProvider(targetTab) {
+            CompositionLocalProvider(
+              LocalNavigationBarHeight provides fabBottomPadding
+            ) {
+              when (targetTab) {
+                0 -> StreamingHomeScreen.Content()
+                1 -> if (navItems.any { it == MainTab.SHOWS }) SeriesGridScreen.Content() else TitlesScreen().Content()
+                2 -> if (navItems.any { it == MainTab.MOVIES }) MoviesGridScreen.Content() else TitlesScreen(TitlesTypeFilter.MOVIES).Content()
+                3 -> FolderListScreen.Content()
+                4 -> MoreLibraryScreen.Content()
+                5 -> PlaylistScreen.Content()
+                6 -> AudioScreen.Content()
+                else -> TitlesScreen().Content()
+              }
             }
           }
         }

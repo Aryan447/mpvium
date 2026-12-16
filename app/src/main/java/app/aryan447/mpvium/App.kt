@@ -10,7 +10,6 @@ import app.aryan447.mpvium.presentation.crash.CrashActivity
 import app.aryan447.mpvium.presentation.crash.GlobalExceptionHandler
 import app.aryan447.mpvium.utils.announcement.AnnouncementNotificationHelper
 import app.aryan447.mpvium.utils.announcement.AnnouncementWorker
-import app.aryan447.mpvium.utils.media.MediaLibraryEvents
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -48,42 +47,10 @@ class App : Application() {
         metadataCache.performMaintenance()
       }
     }
-
-    // Trigger media scan on app launch to detect new videos
-    applicationScope.launch {
-      runCatching {
-        triggerMediaScanOnLaunch()
-      }
-    }
-
     // Create notification channel and schedule periodic announcement sync if enabled
     AnnouncementNotificationHelper.createNotificationChannel(this)
     if (appearancePreferences.announcementsEnabled.get()) {
       AnnouncementWorker.schedulePeriodic(this, appearancePreferences.notificationCheckInterval.get())
-    }
-  }
-
-  /**
-   * Trigger a media scan on app launch to ensure MediaStore is up-to-date
-   * This helps detect videos added by external apps while the app was closed
-   */
-  private fun triggerMediaScanOnLaunch() {
-    try {
-      val externalStorage = android.os.Environment.getExternalStorageDirectory()
-
-      android.media.MediaScannerConnection.scanFile(
-        this,
-        arrayOf(externalStorage.absolutePath),
-        null, // Let MediaScanner detect all media types
-      ) { path, uri ->
-        android.util.Log.d("App", "Launch media scan completed for: $path")
-        // Notify the app that media library may have changed
-        MediaLibraryEvents.notifyChanged()
-      }
-
-      android.util.Log.d("App", "Triggered media scan on app launch")
-    } catch (e: Exception) {
-      android.util.Log.e("App", "Failed to trigger media scan on launch", e)
     }
   }
 }
