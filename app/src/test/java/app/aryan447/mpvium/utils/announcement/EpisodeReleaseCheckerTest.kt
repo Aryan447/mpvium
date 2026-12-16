@@ -31,4 +31,24 @@ class EpisodeReleaseCheckerTest {
       result.map { "S${it.season_number}E${it.episode_number}" },
     )
   }
+
+  @Test
+  fun `selectNextUpcomingEpisode picks earliest episode airing today or in future`() {
+    val today = LocalDate.parse("2026-12-16")
+    val episodes = listOf(
+      WyzieEpisode(episode_number = 3, season_number = 1, name = "Ep 3", air_date = "2026-12-10"),
+      WyzieEpisode(episode_number = 4, season_number = 1, name = "Ep 4", air_date = "2026-12-18"),
+      WyzieEpisode(episode_number = 5, season_number = 1, name = "Ep 5", air_date = "2026-12-25"),
+    )
+
+    val next = EpisodeReleaseChecker.selectNextUpcomingEpisode(
+      episodes = episodes,
+      lastSeason = 1,
+      lastEpisode = 3,
+      today = today,
+    )
+
+    assertEquals(4, next?.episode_number)
+    assertEquals("2026-12-18", next?.air_date)
+  }
 }

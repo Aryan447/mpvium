@@ -8,12 +8,15 @@ import kotlinx.serialization.Serializable
  * How often background workers check for new announcements and subscribed episode releases.
  */
 enum class NotificationCheckInterval(
-  val hours: Long,
+  val minutes: Long,
   @param:StringRes val titleRes: Int,
 ) {
-  Every6Hours(6L, R.string.pref_notifications_interval_6h),
-  Every12Hours(12L, R.string.pref_notifications_interval_12h),
-  Every24Hours(24L, R.string.pref_notifications_interval_24h),
+  Every30Minutes(30L, R.string.pref_notifications_interval_30m),
+  Every1Hour(60L, R.string.pref_notifications_interval_1h),
+  Every3Hours(180L, R.string.pref_notifications_interval_3h),
+  Every6Hours(360L, R.string.pref_notifications_interval_6h),
+  Every12Hours(720L, R.string.pref_notifications_interval_12h),
+  Every24Hours(1440L, R.string.pref_notifications_interval_24h),
   Never(0L, R.string.pref_notifications_interval_never),
 }
 
