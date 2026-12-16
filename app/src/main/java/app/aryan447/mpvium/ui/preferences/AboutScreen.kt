@@ -549,7 +549,7 @@ object AboutScreen : Screen {
                 appearancePreferences.announcementsEnabled.set(enabled)
                 if (enabled) {
                   val targetInterval = if (notificationInterval == NotificationCheckInterval.Never) {
-                    NotificationCheckInterval.Every12Hours.also {
+                    NotificationCheckInterval.Every6Hours.also {
                       appearancePreferences.notificationCheckInterval.set(it)
                     }
                   } else {
