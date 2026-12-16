@@ -30,7 +30,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -46,8 +48,16 @@ import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.repository.NetworkRepository
+import app.aryan447.mpvium.utils.announcement.Announcement
+import app.aryan447.mpvium.utils.announcement.AnnouncementDialog
+import app.aryan447.mpvium.utils.announcement.AnnouncementNotificationHelper
+import app.aryan447.mpvium.utils.announcement.AnnouncementRepository
+import app.aryan447.mpvium.utils.announcement.EpisodeReleaseChecker
+import app.aryan447.mpvium.utils.announcement.NotificationCheckInterval
+import app.aryan447.mpvium.utils.announcement.NotificationItem
 import app.aryan447.mpvium.utils.update.UpdateDialog
 import app.aryan447.mpvium.utils.update.UpdateViewModel
+import androidx.core.net.toUri
 import app.aryan447.mpvium.ui.browser.MainScreen
 import app.aryan447.mpvium.ui.onboarding.OnboardingScreen
 import app.aryan447.mpvium.ui.splash.MpviumSplashGate
@@ -72,6 +82,8 @@ import org.koin.android.ext.android.inject
 class MainActivity : AppCompatActivity() {
   private val appearancePreferences by inject<AppearancePreferences>()
   private val networkRepository by inject<NetworkRepository>()
+  private val announcementRepository by inject<AnnouncementRepository>()
+  private val episodeReleaseChecker by inject<EpisodeReleaseChecker>()
 
   // Create a coroutine scope tied to the activity lifecycle
   private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -261,6 +273,50 @@ class MainActivity : AppCompatActivity() {
     val isDownloading by (updateViewModel?.isDownloading ?: MutableStateFlow(false)).collectAsState()
     val downloadProgress by (updateViewModel?.downloadProgress ?: MutableStateFlow(0f)).collectAsState()
     val isTv = remember { app.aryan447.mpvium.utils.DeviceUtils.isTv(context) }
+    val announcementsEnabled by appearancePreferences.announcementsEnabled.collectAsState()
+    val notificationInterval by appearancePreferences.notificationCheckInterval.collectAsState()
+    var pendingAnnouncements by remember { mutableStateOf<List<Announcement>>(emptyList()) }
+
+    LaunchedEffect(onboardingCompleted, announcementsEnabled, notificationInterval) {
+      if (!onboardingCompleted || !announcementsEnabled || notificationInterval == NotificationCheckInterval.Never) {
+        return@LaunchedEffect
+      }
+      val seenIds = appearancePreferences.seenAnnouncementIds.get()
+      val eligible = announcementRepository.filterEligible(
+        announcements = announcementRepository.fetchAnnouncements(),
+        seenIds = seenIds,
+      )
+      val episodeAlerts = runCatching { episodeReleaseChecker.checkForNewEpisodes() }.getOrDefault(emptyList())
+
+      val inboxItems = eligible.map {
+        NotificationItem(
+          id = it.id,
+          title = it.title,
+          body = it.body,
+          type = it.type,
+          url = it.url,
+        )
+      } + episodeAlerts.map { it.notificationItem }
+
+      if (inboxItems.isNotEmpty()) {
+        appearancePreferences.addNotificationsToInbox(inboxItems)
+      }
+
+      val allAlerts = eligible + episodeAlerts.map { it.announcement }
+      if (allAlerts.isEmpty()) return@LaunchedEffect
+
+      if (!isTv && AnnouncementNotificationHelper.hasNotificationPermission(context)) {
+        val postedAnnouncementIds = allAlerts
+          .filter { AnnouncementNotificationHelper.postNotification(context, it) && it.type != NotificationItem.TYPE_EPISODE }
+          .map { it.id }
+          .toSet()
+        if (postedAnnouncementIds.isNotEmpty()) {
+          appearancePreferences.seenAnnouncementIds.set(seenIds + postedAnnouncementIds)
+        }
+      } else {
+        pendingAnnouncements = allAlerts
+      }
+    }
 
     // Provide both LocalBackStack and the LazyList/Grid states to all screens
     @OptIn(ExperimentalSharedTransitionApi::class)
@@ -348,6 +404,28 @@ class MainActivity : AppCompatActivity() {
           }
           else -> {}
         }
+      }
+
+      val activeAnnouncement = pendingAnnouncements.firstOrNull()
+      val updateDialogVisible = BuildConfig.ENABLE_UPDATE_FEATURE &&
+        (updateState is UpdateViewModel.UpdateState.Available ||
+          updateState is UpdateViewModel.UpdateState.ReadyToInstall)
+      if (activeAnnouncement != null && !updateDialogVisible) {
+        val markSeenAndAdvance = {
+          val seen = appearancePreferences.seenAnnouncementIds.get()
+          appearancePreferences.seenAnnouncementIds.set(seen + activeAnnouncement.id)
+          pendingAnnouncements = pendingAnnouncements.drop(1)
+        }
+        AnnouncementDialog(
+          announcement = activeAnnouncement,
+          onDismiss = markSeenAndAdvance,
+          onOpenUrl = { url ->
+            markSeenAndAdvance()
+            runCatching {
+              context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+            }
+          },
+        )
       }
   }
 }

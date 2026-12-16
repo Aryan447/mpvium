@@ -1038,6 +1038,22 @@ object SearchablePreferences {
                 category = "About",
                 screen = AboutScreen,
             ))
+            add(SearchablePreference(
+                key = "about.announcements",
+                titleRes = R.string.pref_announcements_title,
+                summaryRes = R.string.pref_announcements_summary_enabled,
+                keywords = listOf("announcements", "notifications", "updates", "news", "gist", "episodes"),
+                category = "About",
+                screen = AboutScreen,
+            ))
+            add(SearchablePreference(
+                key = "about.notification_interval",
+                titleRes = R.string.pref_notifications_interval_title,
+                summaryRes = R.string.pref_notifications_interval_6h,
+                keywords = listOf("notifications", "frequency", "interval", "6 hours", "12 hours", "24 hours", "never", "schedule"),
+                category = "About",
+                screen = AboutScreen,
+            ))
         }
     }
 

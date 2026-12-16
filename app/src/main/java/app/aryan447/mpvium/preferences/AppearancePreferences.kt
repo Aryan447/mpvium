@@ -9,6 +9,10 @@ import app.aryan447.mpvium.ui.theme.CustomTheme
 import app.aryan447.mpvium.ui.theme.DarkMode
 import app.aryan447.mpvium.ui.theme.decodeCustomThemes
 import app.aryan447.mpvium.ui.theme.encodeCustomThemes
+import app.aryan447.mpvium.utils.announcement.EpisodeSubscription
+import app.aryan447.mpvium.utils.announcement.NotificationCheckInterval
+import app.aryan447.mpvium.utils.announcement.NotificationItem
+import kotlinx.serialization.json.Json
 
 enum class BottomNavLabels(@param:StringRes val titleRes: Int) {
   Always(R.string.pref_appearance_bottom_nav_labels_always),
@@ -62,6 +66,81 @@ class AppearancePreferences(
     )
   val onboardingCompleted = preferenceStore.getBoolean("onboarding_completed", false)
   val lastSeenChangelogVersion = preferenceStore.getString("last_seen_changelog_version", "")
+  val announcementsEnabled = preferenceStore.getBoolean("announcements_enabled", true)
+  val notificationCheckInterval = preferenceStore.getEnum(
+    "notification_check_interval",
+    NotificationCheckInterval.Every6Hours,
+  )
+  val seenAnnouncementIds = preferenceStore.getStringSet("seen_announcement_ids", emptySet())
+
+  private val notificationJson = Json { ignoreUnknownKeys = true }
+
+  val notificationInbox = preferenceStore.getObject(
+    key = "notification_inbox",
+    defaultValue = emptyList<NotificationItem>(),
+    serializer = { notificationJson.encodeToString(it) },
+    deserializer = { raw ->
+      runCatching { notificationJson.decodeFromString<List<NotificationItem>>(raw) }
+        .getOrDefault(emptyList())
+    },
+  )
+
+  val episodeSubscriptions = preferenceStore.getObject(
+    key = "episode_subscriptions",
+    defaultValue = emptyList<EpisodeSubscription>(),
+    serializer = { notificationJson.encodeToString(it) },
+    deserializer = { raw ->
+      runCatching { notificationJson.decodeFromString<List<EpisodeSubscription>>(raw) }
+        .getOrDefault(emptyList())
+    },
+  )
+
+  fun addNotificationsToInbox(items: List<NotificationItem>) {
+    if (items.isEmpty()) return
+    val existing = notificationInbox.get()
+    val existingIds = existing.mapTo(HashSet()) { it.id }
+    val fresh = items.filter { it.id !in existingIds }
+    if (fresh.isEmpty()) return
+    notificationInbox.set(fresh + existing)
+  }
+
+  fun deleteNotificationFromInbox(id: String) {
+    val updated = notificationInbox.get().filterNot { it.id == id }
+    notificationInbox.set(updated)
+  }
+
+  fun clearNotificationInbox() {
+    notificationInbox.set(emptyList())
+  }
+
+  fun markAllNotificationsRead() {
+    val current = notificationInbox.get()
+    if (current.any { !it.isRead }) {
+      notificationInbox.set(current.map { if (it.isRead) it else it.copy(isRead = true) })
+    }
+  }
+
+  fun subscribeToSeries(subscription: EpisodeSubscription) {
+    val updated = episodeSubscriptions.get()
+      .filterNot { it.seriesId == subscription.seriesId }
+    episodeSubscriptions.set(listOf(subscription) + updated)
+  }
+
+  fun unsubscribeFromSeries(seriesId: String) {
+    val updated = episodeSubscriptions.get().filterNot { it.seriesId == seriesId }
+    episodeSubscriptions.set(updated)
+  }
+
+  fun updateEpisodeSubscriptionProgress(seriesId: String, season: Int, episode: Int) {
+    val updated = episodeSubscriptions.get().map { sub ->
+      if (sub.seriesId == seriesId) {
+        sub.copy(lastNotifiedSeason = season, lastNotifiedEpisode = episode)
+      } else {
+        sub
+      }
+    }
+    episodeSubscriptions.set(updated)
+  }
   val unlimitedNameLines = preferenceStore.getBoolean("unlimited_name_lines", false)
   val playerButtonsBackground = preferenceStore.getBoolean("player_buttons_background", false)
   @Deprecated("Use playerButtonsBackground instead")

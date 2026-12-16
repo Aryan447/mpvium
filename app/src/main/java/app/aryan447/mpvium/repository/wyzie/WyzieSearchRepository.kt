@@ -96,6 +96,7 @@ data class WyzieEpisode(
     val still_path: String? = null,
     val overview: String? = null,
     val vote_average: Float? = null,
+    val air_date: String? = null,
 )
 
 @Serializable
@@ -1112,10 +1113,17 @@ class WyzieSearchRepository(
                         episode_number = epNum,
                         season_number = season,
                         still_path = v.thumbnail,
-                        overview = v.overview
+                        overview = v.overview,
+                        air_date = v.released?.substringBefore("T"),
                     )
                 }
         }
+    }
+
+    suspend fun resolveTmdbIdForSeries(title: String): Int? = withContext(Dispatchers.IO) {
+        val cleaned = title.trim()
+        if (cleaned.isBlank()) return@withContext null
+        runCatching { tmdbSearch(cleaned).firstOrNull()?.id }.getOrNull()
     }
 
     private fun tmdbSearch(query: String): List<WyzieTmdbResult> {
