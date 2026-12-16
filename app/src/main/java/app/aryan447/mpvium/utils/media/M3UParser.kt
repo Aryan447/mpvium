@@ -35,6 +35,14 @@ sealed class M3UParseResult {
  */
 object M3UParser {
   private const val TAG = "M3UParser"
+
+  private fun logDebug(message: String) {
+    runCatching { Log.d(TAG, message) }
+  }
+
+  private fun logError(message: String, throwable: Throwable) {
+    runCatching { Log.e(TAG, message, throwable) }
+  }
   private const val TIMEOUT_MS = 15000
 
   /**
@@ -216,11 +224,11 @@ object M3UParser {
         }
       } ?: "M3U Playlist"
 
-      Log.d(TAG, "Successfully parsed M3U playlist with ${items.size} items")
+      logDebug("Successfully parsed M3U playlist with ${items.size} items")
       return M3UParseResult.Success(playlistName, items)
 
     } catch (e: Exception) {
-      Log.e(TAG, "Error parsing M3U content", e)
+      logError("Error parsing M3U content", e)
       return M3UParseResult.Error("Failed to parse playlist content: ${e.message}", e)
     }
   }
