@@ -10,32 +10,18 @@ class M3UParserTest {
   fun parseContent_parsesLocalRadioM3uPlaylist() {
     val sampleM3u = """
       #EXTM3U
-      #EXTINF:0,RP main 128
-      http://stream.radioparadise.com/aac-128
-      #EXTINF:0,RP main 320
-      http://stream.radioparadise.com/aac-320
-      #EXTINF:0,RP mellow 128
-      http://stream.radioparadise.com/mellow-128
-      #EXTINF:0,RP mellow 320
-      http://stream.radioparadise.com/mellow-320
-      #EXTINF:0,Lounge Radio
-      https://player.streamhosting.ch/lounge128.mp3
-      #EXTINF:0,radyo B
-      https://radyob.ozelip.com.tr/8042/stream
-      #EXTINF:0,Kafa Radyo
-      https://moondigitaledge2.radyotvonline.net/kafaradyo/playlist.m3u8
-      #EXTINF:0,Radyo 45lik
-      https://stream.radyo45lik.com:4545/
-      #EXTINF:0,radyo DEJAVU
-      http://radyodejavu.canliyayinda.com:8054/stream
-      #EXTINF:0,PAL Nostalji
-      http://shoutcast.radyogrup.com:1010/;stream/1
-      #EXTINF:0,Radyo Alaturka 128
-      https://yayin.jumboserver.net:9100/stream
-      #EXTINF:0,Radyo Alaturka 144
-      https://yayin.jumboserver.net/stream/alaturkash
-      #EXTINF:0,UludagFM
-      https://stream.radyosfer.com/listen/uludag_fm/stream
+      #EXTINF:0,Station One 128
+      http://stream.example.com/aac-128
+      #EXTINF:0,Station One 320
+      http://stream.example.com/aac-320
+      #EXTINF:0,Station Two MP3
+      https://media.example.org/lounge128.mp3
+      #EXTINF:0,Station Three HLS
+      https://cdn.example.net/station3/playlist.m3u8
+      #EXTINF:0,Station Four Port Root
+      https://stream.example.org:4545/
+      #EXTINF:0,Station Five Shoutcast
+      http://shoutcast.example.net:1010/;stream/1
     """.trimIndent()
 
     val result = M3UParser.parseContent(sampleM3u, "local_radio.m3u")
@@ -43,18 +29,16 @@ class M3UParserTest {
     val success = result as M3UParseResult.Success
 
     assertEquals("local radio", success.playlistName)
-    assertEquals(13, success.items.size)
-    assertEquals("RP main 128", success.items[0].title)
-    assertEquals("http://stream.radioparadise.com/aac-128", success.items[0].url)
+    assertEquals(6, success.items.size)
+    assertEquals("Station One 128", success.items[0].title)
+    assertEquals("http://stream.example.com/aac-128", success.items[0].url)
     assertEquals(0, success.items[0].duration)
-    assertEquals("Kafa Radyo", success.items[6].title)
-    assertEquals("https://moondigitaledge2.radyotvonline.net/kafaradyo/playlist.m3u8", success.items[6].url)
-    assertEquals("Radyo 45lik", success.items[7].title)
-    assertEquals("https://stream.radyo45lik.com:4545/", success.items[7].url)
-    assertEquals("PAL Nostalji", success.items[9].title)
-    assertEquals("http://shoutcast.radyogrup.com:1010/;stream/1", success.items[9].url)
-    assertEquals("UludagFM", success.items[12].title)
-    assertEquals("https://stream.radyosfer.com/listen/uludag_fm/stream", success.items[12].url)
+    assertEquals("Station Three HLS", success.items[3].title)
+    assertEquals("https://cdn.example.net/station3/playlist.m3u8", success.items[3].url)
+    assertEquals("Station Four Port Root", success.items[4].title)
+    assertEquals("https://stream.example.org:4545/", success.items[4].url)
+    assertEquals("Station Five Shoutcast", success.items[5].title)
+    assertEquals("http://shoutcast.example.net:1010/;stream/1", success.items[5].url)
   }
 
   @Test
@@ -102,8 +86,8 @@ class M3UParserTest {
     """.trimIndent()
     val playlist = """
       #EXTM3U
-      #EXTINF:0,RP main 128
-      http://stream.radioparadise.com/aac-128
+      #EXTINF:0,Station One 128
+      http://stream.example.com/aac-128
     """.trimIndent()
 
     assertTrue(M3UParser.isHlsManifest(hls))
