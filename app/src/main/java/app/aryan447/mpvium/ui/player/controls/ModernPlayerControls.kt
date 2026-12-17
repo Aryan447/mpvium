@@ -237,11 +237,15 @@ fun ModernPlayerControls(
   val systemGestureBottom = systemGesturesPadding.calculateBottomPadding()
 
   // Ensure bottom clearance exceeds both system gesture bars and nav bars
-  val gestureSafeBottom = maxOf(
-    systemGestureBottom,
-    navBarBottom,
-    if (isPortrait) 20.dp else 24.dp,
-  )
+  val gestureSafeBottom = if (true) {
+    maxOf(navBarBottom, 16.dp)
+  } else {
+    maxOf(
+      systemGestureBottom,
+      navBarBottom,
+      if (isPortrait) 20.dp else 24.dp,
+    )
+  }
 
   val statusBarPadding = WindowInsets.statusBars.asPaddingValues()
   val topSafeInset = if (showSystemStatusBar) statusBarPadding.calculateTopPadding() + 8.dp else 16.dp

@@ -400,7 +400,7 @@ fun PlayerControls(
         derivedStateOf { configuration.orientation == ORIENTATION_PORTRAIT }
       }
       val isTablet = remember(configuration) {
-        configuration.smallestScreenWidthDp >= 600
+        !isTv && configuration.smallestScreenWidthDp >= 600
       }
       val tabletBottomOffset = remember(configuration, isTablet) {
         if (isTablet) {
