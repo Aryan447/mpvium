@@ -934,4 +934,15 @@
   <string name="discourse_chapters_subtitle">Bu kısımda %1$d bölüm</string>
   <string name="chapters_per_part_action">Bölümleri görüntüle</string>
   <string name="no_chapters_found">Bu kısım için gömülü bölüm bulunamadı</string>
+  <!-- Folder Color Overrides -->
+  <string name="folder_color_set">Renk ayarla</string>
+  <string name="folder_color_reset_to_theme">Temaya sıfırla</string>
+  <string name="folder_color_reset_short">Varsayılan</string>
+  <string name="folder_color_dialog_title">Klasör rengi</string>
+  <string name="folder_color_theme_default">Tema varsayılanı</string>
+  <string name="folder_color_apply">Uygula</string>
+  <string name="folder_color_more_options_desc">%1$s için daha fazla seçenek</string>
+  <string name="folder_color_preview_desc">%1$s için önizleme simgesi</string>
+  <string name="folder_color_swatch_desc">Renk örneği %1$s</string>
+  <string name="folder_color_selected_swatch_desc">Seçilen renk %1$s</string>
 </resources>

@@ -934,4 +934,15 @@
   <string name="discourse_chapters_subtitle">이 파트의 챕터 %1$d개</string>
   <string name="chapters_per_part_action">챕터 보기</string>
   <string name="no_chapters_found">이 파트에서 내장된 챕터를 찾을 수 없습니다</string>
+  <!-- Folder Color Overrides -->
+  <string name="folder_color_set">색상 설정</string>
+  <string name="folder_color_reset_to_theme">테마 색상으로 재설정</string>
+  <string name="folder_color_reset_short">기본값</string>
+  <string name="folder_color_dialog_title">폴더 색상</string>
+  <string name="folder_color_theme_default">테마 기본값</string>
+  <string name="folder_color_apply">적용</string>
+  <string name="folder_color_more_options_desc">%1$s 추가 옵션</string>
+  <string name="folder_color_preview_desc">%1$s 미리보기 아이콘</string>
+  <string name="folder_color_swatch_desc">색상 견본 %1$s</string>
+  <string name="folder_color_selected_swatch_desc">선택된 색상 %1$s</string>
 </resources>

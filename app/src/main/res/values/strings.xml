@@ -1170,4 +1170,16 @@
   <string name="pref_playback_engine_mpv_summary">Always use libmpv (mpv.conf, Lua scripts, shaders, ASS/SSA)</string>
   <string name="pref_playback_engine_media3">Media3 (Native)</string>
   <string name="pref_playback_engine_media3_summary">Always use Android Media3 / ExoPlayer for hardware Dolby Vision and HDR</string>
+
+  <!-- Folder Color Overrides -->
+  <string name="folder_color_set">Set color</string>
+  <string name="folder_color_reset_to_theme">Reset to theme</string>
+  <string name="folder_color_reset_short">Default</string>
+  <string name="folder_color_dialog_title">Folder color</string>
+  <string name="folder_color_theme_default">Theme default</string>
+  <string name="folder_color_apply">Apply</string>
+  <string name="folder_color_more_options_desc">More options for %1$s</string>
+  <string name="folder_color_preview_desc">Preview icon for %1$s</string>
+  <string name="folder_color_swatch_desc">Color swatch %1$s</string>
+  <string name="folder_color_selected_swatch_desc">Selected color %1$s</string>
 </resources>

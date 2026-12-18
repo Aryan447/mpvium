@@ -33,6 +33,24 @@ class FoldersPreferences(
   // Saved stream URLs added to the media library ("<url>\n<title>")
   val libraryStreamLinks = preferenceStore.getStringSet("library_stream_links", emptySet())
 
+  // Per-folder icon color overrides ("<bucketId>\t<normalizedPath>\n#AARRGGBB")
+  val folderColorOverrides = preferenceStore.getStringSet("folder_color_overrides", emptySet())
+
+  fun getFolderColorArgb(bucketId: String, path: String): Int? =
+    FolderColorOverrides.resolveColorArgb(folderColorOverrides.get(), bucketId, path)
+
+  fun setFolderColor(bucketId: String, path: String, argb: Int) {
+    folderColorOverrides.set(
+      FolderColorOverrides.withOverride(folderColorOverrides.get(), bucketId, path, argb),
+    )
+  }
+
+  fun clearFolderColor(bucketId: String, path: String) {
+    folderColorOverrides.set(
+      FolderColorOverrides.withoutOverride(folderColorOverrides.get(), bucketId, path),
+    )
+  }
+
   fun addLibraryStreamLink(url: String, title: String? = null) {
     val trimmedUrl = url.trim()
     if (trimmedUrl.isBlank()) return

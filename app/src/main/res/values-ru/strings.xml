@@ -945,4 +945,15 @@
   <string name="discourse_chapters_subtitle">Глав в этой части: %1$d</string>
   <string name="chapters_per_part_action">Показать главы</string>
   <string name="no_chapters_found">Встроенные главы для этой части не найдены</string>
+  <!-- Folder Color Overrides -->
+  <string name="folder_color_set">Задать цвет</string>
+  <string name="folder_color_reset_to_theme">Сбросить к теме</string>
+  <string name="folder_color_reset_short">По умолчанию</string>
+  <string name="folder_color_dialog_title">Цвет папки</string>
+  <string name="folder_color_theme_default">Цвет темы</string>
+  <string name="folder_color_apply">Применить</string>
+  <string name="folder_color_more_options_desc">Дополнительные параметры для %1$s</string>
+  <string name="folder_color_preview_desc">Значок предпросмотра для %1$s</string>
+  <string name="folder_color_swatch_desc">Образец цвета %1$s</string>
+  <string name="folder_color_selected_swatch_desc">Выбранный цвет %1$s</string>
 </resources>
