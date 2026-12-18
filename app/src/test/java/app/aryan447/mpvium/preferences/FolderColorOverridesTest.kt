@@ -41,7 +41,27 @@ class FolderColorOverridesTest {
       defaultValue: T,
       serializer: (T) -> String,
       deserializer: (String) -> T,
-    ): Preference<T> = throw UnsupportedOperationException()
+    ): Preference<T> = object : Preference<T> {
+      override fun key(): String = key
+      override fun get(): T {
+        val raw = store[key] as? String ?: return defaultValue
+        return deserializer(raw)
+      }
+
+      override fun set(value: T) {
+        store[key] = serializer(value)
+      }
+
+      override fun isSet(): Boolean = store.containsKey(key)
+      override fun delete() {
+        store.remove(key)
+      }
+
+      override fun defaultValue(): T = defaultValue
+      override fun changes(): Flow<T> = throw UnsupportedOperationException()
+      override fun stateIn(scope: CoroutineScope): StateFlow<T> =
+        MutableStateFlow(get()).asStateFlow()
+    }
 
     override fun getAll(): Map<String, *> = store.toMap()
 
