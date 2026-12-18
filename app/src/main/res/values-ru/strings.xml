@@ -264,6 +264,8 @@
   <string name="pref_player_double_tap_seek_duration">Длительность перемотки двойным касанием</string>
   <string name="pref_player_custom_skip_duration_title">Своя длительность пропуска</string>
   <string name="pref_player_custom_skip_duration_summary">Длительность перемотки вперёд при нажатии кнопки пропуска</string>
+  <string name="player_ab_clear">Очистить A и B</string>
+  <string name="player_ab_collapse">Свернуть</string>
   <string name="player_skip_intro">Пропустить заставку</string>
   <string name="player_skip_recap">Пропустить пересказ</string>
   <string name="pref_player_seeking_title">Перемотка</string>
