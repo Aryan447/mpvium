@@ -20,6 +20,8 @@ export const fr: SiteTranslations = {
     downloadTitle: "Télécharger — mpvium",
     downloadDescription:
       "Téléchargez les APK de mpvium : versions stables et préversions pour chaque architecture CPU.",
+    supportTitle: "Soutenir — mpvium",
+    supportDescription: "Soutenez le développement de mpvium via Buy Me a Coffee ou en ajoutant une étoile sur GitHub.",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "Page introuvable.",
   },
@@ -29,6 +31,7 @@ export const fr: SiteTranslations = {
     screenshots: "Captures",
     changelog: "Nouveautés",
     download: "Télécharger",
+    support: "Soutenir",
     openMenu: "Ouvrir le menu",
     closeMenu: "Fermer le menu",
     languageLabel: "Langue",
@@ -278,6 +281,17 @@ export const fr: SiteTranslations = {
     subtitleSuffix: ".",
     empty: "Aucune entrée dans le journal des modifications pour le moment.",
   },
+  supportPage: {
+    heading: "Soutenir mpvium",
+    body: "mpvium est gratuit, open source et sans publicité. S’il vous a été utile, vous pouvez soutenir son développement par un don — et si vous ne pouvez pas, laisser une étoile sur GitHub compte tout autant.",
+    coffeeTitle: "Buy Me a Coffee",
+    coffeeDescription: "Soutenez le développement continu par une contribution ponctuelle ou mensuelle.",
+    coffeeButton: "Buy Me a Coffee",
+    starTitle: "Étoile sur GitHub",
+    starDescription: "Aidez d’autres personnes à découvrir mpvium en ajoutant une étoile au dépôt.",
+    starButton: "Étoile sur GitHub",
+    note: "Chaque fonctionnalité de mpvium reste gratuite et ouverte sous licence GPL-3.0-or-later, que vous fassiez un don ou non.",
+  },
   notFoundPage: {
     title: "Cette bobine est introuvable.",
     body: "La page que vous recherchez n’existe pas.",
@@ -286,6 +300,7 @@ export const fr: SiteTranslations = {
   footer: {
     releases: "Versions",
     doctrine: "Doctrine",
+    support: "Soutenir",
     abiNote: "Les APK stables et préversions sont en arm64-v8a. Autres ABI sur la page des versions.",
   },
 };

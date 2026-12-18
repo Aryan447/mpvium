@@ -1,5 +1,6 @@
 package app.aryan447.mpvium.ui.browser.sheets
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,7 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import app.aryan447.mpvium.BuildConfig
+import app.aryan447.mpvium.R
+import app.aryan447.mpvium.utils.media.YouTubeExtractor
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.ui.utils.rememberTvTextFieldState
 import app.aryan447.mpvium.ui.utils.tvTextFieldControl
@@ -56,6 +61,7 @@ fun PlayLinkSheet(
   var linkInputUrl by remember { mutableStateOf("") }
   var isLinkInputUrlValid by remember { mutableStateOf(true) }
   val coroutineScope = rememberCoroutineScope()
+  val context = LocalContext.current
 
   LaunchedEffect(true) {
     if (isOpen) {
@@ -71,18 +77,22 @@ fun PlayLinkSheet(
   val handleConfirm = {
     val url = linkInputUrl.trim()
     if (url.isNotBlank() && MediaUtils.isURLValid(url)) {
-      // Optimistically record in history so it shows up immediately
-      coroutineScope.launch {
-        val uri = url.toUri()
-        val name = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { url } ?: url
-        RecentlyPlayedOps.addRecentlyPlayed(
-          filePath = url,
-          fileName = name,
-          launchSource = "play_link",
-        )
+      if (!BuildConfig.ENABLE_YOUTUBE_PLAYBACK && YouTubeExtractor.isYouTubeUrl(url)) {
+        Toast.makeText(context, R.string.youtube_not_supported_playstore, Toast.LENGTH_LONG).show()
+      } else {
+        // Optimistically record in history so it shows up immediately
+        coroutineScope.launch {
+          val uri = url.toUri()
+          val name = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { url } ?: url
+          RecentlyPlayedOps.addRecentlyPlayed(
+            filePath = url,
+            fileName = name,
+            launchSource = "play_link",
+          )
+        }
+        onPlayLink(url)
+        onDismiss()
       }
-      onPlayLink(url)
-      onDismiss()
     }
   }
 

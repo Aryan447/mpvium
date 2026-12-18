@@ -33,6 +33,36 @@ enum class SingleActionGesture(
   Seek(R.string.pref_gesture_double_tap_seek),
   PlayPause(R.string.pref_gesture_double_tap_play),
   Custom(R.string.pref_gesture_double_tap_custom),
+  ClarifyRewind(R.string.pref_gesture_clarify_rewind),
+}
+
+enum class TvClarifyKey(
+  @StringRes val titleRes: Int,
+) {
+  Off(R.string.pref_gesture_tv_clarify_off),
+  LongPressLeft(R.string.pref_gesture_tv_clarify_long_left),
+  LongPressCenter(R.string.pref_gesture_tv_clarify_long_center),
+  CaptionsButton(R.string.pref_gesture_tv_clarify_captions),
+}
+
+enum class ThumbArcCorner(
+  @StringRes val titleRes: Int,
+) {
+  BottomEnd(R.string.pref_thumb_arc_corner_end),
+  BottomStart(R.string.pref_thumb_arc_corner_start),
+}
+
+enum class ThumbArcAction(
+  @StringRes val titleRes: Int,
+) {
+  Speed(R.string.pref_thumb_arc_action_speed),
+  Subtitles(R.string.pref_thumb_arc_action_subtitles),
+  Audio(R.string.pref_thumb_arc_action_audio),
+  Aspect(R.string.pref_thumb_arc_action_aspect),
+  Lock(R.string.pref_thumb_arc_action_lock),
+  ClarifyRewind(R.string.pref_thumb_arc_action_clarify),
+  Chapters(R.string.pref_thumb_arc_action_chapters),
+  DarkRoomComfort(R.string.pref_thumb_arc_action_dark_room),
 }
 
 enum class HoldGestureMode(
@@ -88,6 +118,24 @@ enum class CustomKeyCodes(
   MediaPrevious("PREV"),
   MediaPlay("PLAYPAUSE"),
   MediaNext("NEXT"),
+}
+
+enum class PlaybackEngine(
+  @StringRes val titleRes: Int,
+  @StringRes val summaryRes: Int,
+) {
+  Auto(
+    R.string.pref_playback_engine_auto,
+    R.string.pref_playback_engine_auto_summary,
+  ),
+  MPV(
+    R.string.pref_playback_engine_mpv,
+    R.string.pref_playback_engine_mpv_summary,
+  ),
+  Media3(
+    R.string.pref_playback_engine_media3,
+    R.string.pref_playback_engine_media3_summary,
+  ),
 }
 
 enum class Decoder(

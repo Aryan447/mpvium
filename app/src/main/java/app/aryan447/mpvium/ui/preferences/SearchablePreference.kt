@@ -60,10 +60,18 @@ object SearchablePreferences {
                 screen = AppearancePreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "appearance.compact_nav",
+                titleRes = R.string.pref_appearance_compact_nav_title,
+                summaryRes = R.string.pref_appearance_compact_nav_summary,
+                keywords = listOf("compact", "navigation bar", "pill", "short", "bottom bar", "hug"),
+                category = "Appearance",
+                screen = AppearancePreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "appearance.bottom_nav_labels",
-                titleRes = R.string.pref_appearance_show_bottom_nav_labels_title,
-                summaryRes = R.string.pref_appearance_show_bottom_nav_labels_summary,
-                keywords = listOf("bottom", "navigation", "labels", "tabs", "text", "icons", "pill", "hide"),
+                titleRes = R.string.pref_appearance_bottom_nav_labels_title,
+                summaryRes = R.string.pref_appearance_bottom_nav_labels_summary,
+                keywords = listOf("bottom", "navigation", "labels", "tabs", "text", "icons", "pill", "always", "selected", "never", "hide"),
                 category = "Appearance",
                 screen = AppearancePreferencesScreen,
             ))
@@ -88,6 +96,14 @@ object SearchablePreferences {
                 titleRes = R.string.pref_appearance_unlimited_name_lines_title,
                 summaryRes = R.string.pref_appearance_unlimited_name_lines_summary,
                 keywords = listOf("name", "full", "truncate", "lines", "display"),
+                category = "Appearance",
+                screen = AppearancePreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "appearance.compact_folders",
+                titleRes = R.string.pref_appearance_compact_folders_title,
+                summaryRes = R.string.pref_appearance_compact_folders_summary,
+                keywords = listOf("compact", "folders", "borderless", "list", "dense", "layout"),
                 category = "Appearance",
                 screen = AppearancePreferencesScreen,
             ))
@@ -127,6 +143,22 @@ object SearchablePreferences {
                 titleRes = R.string.pref_appearance_show_poster_ratings_title,
                 summaryRes = R.string.pref_appearance_show_poster_ratings_summary,
                 keywords = listOf("rating", "ratings", "poster", "tmdb", "star", "score", "shows", "movies", "titles"),
+                category = "Appearance",
+                screen = AppearancePreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "appearance.spoiler_free_show_mode",
+                titleRes = R.string.pref_appearance_spoiler_free_title,
+                summaryRes = R.string.pref_appearance_spoiler_free_summary,
+                keywords = listOf("spoiler", "blur", "hide", "unwatched", "episode", "synopsis", "shows"),
+                category = "Appearance",
+                screen = AppearancePreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "appearance.motion_preview",
+                titleRes = R.string.pref_appearance_motion_preview_title,
+                summaryRes = R.string.pref_appearance_motion_preview_summary,
+                keywords = listOf("motion", "preview", "focus", "long press", "tv", "hover", "thumbnail"),
                 category = "Appearance",
                 screen = AppearancePreferencesScreen,
             ))
@@ -217,9 +249,16 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                key = "player.controls.hide_control_time",
+                key = "player.behavior.hide_controls",
                 titleRes = R.string.pref_player_display_hide_player_control_time,
-                keywords = listOf("time", "hide", "controls", "disappear", "timeout", "ms"),
+                keywords = listOf("time", "hide", "controls", "disappear", "timeout", "delay", "ms", "automatic", "never"),
+                category = "Behavior",
+                screen = PlayerControlsPreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "player.controls.thumb_arc",
+                titleRes = R.string.pref_thumb_arc_title,
+                keywords = listOf("thumb", "arc", "radial", "one-handed", "quick", "menu", "corner"),
                 category = "Appearance",
                 screen = PlayerControlsPreferencesScreen,
             ))
@@ -251,6 +290,13 @@ object SearchablePreferences {
                 key = "player.save_position_interval",
                 titleRes = R.string.pref_player_save_position_interval,
                 keywords = listOf("save", "position", "interval", "checkpoint", "timer", "frequency"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "player.time_aware_resume_rewind",
+                titleRes = R.string.pref_player_time_aware_resume_rewind,
+                keywords = listOf("resume", "rewind", "context", "last", "watched", "step back"),
                 category = "Player",
                 screen = PlayerPreferencesScreen,
             ))
@@ -293,6 +339,14 @@ object SearchablePreferences {
                 screen = PlayerPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "player.title_logo",
+                titleRes = R.string.pref_player_title_logo_title,
+                summaryRes = R.string.pref_player_title_logo_summary,
+                keywords = listOf("logo", "title", "player", "artwork", "font", "clearlogo"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "player.auto_pip",
                 titleRes = R.string.pref_auto_pip_title,
                 summaryRes = R.string.pref_auto_pip_summary,
@@ -322,6 +376,29 @@ object SearchablePreferences {
                 screen = PlayerPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "player.seek_undo",
+                titleRes = R.string.pref_player_accidental_seek_undo,
+                keywords = listOf("undo", "accidental", "seek", "jump", "pill", "revert"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "player.skip_intro_enabled",
+                titleRes = R.string.pref_player_skip_intro_enabled_title,
+                summaryRes = R.string.pref_player_skip_intro_enabled_summary,
+                keywords = listOf("skip", "intro", "recap", "opening", "chapter", "prompt"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "player.next_episode_enabled",
+                titleRes = R.string.pref_player_next_episode_enabled_title,
+                summaryRes = R.string.pref_player_next_episode_enabled_summary,
+                keywords = listOf("next", "episode", "ending", "outro", "credits", "skip", "prompt"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "player.gestures.brightness",
                 titleRes = R.string.pref_player_gestures_brightness,
                 keywords = listOf("brightness", "gesture", "swipe", "display", "control"),
@@ -332,6 +409,14 @@ object SearchablePreferences {
                 key = "player.gestures.volume",
                 titleRes = R.string.pref_player_gestures_volume,
                 keywords = listOf("volume", "gesture", "swipe", "audio", "sound"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "player.gestures.precise_volume",
+                titleRes = R.string.pref_player_use_precise_volume,
+                summaryRes = R.string.pref_player_use_precise_volume_summary,
+                keywords = listOf("precise", "volume", "gesture", "percent", "fine", "step", "audio"),
                 category = "Player",
                 screen = PlayerPreferencesScreen,
             ))
@@ -354,6 +439,14 @@ object SearchablePreferences {
                 key = "player.gestures.horizontal_swipe_to_seek",
                 titleRes = R.string.pref_player_gestures_horizontal_swipe_to_seek,
                 keywords = listOf("horizontal", "swipe", "seek", "gesture", "left", "right"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "player.gestures.trackpad",
+                titleRes = R.string.pref_player_gestures_trackpad_title,
+                summaryRes = R.string.pref_player_gestures_trackpad_summary,
+                keywords = listOf("trackpad", "touchpad", "two-finger", "swipe", "scroll", "mouse", "gesture"),
                 category = "Player",
                 screen = PlayerPreferencesScreen,
             ))
@@ -454,6 +547,13 @@ object SearchablePreferences {
                 category = "Player",
                 screen = PlayerPreferencesScreen,
             ))
+            add(SearchablePreference(
+                key = "player.display.dark_room_comfort",
+                titleRes = R.string.pref_player_dark_room_comfort,
+                keywords = listOf("dark", "room", "comfort", "night", "dim", "luminance", "subtitles", "hud"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
 
             // Gesture preferences
             add(SearchablePreference(
@@ -530,6 +630,13 @@ object SearchablePreferences {
                 screen = GesturePreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "gestures.tv_clarify_key",
+                titleRes = R.string.pref_gesture_tv_clarify_title,
+                keywords = listOf("clarify", "rewind", "subtitles", "what did they say", "remote", "tv"),
+                category = "Gestures",
+                screen = GesturePreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "appearance.tap_thumbnail_to_select",
                 titleRes = R.string.pref_gesture_tap_thumbnail_to_select_title,
                 summaryRes = R.string.pref_gesture_tap_thumbnail_to_select_summary,
@@ -554,6 +661,14 @@ object SearchablePreferences {
                 titleRes = R.string.pref_decoder,
                 summaryRes = R.string.pref_decoder_summary,
                 keywords = listOf("decoder", "hardware", "gpu", "debanding", "video"),
+                category = "Decoder",
+                screen = DecoderPreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "decoder.engine",
+                titleRes = R.string.pref_playback_engine,
+                summaryRes = R.string.pref_playback_engine_summary,
+                keywords = listOf("media3", "exoplayer", "dolby", "vision", "native", "engine", "mpv"),
                 category = "Decoder",
                 screen = DecoderPreferencesScreen,
             ))
@@ -673,6 +788,22 @@ object SearchablePreferences {
                 screen = SubtitlesPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "subtitles.auto_position",
+                titleRes = R.string.pref_subtitles_auto_position_title,
+                summaryRes = R.string.pref_subtitles_auto_position_summary,
+                keywords = listOf("subtitle", "position", "seekbar", "overlap", "controls", "auto", "move"),
+                category = "Subtitles",
+                screen = SubtitlesPreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "subtitles.mute_aware_captions",
+                titleRes = R.string.pref_subtitles_mute_aware_title,
+                summaryRes = R.string.pref_subtitles_mute_aware_summary,
+                keywords = listOf("subtitle", "mute", "volume", "zero", "auto", "captions"),
+                category = "Subtitles",
+                screen = SubtitlesPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "subtitles.fonts_dir",
                 titleRes = R.string.pref_subtitles_fonts_dir,
                 keywords = listOf("fonts", "directory", "subtitle", "custom", "folder"),
@@ -717,6 +848,14 @@ object SearchablePreferences {
                 titleRes = R.string.pref_audio_volume_normalization_title,
                 summaryRes = R.string.pref_audio_volume_normalization_summary,
                 keywords = listOf("volume", "normalization", "loudness", "audio", "sound"),
+                category = "Audio",
+                screen = AudioPreferencesScreen,
+            ))
+            add(SearchablePreference(
+                key = "audio.night_dialogue_boost",
+                titleRes = R.string.pref_audio_night_dialogue_title,
+                summaryRes = R.string.pref_audio_night_dialogue_summary,
+                keywords = listOf("night", "dialogue", "boost", "drc", "compression", "clear", "voice"),
                 category = "Audio",
                 screen = AudioPreferencesScreen,
             ))
@@ -896,6 +1035,14 @@ object SearchablePreferences {
                 titleRes = R.string.pref_about_title,
                 summaryRes = R.string.pref_about_summary,
                 keywords = listOf("about", "version", "licenses", "acknowledgments", "info", "app"),
+                category = "About",
+                screen = AboutScreen,
+            ))
+            add(SearchablePreference(
+                key = "about.support",
+                titleRes = R.string.pref_about_support_title,
+                summaryRes = R.string.pref_about_support_summary,
+                keywords = listOf("support", "donate", "coffee", "star", "github"),
                 category = "About",
                 screen = AboutScreen,
             ))

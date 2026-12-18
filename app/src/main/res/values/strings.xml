@@ -71,7 +71,14 @@
   <string name="pref_appearance_amoled_mode_summary">Use pure black background for dark themes</string>
   <string name="pref_appearance_pill_nav_title">Floating pill navigation bar</string>
   <string name="pref_appearance_pill_nav_summary">Show the bottom bar as a floating rounded pill</string>
+  <string name="pref_appearance_compact_nav_title">Compact navigation bar</string>
+  <string name="pref_appearance_compact_nav_summary">Use a shorter, content-hugging pill when tab labels are hidden or selected-only</string>
   <string name="pref_appearance_category_bottom_nav">Bottom navigation</string>
+  <string name="pref_appearance_bottom_nav_labels_title">Tab labels</string>
+  <string name="pref_appearance_bottom_nav_labels_summary">Choose whether navigation tab labels show always, on the selected tab, or never</string>
+  <string name="pref_appearance_bottom_nav_labels_always">Always</string>
+  <string name="pref_appearance_bottom_nav_labels_selected">Selected tab</string>
+  <string name="pref_appearance_bottom_nav_labels_never">Never</string>
   <string name="pref_appearance_show_bottom_nav_labels_title">Show tab labels</string>
   <string name="pref_appearance_show_bottom_nav_labels_summary">Show text under bottom navigation icons</string>
   <string name="pref_appearance_bottom_nav_tabs_summary">Choose which tabs appear in the bottom bar</string>
@@ -82,6 +89,12 @@
   <string name="onboarding_next">Next</string>
   <string name="onboarding_get_started">Get started</string>
   <string name="onboarding_replay">Replay welcome tour</string>
+  <string name="home_whats_new">What\'s new</string>
+  <string name="changelog_title">What\'s new in mpvium</string>
+  <string name="changelog_message">mpvium has been updated to %1$s. View the latest release notes and screenshots online.</string>
+  <string name="changelog_open_web">View changelog</string>
+  <string name="changelog_later">Later</string>
+  <string name="changelog_url" translatable="false">https://mpvium.pages.dev/changelog/</string>
   <!-- Player Explain (dictionary + references) -->
   <string name="player_explain_title">Explain</string>
   <string name="player_explain_tap_word">Tap a word to look it up</string>
@@ -105,6 +118,7 @@
   <string name="press_back_again_to_exit">Press back again to exit</string>
   <!-- Smart Skip -->
   <string name="player_smart_skip_seconds">%1$ds</string>
+  <string name="player_next_episode">Next episode</string>
   <!-- Shader Peek (Anime4K compare) -->
   <string name="player_shader_peek_upscale">Upscale</string>
   <string name="player_shader_peek_upscaled">Upscaled</string>
@@ -126,6 +140,8 @@
   <string name="pref_appearance_material_you_summary_disabled">Only available on Android 12 and above</string>
   <string name="pref_appearance_unlimited_name_lines_title">Show full names</string>
   <string name="pref_appearance_unlimited_name_lines_summary">Show full folder and video names without truncation</string>
+  <string name="pref_appearance_compact_folders_title">Compact folders</string>
+  <string name="pref_appearance_compact_folders_summary">Use a borderless, tighter list layout to fit more folders on screen</string>
   <string name="pref_appearance_player_buttons_background_title">Player buttons background</string>
   <string name="pref_appearance_player_buttons_background_summary">Show a background behind player control buttons</string>
   <string name="pref_appearance_player_ui_background_title">Player UI background</string>
@@ -193,7 +209,7 @@
   <string name="pref_appearance_chapters_in_seekbar_summary">Show chapter boundaries on the seekbar track</string>
   <string name="video_label_new">NEW</string>
   <!-- Theme names -->
-  <string name="theme_default">Default</string>
+  <string name="theme_default">Orchid</string>
   <string name="theme_dynamic">Dynamic</string>
   <string name="theme_aura">Aura</string>
   <string name="theme_cinema">Cinema</string>
@@ -271,6 +287,24 @@
   <string name="pref_player_custom_skip_duration_title">Custom skip duration</string>
   <string name="pref_player_custom_skip_duration_summary">Duration to skip forward on custom skip button</string>
   <string name="player_skip_intro">Skip intro</string>
+  <string name="player_seek_undo_label">Jumped %1$s · Undo</string>
+  <string name="player_resume_context_rewind">Resumed · -%1$ds</string>
+  <string name="player_clarify_rewind_active">Clarify · -8s</string>
+  <string name="player_side_peek_chapters">Chapters</string>
+  <string name="player_side_peek_queue">Queue</string>
+  <string name="player_side_peek_no_chapters">No chapters</string>
+  <string name="player_side_peek_empty_queue">Queue is empty</string>
+  <string name="player_sheets_unnamed_chapter">Chapter %1$d</string>
+  <string name="player_thumb_arc_cd">Thumb Arc quick menu</string>
+  <string name="player_ends_at_time">Ends %1$s</string>
+  <string name="subtitle_size_multiplier_format">Subtitles: %1$s</string>
+  <string name="player_audio_disconnected_resume">Audio disconnected · Resume</string>
+  <string name="player_tv_chapter_strip_title">Chapters</string>
+  <string name="player_tv_chapter_strip_hint">Left / Right to scrub · Select to jump</string>
+  <string name="tv_library_resume_pill">Resume: %1$s · %2$s left</string>
+  <string name="library_marked_watched_undo">Marked watched · Undo</string>
+  <string name="player_fine_scrubbing_label">Fine Scrubbing · %1$s</string>
+  <string name="generic_close">Close</string>
   <string name="player_skip_recap">Skip recap</string>
   <string name="pref_player_seeking_title">Seeking</string>
   <string name="pref_player_close_after_eof">Close after the end of playback</string>
@@ -290,10 +324,14 @@
   <string name="pref_player_gestures">Gestures</string>
   <string name="pref_player_gestures_brightness">Brightness gestures</string>
   <string name="pref_player_gestures_volume">Volume gestures</string>
+  <string name="pref_player_use_precise_volume">Precise volume</string>
+  <string name="pref_player_use_precise_volume_summary">Adjust volume in 1% steps with touch gestures instead of system volume steps</string>
   <string name="pref_player_gestures_pinch_to_zoom">Pinch to zoom</string>
   <string name="pref_player_gestures_pinch_to_resize_subtitles">Pinch to resize subtitles</string>
   <string name="pref_player_gestures_pinch_to_resize_subtitles_summary">Pinch on subtitles to change their size; two-finger double-tap to reset</string>
   <string name="pref_player_gestures_horizontal_swipe_to_seek">Horizontal swipe to seek</string>
+  <string name="pref_player_gestures_trackpad_title">Trackpad gestures</string>
+  <string name="pref_player_gestures_trackpad_summary">Use two-finger trackpad swipes to seek, adjust volume, and control brightness</string>
   <string name="pref_player_gestures_horizontal_swipe_to_seek_summary">Swipe left or right on screen to seek forward or backward</string>
   <string name="pref_player_gestures_horizontal_swipe_speed">Swipe seek speed</string>
   <string name="pref_player_gestures_horizontal_swipe_speed_summary">How many seconds 1 cm of horizontal swipe seeks (default 7 s)</string>
@@ -403,6 +441,8 @@
   <string name="player_sheets_subtitle_pick_title">Pick a title on the left to load subtitles</string>
   <string name="pref_subtitles_subdl_languages">Subtitle Languages</string>
   <string name="all_languages">All (Selective Filtering)</string>
+  <string name="pref_subtitles_keyless_sources">Keyless Sources</string>
+  <string name="subtitle_sources_all">All</string>
   <string name="pref_subtitles_clear_downloads">Clear Subtitle Downloads</string>
   <string name="pref_subtitles_clear_downloads_summary">Delete all files in the current save location</string>
   <string name="pref_subtitles_clear_downloads_confirmation">Are you sure you want to delete all downloaded subtitles? This action cannot be undone.</string>
@@ -513,6 +553,8 @@
   <string name="pref_about_title">About</string>
   <string name="pref_about_summary">Acknowledgments, licenses</string>
   <string name="pref_about_oss_libraries">Libraries</string>
+  <string name="pref_about_support_title">Support mpvium</string>
+  <string name="pref_about_support_summary">Free and ad-free. Buy Me a Coffee or star on GitHub</string>
   <string name="player_sheets_add_ext_sub">Add external subtitles</string>
   <string name="player_sheets_add_ext_audio">Add external audio tracks</string>
   <string name="player_sheets_tracks_off">Off</string>
@@ -541,6 +583,8 @@
   <string name="player_sheets_sub_position">Position</string>
   <string name="pref_subtitles_persist_pos_title">Persist subtitle position</string>
   <string name="pref_subtitles_persist_pos_summary">Save moved subtitle position across all videos</string>
+  <string name="pref_subtitles_auto_position_title">Avoid seekbar overlap</string>
+  <string name="pref_subtitles_auto_position_summary">Automatically move subtitles above the seekbar when player controls are visible</string>
   <string name="pref_subtitles_scope_title">Subtitle scope</string>
   <string name="pref_subtitles_scope_global">Global</string>
   <string name="pref_subtitles_scope_global_summary">Use one position and scale for all videos</string>
@@ -631,9 +675,14 @@
   <string name="discord_url" translatable="false">https://discord.gg/g72fmqU7Sw</string>
   <string name="telegram_url" translatable="false">https://t.me/mpvium</string>
   <string name="reddit_url" translatable="false">https://www.reddit.com/r/mpvium/</string>
+  <string name="support_url" translatable="false">https://mpvium.pages.dev/support</string>
   <string name="swap_the_volume_and_brightness_slider">Swap volume and brightness slider</string>
   <string name="pref_player_display_reduce_player_animation">Reduce player animation</string>
-  <string name="pref_player_display_hide_player_control_time">Hide player control time</string>
+  <string name="pref_behavior_title">Behavior</string>
+  <string name="pref_player_display_hide_player_control_time">Controls auto-hide delay</string>
+  <string name="pref_behavior_never_hide">Never hide</string>
+  <string name="pref_behavior_hide_after">Hide after %1$.1f s</string>
+  <string name="pref_behavior_hide_after_default">Default (%1$.1f s)</string>
   <string name="show_splash_ovals_on_double_tap_to_seek">Show ripple when double tap seeking</string>
   <string name="show_time_on_double_tap_to_seek">Show seek time</string>
   <string name="player_sheets_frame_navigation_title">Frame Navigation</string>
@@ -678,6 +727,54 @@
   <string name="notification_playing">Playing</string>
   <!-- Media Info Activity -->
   <string name="pref_player_use_precise_seeking">Use precise seeking</string>
+  <string name="pref_player_accidental_seek_undo">Undo accidental seek</string>
+  <string name="pref_player_accidental_seek_undo_summary">Show an Undo pill for 4 seconds after jumping more than 25 seconds</string>
+  <string name="pref_player_skip_intro_enabled_title">Skip intro and recap</string>
+  <string name="pref_player_skip_intro_enabled_summary">Offer to skip intros and recaps using chapter titles and online data</string>
+  <string name="pref_player_next_episode_enabled_title">Next episode prompt</string>
+  <string name="pref_player_next_episode_enabled_summary">Offer to jump to the next episode during ending credits using chapter titles, online data, or the end of the video</string>
+  <string name="pref_player_time_aware_resume_rewind">Time-aware resume rewind</string>
+  <string name="pref_player_time_aware_resume_rewind_summary">Step back 3–10 seconds when resuming a video after a break</string>
+  <string name="pref_gesture_clarify_rewind">Clarify rewind (-8s + subtitles)</string>
+  <string name="pref_gesture_clarify_section_title">Clarify Rewind</string>
+  <string name="pref_gesture_tv_clarify_title">TV remote Clarify Rewind</string>
+  <string name="pref_gesture_tv_clarify_summary">Rewinds 8 seconds and temporarily shows subtitles for 10 seconds</string>
+  <string name="pref_gesture_tv_clarify_off">Off</string>
+  <string name="pref_gesture_tv_clarify_long_left">Long-press Left</string>
+  <string name="pref_gesture_tv_clarify_long_center">Long-press Select / Center</string>
+  <string name="pref_gesture_tv_clarify_captions">Captions / Subtitles button</string>
+  <string name="pref_player_dark_room_comfort">Dark-Room Comfort</string>
+  <string name="pref_player_dark_room_comfort_summary">Softly cap pure-white subtitles and HUD peak brightness without altering video</string>
+  <string name="pref_thumb_arc_section_title">One-Handed Thumb Arc</string>
+  <string name="pref_thumb_arc_title">Thumb Arc quick menu</string>
+  <string name="pref_thumb_arc_summary">Show a corner radial menu safely inside system gesture insets (touch devices only)</string>
+  <string name="pref_thumb_arc_corner_title">Thumb Arc corner</string>
+  <string name="pref_thumb_arc_corner_end">Bottom trailing</string>
+  <string name="pref_thumb_arc_corner_start">Bottom leading</string>
+  <string name="pref_thumb_arc_actions_title">Quick actions (up to 5)</string>
+  <string name="pref_thumb_arc_actions_summary">Choose which actions fan out from the Thumb Arc</string>
+  <string name="pref_thumb_arc_action_speed">Speed</string>
+  <string name="pref_thumb_arc_action_subtitles">Subtitles</string>
+  <string name="pref_thumb_arc_action_audio">Audio</string>
+  <string name="pref_thumb_arc_action_aspect">Aspect</string>
+  <string name="pref_thumb_arc_action_lock">Lock</string>
+  <string name="pref_thumb_arc_action_clarify">Clarify</string>
+  <string name="pref_thumb_arc_action_chapters">Chapters</string>
+  <string name="pref_thumb_arc_action_dark_room">Dark-Room</string>
+  <string name="pref_appearance_spoiler_free_title">Spoiler-Free Show Mode</string>
+  <string name="pref_appearance_spoiler_free_summary">Blur unwatched episode thumbnails, hide synopses, and mask episode titles until watched</string>
+  <string name="spoiler_free_enable">Enable Spoiler-Free Mode</string>
+  <string name="spoiler_free_disable">Disable Spoiler-Free Mode</string>
+  <string name="spoiler_free_episode_number">Episode %1$02d</string>
+  <string name="pref_appearance_motion_preview_title">Motion Preview</string>
+  <string name="pref_appearance_motion_preview_summary">Show a muted keyframe preview on sustained TV D-Pad focus or long-press</string>
+  <string name="library_motion_preview_badge">PREVIEW</string>
+  <string name="pref_subtitles_mute_aware_title">Volume-zero auto-subtitles</string>
+  <string name="pref_subtitles_mute_aware_summary">Automatically show subtitles when volume reaches 0% and restore when raised</string>
+  <string name="pref_audio_night_dialogue_title">Night / Clear Dialogue</string>
+  <string name="pref_audio_night_dialogue_summary">Tame loud peaks and boost quiet dialogue using dynamic range compression</string>
+  <string name="series_versions_count">%1$d versions</string>
+  <string name="series_choose_version_title">Choose episode version</string>
   <!-- Folders Preferences -->
   <string name="pref_folders_title">Folders</string>
   <string name="pref_folders_summary">Manage library sources and hidden folders</string>
@@ -821,12 +918,16 @@
   <string name="playback_failed_all">Unable to play videos in playlist.</string>
   <string name="youtube_stream_title">YouTube</string>
   <string name="youtube_playback_failed">Unable to play YouTube video.</string>
-  <string name="network_stream_url_placeholder">https://example.com/video.mp4 or YouTube URL</string>
+  <string name="youtube_playlist_failed">Unable to load this YouTube playlist.</string>
+  <string name="youtube_not_supported_playstore">YouTube playback is not available in the Play Store build.</string>
+  <string name="network_stream_url_placeholder">https://example.com/video.mp4 or YouTube video/playlist URL</string>
   <string name="clear_search">Clear search</string>
   <string name="pref_appearance_show_detail_poster_title">Show detail screen poster</string>
   <string name="pref_appearance_show_detail_poster_summary">Display poster or backdrop artwork on movie and TV series detail screens</string>
   <string name="pref_appearance_show_poster_ratings_title">Show poster ratings</string>
   <string name="pref_appearance_show_poster_ratings_summary">Display TMDb rating badge at the top right of posters and episodes in Titles, Shows, and Movies</string>
+  <string name="pref_player_title_logo_title">Show title logo in player</string>
+  <string name="pref_player_title_logo_summary">Replace the show or movie title text with its official logo in player controls when available</string>
   <string name="hide_poster">Hide poster</string>
   <string name="show_poster">Show poster</string>
   <!-- Manual watch status (Mark as) -->
@@ -1065,4 +1166,14 @@
   <string name="mediainfo_track_sub_vtt">WebVTT text subtitles</string>
   <string name="mediainfo_track_sub_generic">Embedded subtitle track</string>
   <string name="mediainfo_track_sub_sdh_note">Includes sound effects and speaker cues (SDH)</string>
+
+  <!-- Playback Engine / Media3 -->
+  <string name="pref_playback_engine">Playback Engine</string>
+  <string name="pref_playback_engine_summary">Choose between libmpv and native Android Media3 for Dolby Vision</string>
+  <string name="pref_playback_engine_auto">Auto (Dolby Vision → Media3)</string>
+  <string name="pref_playback_engine_auto_summary">Uses Media3 for Dolby Vision files and libmpv for everything else</string>
+  <string name="pref_playback_engine_mpv">libmpv</string>
+  <string name="pref_playback_engine_mpv_summary">Always use libmpv (mpv.conf, Lua scripts, shaders, ASS/SSA)</string>
+  <string name="pref_playback_engine_media3">Media3 (Native)</string>
+  <string name="pref_playback_engine_media3_summary">Always use Android Media3 / ExoPlayer for hardware Dolby Vision and HDR</string>
 </resources>

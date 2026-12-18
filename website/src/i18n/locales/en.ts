@@ -20,6 +20,12 @@ export const en: SiteTranslations = {
     downloadTitle: "Download — mpvium",
     downloadDescription:
       "Download mpvium APKs: stable and preview builds for every CPU architecture.",
+    supportTitle: "Support — mpvium",
+    supportDescription:
+      "Support mpvium's development with Buy Me a Coffee or by starring the repository on GitHub.",
+    privacyTitle: "Privacy Policy — mpvium",
+    privacyDescription:
+      "mpvium collects no personal data, has no accounts, no analytics, and no ads. Playback history and preferences stay on your device.",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "Page not found.",
   },
@@ -29,6 +35,7 @@ export const en: SiteTranslations = {
     screenshots: "Screenshots",
     changelog: "Changelog",
     download: "Download",
+    support: "Support",
     openMenu: "Open menu",
     closeMenu: "Close menu",
     languageLabel: "Language",
@@ -39,6 +46,7 @@ export const en: SiteTranslations = {
     subtitle:
       "Opinionated for everyday watching, fully customizable for pros — mpv power without the config-file homework. Built for phones, tablets, and Android TV with Material 3, background playback, and picture-in-picture.",
     downloadStable: "Download Stable (arm64-v8a)",
+    getViaPlayStore: "Get it via Play Store",
     checkingPreview: "Checking preview…",
     resolvingVersions: "Resolving latest versions…",
     downloadStableTag: "Download Stable {tag} (arm64-v8a)",
@@ -183,7 +191,12 @@ export const en: SiteTranslations = {
       },
     ],
     moreItems: [
-      "Hardware-accelerated, high-quality playback through libmpv",
+      "Hardware-accelerated, high-quality playback through libmpv and Media3 (Dolby Vision)",
+      "One-Handed Thumb Arc quick menu, Seek Undo pill, and \"What Did They Say?\" Clarify Rewind",
+      "Fine-Scrubbing Gear Shift (0.5× / 0.25×) and chapter-boundary haptic ticks",
+      "Dark-Room Comfort mode, Smart Subtitle Contrast Boost, and per-series track language memory",
+      "Spoiler-Free Show Mode, Motion Preview on cards, and color-matched Movie & Series Detail pages",
+      "Tap-to-preview MediaInfo technical sheets and Play Next / Add to Queue actions",
       "Gesture controls, zoom, and screen orientation controls",
       "Chapters, playlists, playback history, and resume support",
       "Local media browsing with folder and tree views",
@@ -230,6 +243,26 @@ export const en: SiteTranslations = {
     footerMiddle: ". Prefer building from source? See the",
     footerReadme: "README",
     footerSuffix: ".",
+    playTesting: {
+      badge: "Google Play",
+      heading: "Join closed testing",
+      subtitle: "How to join:",
+      steps: [
+        {
+          title: "Join the tester Google Group",
+          action: "Join Group",
+        },
+        {
+          title: "Opt in on the web",
+          action: "Opt in",
+        },
+        {
+          title: "Download from Google Play",
+          action: "Google Play",
+        },
+      ],
+      note: "Make sure you keep the Play Store version installed for 14 days.",
+    },
   },
   doctrinePage: {
     generatedFrom: "Generated from",
@@ -243,6 +276,70 @@ export const en: SiteTranslations = {
     subtitleSuffix: ".",
     empty: "No changelog entries yet.",
   },
+  supportPage: {
+    heading: "Support mpvium",
+    body: "mpvium is free, open source, and has no ads. If it has been useful to you, you can support its development with a donation — and if you can't, leaving a star on GitHub means just as much.",
+    coffeeTitle: "Buy Me a Coffee",
+    coffeeDescription: "Support ongoing development with a one-time or monthly contribution.",
+    coffeeButton: "Buy Me a Coffee",
+    starTitle: "Star on GitHub",
+    starDescription: "Help others discover mpvium by starring the repository.",
+    starButton: "Star on GitHub",
+    note: "Every feature in mpvium stays free and open under GPL-3.0-or-later, whether you donate or not.",
+  },
+  privacyPage: {
+    heading: "Privacy Policy",
+    intro:
+      "mpvium is built on privacy by subtraction: no accounts, no analytics, no ads, and no cloud tracking. Your media and playback data stay on your device.",
+    lastUpdated: "Last updated: December 10, 2026",
+    sections: [
+      {
+        title: "No data collection",
+        paragraphs: [
+          "mpvium does not collect, sell, or share any personal information or usage data. There is no account to create, no advertising SDK, no analytics SDK, and no background telemetry.",
+        ],
+      },
+      {
+        title: "On-device storage",
+        paragraphs: [
+          "All application data is stored locally on your device and never uploaded to any server operated by mpvium:",
+        ],
+        bullets: [
+          "Local video and audio library metadata scanned from your device",
+          "Playback history, resume positions, and watch progress",
+          "Playlists, series groupings, and player/app preferences",
+          "Saved network server bookmarks (such as SMB, FTP, or WebDAV connection details)",
+        ],
+      },
+      {
+        title: "User-initiated network requests",
+        paragraphs: [
+          "mpvium only uses the network when you explicitly initiate an action:",
+        ],
+        bullets: [
+          "Playing a network stream or connecting to a media server you configured (HTTP/HTTPS, SMB, FTP, WebDAV, or supported video links)",
+          "Searching for and downloading subtitles from third-party subtitle providers",
+          "Checking for app updates on GitHub (only in the direct GitHub build; disabled in the Google Play Store build)",
+        ],
+      },
+      {
+        title: "Device permissions",
+        paragraphs: [
+          "mpvium requests permissions only for core media playback features:",
+        ],
+        bullets: [
+          "Media/storage permissions to discover and play local video, audio, and subtitle files on your device",
+          "Foreground service media playback and notification permissions to keep playback and media controls active in the background or Picture-in-Picture mode",
+        ],
+      },
+      {
+        title: "Open source & contact",
+        paragraphs: [
+          "mpvium is free and open-source software licensed under GPL-3.0-or-later. If you have questions about this privacy policy or how mpvium handles data, you can inspect the source code or open an issue on GitHub.",
+        ],
+      },
+    ],
+  },
   notFoundPage: {
     title: "This reel is missing.",
     body: "The page you're looking for doesn't exist.",
@@ -251,6 +348,8 @@ export const en: SiteTranslations = {
   footer: {
     releases: "Releases",
     doctrine: "Doctrine",
+    support: "Support",
+    privacy: "Privacy",
     abiNote: "Stable and preview APKs are arm64-v8a. Other ABIs on the releases page.",
   },
 };

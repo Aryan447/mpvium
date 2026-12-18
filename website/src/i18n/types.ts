@@ -12,6 +12,10 @@ export interface SiteTranslations {
     changelogDescription: string;
     downloadTitle: string;
     downloadDescription: string;
+    supportTitle: string;
+    supportDescription: string;
+    privacyTitle?: string;
+    privacyDescription?: string;
     notFoundTitle: string;
     notFoundDescription: string;
   };
@@ -21,6 +25,7 @@ export interface SiteTranslations {
     screenshots: string;
     changelog: string;
     download: string;
+    support: string;
     openMenu: string;
     closeMenu: string;
     languageLabel: string;
@@ -30,6 +35,7 @@ export interface SiteTranslations {
     tagline: string;
     subtitle: string;
     downloadStable: string;
+    getViaPlayStore?: string;
     checkingPreview: string;
     resolvingVersions: string;
     downloadStableTag: string;
@@ -105,6 +111,16 @@ export interface SiteTranslations {
     footerMiddle: string;
     footerReadme: string;
     footerSuffix: string;
+    playTesting?: {
+      badge: string;
+      heading: string;
+      subtitle: string;
+      steps: Array<{
+        title: string;
+        action: string;
+      }>;
+      note: string;
+    };
   };
   doctrinePage: {
     generatedFrom: string;
@@ -118,6 +134,27 @@ export interface SiteTranslations {
     subtitleSuffix: string;
     empty: string;
   };
+  supportPage: {
+    heading: string;
+    body: string;
+    coffeeTitle: string;
+    coffeeDescription: string;
+    coffeeButton: string;
+    starTitle: string;
+    starDescription: string;
+    starButton: string;
+    note: string;
+  };
+  privacyPage?: {
+    heading: string;
+    intro: string;
+    lastUpdated: string;
+    sections: Array<{
+      title: string;
+      paragraphs: string[];
+      bullets?: string[];
+    }>;
+  };
   notFoundPage: {
     title: string;
     body: string;
@@ -126,6 +163,8 @@ export interface SiteTranslations {
   footer: {
     releases: string;
     doctrine: string;
+    support: string;
+    privacy?: string;
     abiNote: string;
   };
 }

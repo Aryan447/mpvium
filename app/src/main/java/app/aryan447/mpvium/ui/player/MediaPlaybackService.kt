@@ -22,7 +22,7 @@ import androidx.core.app.ServiceCompat
 import androidx.media.MediaBrowserServiceCompat
 import androidx.media.session.MediaButtonReceiver
 import app.aryan447.mpvium.R
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import `is`.xyz.mpv.MPVNode
 import app.aryan447.mpvium.preferences.PlayerPreferences
 import org.koin.core.component.KoinComponent
@@ -33,7 +33,7 @@ import org.koin.core.component.inject
  */
 class MediaPlaybackService :
   MediaBrowserServiceCompat(),
-  MPVLib.EventObserver,
+  MPV.EventObserver,
   KoinComponent {
   interface PlaybackActionListener {
     fun onSkipToNext()
@@ -79,8 +79,6 @@ class MediaPlaybackService :
   private var mediaTitle = ""
   private var mediaArtist = ""
   private var paused = false
-  private var lastNotificationUpdateTime = 0L
-  private val notificationUpdateIntervalMs = 1000L // Update notification every 1 second
 
   inner class MediaPlaybackBinder : Binder() {
     fun getService() = this@MediaPlaybackService
@@ -98,16 +96,19 @@ class MediaPlaybackService :
     setupMediaSession()
 
     // Only add MPV observer if MPV is initialized
-    try {
-      MPVLib.addObserver(this)
-      // Observe properties
-      MPVLib.observeProperty("pause", MPVLib.MpvFormat.MPV_FORMAT_FLAG)
-      MPVLib.observeProperty("media-title", MPVLib.MpvFormat.MPV_FORMAT_STRING)
-      MPVLib.observeProperty("metadata/artist", MPVLib.MpvFormat.MPV_FORMAT_STRING)
-      MPVLib.observeProperty("time-pos", MPVLib.MpvFormat.MPV_FORMAT_DOUBLE)
-      Log.d(TAG, "MPV observer registered")
-    } catch (e: Exception) {
-      Log.e(TAG, "Error registering MPV observer", e)
+    if (MpvPlayer.isReady) {
+      try {
+        MpvPlayer.mpv.addObserver(this)
+        // Observe state/metadata properties; Android's MediaSession interpolates
+        // playback position from (state, position, speed) without 1 Hz polling.
+        MpvPlayer.mpv.observeProperty("pause", MPV.mpvFormat.MPV_FORMAT_FLAG)
+        MpvPlayer.mpv.observeProperty("media-title", MPV.mpvFormat.MPV_FORMAT_STRING)
+        MpvPlayer.mpv.observeProperty("metadata/artist", MPV.mpvFormat.MPV_FORMAT_STRING)
+        MpvPlayer.mpv.observeProperty("speed", MPV.mpvFormat.MPV_FORMAT_DOUBLE)
+        Log.d(TAG, "MPV observer registered")
+      } catch (e: Exception) {
+        Log.e(TAG, "Error registering MPV observer", e)
+      }
     }
   }
 
@@ -136,13 +137,21 @@ class MediaPlaybackService :
       }
     }
 
-    // Fallback: Read current state from MPV if not provided via intent
+    // Fallback: Read current state from active backend if not provided via intent
     if (mediaTitle.isBlank()) {
-      mediaTitle = MPVLib.getPropertyString("media-title") ?: ""
-      mediaArtist = MPVLib.getPropertyString("metadata/artist") ?: ""
+      if (MpvPlayer.isReady) {
+        mediaTitle = MpvPlayer.mpv.getPropertyString("media-title") ?: ""
+        mediaArtist = MpvPlayer.mpv.getPropertyString("metadata/artist") ?: ""
+      } else {
+        mediaTitle = Media3PlayerHolder.current?.mediaTitle?.value ?: ""
+      }
     }
 
-    paused = MPVLib.getPropertyBoolean("pause") == true
+    paused = if (MpvPlayer.isReady) {
+      MpvPlayer.mpv.getPropertyBoolean("pause") == true
+    } else {
+      Media3PlayerHolder.current?.paused?.value == true
+    }
 
     updateMediaSession()
 
@@ -197,12 +206,24 @@ class MediaPlaybackService :
           object : MediaSessionCompat.Callback() {
             override fun onPlay() {
               Log.d(TAG, "onPlay called")
-              MPVLib.setPropertyBoolean("pause", false)
+              if (MpvPlayer.isReady) {
+                MpvPlayer.mpv.setPropertyBoolean("pause", false)
+              } else {
+                Media3PlayerHolder.current?.setPaused(false)
+                paused = false
+                updateMediaSession()
+              }
             }
 
             override fun onPause() {
               Log.d(TAG, "onPause called")
-              MPVLib.setPropertyBoolean("pause", true)
+              if (MpvPlayer.isReady) {
+                MpvPlayer.mpv.setPropertyBoolean("pause", true)
+              } else {
+                Media3PlayerHolder.current?.setPaused(true)
+                paused = true
+                updateMediaSession()
+              }
             }
 
             override fun onStop() {
@@ -215,12 +236,14 @@ class MediaPlaybackService :
               val listener = playbackActionListener
               if (listener != null) {
                 listener.onSkipToNext()
-              } else {
+              } else if (MpvPlayer.isReady) {
                 // Use precise seeking for videos shorter than 2 minutes (120 seconds) or if preference is enabled
-                val duration = MPVLib.getPropertyInt("duration") ?: 0
+                val duration = MpvPlayer.mpv.getPropertyInt("duration") ?: 0
                 val shouldUsePreciseSeeking = playerPreferences.usePreciseSeeking.get() || duration < 120
                 val seekMode = if (shouldUsePreciseSeeking) "relative+exact" else "relative+keyframes"
-                MPVLib.command("seek", "10", seekMode)
+                MpvPlayer.mpv.command("seek", "10", seekMode)
+              } else {
+                Media3PlayerHolder.current?.seekBySeconds(10)
               }
             }
 
@@ -229,18 +252,24 @@ class MediaPlaybackService :
               val listener = playbackActionListener
               if (listener != null) {
                 listener.onSkipToPrevious()
-              } else {
+              } else if (MpvPlayer.isReady) {
                 // Use precise seeking for videos shorter than 2 minutes (120 seconds) or if preference is enabled
-                val duration = MPVLib.getPropertyInt("duration") ?: 0
+                val duration = MpvPlayer.mpv.getPropertyInt("duration") ?: 0
                 val shouldUsePreciseSeeking = playerPreferences.usePreciseSeeking.get() || duration < 120
                 val seekMode = if (shouldUsePreciseSeeking) "relative+exact" else "relative+keyframes"
-                MPVLib.command("seek", "-10", seekMode)
+                MpvPlayer.mpv.command("seek", "-10", seekMode)
+              } else {
+                Media3PlayerHolder.current?.seekBySeconds(-10)
               }
             }
 
             override fun onSeekTo(pos: Long) {
               Log.d(TAG, "onSeekTo called: $pos")
-              MPVLib.setPropertyDouble("time-pos", pos / 1000.0)
+              if (MpvPlayer.isReady) {
+                MpvPlayer.mpv.setPropertyDouble("time-pos", pos / 1000.0)
+              } else {
+                Media3PlayerHolder.current?.seekToSeconds(pos / 1000f)
+              }
             }
           },
         )
@@ -262,9 +291,11 @@ class MediaPlaybackService :
       val title = mediaTitle.ifBlank { "Unknown Video" }
 
       // Update metadata
-      val duration = runCatching {
-        MPVLib.getPropertyDouble("duration")?.times(1000)?.toLong()
-      }.getOrNull() ?: 0L
+      val duration = if (MpvPlayer.isReady) {
+        runCatching { MpvPlayer.mpv.getPropertyDouble("duration")?.times(1000)?.toLong() }.getOrNull() ?: 0L
+      } else {
+        (Media3PlayerHolder.current?.durationSeconds?.value ?: 0) * 1000L
+      }
 
       val metadataBuilder =
         MediaMetadataCompat
@@ -281,11 +312,18 @@ class MediaPlaybackService :
       mediaSession.setMetadata(metadataBuilder.build())
 
       // Update playback state
-      val position = runCatching {
-        MPVLib.getPropertyDouble("time-pos")?.times(1000)?.toLong()
-      }.getOrNull() ?: 0L
+      val position = if (MpvPlayer.isReady) {
+        runCatching { MpvPlayer.mpv.getPropertyDouble("time-pos")?.times(1000)?.toLong() }.getOrNull() ?: 0L
+      } else {
+        ((Media3PlayerHolder.current?.precisePositionSeconds?.value ?: 0f) * 1000f).toLong()
+      }
 
       val state = if (paused) PlaybackStateCompat.STATE_PAUSED else PlaybackStateCompat.STATE_PLAYING
+      val speed = if (paused) 0f else if (MpvPlayer.isReady) {
+        runCatching { MpvPlayer.mpv.getPropertyFloat("speed") }.getOrNull() ?: 1.0f
+      } else {
+        Media3PlayerHolder.current?.playbackSpeed?.value ?: 1.0f
+      }
 
       mediaSession.setPlaybackState(
         PlaybackStateCompat
@@ -298,7 +336,7 @@ class MediaPlaybackService :
               PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
               PlaybackStateCompat.ACTION_STOP or
               PlaybackStateCompat.ACTION_SEEK_TO,
-          ).setState(state, position, 1.0f)
+          ).setState(state, position, speed)
           .build(),
       )
 
@@ -427,13 +465,8 @@ class MediaPlaybackService :
     property: String,
     value: Double,
   ) {
-    if (property == "time-pos") {
-      // Throttle notification updates to avoid excessive updates
-      val currentTime = System.currentTimeMillis()
-      if (currentTime - lastNotificationUpdateTime >= notificationUpdateIntervalMs) {
-        lastNotificationUpdateTime = currentTime
-        updateMediaSession()
-      }
+    if (property == "speed") {
+      updateMediaSession()
     }
   }
 
@@ -443,9 +476,12 @@ class MediaPlaybackService :
   ) {}
 
   override fun event(eventId: Int, data: MPVNode) {
-    if (eventId == MPVLib.MpvEvent.MPV_EVENT_SHUTDOWN) {
-      Log.d(TAG, "MPV shutdown event received, stopping service")
-      stopSelf()
+    when (eventId) {
+      MPV.mpvEvent.MPV_EVENT_PLAYBACK_RESTART -> updateMediaSession()
+      MPV.mpvEvent.MPV_EVENT_SHUTDOWN -> {
+        Log.d(TAG, "MPV shutdown event received, stopping service")
+        stopSelf()
+      }
     }
   }
 
@@ -456,10 +492,12 @@ class MediaPlaybackService :
       isServiceRunning = false
 
       // Remove MPV observer safely
-      try {
-        MPVLib.removeObserver(this)
-      } catch (e: Exception) {
-        Log.e(TAG, "Error removing MPV observer", e)
+      if (MpvPlayer.isReady) {
+        try {
+          MpvPlayer.mpv.removeObserver(this)
+        } catch (e: Exception) {
+          Log.e(TAG, "Error removing MPV observer", e)
+        }
       }
 
       // Stop foreground and remove notification explicitly
@@ -510,12 +548,15 @@ class MediaPlaybackService :
         Log.e(TAG, "Error saving checkpoint in onTaskRemoved", e)
       }
 
-      // Kill MPV playback immediately when task is removed
+      // Kill playback immediately when task is removed
       try {
-        MPVLib.command("quit")
-        Log.d(TAG, "MPV quit command sent")
+        if (MpvPlayer.isReady) {
+          MpvPlayer.mpv.command("quit")
+          Log.d(TAG, "MPV quit command sent")
+        }
+        Media3PlayerHolder.current?.release()
       } catch (e: Exception) {
-        Log.e(TAG, "Error sending quit command to MPV", e)
+        Log.e(TAG, "Error stopping playback in onTaskRemoved", e)
       }
 
       // Stop foreground and remove notification when task is removed

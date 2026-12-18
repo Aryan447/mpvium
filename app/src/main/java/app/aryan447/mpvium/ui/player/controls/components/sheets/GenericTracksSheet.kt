@@ -26,6 +26,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import app.aryan447.mpvium.ui.components.IconTooltipBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -152,24 +154,29 @@ fun SheetActionButton(
   var isFocused by remember { mutableStateOf(false) }
   val primary = MaterialTheme.colorScheme.primary
 
-  IconButton(
-    onClick = {
-      haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-      onClick()
-    },
-    modifier = modifier
-      .onFocusChanged { isFocused = it.isFocused }
-      .clip(CircleShape)
-      .background(if (isFocused) primary.copy(alpha = 0.25f) else Color.Transparent)
-      .then(
-        if (isFocused) {
-          Modifier.border(BorderStroke(2.dp, primary), CircleShape)
-        } else {
-          Modifier
-        }
-      ),
+  IconTooltipBox(
+    tooltipText = contentDescription,
+    anchorPosition = TooltipAnchorPosition.Below,
   ) {
-    Icon(icon, contentDescription = contentDescription)
+    IconButton(
+      onClick = {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        onClick()
+      },
+      modifier = modifier
+        .onFocusChanged { isFocused = it.isFocused }
+        .clip(CircleShape)
+        .background(if (isFocused) primary.copy(alpha = 0.25f) else Color.Transparent)
+        .then(
+          if (isFocused) {
+            Modifier.border(BorderStroke(2.dp, primary), CircleShape)
+          } else {
+            Modifier
+          }
+        ),
+    ) {
+      Icon(icon, contentDescription = contentDescription)
+    }
   }
 }
 

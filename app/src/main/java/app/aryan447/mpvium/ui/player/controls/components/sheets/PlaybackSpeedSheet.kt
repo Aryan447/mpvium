@@ -1,7 +1,9 @@
 package app.aryan447.mpvium.ui.player.controls.components.sheets
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -62,13 +64,14 @@ import app.aryan447.mpvium.presentation.components.PlayerSheet
 import app.aryan447.mpvium.presentation.components.SliderItem
 import app.aryan447.mpvium.ui.theme.glassFilterChipColors
 import app.aryan447.mpvium.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import me.zhanghai.compose.preference.SwitchPreference
 import org.koin.compose.koinInject
 import app.aryan447.mpvium.presentation.components.RepeatingIconButton
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import app.aryan447.mpvium.ui.player.MpvPlayer
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -131,9 +134,19 @@ fun PlaybackSpeedSheet(
         return p1 + (p2 - p1) * fraction
       }
 
-      // Speed Label and Value
+      // Speed Label and Value (double-tap to reset to 1.00x)
+      @OptIn(ExperimentalFoundationApi::class)
       Column(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.medium),
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = MaterialTheme.spacing.medium)
+            .combinedClickable(
+              onClick = {},
+              onDoubleClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onSpeedChange(1f)
+              },
+            ),
           horizontalAlignment = Alignment.CenterHorizontally
       ) {
           Text(text = stringResource(R.string.player_sheets_speed_slider_label), style = MaterialTheme.typography.bodyMedium)
@@ -261,7 +274,7 @@ fun PlaybackSpeedSheet(
                 .clickable {
                     val newValue = !pitchCorrection
                     audioPreferences.audioPitchCorrection.set(newValue)
-                    MPVLib.setPropertyBoolean("audio-pitch-correction", newValue)
+                    MpvPlayer.mpv.setPropertyBoolean("audio-pitch-correction", newValue)
                 }
                 .padding(horizontal = MaterialTheme.spacing.medium, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -283,7 +296,7 @@ fun PlaybackSpeedSheet(
                 checked = pitchCorrection,
                 onCheckedChange = {
                     audioPreferences.audioPitchCorrection.set(it)
-                    MPVLib.setPropertyBoolean("audio-pitch-correction", it)
+                    MpvPlayer.mpv.setPropertyBoolean("audio-pitch-correction", it)
                 },
                 modifier = Modifier.scale(0.8f) // Make switch slightly smaller
             )

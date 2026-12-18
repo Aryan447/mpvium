@@ -20,6 +20,8 @@ export const ru: SiteTranslations = {
     downloadTitle: "Скачать — mpvium",
     downloadDescription:
       "Скачать APK mpvium: стабильные и preview-сборки для всех архитектур CPU.",
+    supportTitle: "Поддержать — mpvium",
+    supportDescription: "Поддержите разработку mpvium через Buy Me a Coffee или звёздочкой на GitHub.",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "Страница не найдена.",
   },
@@ -29,6 +31,7 @@ export const ru: SiteTranslations = {
     screenshots: "Скриншоты",
     changelog: "Изменения",
     download: "Скачать",
+    support: "Поддержать",
     openMenu: "Открыть меню",
     closeMenu: "Закрыть меню",
     languageLabel: "Язык",
@@ -242,6 +245,17 @@ export const ru: SiteTranslations = {
     subtitleSuffix: ".",
     empty: "Записей в списке изменений пока нет.",
   },
+  supportPage: {
+    heading: "Поддержать mpvium",
+    body: "mpvium бесплатен, с открытым исходным кодом и без рекламы. Если он оказался вам полезен, вы можете поддержать разработку пожертвованием — а если нет, звёздочка на GitHub значит не меньше.",
+    coffeeTitle: "Buy Me a Coffee",
+    coffeeDescription: "Поддержите дальнейшую разработку разовым или ежемесячным взносом.",
+    coffeeButton: "Buy Me a Coffee",
+    starTitle: "Звезда на GitHub",
+    starDescription: "Помогите другим узнать о mpvium, поставив звезду репозиторию.",
+    starButton: "Звезда на GitHub",
+    note: "Все функции mpvium остаются бесплатными и открытыми под лицензией GPL-3.0-or-later, независимо от пожертвований.",
+  },
   notFoundPage: {
     title: "Эта плёнка потерялась.",
     body: "Страница, которую вы ищете, не существует.",
@@ -250,6 +264,7 @@ export const ru: SiteTranslations = {
   footer: {
     releases: "Релизы",
     doctrine: "Доктрина",
+    support: "Поддержать",
     abiNote: "Стабильные и preview APK собраны для arm64-v8a. Другие ABI — на странице релизов.",
   },
 };

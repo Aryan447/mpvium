@@ -20,6 +20,8 @@ export const zhCn: SiteTranslations = {
     downloadTitle: "下载 — mpvium",
     downloadDescription:
       "下载 mpvium APK：适用于各种 CPU 架构的稳定版与预览版构建。",
+    supportTitle: "支持 — mpvium",
+    supportDescription: "通过 Buy Me a Coffee 或在 GitHub 上点亮 Star 来支持 mpvium 的开发。",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "未找到页面。",
   },
@@ -29,6 +31,7 @@ export const zhCn: SiteTranslations = {
     screenshots: "截图",
     changelog: "更新日志",
     download: "下载",
+    support: "支持",
     openMenu: "打开菜单",
     closeMenu: "关闭菜单",
     languageLabel: "语言",
@@ -242,6 +245,17 @@ export const zhCn: SiteTranslations = {
     subtitleSuffix: "。",
     empty: "暂无更新日志条目。",
   },
+  supportPage: {
+    heading: "支持 mpvium",
+    body: "mpvium 免费、开源且无广告。如果它对你有所帮助，欢迎通过捐赠支持它的开发；如果暂时不方便，在 GitHub 上点亮一颗 Star 也同样意义重大。",
+    coffeeTitle: "Buy Me a Coffee",
+    coffeeDescription: "通过单次或按月赞助，支持项目的持续开发。",
+    coffeeButton: "Buy Me a Coffee",
+    starTitle: "在 GitHub 上点 Star",
+    starDescription: "为仓库点亮 Star，让更多人发现 mpvium。",
+    starButton: "在 GitHub 上点 Star",
+    note: "无论是否捐赠，mpvium 的所有功能都将依据 GPL-3.0-or-later 保持免费与开源。",
+  },
   notFoundPage: {
     title: "这一卷胶片丢失了。",
     body: "你访问的页面不存在。",
@@ -250,6 +264,7 @@ export const zhCn: SiteTranslations = {
   footer: {
     releases: "发布版本",
     doctrine: "设计准则",
+    support: "支持",
     abiNote: "稳定版与预览版 APK 均为 arm64-v8a。其他 ABI 请前往发布页面下载。",
   },
 };

@@ -30,9 +30,11 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.preferences.AudioPreferences
 import app.aryan447.mpvium.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
+import app.aryan447.mpvium.ui.player.MpvPlayer
+import `is`.xyz.mpv.propFlow
 
 @Composable
 fun AudioDelayPanel(
@@ -47,17 +49,17 @@ fun AudioDelayPanel(
       AudioDelayCardTitle(onClose = onDismissRequest)
     }
   ) {
-    val delay by MPVLib.propDouble["audio-delay"].collectAsState()
+    val delay by MpvPlayer.mpv.propFlow<Double>("audio-delay").collectAsState()
     val delayFloat by remember { derivedStateOf { (delay ?: 0.0).toFloat() } }
 
     DelayCard(
       delay = delayFloat,
       onDelayChange = {
         val delayInSeconds = it.toDouble()
-        MPVLib.setPropertyDouble("audio-delay", delayInSeconds)
+        MpvPlayer.mpv.setPropertyDouble("audio-delay", delayInSeconds)
       },
       onApply = { preferences.defaultAudioDelay.set((delayFloat * 1000).roundToInt()) },
-      onReset = { MPVLib.setPropertyDouble("audio-delay", 0.0) },
+      onReset = { MpvPlayer.mpv.setPropertyDouble("audio-delay", 0.0) },
       delayType = DelayType.Audio,
     )
   }

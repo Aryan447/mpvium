@@ -185,11 +185,11 @@ class AuraPaletteExtractorTest {
   }
 
   @Test
-  fun appThemeEnumOrder_auraIsThird() {
+  fun appThemeEnumOrder_auraIsFirst() {
     val themes = AppTheme.entries
-    assertEquals("First theme must be Default", AppTheme.Default, themes[0])
-    assertEquals("Second theme must be Dynamic", AppTheme.Dynamic, themes[1])
-    assertEquals("Third theme must be Aura", AppTheme.Aura, themes[2])
+    assertEquals("First theme must be Aura", AppTheme.Aura, themes[0])
+    assertEquals("Second theme must be Default", AppTheme.Default, themes[1])
+    assertEquals("Third theme must be Dynamic", AppTheme.Dynamic, themes[2])
     assertEquals("Fourth theme must be Cinema", AppTheme.Cinema, themes[3])
   }
 }

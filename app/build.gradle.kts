@@ -20,8 +20,8 @@ android {
     applicationId = "app.aryan447.mpvium"
     minSdk = 26
     targetSdk = 36
-    versionCode = 160
-    versionName = "1.6.0"
+    versionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 162
+    versionName = "1.6.2"
 
     vectorDrawables {
       useSupportLibrary = true
@@ -38,15 +38,27 @@ android {
       dimension = "distribution"
       buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "true")
       buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "false")
+      buildConfigField("boolean", "ENABLE_YOUTUBE_PLAYBACK", "true")
+      buildConfigField("boolean", "ENABLE_SUPPORT_LINK", "true")
     }
 
-    // Play Store flavor disabled.
-    // create("playstore") {
-    //   dimension = "distribution"
-    //   versionNameSuffix = "-playstore"
-    //   buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "false")
-    //   buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "true")
-    // }
+    create("github") {
+      dimension = "distribution"
+      applicationIdSuffix = ".github"
+      buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "true")
+      buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "false")
+      buildConfigField("boolean", "ENABLE_YOUTUBE_PLAYBACK", "true")
+      buildConfigField("boolean", "ENABLE_SUPPORT_LINK", "true")
+    }
+
+    create("playstore") {
+      dimension = "distribution"
+      versionNameSuffix = "-playstore"
+      buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "false")
+      buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "true")
+      buildConfigField("boolean", "ENABLE_YOUTUBE_PLAYBACK", "false")
+      buildConfigField("boolean", "ENABLE_SUPPORT_LINK", "false")
+    }
   }
 
   dependenciesInfo {
@@ -158,6 +170,12 @@ android {
   androidResources {
     generateLocaleConfig = true
   }
+
+  sourceSets {
+    getByName("github") {
+      java.srcDirs("src/standard/java")
+    }
+  }
 }
 
 androidComponents {
@@ -244,7 +262,13 @@ dependencies {
   implementation(libs.truetype.parser)
   implementation(libs.fsaf)
   implementation(libs.mediainfo.lib)
-  implementation(files("libs/mpv-android-lib-v0.0.3.aar"))
+  implementation(libs.mpv.android.lib)
+
+  // Media3 / ExoPlayer for native hardware Dolby Vision & HDR playback
+  implementation(libs.androidx.media3.common)
+  implementation(libs.androidx.media3.exoplayer)
+  implementation(libs.androidx.media3.ui)
+  implementation(libs.androidx.media3.datasource.okhttp)
 
   // Network protocol libraries
   implementation(libs.smbj)
@@ -253,7 +277,8 @@ dependencies {
     exclude(group = "xpp3", module = "xpp3")
   }
   implementation(libs.nanohttpd)
-  implementation(libs.newpipe.extractor)
+  "standardImplementation"(libs.newpipe.extractor)
+  "githubImplementation"(libs.newpipe.extractor)
   implementation(libs.lazycolumnscrollbar)
   implementation(libs.reorderable)
   implementation(libs.haze)

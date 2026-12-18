@@ -36,8 +36,10 @@ import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -75,6 +77,7 @@ import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.repository.wyzie.WyzieEncodings
 import app.aryan447.mpvium.repository.wyzie.WyzieFormats
+import app.aryan447.mpvium.repository.wyzie.SubtitleSiteSources
 import app.aryan447.mpvium.repository.wyzie.WyzieLanguages
 import app.aryan447.mpvium.repository.wyzie.WyzieSources
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
@@ -156,6 +159,7 @@ object SubtitlesPreferencesScreen : Screen {
         val subtitleSaveFolder by preferences.subtitleSaveFolder.collectAsState()
         val wyzieHearingImpaired by preferences.wyzieHearingImpaired.collectAsState()
         val wyzieSources by preferences.wyzieSources.collectAsState()
+        val keylessSources by preferences.keylessSources.collectAsState()
         val wyzieFormats by preferences.wyzieFormats.collectAsState()
         val wyzieEncodings by preferences.wyzieEncodings.collectAsState()
 
@@ -359,6 +363,50 @@ object SubtitlesPreferencesScreen : Screen {
 
               PreferenceDivider()
 
+              val autoPositionAboveSeekbar by preferences.autoPositionAboveSeekbar.collectAsState()
+              HapticSwitchPreference(
+                modifier = Modifier.settingsHighlightTarget(
+                  state = highlightState,
+                  key = "subtitles.auto_position",
+                ),
+                value = autoPositionAboveSeekbar,
+                onValueChange = { preferences.autoPositionAboveSeekbar.set(it) },
+                title = { Text(stringResource(R.string.pref_subtitles_auto_position_title)) },
+                summary = {
+                  Text(
+                    stringResource(R.string.pref_subtitles_auto_position_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                icon = {
+                  PreferenceRowIcon(icon = Icons.Outlined.VerticalAlignTop)
+                },
+              )
+
+              PreferenceDivider()
+
+              val muteAwareCaptions by preferences.muteAwareCaptions.collectAsState()
+              HapticSwitchPreference(
+                modifier = Modifier.settingsHighlightTarget(
+                  state = highlightState,
+                  key = "subtitles.mute_aware_captions",
+                ),
+                value = muteAwareCaptions,
+                onValueChange = { preferences.muteAwareCaptions.set(it) },
+                title = { Text(stringResource(R.string.pref_subtitles_mute_aware_title)) },
+                summary = {
+                  Text(
+                    stringResource(R.string.pref_subtitles_mute_aware_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                icon = {
+                  PreferenceRowIcon(icon = Icons.Outlined.Subtitles)
+                },
+              )
+
+              PreferenceDivider()
+
               val subtitleScope by preferences.subtitleScope.collectAsState()
               ExpressiveListPreference(
                 modifier = Modifier.settingsHighlightTarget(
@@ -494,7 +542,7 @@ object SubtitlesPreferencesScreen : Screen {
 
           // === ONLINE SUBTITLE SECTION ===
           item {
-            PreferenceSectionHeader(title = "Subtitle Search", count = 7)
+            PreferenceSectionHeader(title = "Subtitle Search", count = 8)
           }
 
           item {
@@ -559,6 +607,29 @@ object SubtitlesPreferencesScreen : Screen {
                 hasAllOption = true,
                 icon = {
                   PreferenceRowIcon(icon = Icons.Outlined.CloudDownload)
+                },
+              )
+
+              PreferenceDivider()
+
+              // Keyless subtitle websites (scraped, no API key)
+              val allSourcesLabel = stringResource(R.string.subtitle_sources_all)
+              MultiChoicePreference(
+                title = { Text(stringResource(R.string.pref_subtitles_keyless_sources)) },
+                summary = {
+                  val summaryText = if (keylessSources.isEmpty() || keylessSources.contains("all")) {
+                    allSourcesLabel
+                  } else {
+                    keylessSources.mapNotNull { SubtitleSiteSources.ALL[it] }.joinToString(", ")
+                  }
+                  Text(summaryText, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                },
+                values = mapOf(SubtitleSiteSources.ALL_KEY to allSourcesLabel) + SubtitleSiteSources.ALL,
+                selectedValues = keylessSources,
+                onValuesChange = { preferences.keylessSources.set(it) },
+                hasAllOption = true,
+                icon = {
+                  PreferenceRowIcon(icon = Icons.Outlined.Language)
                 },
               )
 

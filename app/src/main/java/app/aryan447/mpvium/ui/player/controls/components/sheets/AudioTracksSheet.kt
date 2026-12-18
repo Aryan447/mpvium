@@ -48,9 +48,10 @@ import app.aryan447.mpvium.ui.player.TrackNode
 import app.aryan447.mpvium.ui.theme.glassFilterChipColors
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.LocalIsTv
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import kotlinx.collections.immutable.ImmutableList
 import org.koin.compose.koinInject
+import app.aryan447.mpvium.ui.player.MpvPlayer
 
 @Composable
 fun AudioTracksSheet(
@@ -101,11 +102,29 @@ fun AudioTracksSheet(
       )
     },
     footer = {
+      val nightDialogueBoost by audioPreferences.nightDialogueBoost.collectAsState()
       Column(
         modifier = Modifier
           .fillMaxWidth()
           .padding(MaterialTheme.spacing.medium)
       ) {
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.smaller))
+        FilterChip(
+          selected = nightDialogueBoost,
+          onClick = {
+            val next = !nightDialogueBoost
+            audioPreferences.nightDialogueBoost.set(next)
+            val filter = when {
+              next -> "lavfi=[dynaudnorm=f=150:g=15:p=0.9:m=10.0]"
+              audioChannels == AudioChannels.ReverseStereo -> AudioChannels.ReverseStereo.value
+              audioPreferences.volumeNormalization.get() -> "dynaudnorm"
+              else -> ""
+            }
+            app.aryan447.mpvium.ui.player.MpvConfigWriter.setPropertyString("af", filter)
+          },
+          label = { Text(stringResource(R.string.pref_audio_night_dialogue_title)) },
+          colors = glassFilterChipColors(),
+        )
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.medium))
         Text(
           text = stringResource(id = R.string.pref_audio_channels),
@@ -122,11 +141,11 @@ fun AudioTracksSheet(
               onClick = {
                 audioPreferences.audioChannels.set(it)
                 if (it == AudioChannels.ReverseStereo) {
-                  MPVLib.setPropertyString(AudioChannels.AutoSafe.property, AudioChannels.AutoSafe.value)
+                  MpvPlayer.mpv.setPropertyString(AudioChannels.AutoSafe.property, AudioChannels.AutoSafe.value)
                 } else {
-                  MPVLib.setPropertyString(AudioChannels.ReverseStereo.property, "")
+                  MpvPlayer.mpv.setPropertyString(AudioChannels.ReverseStereo.property, "")
                 }
-                MPVLib.setPropertyString(it.property, it.value)
+                MpvPlayer.mpv.setPropertyString(it.property, it.value)
               },
               label = { Text(text = stringResource(id = it.title)) },
               leadingIcon = null,

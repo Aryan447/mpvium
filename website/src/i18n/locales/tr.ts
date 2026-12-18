@@ -20,6 +20,8 @@ export const tr: SiteTranslations = {
     downloadTitle: "İndir — mpvium",
     downloadDescription:
       "mpvium APK'larını indirin: her CPU mimarisi için kararlı ve önizleme sürümleri.",
+    supportTitle: "Destekle — mpvium",
+    supportDescription: "mpvium gelişimini Buy Me a Coffee ile veya GitHub’da yıldız vererek destekleyin.",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "Sayfa bulunamadı.",
   },
@@ -29,6 +31,7 @@ export const tr: SiteTranslations = {
     screenshots: "Ekran Görüntüleri",
     changelog: "Değişiklik Günlüğü",
     download: "İndir",
+    support: "Destekle",
     openMenu: "Menüyü aç",
     closeMenu: "Menüyü kapat",
     languageLabel: "Dil",
@@ -242,6 +245,17 @@ export const tr: SiteTranslations = {
     subtitleSuffix: "yer almaktadır.",
     empty: "Henüz değişiklik günlüğü girdisi yok.",
   },
+  supportPage: {
+    heading: "mpvium’u Destekle",
+    body: "mpvium ücretsizdir, açık kaynaklıdır ve reklam içermez. İşinize yaradıysa geliştirmeyi bir bağışla destekleyebilirsiniz — yapamıyorsanız GitHub’da bir yıldız bırakmak da aynı ölçüde değerlidir.",
+    coffeeTitle: "Buy Me a Coffee",
+    coffeeDescription: "Tek seferlik veya aylık bir katkıyla süregelen geliştirmeyi destekleyin.",
+    coffeeButton: "Buy Me a Coffee",
+    starTitle: "GitHub’da Yıldız Ver",
+    starDescription: "Depoya yıldız vererek başkalarının mpvium’u keşfetmesine yardımcı olun.",
+    starButton: "GitHub’da Yıldız Ver",
+    note: "Bağış yapsanız da yapmasanız da mpvium’daki her özellik GPL-3.0-or-later kapsamında ücretsiz ve açık kalır.",
+  },
   notFoundPage: {
     title: "Bu makara kayıp.",
     body: "Aradığınız sayfa mevcut değil.",
@@ -250,6 +264,7 @@ export const tr: SiteTranslations = {
   footer: {
     releases: "Sürümler",
     doctrine: "Doktrin",
+    support: "Destekle",
     abiNote: "Kararlı ve önizleme APK'ları arm64-v8a mimarisi içindir. Diğer ABI'ler sürümler sayfasındadır.",
   },
 };

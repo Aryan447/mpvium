@@ -18,27 +18,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,11 +51,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.R
+import app.aryan447.mpvium.domain.player.ControlsHideDelay
 import app.aryan447.mpvium.preferences.AppearancePreferences
+import app.aryan447.mpvium.preferences.GesturePreferences
 import app.aryan447.mpvium.preferences.PlayerButton
 import app.aryan447.mpvium.preferences.PlayerLayout
 import app.aryan447.mpvium.presentation.components.ExpressiveChoiceRow
@@ -66,13 +64,17 @@ import app.aryan447.mpvium.preferences.PlayerPreferences
 import app.aryan447.mpvium.preferences.SeekbarStyle
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.Screen
+import app.aryan447.mpvium.ui.player.ThumbArcAction
+import app.aryan447.mpvium.ui.player.ThumbArcCorner
 import app.aryan447.mpvium.ui.preferences.components.PlayerButtonChip
-import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
+import me.zhanghai.compose.preference.SliderPreference
 import org.koin.compose.koinInject
+import kotlin.math.roundToInt
+import androidx.compose.ui.platform.LocalLocale
 
 // Enum to identify which region we are editing
 @Serializable
@@ -152,10 +154,12 @@ object PlayerControlsPreferencesScreen : Screen {
         "player.controls.bottom_right" to 3,
         "player.controls.bottom_left" to 3,
         "player.controls.portrait_bottom" to 5,
-        "player.controls.colors" to 13,
-        "player.controls.buttons_background" to 13,
-        "player.controls.hide_buttons_background" to 13,
-        "player.controls.hide_control_time" to 13,
+        "player.controls.colors" to if (isTv) 9 else 13,
+        "player.controls.buttons_background" to if (isTv) 9 else 13,
+        "player.controls.hide_buttons_background" to if (isTv) 9 else 13,
+        "player.controls.hide_control_time" to if (isTv) 9 else 13,
+        "player.behavior.hide_controls" to if (isTv) 11 else 15,
+        "player.controls.thumb_arc" to 15,
       ),
     )
 
@@ -459,19 +463,13 @@ object PlayerControlsPreferencesScreen : Screen {
 
           // Appearance Section
           item {
-            PreferenceSectionHeader(title = "Appearance", count = 4)
+            PreferenceSectionHeader(title = "Appearance", count = 3)
           }
 
           item {
             val playerFullColors by appearancePrefs.playerFullColors.collectAsState()
             val playerButtonsBackground by appearancePrefs.playerButtonsBackground.collectAsState()
             val playerUiBackgroundStyle by appearancePrefs.playerUiBackgroundStyle.collectAsState()
-            val playerTimeToDisappear by playerPrefs.playerTimeToDisappear.collectAsState()
-            val predefinedTimeValues = listOf(500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000)
-            val isCustomTimeValue = !predefinedTimeValues.contains(playerTimeToDisappear)
-
-            var showCustomTimeDialog by remember { mutableStateOf(false) }
-            var customTimeValue by remember { mutableStateOf("") }
 
             PreferenceCard {
               HapticSwitchPreference(
@@ -515,7 +513,6 @@ object PlayerControlsPreferencesScreen : Screen {
                 },
                 modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.buttons_background"),
               )
-
               PreferenceDivider()
 
               Column(
@@ -564,40 +561,6 @@ object PlayerControlsPreferencesScreen : Screen {
                   modifier = Modifier.fillMaxWidth(),
                 )
               }
-
-              PreferenceDivider()
-
-              ExpressiveListPreference(
-                value = if (isCustomTimeValue) -1 else playerTimeToDisappear,
-                onValueChange = { newValue ->
-                  if (newValue == -1) {
-                    customTimeValue = playerTimeToDisappear.toString()
-                    showCustomTimeDialog = true
-                  } else {
-                    playerPrefs.playerTimeToDisappear.set(newValue)
-                  }
-                },
-                values = predefinedTimeValues + listOf(-1),
-                valueToText = { value ->
-                  if (value == -1) {
-                    AnnotatedString("Custom")
-                  } else {
-                    AnnotatedString("$value ms")
-                  }
-                },
-                icon = { PreferenceRowIcon(icon = Icons.Outlined.Timer) },
-                title = { Text(text = stringResource(R.string.pref_player_display_hide_player_control_time)) },
-                summary = {
-                  Text(
-                    text = if (isCustomTimeValue) {
-                      "Custom ($playerTimeToDisappear ms)"
-                    } else {
-                      "$playerTimeToDisappear ms"
-                    },
-                  )
-                },
-                modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.hide_control_time"),
-              )
             }
 
             if (editingZenSecondaryFor != null) {
@@ -668,51 +631,166 @@ object PlayerControlsPreferencesScreen : Screen {
                 },
               )
             }
+          }
 
-            if (showCustomTimeDialog) {
-              AlertDialog(
-                onDismissRequest = { showCustomTimeDialog = false },
-                containerColor = glassSheetContainerColor(MaterialTheme.colorScheme.surface),
+          item {
+            PreferenceSectionHeader(title = stringResource(R.string.pref_behavior_title), count = 1)
+          }
+
+          item {
+            PreferenceCard(
+              modifier = Modifier.settingsHighlightTarget(
+                highlightState,
+                "player.behavior.hide_controls",
+                isCard = true,
+              ),
+            ) {
+              val playerTimeToDisappear by playerPrefs.playerTimeToDisappear.collectAsState()
+
+              fun Int.toSliderValue(defaultValue: Int): Int =
+                if (this == ControlsHideDelay.DEFAULT) defaultValue
+                else coerceIn(ControlsHideDelay.Constraints.RANGE)
+
+              fun Int.fromSliderValue(defaultValue: Int): Int =
+                if (this == defaultValue) ControlsHideDelay.DEFAULT else this
+
+              val currentDefaultHideDelay = when {
+                isTv -> ControlsHideDelay.Defaults.TV
+                isModernLayout -> ControlsHideDelay.Defaults.MODERN
+                else -> ControlsHideDelay.Defaults.CLASSIC
+              }
+
+              val currentHideDelay = playerTimeToDisappear.toSliderValue(currentDefaultHideDelay)
+              var sliderValue by remember(currentHideDelay) {
+                mutableFloatStateOf(currentHideDelay.toFloat())
+              }
+
+              val neverHideText = stringResource(id = R.string.pref_behavior_never_hide)
+              val hideAfterFormat = stringResource(id = R.string.pref_behavior_hide_after)
+              val hideAfterDefaultFormat = stringResource(id = R.string.pref_behavior_hide_after_default)
+
+              SliderPreference(
+                value = currentHideDelay.toFloat(),
+                onValueChange = {
+                  val value = it.roundToInt()
+                  playerPrefs.playerTimeToDisappear.set(value.fromSliderValue(currentDefaultHideDelay))
+                },
+                icon = { PreferenceRowIcon(icon = Icons.Outlined.Timer) },
                 title = { Text(text = stringResource(R.string.pref_player_display_hide_player_control_time)) },
-                text = {
+                valueRange = ControlsHideDelay.Constraints.RANGE_F,
+                valueSteps = (ControlsHideDelay.Constraints.MAX - ControlsHideDelay.Constraints.MIN) / 500 - 1,
+                summary = {
+                  val text = when (val currentMs = sliderValue.roundToInt()) {
+                    ControlsHideDelay.NEVER -> neverHideText
+                    currentDefaultHideDelay -> String.format(LocalLocale.current.platformLocale, hideAfterDefaultFormat, currentMs / 1000f)
+                    else -> String.format(LocalLocale.current.platformLocale, hideAfterFormat, currentMs / 1000f)
+                  }
+                  Text(text)
+                },
+                onSliderValueChange = { draggingValue ->
+                  sliderValue = draggingValue
+                },
+                sliderValue = sliderValue,
+              )
+
+              TextButton(
+                enabled = sliderValue.roundToInt() != currentDefaultHideDelay,
+                onClick = {
+                  sliderValue = currentDefaultHideDelay.toFloat()
+                  playerPrefs.playerTimeToDisappear.set(ControlsHideDelay.DEFAULT)
+                },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 0.dp),
+              ) {
+                Text(text = stringResource(id = R.string.pref_layout_reset_default))
+              }
+            }
+          }
+
+          if (!isTv) {
+            item {
+              PreferenceSectionHeader(title = stringResource(R.string.pref_thumb_arc_section_title), count = 3)
+            }
+
+            item {
+              val gesturePrefs = koinInject<GesturePreferences>()
+              val thumbArcEnabled by gesturePrefs.thumbArcEnabled.collectAsState()
+              val thumbArcCorner by gesturePrefs.thumbArcCorner.collectAsState()
+              val thumbArcActionsRaw by gesturePrefs.thumbArcActions.collectAsState()
+              val selectedActions = remember(thumbArcActionsRaw) { gesturePrefs.parsedThumbArcActions() }
+
+              PreferenceCard(
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.thumb_arc", isCard = true),
+              ) {
+                HapticSwitchPreference(
+                  value = thumbArcEnabled,
+                  onValueChange = gesturePrefs.thumbArcEnabled::set,
+                  icon = { PreferenceRowIcon(icon = Icons.Outlined.TouchApp) },
+                  title = { Text(text = stringResource(R.string.pref_thumb_arc_title)) },
+                  summary = {
+                    Text(
+                      text = stringResource(R.string.pref_thumb_arc_summary),
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  },
+                )
+
+                if (thumbArcEnabled) {
+                  PreferenceDivider()
+
+                  ExpressiveListPreference(
+                    value = thumbArcCorner,
+                    onValueChange = gesturePrefs.thumbArcCorner::set,
+                    values = ThumbArcCorner.entries,
+                    valueToText = { AnnotatedString(stringResource(it.titleRes)) },
+                    icon = { PreferenceRowIcon(icon = Icons.Outlined.Edit) },
+                    title = { Text(text = stringResource(R.string.pref_thumb_arc_corner_title)) },
+                    summary = {
+                      Text(
+                        text = stringResource(thumbArcCorner.titleRes),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                      )
+                    },
+                  )
+
+                  PreferenceDivider()
                   Column(
                     modifier = Modifier
                       .fillMaxWidth()
-                      .verticalScroll(rememberScrollState()),
+                      .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
                   ) {
                     Text(
-                      text = "Enter custom hide time in milliseconds",
-                      modifier = Modifier.padding(bottom = 8.dp),
+                      text = stringResource(R.string.pref_thumb_arc_actions_title),
+                      style = MaterialTheme.typography.titleSmall,
                     )
-                    OutlinedTextField(
-                      value = customTimeValue,
-                      onValueChange = { customTimeValue = it },
-                      label = { Text("Milliseconds") },
-                      keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                      modifier = Modifier.fillMaxWidth(),
-                      singleLine = true,
+                    Text(
+                      text = stringResource(R.string.pref_thumb_arc_actions_summary),
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                  }
-                },
-                confirmButton = {
-                  TextButton(
-                    onClick = {
-                      val value = customTimeValue.toIntOrNull()
-                      if (value != null && value in 100..1000000000000) {
-                        playerPrefs.playerTimeToDisappear.set(value)
-                        showCustomTimeDialog = false
+                    Spacer(modifier = Modifier.height(MaterialTheme.spacing.smaller))
+                    FlowRow(
+                      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+                      verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+                    ) {
+                      ThumbArcAction.entries.forEach { action ->
+                        val isSelected = action in selectedActions
+                        FilterChip(
+                          selected = isSelected,
+                          onClick = {
+                            val updated = if (isSelected) {
+                              if (selectedActions.size > 1) selectedActions - action else selectedActions
+                            } else {
+                              if (selectedActions.size < 5) selectedActions + action else selectedActions.drop(1) + action
+                            }
+                            gesturePrefs.thumbArcActions.set(updated.joinToString(",") { it.name })
+                          },
+                          label = { Text(stringResource(action.titleRes)) },
+                        )
                       }
-                    },
-                  ) {
-                    Text(stringResource(R.string.generic_ok))
+                    }
                   }
-                },
-                dismissButton = {
-                  TextButton(onClick = { showCustomTimeDialog = false }) {
-                    Text(stringResource(R.string.generic_cancel))
-                  }
-                },
-              )
+                }
+              }
             }
           }
         }
@@ -767,6 +845,7 @@ object PlayerControlsPreferencesScreen : Screen {
       SeekbarStyle.Standard -> "Classic thin track"
       SeekbarStyle.Wavy -> "Playful squiggle"
       SeekbarStyle.Thick -> "Bold full-height bar"
+      SeekbarStyle.Glow -> "Luminous gradient & bloom"
     }
 
   /**
@@ -920,6 +999,39 @@ object PlayerControlsPreferencesScreen : Screen {
             cap = StrokeCap.Round,
           )
         }
+        SeekbarStyle.Glow -> {
+          val trackHeight = 4.5.dp.toPx()
+          val radius = CornerRadius(trackHeight / 2f)
+          val top = centerY - trackHeight / 2f
+          drawRoundRect(
+            color = unplayed,
+            topLeft = Offset(0f, top),
+            size = Size(totalWidth, trackHeight),
+            cornerRadius = radius,
+          )
+          // Subtle soft edge
+          drawRoundRect(
+            color = played.copy(alpha = 0.16f),
+            topLeft = Offset(0f, centerY - (trackHeight + 4.dp.toPx()) / 2f),
+            size = Size(progressPx, trackHeight + 4.dp.toPx()),
+            cornerRadius = CornerRadius((trackHeight + 4.dp.toPx()) / 2f),
+          )
+          // Crisp gradient fill to luminous white tip
+          val glowBrush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+            0.0f to played,
+            0.72f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.12f),
+            0.92f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.72f),
+            1.0f to androidx.compose.ui.graphics.Color.White,
+            startX = 0f,
+            endX = progressPx,
+          )
+          drawRoundRect(
+            brush = glowBrush,
+            topLeft = Offset(0f, top),
+            size = Size(progressPx, trackHeight),
+            cornerRadius = radius,
+          )
+        }
       }
     }
   }
@@ -1022,6 +1134,39 @@ object PlayerControlsPreferencesScreen : Screen {
             strokeWidth = strokeWidth,
             cap = StrokeCap.Round,
           )
+        }
+        SeekbarStyle.Glow -> {
+          val trackWidth = 4.5.dp.toPx()
+          val radius = CornerRadius(trackWidth / 2f)
+          drawRoundRect(
+            color = unplayed,
+            topLeft = Offset(centerX - trackWidth / 2f, 0f),
+            size = Size(trackWidth, size.height),
+            cornerRadius = radius,
+          )
+          val playedHeight = size.height - levelY
+          if (playedHeight > 0.5f) {
+            drawRoundRect(
+              color = played.copy(alpha = 0.16f),
+              topLeft = Offset(centerX - (trackWidth + 4.dp.toPx()) / 2f, levelY),
+              size = Size(trackWidth + 4.dp.toPx(), playedHeight),
+              cornerRadius = CornerRadius((trackWidth + 4.dp.toPx()) / 2f),
+            )
+            val glowBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
+              0.0f to androidx.compose.ui.graphics.Color.White,
+              0.08f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.72f),
+              0.28f to androidx.compose.ui.graphics.lerp(played, androidx.compose.ui.graphics.Color.White, 0.12f),
+              1.0f to played,
+              startY = levelY,
+              endY = size.height,
+            )
+            drawRoundRect(
+              brush = glowBrush,
+              topLeft = Offset(centerX - trackWidth / 2f, levelY),
+              size = Size(trackWidth, playedHeight),
+              cornerRadius = radius,
+            )
+          }
         }
       }
     }

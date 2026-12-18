@@ -2,7 +2,9 @@ package app.aryan447.mpvium.ui.player.controls.components.panels
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -50,16 +52,19 @@ import app.aryan447.mpvium.presentation.components.OutlinedNumericChooser
 import app.aryan447.mpvium.ui.player.controls.CARDS_MAX_WIDTH
 import app.aryan447.mpvium.ui.player.controls.panelCardsColors
 import app.aryan447.mpvium.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
+import app.aryan447.mpvium.ui.player.MpvPlayer
+import `is`.xyz.mpv.propFlow
 
 @Composable
 fun SubtitleDelayPanel(
   onDismissRequest: () -> Unit,
   modifier: Modifier = Modifier,
+  onDelayAdjusted: () -> Unit = {},
 ) {
   val preferences = koinInject<SubtitlesPreferences>()
 
@@ -69,27 +74,28 @@ fun SubtitleDelayPanel(
       SubtitleDelayTitle(onClose = onDismissRequest)
     }
   ) {
-    val delay by MPVLib.propDouble["sub-delay"].collectAsState()
+    val delay by MpvPlayer.mpv.propFlow<Double>("sub-delay").collectAsState()
     val delayFloat by remember { derivedStateOf { (delay ?: 0.0).toFloat() } }
-    val speed by MPVLib.propDouble["sub-speed"].collectAsState()
+    val speed by MpvPlayer.mpv.propFlow<Double>("sub-speed").collectAsState()
     val speedFloat by remember { derivedStateOf { (speed ?: 1.0).toFloat() } }
 
     // We unwrap the card content here because DraggablePanel already provides the card
     SubtitleDelayCardContent(
       delay = delayFloat,
       onDelayChange = {
-        MPVLib.setPropertyDouble("sub-delay", it.toDouble())
+        MpvPlayer.mpv.setPropertyDouble("sub-delay", it.toDouble())
+        onDelayAdjusted()
       },
       speed = speedFloat,
-      onSpeedChange = { MPVLib.setPropertyDouble("sub-speed", it.toDouble()) },
+      onSpeedChange = { MpvPlayer.mpv.setPropertyDouble("sub-speed", it.toDouble()) },
       onApply = {
         preferences.defaultSubDelay.set((delayFloat * 1000).roundToInt())
         val currentSpeed = speed ?: 1.0
         if (currentSpeed in 0.1..10.0) preferences.defaultSubSpeed.set(currentSpeed.toFloat())
       },
       onReset = {
-        MPVLib.setPropertyDouble("sub-delay", preferences.defaultSubDelay.get() / 1000.0)
-        MPVLib.setPropertyDouble("sub-speed", preferences.defaultSubSpeed.get().toDouble())
+        MpvPlayer.mpv.setPropertyDouble("sub-delay", preferences.defaultSubDelay.get() / 1000.0)
+        MpvPlayer.mpv.setPropertyDouble("sub-speed", preferences.defaultSubSpeed.get().toDouble())
       },
     )
   }
@@ -112,8 +118,21 @@ private fun SubtitleDelayCardContent(
       onReset = onReset,
       delayType = DelayType.Subtitle,
       extraSettings = {
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+        @OptIn(ExperimentalFoundationApi::class)
         OutlinedNumericChooser(
-          label = { Text(stringResource(R.string.player_sheets_sub_delay_card_speed)) },
+          label = {
+            Text(
+              text = stringResource(R.string.player_sheets_sub_delay_card_speed),
+              modifier = Modifier.combinedClickable(
+                onClick = {},
+                onDoubleClick = {
+                  haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                  onSpeedChange(1f)
+                },
+              ),
+            )
+          },
           value = speed,
           onChange = onSpeedChange,
           max = 10f,
@@ -138,12 +157,25 @@ fun DelayCardContent( // Renamed from DelayCard and removed the Card wrapper
   extraSettings: @Composable ColumnScope.() -> Unit = {},
 ) {
     // Note: verticalScroll is now handled by DraggablePanel
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Column(
        Modifier.padding(MaterialTheme.spacing.medium),
        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
     ) {
+       @OptIn(ExperimentalFoundationApi::class)
        OutlinedNumericChooser(
-         label = { Text(stringResource(R.string.player_sheets_sub_delay_card_delay)) },
+         label = {
+           Text(
+             text = stringResource(R.string.player_sheets_sub_delay_card_delay),
+             modifier = Modifier.combinedClickable(
+               onClick = {},
+               onDoubleClick = {
+                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                 onDelayChange(0f)
+               },
+             ),
+           )
+         },
          value = delay,
          onChange = onDelayChange,
          step = 0.1f,

@@ -20,6 +20,8 @@ export const vi: SiteTranslations = {
     downloadTitle: "Tải xuống — mpvium",
     downloadDescription:
       "Tải xuống APK mpvium: các bản phát hành ổn định và bản xem trước cho mọi kiến trúc CPU.",
+    supportTitle: "Ủng hộ — mpvium",
+    supportDescription: "Ủng hộ quá trình phát triển mpvium qua Buy Me a Coffee hoặc tặng sao trên GitHub.",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "Không tìm thấy trang.",
   },
@@ -29,6 +31,7 @@ export const vi: SiteTranslations = {
     screenshots: "Ảnh chụp",
     changelog: "Nhật ký",
     download: "Tải xuống",
+    support: "Ủng hộ",
     openMenu: "Mở menu",
     closeMenu: "Đóng menu",
     languageLabel: "Ngôn ngữ",
@@ -242,6 +245,17 @@ export const vi: SiteTranslations = {
     subtitleSuffix: ".",
     empty: "Chưa có mục nhật ký thay đổi nào.",
   },
+  supportPage: {
+    heading: "Ủng hộ mpvium",
+    body: "mpvium miễn phí, mã nguồn mở và không có quảng cáo. Nếu ứng dụng hữu ích với bạn, bạn có thể ủng hộ việc phát triển bằng một khoản đóng góp — và nếu không thể, việc để lại một ngôi sao trên GitHub cũng có ý nghĩa tương tự.",
+    coffeeTitle: "Buy Me a Coffee",
+    coffeeDescription: "Ủng hộ quá trình phát triển liên tục bằng khoản đóng góp một lần hoặc hằng tháng.",
+    coffeeButton: "Buy Me a Coffee",
+    starTitle: "Tặng sao trên GitHub",
+    starDescription: "Giúp mọi người khám phá mpvium bằng cách gắn sao cho kho mã nguồn.",
+    starButton: "Tặng sao trên GitHub",
+    note: "Mọi tính năng của mpvium luôn miễn phí và mở theo giấy phép GPL-3.0-or-later, dù bạn có đóng góp hay không.",
+  },
   notFoundPage: {
     title: "Cuộn phim này bị thất lạc.",
     body: "Trang bạn đang tìm kiếm không tồn tại.",
@@ -250,6 +264,7 @@ export const vi: SiteTranslations = {
   footer: {
     releases: "Phát hành",
     doctrine: "Nguyên tắc",
+    support: "Ủng hộ",
     abiNote: "APK bản ổn định và xem trước đều là arm64-v8a. Các ABI khác có trên trang phát hành.",
   },
 };

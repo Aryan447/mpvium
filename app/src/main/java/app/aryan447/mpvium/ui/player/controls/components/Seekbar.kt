@@ -214,6 +214,8 @@ fun SeekbarWithTimers(
   chapters: ImmutableList<Segment>,
   paused: Boolean,
   seekbarStyle: SeekbarStyle = SeekbarStyle.Wavy,
+  showEndTime: Boolean = false,
+  playbackSpeed: Float = 1f,
   loopStart: Float? = null,
   loopEnd: Float? = null,
   chaptersInSeekbar: Boolean? = null,
@@ -485,6 +487,26 @@ fun SeekbarWithTimers(
               isLeanSeekCacheEnabled = isLeanSeekCacheEnabled,
             )
           }
+          SeekbarStyle.Glow -> {
+            StandardSeekbar(
+              position = visualPosition,
+              duration = duration,
+              chapters = chapters,
+              isPaused = paused,
+              isScrubbing = isUserInteracting,
+              seekbarStyle = SeekbarStyle.Glow,
+              cinema = isModern,
+              // Touch handled by parent overlay (single gesture handler).
+              onSeek = { },
+              onSeekFinished = { },
+              loopStart = loopStart,
+              loopEnd = loopEnd,
+              chaptersInSeekbar = showChapters,
+              cacheRanges = cacheRanges,
+              forwardCacheDuration = forwardCacheDuration,
+              isLeanSeekCacheEnabled = isLeanSeekCacheEnabled,
+            )
+          }
         }
       }
 
@@ -578,14 +600,25 @@ fun SeekbarWithTimers(
       )
   }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val endTimeText = if (showEndTime && duration > 0f) {
+      formatPlaybackEndTime(
+        context = context,
+        remainingSeconds = (duration - visualPosition).coerceAtLeast(0f),
+        playbackSpeed = playbackSpeed,
+      )
+    } else {
+      null
+    }
     VideoTimer(
       value = if (timersInverted.second) visualPosition - duration else duration,
       isInverted = timersInverted.second,
+      overrideText = endTimeText,
       onClick = {
         clickEvent()
         durationTimerOnCLick()
       },
-      modifier = Modifier.width(92.dp),
+      modifier = Modifier.width(if (endTimeText != null) 108.dp else 92.dp),
     )
   }
 }
@@ -1023,6 +1056,7 @@ fun VideoTimer(
   value: Float,
   isInverted: Boolean,
   modifier: Modifier = Modifier,
+  overrideText: String? = null,
   onClick: () -> Unit = {},
 ) {
   val interactionSource = remember { MutableInteractionSource() }
@@ -1052,11 +1086,22 @@ fun VideoTimer(
           onClick = onClick,
         )
         .wrapContentHeight(Alignment.CenterVertically),
-    text = Utils.prettyTime(value.toInt(), isInverted),
+    text = overrideText ?: Utils.prettyTime(value.toInt(), isInverted),
     style = timerStyle,
     color = LocalPlayerColors.current.timerContent,
     textAlign = TextAlign.Center,
   )
+}
+
+fun formatPlaybackEndTime(
+  context: android.content.Context,
+  remainingSeconds: Float,
+  playbackSpeed: Float,
+): String {
+  val speed = playbackSpeed.coerceAtLeast(0.1f)
+  val etaMillis = System.currentTimeMillis() + ((remainingSeconds / speed) * 1000f).toLong()
+  val timeStr = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(etaMillis))
+  return context.getString(app.aryan447.mpvium.R.string.player_ends_at_time, timeStr)
 }
 
 @Composable
@@ -1187,22 +1232,25 @@ fun StandardSeekbar(
     )
 
     val isThick = seekbarStyle == SeekbarStyle.Thick
+    val isGlow = seekbarStyle == SeekbarStyle.Glow
     // Cinema keeps the Classic row and timers, but the rail reads like an
     // edit timeline: hairline track and a thin vertical playhead rather than
     // a round knob. Thick stays exactly as the user configured it.
-    val isCinemaRail = cinema && !isThick
+    val isCinemaRail = cinema && !isThick && !isGlow
     val baseTrackHeight = if (isThick) 16.dp else if (isCinemaRail) 3.dp else 4.dp
     val trackHeightDp = (if (isThick) baseTrackHeight * heightFraction else baseTrackHeight) * scrubThickness
     val thumbWidth =
         when {
             isCinemaRail -> if (isScrubbing) 4.dp else 2.dp
             isThick -> 6.dp
+            isGlow -> 0.dp
             else -> 14.dp
         }
     val thumbHeight =
         when {
             isCinemaRail -> if (isScrubbing) 18.dp else 12.dp
             isThick -> 16.dp * scrubThickness
+            isGlow -> 0.dp
             else -> 14.dp
         }
     val thumbShape =
@@ -1211,7 +1259,7 @@ fun StandardSeekbar(
             isThick -> RoundedCornerShape(3.dp)
             else -> CircleShape
         }
-    val thumbColor = if (isCinemaRail) Color.White else primaryColor
+    val thumbColor = if (isCinemaRail || isGlow) Color.White else primaryColor
     val unplayedTrackColor =
         if (isCinemaRail) Color.White.copy(alpha = 0.20f) else primaryColor.copy(alpha = 0.3f)
 
@@ -1430,7 +1478,32 @@ fun StandardSeekbar(
                 // 2. Played
                 val playedEnd = if (isThick) thumbGapStart else playedPx
                 if (playedEnd > 0) {
-                    drawRangeWithGaps(0f, playedEnd, chapterGaps, primaryColor)
+                    if (isGlow) {
+                        val centerY = trackHeight / 2f
+                        val softEdgeH = trackHeight + 4.dp.toPx()
+                        drawRoundRect(
+                            color = primaryColor.copy(alpha = 0.16f),
+                            topLeft = Offset(0f, centerY - softEdgeH / 2f),
+                            size = Size(playedEnd, softEdgeH),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(softEdgeH / 2f),
+                        )
+                        val glowBrush = Brush.horizontalGradient(
+                            0.0f to primaryColor,
+                            0.72f to androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.12f),
+                            0.92f to androidx.compose.ui.graphics.lerp(primaryColor, Color.White, 0.72f),
+                            1.0f to Color.White,
+                            startX = 0f,
+                            endX = playedEnd,
+                        )
+                        drawRoundRect(
+                            brush = glowBrush,
+                            topLeft = Offset(0f, 0f),
+                            size = Size(playedEnd, trackHeight),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(outerRadius),
+                        )
+                    } else {
+                        drawRangeWithGaps(0f, playedEnd, chapterGaps, primaryColor)
+                    }
                 }
 
                 // 3. A-B Loop Indicators

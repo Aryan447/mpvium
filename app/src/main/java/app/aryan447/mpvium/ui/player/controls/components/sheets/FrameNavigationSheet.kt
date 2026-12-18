@@ -56,7 +56,7 @@ import app.aryan447.mpvium.preferences.PlayerPreferences
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.components.PlayerSheet
 import app.aryan447.mpvium.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -67,6 +67,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import app.aryan447.mpvium.ui.player.MpvPlayer
+import `is`.xyz.mpv.propFlow
 
 @Composable
 fun FrameNavigationSheet(
@@ -97,15 +99,15 @@ fun FrameNavigationSheet(
   val currentOnUpdateFrameInfo by rememberUpdatedState(onUpdateFrameInfo)
 
   // Use the same logic as PlayerControls for pause state
-  val paused by MPVLib.propBoolean["pause"].collectAsState()
+  val paused by MpvPlayer.mpv.propFlow<Boolean>("pause").collectAsState()
   val isPaused = paused ?: false
 
   // Remember the initial pause state when the sheet opens
   val wasPausedInitially = remember { isPaused }
 
   // Use the same logic as PlayerControls for position and duration
-  val position by MPVLib.propInt["time-pos"].collectAsState()
-  val duration by MPVLib.propInt["duration"].collectAsState()
+  val position by MpvPlayer.mpv.propFlow<Int>("time-pos").collectAsState()
+  val duration by MpvPlayer.mpv.propFlow<Int>("duration").collectAsState()
   val pos = position ?: 0
   val dur = duration ?: 0
 
@@ -150,7 +152,7 @@ fun FrameNavigationSheet(
               currentOnPause()
               delay(50)
             }
-            MPVLib.command("no-osd", "frame-back-step")
+            MpvPlayer.mpv.command("no-osd", "frame-back-step")
             delay(100)
             currentOnUpdateFrameInfo()
           }
@@ -164,7 +166,7 @@ fun FrameNavigationSheet(
               currentOnPause()
               delay(50)
             }
-            MPVLib.command("no-osd", "frame-step")
+            MpvPlayer.mpv.command("no-osd", "frame-step")
             delay(100)
             currentOnUpdateFrameInfo()
           }
@@ -614,9 +616,9 @@ private suspend fun takeSnapshot(
 
       // Take screenshot using MPV to temp file, with or without subtitles
       if (includeSubtitles) {
-        MPVLib.command("screenshot-to-file", tempFile.absolutePath, "subtitles")
+        MpvPlayer.mpv.command("screenshot-to-file", tempFile.absolutePath, "subtitles")
       } else {
-        MPVLib.command("screenshot-to-file", tempFile.absolutePath, "video")
+        MpvPlayer.mpv.command("screenshot-to-file", tempFile.absolutePath, "video")
       }
 
       // Wait a bit for MPV to finish writing the file

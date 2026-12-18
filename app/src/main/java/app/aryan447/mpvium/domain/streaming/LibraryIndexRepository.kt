@@ -46,6 +46,7 @@ class LibraryIndexRepository(
 ) {
   companion object {
     private const val TAG = "LibraryIndexRepository"
+    private const val STREAM_LIBRARY_BUCKET_ID = "stream_library"
   }
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -105,6 +106,14 @@ class LibraryIndexRepository(
       foldersPreferences.whitelistOnlyEnabled.changes().collectLatest {
         isDirty = true
         if (foldersPreferences.libraryScanMode.get() == LibraryScanMode.AUTO && _library.value != null) {
+          runCatching { refresh(force = false) }
+        }
+      }
+    }
+    scope.launch {
+      foldersPreferences.libraryStreamLinks.changes().collectLatest {
+        isDirty = true
+        if (_library.value != null) {
           runCatching { refresh(force = false) }
         }
       }
@@ -231,6 +240,8 @@ class LibraryIndexRepository(
           },
         )
       }
+      val existingPaths = allVideos.mapTo(HashSet(allVideos.size)) { it.path }
+      allVideos.addAll(loadSavedStreamVideos().filter { it.path !in existingPaths })
     } catch (e: Exception) {
       Log.e(TAG, "Error during folder discovery phase", e)
       // Never wipe the snapshot on error!
@@ -301,6 +312,26 @@ class LibraryIndexRepository(
     _library.value = detected
     isDirty = false
     detected
+  }
+
+  private fun loadSavedStreamVideos(): List<Video> {
+    return foldersPreferences.libraryStreamLinks.get().mapNotNull { entry ->
+      val url = entry.substringBefore('\n').trim()
+      if (url.isBlank()) return@mapNotNull null
+      val displayName = entry.substringAfter('\n', "").trim()
+        .ifBlank { FoldersPreferences.deriveStreamTitle(url) }
+      val titleWithoutExt = displayName.substringBeforeLast('.').ifBlank { displayName }
+      Video(
+        id = -kotlin.math.abs(url.hashCode().toLong()).coerceAtLeast(1L),
+        title = titleWithoutExt,
+        displayName = displayName,
+        path = url,
+        uri = Uri.parse(url),
+        bucketId = STREAM_LIBRARY_BUCKET_ID,
+        bucketDisplayName = "Stream Links",
+        mimeType = "video/*",
+      )
+    }
   }
 
   private suspend fun loadFromSnapshotIfAvailable() {

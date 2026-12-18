@@ -20,6 +20,8 @@ export const pl: SiteTranslations = {
     downloadTitle: "Pobierz — mpvium",
     downloadDescription:
       "Pobierz pliki APK mpvium: stabilne i testowe wydania dla każdej architektury CPU.",
+    supportTitle: "Wesprzyj — mpvium",
+    supportDescription: "Wesprzyj rozwój mpvium przez Buy Me a Coffee lub dając gwiazdkę na GitHubie.",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "Nie znaleziono strony.",
   },
@@ -29,6 +31,7 @@ export const pl: SiteTranslations = {
     screenshots: "Zrzuty ekranu",
     changelog: "Lista zmian",
     download: "Pobierz",
+    support: "Wesprzyj",
     openMenu: "Otwórz menu",
     closeMenu: "Zamknij menu",
     languageLabel: "Język",
@@ -242,6 +245,17 @@ export const pl: SiteTranslations = {
     subtitleSuffix: ".",
     empty: "Brak wpisów w dzienniku zmian.",
   },
+  supportPage: {
+    heading: "Wesprzyj mpvium",
+    body: "mpvium jest darmowy, otwartoźródłowy i pozbawiony reklam. Jeśli okazał się pomocny, możesz wesprzeć jego rozwój darowizną — a jeśli nie możesz, gwiazdka na GitHubie znaczy równie wiele.",
+    coffeeTitle: "Buy Me a Coffee",
+    coffeeDescription: "Wesprzyj dalszy rozwój jednorazową lub comiesięczną wpłatą.",
+    coffeeButton: "Buy Me a Coffee",
+    starTitle: "Gwiazdka na GitHubie",
+    starDescription: "Pomóż innym odkryć mpvium, dając gwiazdkę repozytorium.",
+    starButton: "Gwiazdka na GitHubie",
+    note: "Każda funkcja mpvium pozostaje darmowa i otwarta na licencji GPL-3.0-or-later, niezależnie od wsparcia.",
+  },
   notFoundPage: {
     title: "Ta szpula zaginęła.",
     body: "Strona, której szukasz, nie istnieje.",
@@ -250,6 +264,7 @@ export const pl: SiteTranslations = {
   footer: {
     releases: "Wydania",
     doctrine: "Doktryna",
+    support: "Wesprzyj",
     abiNote: "Stabilne i preview pliki APK są w wersji arm64-v8a. Inne ABI na stronie wydań.",
   },
 };

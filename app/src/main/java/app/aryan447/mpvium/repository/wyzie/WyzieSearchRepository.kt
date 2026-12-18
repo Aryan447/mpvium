@@ -127,6 +127,7 @@ private data class CinemetaMetaPreview(
     val name: String = "",
     val poster: String? = null,
     val background: String? = null,
+    val logo: String? = null,
     val releaseInfo: String? = null,
     val description: String? = null,
     val overview: String? = null,
@@ -146,6 +147,7 @@ private data class CinemetaMeta(
     val name: String = "",
     val poster: String? = null,
     val background: String? = null,
+    val logo: String? = null,
     val releaseInfo: String? = null,
     val year: String? = null,
     val description: String? = null,
@@ -277,6 +279,7 @@ object WyzieLanguages {
         "el" to "Greek", "hu" to "Hungarian", "sv" to "Swedish", "cs" to "Czech",
         "ro" to "Romanian", "da" to "Danish", "fi" to "Finnish", "no" to "Norwegian",
         "he" to "Hebrew", "id" to "Indonesian", "ms" to "Malay", "th" to "Thai",
+        "tl" to "Filipino",
         "fa" to "Persian", "sk" to "Slovak", "bg" to "Bulgarian", "hr" to "Croatian",
         "sr" to "Serbian", "sl" to "Slovenian", "et" to "Estonian", "lv" to "Latvian",
         "lt" to "Lithuanian", "af" to "Afrikaans", "sq" to "Albanian", "am" to "Amharic",
@@ -303,6 +306,7 @@ private val ISO3_TO_ISO2 = mapOf(
     "gre" to "el", "ell" to "el", "hun" to "hu", "swe" to "sv", "cze" to "cs", "ces" to "cs",
     "rum" to "ro", "ron" to "ro", "dan" to "da", "fin" to "fi", "nor" to "no", "heb" to "he",
     "ind" to "id", "may" to "ms", "msa" to "ms", "tha" to "th", "per" to "fa", "fas" to "fa",
+    "tgl" to "tl", "fil" to "tl",
     "slo" to "sk", "slk" to "sk", "bul" to "bg", "hrv" to "hr", "scr" to "hr", "srp" to "sr",
     "scc" to "sr", "slv" to "sl", "est" to "et", "lav" to "lv", "lit" to "lt", "afr" to "af",
     "alb" to "sq", "sqi" to "sq", "amh" to "am", "arm" to "hy", "hye" to "hy", "aze" to "az",
@@ -325,13 +329,16 @@ class WyzieSearchRepository(
     private val client: OkHttpClient,
     private val json: Json,
     private val preferences: SubtitlesPreferences,
-    private val subsource: SubsourceProvider
+    private val subsource: SubsourceProvider,
+    private val sites: SubtitleSites
 ) {
     // Primary keyless provider: Stremio / Cinemeta + OpenSubtitles v3
     private val cinemetaBase = "https://v3-cinemeta.strem.io"
     private val stremioSubsBase = "https://opensubtitles-v3.strem.io"
     // Fallback Wyzie (requires API key, now optional)
     private val wyzieBase = "https://sub.wyzie.io"
+    // Provider links can point anywhere, so reject LAN and loopback targets.
+    private val downloadClient = SubtitleSiteText.publicClient(client)
     // Cache numericId -> ttId for series details
     private val idToTtCache = mutableMapOf<Int, String>()
 
@@ -383,14 +390,28 @@ class WyzieSearchRepository(
             // Resolve the IMDb id once so both keyless providers can share it.
             val imdbId = runCatching { resolveImdbId(query, year, preferSeries = isSeries) }.getOrNull()
 
-            // Keyless Stremio (OpenSubtitles v3) plus SubSource when its key is set.
+            // Keyless Stremio (OpenSubtitles v3) plus SubSource when its key is set,
+            // plus the keyless subtitle websites that need no key at all.
             val stremioDeferred = async {
                 runCatching { stremioSearch(query, season, episode, year, imdbId) }.getOrNull()
+            }
+            val sitesDeferred = async {
+                runCatching {
+                    sites.searchAll(
+                        query = query,
+                        imdbId = imdbId,
+                        season = season,
+                        episode = episode,
+                        year = year,
+                        enabled = preferences.keylessSources.get(),
+                    )
+                }.getOrNull()
             }
             val subsourceDeferred = if (subsource.isConfigured) {
                 async { runCatching { subsource.search(query, imdbId, season, episode, year) } }
             } else null
             val stremioResult = stremioDeferred.await()
+            val siteResults = sitesDeferred.await()
             val subsourceAttempt = subsourceDeferred?.await()
             val subsourceResult = subsourceAttempt?.getOrNull()
             val subsourceFailure = subsourceAttempt?.exceptionOrNull()
@@ -398,9 +419,14 @@ class WyzieSearchRepository(
                 Log.w("WyzieSearchRepository", "SubSource search failed: ${subsourceFailure.message}")
             }
 
-            val keylessResults = (stremioResult ?: emptyList()) + (subsourceResult ?: emptyList())
-            if (keylessResults.isNotEmpty()) {
-                return@withContext Result.success(filterAndSort(keylessResults, query))
+            val keylessResults = (stremioResult ?: emptyList()) +
+                (subsourceResult ?: emptyList()) +
+                (siteResults ?: emptyList())
+            // Apply the language filter first: results in languages the user
+            // turned off must not stop the keyed search from running.
+            val filteredKeyless = filterAndSort(keylessResults, query)
+            if (filteredKeyless.isNotEmpty()) {
+                return@withContext Result.success(filteredKeyless)
             }
             // If no keyless provider returned results and we have no Wyzie key, return empty (no 401)
             val wyzieKey = preferences.wyzieApiKey.get().trim()
@@ -409,9 +435,13 @@ class WyzieSearchRepository(
                 if (subsourceFailure is SubsourceAuthException && stremioResult.isNullOrEmpty()) {
                     return@withContext Result.failure(subsourceFailure)
                 }
-                if (stremioResult != null || subsourceResult != null) return@withContext Result.success(emptyList())
+                // A search that ran and found nothing is an empty result, not
+                // a failure, so the sheet does not show a "Search failed" toast.
+                if (stremioResult != null || subsourceResult != null || siteResults != null) {
+                    return@withContext Result.success(emptyList())
+                }
                 // Try Wyzie without key to give better error? It will 401, so return friendly error
-                return@withContext Result.failure(IOException("No subtitles found. Try a different title or check language filters. (Stremio keyless search)"))
+                return@withContext Result.failure(IOException("No subtitles found. Try a different title or check the language filters."))
             }
             // Fallback to Wyzie with key
             var searchId = query
@@ -704,16 +734,25 @@ class WyzieSearchRepository(
 
     suspend fun download(subtitle: WyzieSubtitle, mediaTitle: String): Result<Uri> = withContext(Dispatchers.IO) {
         try {
-            val (bytes, extension) = if (subsource.isSubsourceHandle(subtitle.url)) {
-                // SubSource serves a ZIP archive that may contain several files.
-                subsource.downloadAndExtract(subtitle.url)
-            } else {
-                val response = client.newCall(Request.Builder().url(subtitle.url).build()).execute()
-                if (!response.isSuccessful) return@withContext Result.failure(Exception("Download failed: ${response.code}"))
-
-                val body = response.body?.bytes() ?: return@withContext Result.failure(Exception("Empty body"))
-                val urlExtension = subtitle.url.substringAfterLast("/", "").substringBefore("?").substringAfterLast(".", "")
-                body to (subtitle.format?.lowercase() ?: urlExtension.takeIf { it.isNotEmpty() } ?: "srt")
+            val (bytes, extension) = when {
+                subsource.isSubsourceHandle(subtitle.url) ->
+                    // SubSource serves a ZIP archive that may contain several files.
+                    subsource.downloadAndExtract(subtitle.url)
+                sites.handles(subtitle.url) ->
+                    // Website scrapers resolve their own handle into a file, and
+                    // unpack an archive when the site wraps it in a ZIP.
+                    sites.download(subtitle.url)
+                else -> {
+                    val response = downloadClient.newCall(Request.Builder().url(subtitle.url).build()).execute()
+                    response.use {
+                        if (!it.isSuccessful) {
+                            return@withContext Result.failure(Exception("Download failed: ${it.code}"))
+                        }
+                        val body = SubtitleSiteText.readBody(it.body, SubtitleSiteText.MAX_FILE_BYTES)
+                        val urlExtension = subtitle.url.substringAfterLast("/", "").substringBefore("?").substringAfterLast(".", "")
+                        body to (subtitle.format?.lowercase() ?: urlExtension.takeIf { ext -> ext.isNotEmpty() } ?: "srt")
+                    }
+                }
             }
 
             val saveFolderUri = preferences.subtitleSaveFolder.get()
@@ -921,6 +960,111 @@ class WyzieSearchRepository(
         } catch (e: Exception) {
             null
         }
+    }
+
+    /**
+     * Fetches an alternate portrait poster (different from [currentPosterUrl]) for detail screens.
+     */
+    suspend fun getAlternatePortraitPoster(
+        tmdbId: Int?,
+        title: String,
+        isTv: Boolean,
+        currentPosterUrl: String?,
+    ): String? = withContext(Dispatchers.IO) {
+        val currentFile = currentPosterUrl?.substringAfterLast('/')?.substringBefore('?')
+        val type = if (isTv) "tv" else "movie"
+        val wyzieKey = preferences.wyzieApiKey.get().trim()
+        val suffix = if (wyzieKey.isNotBlank()) "?key=${URLEncoder.encode(wyzieKey, "UTF-8")}" else ""
+
+        if (tmdbId != null && tmdbId > 0) {
+            try {
+                val url = "$wyzieBase/api/tmdb/$type/$tmdbId/images$suffix"
+                val request = Request.Builder().url(url).build()
+                client.newCall(request).execute().use { response ->
+                    if (response.isSuccessful) {
+                        val body = response.body?.string()
+                        if (!body.isNullOrBlank()) {
+                            val obj = json.decodeFromString<kotlinx.serialization.json.JsonObject>(body)
+                            val posters = obj["posters"] as? kotlinx.serialization.json.JsonArray
+                            val candidates = posters?.mapNotNull { el ->
+                                val item = el as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                                val path = (item["file_path"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                                    ?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                                val lang = (item["iso_639_1"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                                path to lang
+                            }.orEmpty()
+                            val picked = candidates.firstOrNull { (path, lang) ->
+                                val file = path.substringAfterLast('/')
+                                (currentFile == null || !file.equals(currentFile, ignoreCase = true)) &&
+                                    (lang == null || lang == "en")
+                            } ?: candidates.firstOrNull { (path, _) ->
+                                val file = path.substringAfterLast('/')
+                                currentFile == null || !file.equals(currentFile, ignoreCase = true)
+                            }
+                            if (picked != null) {
+                                return@withContext "https://image.tmdb.org/t/p/w780${picked.first}"
+                            }
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+
+        // Fallback: query TMDB search (different source from Cinemeta/Metahub) for a distinct portrait poster
+        try {
+            val results = tmdbSearch(title)
+            val expectedType = if (isTv) "tv" else "movie"
+            val normalizedTitle = title.trim().lowercase()
+            val match = results
+                .filter { it.mediaType.equals(expectedType, ignoreCase = true) && !it.poster.isNullOrBlank() }
+                .sortedByDescending { it.title.trim().lowercase() == normalizedTitle }
+                .firstOrNull()
+            val candidatePoster = match?.poster
+            if (!candidatePoster.isNullOrBlank()) {
+                val candidateFile = candidatePoster.substringAfterLast('/').substringBefore('?')
+                if (currentPosterUrl == null ||
+                    (!candidatePoster.equals(currentPosterUrl, ignoreCase = true) &&
+                        (currentFile == null || !candidateFile.equals(currentFile, ignoreCase = true)))
+                ) {
+                    return@withContext if (candidatePoster.startsWith("/")) {
+                        "https://image.tmdb.org/t/p/w780$candidatePoster"
+                    } else {
+                        candidatePoster
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
+        null
+    }
+
+    /**
+     * Fetches the transparent title logo (clearlogo) URL from Cinemeta / Metahub.
+     */
+    suspend fun getTitleLogo(
+        title: String,
+        year: String? = null,
+        isTv: Boolean,
+        tmdbId: Int? = null,
+        imdbId: String? = null,
+    ): String? = withContext(Dispatchers.IO) {
+        val ttId = imdbId?.takeIf { it.startsWith("tt", ignoreCase = true) }
+            ?: cinemetaSearchForImdbId(title, year, preferSeries = isTv)
+            ?: return@withContext null
+
+        val catalogType = if (isTv) "series" else "movie"
+        try {
+            val url = "$cinemetaBase/meta/$catalogType/$ttId.json"
+            val request = Request.Builder().url(url).build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val body = response.body?.string()?.takeIf { it.isNotBlank() } ?: return@withContext null
+                val parsed = json.decodeFromString<CinemetaMetaResponse>(body)
+                val logo = parsed.meta?.logo?.takeIf { it.isNotBlank() && !it.endsWith(".svg", ignoreCase = true) }
+                if (logo != null) return@withContext logo
+            }
+        } catch (_: Exception) {}
+        null
     }
 
     suspend fun getSeasonEpisodes(id: Int, season: Int, imdbId: String? = null): Result<List<WyzieEpisode>> = withContext(Dispatchers.IO) {

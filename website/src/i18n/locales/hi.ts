@@ -20,6 +20,8 @@ export const hi: SiteTranslations = {
     downloadTitle: "डाउनलोड — mpvium",
     downloadDescription:
       "mpvium APK डाउनलोड करें: हर CPU आर्किटेक्चर के लिए स्टेबल और प्रीव्यू बिल्ड।",
+    supportTitle: "सहायता — mpvium",
+    supportDescription: "Buy Me a Coffee के माध्यम से या GitHub पर स्टार देकर mpvium के विकास का समर्थन करें।",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "पेज नहीं मिला।",
   },
@@ -29,6 +31,7 @@ export const hi: SiteTranslations = {
     screenshots: "स्क्रीनशॉट्स",
     changelog: "चेंजलॉग",
     download: "डाउनलोड",
+    support: "सहायता",
     openMenu: "मेनू खोलें",
     closeMenu: "मेनू बंद करें",
     languageLabel: "भाषा",
@@ -242,6 +245,17 @@ export const hi: SiteTranslations = {
     subtitleSuffix: "पर उपलब्ध हैं।",
     empty: "अभी तक कोई चेंजलॉग प्रविष्टि नहीं है।",
   },
+  supportPage: {
+    heading: "mpvium का समर्थन करें",
+    body: "mpvium मुफ़्त है, ओपन सोर्स है, और इसमें कोई विज्ञापन नहीं है। यदि यह आपके काम आया है, तो आप दान देकर इसके विकास का समर्थन कर सकते हैं — और यदि नहीं कर सकते, तो GitHub पर एक स्टार देना भी उतना ही मायने रखता है।",
+    coffeeTitle: "Buy Me a Coffee",
+    coffeeDescription: "एकमुश्त या मासिक योगदान से निरंतर विकास का समर्थन करें।",
+    coffeeButton: "Buy Me a Coffee",
+    starTitle: "GitHub पर स्टार दें",
+    starDescription: "रिपॉज़िटरी को स्टार देकर दूसरों को mpvium खोजने में मदद करें।",
+    starButton: "GitHub पर स्टार दें",
+    note: "आप दान करें या न करें, mpvium की हर सुविधा GPL-3.0-or-later के तहत मुफ़्त और खुली रहती है।",
+  },
   notFoundPage: {
     title: "यह रील गायब है।",
     body: "आप जिस पेज की तलाश कर रहे हैं वह मौजूद नहीं है।",
@@ -250,6 +264,7 @@ export const hi: SiteTranslations = {
   footer: {
     releases: "रिलीज़",
     doctrine: "सिद्धांत",
+    support: "सहायता",
     abiNote: "स्टेबल और प्रीव्यू APK arm64-v8a के लिए हैं। अन्य ABI रिलीज़ पेज पर उपलब्ध हैं।",
   },
 };

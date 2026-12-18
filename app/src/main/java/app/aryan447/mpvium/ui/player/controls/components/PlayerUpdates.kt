@@ -1,7 +1,9 @@
 package app.aryan447.mpvium.ui.player.controls.components
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -12,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DoubleArrow
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +39,12 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.runtime.getValue
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.ui.player.HoldControlTarget
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
@@ -130,8 +138,11 @@ fun SubtitlePositionPlayerUpdate(
 fun SubtitleScalePlayerUpdate(
   scalePercent: Int,
   isReset: Boolean = false,
+  onReset: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
+  val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+  val scaleMultiplier = java.lang.String.format(java.util.Locale.US, "%.2f×", scalePercent / 100f)
   PlayerUpdate(
     shape = RoundedCornerShape(20.dp),
     modifier = modifier,
@@ -155,7 +166,7 @@ fun SubtitleScalePlayerUpdate(
           text = if (isReset) {
             stringResource(R.string.subtitle_size_reset, scalePercent)
           } else {
-            stringResource(R.string.subtitle_size_format, scalePercent)
+            stringResource(R.string.subtitle_size_multiplier_format, scaleMultiplier)
           },
           fontFamily = FontFamily.Monospace,
           fontWeight = FontWeight.Bold,
@@ -163,6 +174,23 @@ fun SubtitleScalePlayerUpdate(
           color = MaterialTheme.colorScheme.onSurface,
           style = MaterialTheme.typography.bodyMedium,
         )
+        if (!isReset && scalePercent != 100 && onReset != null) {
+          androidx.compose.material3.Surface(
+            onClick = {
+              haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+              onReset()
+            },
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+          ) {
+            Text(
+              text = stringResource(R.string.generic_reset),
+              style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+          }
+        }
       }
       if (!isReset) {
         Text(
@@ -172,6 +200,60 @@ fun SubtitleScalePlayerUpdate(
           textAlign = TextAlign.Center,
         )
       }
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun AspectRatioMorphUpdate(
+  label: String,
+  aspect: app.aryan447.mpvium.ui.player.VideoAspect,
+  customRatio: Double,
+  modifier: Modifier = Modifier,
+) {
+  val targetRatio = when {
+    customRatio > 0.0 -> customRatio.toFloat().coerceIn(0.6f, 2.8f)
+    aspect == app.aryan447.mpvium.ui.player.VideoAspect.Fit -> 1.33f
+    aspect == app.aryan447.mpvium.ui.player.VideoAspect.Crop -> 1.85f
+    aspect == app.aryan447.mpvium.ui.player.VideoAspect.Stretch -> 2.15f
+    else -> 1.6f
+  }
+  val animatedRatio by animateFloatAsState(
+    targetValue = targetRatio,
+    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+    label = "aspectMorphRatio",
+  )
+  val colors = LocalPlayerColors.current
+  PlayerUpdate(
+    shape = RoundedCornerShape(50),
+    modifier = modifier.animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec()),
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
+      modifier = Modifier.padding(horizontal = MaterialTheme.spacing.smaller),
+    ) {
+      Canvas(modifier = Modifier.size(width = 24.dp, height = 16.dp)) {
+        val frameH = size.height * 0.8f
+        val frameW = (frameH * animatedRatio).coerceAtMost(size.width)
+        val actualH = (frameW / animatedRatio).coerceAtMost(size.height)
+        val left = (size.width - frameW) / 2f
+        val top = (size.height - actualH) / 2f
+        drawRoundRect(
+          color = colors.accent,
+          topLeft = Offset(left, top),
+          size = Size(frameW, actualH),
+          cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+          style = Stroke(width = 1.75.dp.toPx()),
+        )
+      }
+      Text(
+        text = label,
+        fontWeight = FontWeight.SemiBold,
+        color = colors.controlContent,
+        style = MaterialTheme.typography.labelLarge,
+      )
     }
   }
 }

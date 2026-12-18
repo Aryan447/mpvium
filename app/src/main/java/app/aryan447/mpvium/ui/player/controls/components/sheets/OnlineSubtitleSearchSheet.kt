@@ -46,6 +46,7 @@ import app.aryan447.mpvium.utils.media.MediaInfoParser
 import app.aryan447.mpvium.utils.media.SubtitleReleaseParser
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import java.util.Locale
 
 sealed class OnlineSubtitleItem {
   data class OnlineTrack(val subtitle: WyzieSubtitle) : OnlineSubtitleItem()
@@ -70,6 +71,7 @@ fun OnlineSubtitleSearchSheet(
   isSearchingMedia: Boolean = false,
   onSearchMedia: (String) -> Unit = {},
   onSelectMedia: (app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult) -> Unit = {},
+  selectedMedia: app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult? = null,
   selectedTvShow: app.aryan447.mpvium.repository.wyzie.WyzieTvShowDetails? = null,
   isFetchingTvDetails: Boolean = false,
   selectedSeason: app.aryan447.mpvium.repository.wyzie.WyzieSeason? = null,
@@ -104,6 +106,20 @@ fun OnlineSubtitleSearchSheet(
     }
   }
 
+  // The season and episode being searched, used when a result's own name
+  // carries no marker. Once a title is picked, only that selection counts, so
+  // the playing file's episode cannot leak into a movie or another season.
+  val contextSeasonTag = remember(mediaInfo, selectedMedia, selectedSeason) {
+    val season = selectedSeason?.season_number
+      ?: if (selectedMedia == null) mediaInfo.season else null
+    season?.let { String.format(Locale.US, "S%02d", it) }
+  }
+  val contextEpisodeTag = remember(mediaInfo, selectedMedia, selectedEpisode) {
+    val episode = selectedEpisode?.episode_number
+      ?: if (selectedMedia == null) mediaInfo.episode else null
+    episode?.let { String.format(Locale.US, "E%02d", it) }
+  }
+
   // Auto-trigger search on open
   LaunchedEffect(mediaInfo) {
     if (mediaInfo.title.isNotBlank()) {
@@ -117,6 +133,8 @@ fun OnlineSubtitleSearchSheet(
       searchQuery = searchQuery,
       onSearchQueryChange = { searchQuery = it },
       mediaInfoTitle = mediaInfo.title,
+      contextSeasonTag = contextSeasonTag,
+      contextEpisodeTag = contextEpisodeTag,
       isSearching = isSearching,
       isDownloading = isDownloading,
       downloadingUrls = downloadingUrls,
@@ -240,6 +258,8 @@ fun OnlineSubtitleSearchSheet(
                 subtitle = item.subtitle,
                 onDownload = { onDownloadOnline(item.subtitle) },
                 isDownloading = item.subtitle.url in downloadingUrls,
+                fallbackSeasonTag = contextSeasonTag,
+                fallbackEpisodeTag = contextEpisodeTag,
                 modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = 2.dp)
             )
         }
@@ -292,6 +312,8 @@ private fun TwoPaneSubtitleSearch(
   searchQuery: String,
   onSearchQueryChange: (String) -> Unit,
   mediaInfoTitle: String,
+  contextSeasonTag: String?,
+  contextEpisodeTag: String?,
   isSearching: Boolean,
   isDownloading: Boolean,
   downloadingUrls: Set<String>,
@@ -443,6 +465,8 @@ private fun TwoPaneSubtitleSearch(
                       subtitle = subtitle,
                       onDownload = { onDownloadOnline(subtitle) },
                       isDownloading = subtitle.url in downloadingUrls,
+                      fallbackSeasonTag = contextSeasonTag,
+                      fallbackEpisodeTag = contextEpisodeTag,
                       modifier = Modifier.padding(
                         horizontal = MaterialTheme.spacing.small,
                         vertical = 2.dp
@@ -583,18 +607,40 @@ fun WyzieSubtitleRow(
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
     isDownloading: Boolean = false,
+    fallbackSeasonTag: String? = null,
+    fallbackEpisodeTag: String? = null,
 ) {
     val parsed = remember(subtitle.displayName) {
         SubtitleReleaseParser.parse(subtitle.displayName)
     }
     val haptic = LocalHapticFeedback.current
     val hearingImpairedLabel = stringResource(R.string.player_sheets_subtitle_hearing_impaired)
+    val forcedLabel = stringResource(R.string.mediainfo_badge_forced)
     val releaseGroup = parsed.releaseGroup ?: subtitle.origin?.takeIf { it.isNotBlank() }
+    val seasonTag = parsed.seasonTag ?: fallbackSeasonTag
+    // A season pack names a season but no episode, so the searched episode is
+    // not added to it. Otherwise the result inherits the episode being searched.
+    val episodeTag = parsed.episodeTag
+        ?: fallbackEpisodeTag.takeIf { parsed.seasonTag == null }
+    // A subtitle has no resolution, codec, or audio of its own, so only the
+    // identifiers that tell two subtitles apart are shown as tags.
+    val tags = buildList {
+        if (episodeTag != null) {
+            seasonTag?.let { add(it to false) }
+            add(episodeTag to true)
+        } else {
+            seasonTag?.let { add(it to true) }
+        }
+        releaseGroup?.let { add(it to false) }
+        if (parsed.isForced) add(forcedLabel to false)
+        if (subtitle.isHearingImpaired) add(hearingImpairedLabel to false)
+        if (subtitle.extraReleaseCount > 0) add("+${subtitle.extraReleaseCount}" to false)
+    }
     val meta = buildList {
         add(subtitle.displayLanguage)
-        subtitle.format?.takeIf { it.isNotBlank() }?.let { add(it.uppercase()) }
+        // The source comes before the format so a narrow row never truncates it.
         subtitle.source?.takeIf { it.isNotBlank() }?.let(::add)
-        if (subtitle.isHearingImpaired) add(hearingImpairedLabel)
+        subtitle.format?.takeIf { it.isNotBlank() }?.let { add(it.uppercase()) }
     }.joinToString(" · ")
 
     Surface(
@@ -638,22 +684,14 @@ fun WyzieSubtitleRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (parsed.hasTechnicalTags || releaseGroup != null || subtitle.extraReleaseCount > 0) {
+                if (tags.isNotEmpty()) {
                     Spacer(Modifier.height(MaterialTheme.spacing.extraSmall))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
                         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)
                     ) {
-                        parsed.quality?.let { SubtitleTag(it, highlighted = true) }
-                        listOfNotNull(
-                            parsed.source,
-                            parsed.videoCodec,
-                            parsed.audio,
-                            parsed.edition,
-                            releaseGroup
-                        ).forEach { SubtitleTag(it) }
-                        if (subtitle.extraReleaseCount > 0) {
-                            SubtitleTag("+${subtitle.extraReleaseCount}")
+                        tags.forEach { (text, highlighted) ->
+                            SubtitleTag(text, highlighted = highlighted)
                         }
                     }
                 }

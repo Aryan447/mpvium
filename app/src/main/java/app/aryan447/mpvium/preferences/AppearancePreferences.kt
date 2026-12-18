@@ -1,5 +1,6 @@
 package app.aryan447.mpvium.preferences
 
+import androidx.annotation.StringRes
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.preferences.preference.PreferenceStore
 import app.aryan447.mpvium.preferences.preference.getEnum
@@ -9,11 +10,17 @@ import app.aryan447.mpvium.ui.theme.DarkMode
 import app.aryan447.mpvium.ui.theme.decodeCustomThemes
 import app.aryan447.mpvium.ui.theme.encodeCustomThemes
 
+enum class BottomNavLabels(@param:StringRes val titleRes: Int) {
+  Always(R.string.pref_appearance_bottom_nav_labels_always),
+  Selected(R.string.pref_appearance_bottom_nav_labels_selected),
+  Never(R.string.pref_appearance_bottom_nav_labels_never),
+}
+
 class AppearancePreferences(
   preferenceStore: PreferenceStore,
 ) {
   val darkMode = preferenceStore.getEnum("dark_mode", DarkMode.System)
-  val appTheme = preferenceStore.getEnum("app_theme", AppTheme.Default)
+  val appTheme = preferenceStore.getEnum("app_theme", AppTheme.Aura)
   val customThemes =
     preferenceStore.getObject(
       "custom_themes",
@@ -22,7 +29,7 @@ class AppearancePreferences(
       deserializer = { decodeCustomThemes(it) },
     )
   val selectedCustomThemeId = preferenceStore.getString("selected_custom_theme_id", "")
-  val amoledMode = preferenceStore.getBoolean("amoled_mode", false)
+  val amoledMode = preferenceStore.getBoolean("amoled_mode", true)
   val playerFullColors = preferenceStore.getBoolean("full_player_colors", false)
   val playerLayout =
     preferenceStore.getObject(
@@ -32,14 +39,29 @@ class AppearancePreferences(
       deserializer = { PlayerLayout.fromString(it) },
     )
   val pillNavigationBar = preferenceStore.getBoolean("pill_navigation_bar", true)
-  val showBottomNavLabels = preferenceStore.getBoolean("show_bottom_nav_labels", true)
+  val compactNavigationBar = preferenceStore.getBoolean("compact_navigation_bar", true)
+  val bottomNavLabels = preferenceStore.getEnum("bottom_nav_labels", BottomNavLabels.Selected)
   val unifiedTitlesTab = preferenceStore.getBoolean("unified_titles_tab", true)
+
+  init {
+    val allPrefs = preferenceStore.getAll()
+    if (allPrefs.containsKey("show_bottom_nav_labels")) {
+      val legacyValue = allPrefs["show_bottom_nav_labels"] as? Boolean ?: true
+      if (!bottomNavLabels.isSet()) {
+        bottomNavLabels.set(
+          if (legacyValue) BottomNavLabels.Always else BottomNavLabels.Never,
+        )
+      }
+      preferenceStore.getBoolean("show_bottom_nav_labels", true).delete()
+    }
+  }
   val bottomNavTabs =
     preferenceStore.getStringSet(
       "bottom_nav_tabs",
       app.aryan447.mpvium.ui.browser.MainTab.defaultKeys,
     )
   val onboardingCompleted = preferenceStore.getBoolean("onboarding_completed", false)
+  val lastSeenChangelogVersion = preferenceStore.getString("last_seen_changelog_version", "")
   val unlimitedNameLines = preferenceStore.getBoolean("unlimited_name_lines", false)
   val playerButtonsBackground = preferenceStore.getBoolean("player_buttons_background", false)
   val playerUiBackground = preferenceStore.getBoolean("player_ui_background", true)
@@ -51,8 +73,28 @@ class AppearancePreferences(
   val showNetworkThumbnails = preferenceStore.getBoolean("show_network_thumbnails", false)
   val showDetailPoster = preferenceStore.getBoolean("show_detail_poster", true)
   val showPosterRatings = preferenceStore.getBoolean("show_poster_ratings", false)
-  val showSpeedBinge = preferenceStore.getBoolean("show_speed_binge", true)
-  val showFeaturedHero = preferenceStore.getBoolean("show_featured_hero", false)
+  val spoilerFreeShowMode = preferenceStore.getBoolean("spoiler_free_show_mode", false)
+  val spoilerFreeSeriesOverrides = preferenceStore.getStringSet("spoiler_free_series_overrides", emptySet())
+  val motionPreviewEnabled = preferenceStore.getBoolean("motion_preview_enabled", true)
+
+  fun isSpoilerFreeForSeries(seriesKey: String): Boolean {
+    val overrides = spoilerFreeSeriesOverrides.get()
+    return when {
+      "$seriesKey:true" in overrides -> true
+      "$seriesKey:false" in overrides -> false
+      else -> spoilerFreeShowMode.get()
+    }
+  }
+
+  fun setSpoilerFreeForSeries(seriesKey: String, enabled: Boolean) {
+    val updated = spoilerFreeSeriesOverrides.get()
+      .filterNot { it == "$seriesKey:true" || it == "$seriesKey:false" }
+      .toMutableSet()
+    updated.add("$seriesKey:$enabled")
+    spoilerFreeSeriesOverrides.set(updated)
+  }
+  val showSpeedBinge = preferenceStore.getBoolean("show_speed_binge", false)
+  val showFeaturedHero = preferenceStore.getBoolean("show_featured_hero", true)
   val homeSectionOrder = preferenceStore.getString("home_section_order", HomeSection.defaultOrderCsv)
   val showContinueWatching = preferenceStore.getBoolean("show_continue_watching", false)
   val showContinueListening = preferenceStore.getBoolean("show_continue_listening", false)

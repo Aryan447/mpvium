@@ -20,6 +20,8 @@ export const ko: SiteTranslations = {
     downloadTitle: "다운로드 — mpvium",
     downloadDescription:
       "mpvium APK 다운로드: 모든 CPU 아키텍처용 안정 버전 및 프리뷰 빌드.",
+    supportTitle: "후원 — mpvium",
+    supportDescription: "Buy Me a Coffee 또는 GitHub 스타로 mpvium 개발을 후원해 주세요.",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "페이지를 찾을 수 없습니다.",
   },
@@ -29,6 +31,7 @@ export const ko: SiteTranslations = {
     screenshots: "스크린샷",
     changelog: "변경 기록",
     download: "다운로드",
+    support: "후원",
     openMenu: "메뉴 열기",
     closeMenu: "메뉴 닫기",
     languageLabel: "언어",
@@ -242,6 +245,17 @@ export const ko: SiteTranslations = {
     subtitleSuffix: "에서 확인할 수 있습니다.",
     empty: "아직 변경 기록 항목이 없습니다.",
   },
+  supportPage: {
+    heading: "mpvium 후원하기",
+    body: "mpvium은 무료이며 오픈 소스이고 광고가 없습니다. 유용하게 사용하셨다면 후원으로 개발을 도울 수 있으며, 어렵다면 GitHub에 스타를 눌러주시는 것만으로도 큰 힘이 됩니다.",
+    coffeeTitle: "Buy Me a Coffee",
+    coffeeDescription: "일회성 또는 월간 후원으로 지속적인 개발을 지원해 주세요.",
+    coffeeButton: "Buy Me a Coffee",
+    starTitle: "GitHub 스타 누르기",
+    starDescription: "저장소에 스타를 눌러 더 많은 사람들이 mpvium을 발견할 수 있도록 도와주세요.",
+    starButton: "GitHub 스타 누르기",
+    note: "후원 여부와 관계없이 mpvium의 모든 기능은 GPL-3.0-or-later에 따라 계속 무료로 공개됩니다.",
+  },
   notFoundPage: {
     title: "이 필름 릴을 찾을 수 없습니다.",
     body: "찾고 계신 페이지가 존재하지 않습니다.",
@@ -250,6 +264,7 @@ export const ko: SiteTranslations = {
   footer: {
     releases: "릴리스",
     doctrine: "원칙",
+    support: "후원",
     abiNote: "안정 버전 및 프리뷰 APK는 arm64-v8a입니다. 다른 ABI는 릴리스 페이지에 있습니다.",
   },
 };
