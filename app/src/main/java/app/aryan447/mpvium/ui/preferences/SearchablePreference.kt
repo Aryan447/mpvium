@@ -248,6 +248,19 @@ object SearchablePreferences {
                 category = "Appearance",
                 screen = PlayerControlsPreferencesScreen,
             ))
+            // TODO: Add string resources for pref_appearance_reduce_bottom_padding_title and separate _summary_on / _summary_off
+            /*
+            add(
+              SearchablePreference(
+                key = "player.appearance.reduce_bottom_padding",
+                titleRes = R.string.pref_appearance_reduce_bottom_padding_title,
+                summaryRes = R.string.pref_appearance_reduce_bottom_padding_summary_off,
+                keywords = listOf("bottom", "padding", "spacing", "margin", "seekbar", "controls", "compact", "tv", "player"),
+                category = "Appearance",
+                screen = PlayerControlsPreferencesScreen,
+              ),
+            )
+            */
             add(SearchablePreference(
                 key = "player.behavior.hide_controls",
                 titleRes = R.string.pref_player_display_hide_player_control_time,
