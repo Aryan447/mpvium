@@ -230,10 +230,16 @@ object StreamingHomeScreen : Screen {
       viewModel.setSearching(false)
     }
 
+    val hasHeroCandidates = when (state.selectedCategory) {
+      StreamingCategory.ALL -> state.heroSeries != null || state.series.isNotEmpty() || state.movies.isNotEmpty()
+      StreamingCategory.SERIES -> state.heroSeries != null || state.series.isNotEmpty()
+      StreamingCategory.MOVIES -> state.movies.isNotEmpty()
+      StreamingCategory.CONTINUE_WATCHING -> false
+    }
     val isHeroShowing = showFeaturedHero &&
       !state.isSearching &&
       !state.isLoading &&
-      (state.heroSeries != null || state.series.isNotEmpty())
+      hasHeroCandidates
     var homeMenuExpanded by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -644,15 +650,49 @@ object StreamingHomeScreen : Screen {
                         } else {
                           emptyList()
                         }
+                        val mostRecentSeries = seriesCandidates
+                          .filter { it.lastPlayedTimestamp > 0L }
+                          .maxByOrNull { it.lastPlayedTimestamp }
+                        val mostRecentMovie = movieCandidates
+                          .filter { it.lastPlayedTimestamp > 0L }
+                          .maxByOrNull { it.lastPlayedTimestamp }
+
+                        val firstHero: FeaturedHeroItem? = when {
+                          mostRecentSeries != null && mostRecentMovie != null -> {
+                            if (mostRecentMovie.lastPlayedTimestamp > mostRecentSeries.lastPlayedTimestamp) {
+                              FeaturedHeroItem.Movie(mostRecentMovie)
+                            } else {
+                              FeaturedHeroItem.Series(mostRecentSeries)
+                            }
+                          }
+                          mostRecentMovie != null -> FeaturedHeroItem.Movie(mostRecentMovie)
+                          mostRecentSeries != null -> FeaturedHeroItem.Series(mostRecentSeries)
+                          else -> null
+                        }
+
+                        val remainingSeries = if (firstHero is FeaturedHeroItem.Series) {
+                          seriesCandidates.filterNot { it.id == firstHero.series.id }
+                        } else {
+                          seriesCandidates
+                        }
+                        val remainingMovies = if (firstHero is FeaturedHeroItem.Movie) {
+                          movieCandidates.filterNot { it.video.id == firstHero.movie.video.id }
+                        } else {
+                          movieCandidates
+                        }
+
+                        if (firstHero != null) {
+                          add(firstHero)
+                        }
                         val maxCount = 8
                         var sIdx = 0
                         var mIdx = 0
-                        while (size < maxCount && (sIdx < seriesCandidates.size || mIdx < movieCandidates.size)) {
-                          if (sIdx < seriesCandidates.size) {
-                            add(FeaturedHeroItem.Series(seriesCandidates[sIdx++]))
+                        while (size < maxCount && (sIdx < remainingSeries.size || mIdx < remainingMovies.size)) {
+                          if (sIdx < remainingSeries.size) {
+                            add(FeaturedHeroItem.Series(remainingSeries[sIdx++]))
                           }
-                          if (size < maxCount && mIdx < movieCandidates.size) {
-                            add(FeaturedHeroItem.Movie(movieCandidates[mIdx++]))
+                          if (size < maxCount && mIdx < remainingMovies.size) {
+                            add(FeaturedHeroItem.Movie(remainingMovies[mIdx++]))
                           }
                         }
                       }

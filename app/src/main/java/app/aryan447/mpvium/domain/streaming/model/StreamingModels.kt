@@ -27,6 +27,7 @@ data class LocalSeries(
   val seasons: Map<Int, List<LocalEpisode>> = emptyMap(), // Season Number -> Sorted List of Episodes
   val originalTitle: String? = null,
   val originalYear: String? = null,
+  val lastPlayedTimestamp: Long = 0L,
 ) {
   val seasonCount: Int get() = seasons.size
   val isCompleted: Boolean get() = totalEpisodes > 0 && watchedEpisodesCount >= totalEpisodes
@@ -74,6 +75,7 @@ data class LocalMovie(
   val progressPercentage: Float = 0f,
   val originalTitle: String? = null,
   val originalYear: String? = null,
+  val lastPlayedTimestamp: Long = 0L,
 )
 
 /**
