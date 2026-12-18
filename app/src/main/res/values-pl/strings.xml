@@ -941,4 +941,15 @@
   <string name="discourse_chapters_subtitle">Rozdziałów w tej części: %1$d</string>
   <string name="chapters_per_part_action">Zobacz rozdziały</string>
   <string name="no_chapters_found">Nie znaleziono wbudowanych rozdziałów dla tej części</string>
+  <!-- Folder Color Overrides -->
+  <string name="folder_color_set">Ustaw kolor</string>
+  <string name="folder_color_reset_to_theme">Przywróć kolor motywu</string>
+  <string name="folder_color_reset_short">Domyślny</string>
+  <string name="folder_color_dialog_title">Kolor folderu</string>
+  <string name="folder_color_theme_default">Domyślny motywu</string>
+  <string name="folder_color_apply">Zastosuj</string>
+  <string name="folder_color_more_options_desc">Więcej opcji dla %1$s</string>
+  <string name="folder_color_preview_desc">Ikona podglądu dla %1$s</string>
+  <string name="folder_color_swatch_desc">Próbka koloru %1$s</string>
+  <string name="folder_color_selected_swatch_desc">Wybrany kolor %1$s</string>
 </resources>

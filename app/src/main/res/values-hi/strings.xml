@@ -934,4 +934,15 @@
   <string name="discourse_chapters_subtitle">इस भाग में %1$d अध्याय</string>
   <string name="chapters_per_part_action">अध्याय देखें</string>
   <string name="no_chapters_found">इस भाग के लिए कोई एम्बेडेड अध्याय नहीं मिला</string>
+  <!-- Folder Color Overrides -->
+  <string name="folder_color_set">रंग चुनें</string>
+  <string name="folder_color_reset_to_theme">थीम पर रीसेट करें</string>
+  <string name="folder_color_reset_short">डिफ़ॉल्ट</string>
+  <string name="folder_color_dialog_title">फ़ोल्डर का रंग</string>
+  <string name="folder_color_theme_default">थीम डिफ़ॉल्ट</string>
+  <string name="folder_color_apply">लागू करें</string>
+  <string name="folder_color_more_options_desc">%1$s के लिए अधिक विकल्प</string>
+  <string name="folder_color_preview_desc">%1$s के लिए पूर्वावलोकन आइकन</string>
+  <string name="folder_color_swatch_desc">रंग नमूना %1$s</string>
+  <string name="folder_color_selected_swatch_desc">चयनित रंग %1$s</string>
 </resources>

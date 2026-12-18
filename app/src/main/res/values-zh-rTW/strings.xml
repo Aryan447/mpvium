@@ -934,4 +934,15 @@
   <string name="discourse_chapters_subtitle">此部分共 %1$d 個章節</string>
   <string name="chapters_per_part_action">檢視章節</string>
   <string name="no_chapters_found">此部分找不到內嵌章節</string>
+  <!-- Folder Color Overrides -->
+  <string name="folder_color_set">設定顏色</string>
+  <string name="folder_color_reset_to_theme">重設為主題色</string>
+  <string name="folder_color_reset_short">預設</string>
+  <string name="folder_color_dialog_title">資料夾顏色</string>
+  <string name="folder_color_theme_default">主題預設</string>
+  <string name="folder_color_apply">套用</string>
+  <string name="folder_color_more_options_desc">%1$s 的更多選項</string>
+  <string name="folder_color_preview_desc">%1$s 的預覽圖示</string>
+  <string name="folder_color_swatch_desc">色票 %1$s</string>
+  <string name="folder_color_selected_swatch_desc">已選取顏色 %1$s</string>
 </resources>

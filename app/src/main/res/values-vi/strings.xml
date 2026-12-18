@@ -934,4 +934,15 @@
   <string name="discourse_chapters_subtitle">%1$d chương trong phần này</string>
   <string name="chapters_per_part_action">Xem các chương</string>
   <string name="no_chapters_found">Không tìm thấy chương nhúng nào cho phần này</string>
+  <!-- Folder Color Overrides -->
+  <string name="folder_color_set">Đặt màu</string>
+  <string name="folder_color_reset_to_theme">Đặt lại về chủ đề</string>
+  <string name="folder_color_reset_short">Mặc định</string>
+  <string name="folder_color_dialog_title">Màu thư mục</string>
+  <string name="folder_color_theme_default">Mặc định chủ đề</string>
+  <string name="folder_color_apply">Áp dụng</string>
+  <string name="folder_color_more_options_desc">Tùy chọn khác cho %1$s</string>
+  <string name="folder_color_preview_desc">Biểu tượng xem trước cho %1$s</string>
+  <string name="folder_color_swatch_desc">Mẫu màu %1$s</string>
+  <string name="folder_color_selected_swatch_desc">Màu đã chọn %1$s</string>
 </resources>

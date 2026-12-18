@@ -1,4 +1,5 @@
 ### Added
+- Added per-folder custom folder icon color overrides (via each folder card's menu or single-folder selection bar) with a Material 3 Expressive color picker and Reset to theme option.
 - Added a **Next episode** prompt chip with remaining seconds and swipe-to-dismiss in place of the bottom-right action pill during ending credits (with a **Next episode prompt** toggle in Settings → Player → Seeking).
 - Added a separate **mpvium GitHub** coexist APK (`mpvium-github-universal`) to GitHub releases with its own package ID (`app.aryan447.mpvium.github`) so stable GitHub and Play Store builds can be installed side-by-side.
 - Added optional two-finger trackpad swipe gestures (off by default in Settings → Player → Gestures) for seeking, volume, and brightness.
