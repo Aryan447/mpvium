@@ -391,6 +391,14 @@ object SearchablePreferences {
                 screen = PlayerPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "player.next_episode_enabled",
+                titleRes = R.string.pref_player_next_episode_enabled_title,
+                summaryRes = R.string.pref_player_next_episode_enabled_summary,
+                keywords = listOf("next", "episode", "ending", "outro", "credits", "skip", "prompt"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "player.gestures.brightness",
                 titleRes = R.string.pref_player_gestures_brightness,
                 keywords = listOf("brightness", "gesture", "swipe", "display", "control"),

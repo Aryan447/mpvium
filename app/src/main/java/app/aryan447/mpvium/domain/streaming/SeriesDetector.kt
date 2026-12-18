@@ -192,6 +192,7 @@ class SeriesDetector(
       emptyList()
     }
     val recentTimestampByFileName = recentPlayedList.associate { it.fileName to it.timestamp }
+    val recentTimestampByPath = recentPlayedList.associate { it.filePath to it.timestamp }
 
     val customSeriesList = try {
       database.customSeriesDao().getAllSeries()
@@ -391,6 +392,9 @@ class SeriesDetector(
             playbackPositionMs = positionMs,
             isWatched = isWatched,
             progressPercentage = progress,
+            lastPlayedTimestamp = recentTimestampByPath[video.path]
+              ?: recentTimestampByFileName[video.displayName]
+              ?: 0L,
           )
           detectedMovies.add(movie)
 
@@ -473,6 +477,9 @@ class SeriesDetector(
           lastWatchedEpisode = lastWatched,
           nextEpisodeToWatch = nextToWatch,
           seasons = seasonsMap,
+          lastPlayedTimestamp = allEpisodes.maxOfOrNull {
+            recentTimestampByPath[it.video.path] ?: recentTimestampByFileName[it.video.displayName] ?: 0L
+          } ?: 0L,
         )
       }.sortedByDescending { it.totalEpisodes }
 
@@ -594,6 +601,9 @@ class SeriesDetector(
           lastWatchedEpisode = lastWatched,
           nextEpisodeToWatch = nextToWatch,
           seasons = seasonsMap,
+          lastPlayedTimestamp = allEpisodes.maxOfOrNull {
+            recentTimestampByPath[it.video.path] ?: recentTimestampByFileName[it.video.displayName] ?: 0L
+          } ?: 0L,
         )
       }
 

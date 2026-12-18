@@ -1038,6 +1038,7 @@ fun PlayerControls(
             decoder = decoder,
             playPauseFocusRequester = playPauseFocusRequester,
             customButtons = customButtons,
+            reduceMotion = reduceMotion,
             onSeekbarOccupiedHeightChanged = { modernSeekbarOccupiedPx = it },
             modifier = Modifier.fillMaxSize(),
           )
@@ -1369,6 +1370,8 @@ fun PlayerControls(
 
         val smartSkip by viewModel.smartSkip.collectAsState()
         val smartSkipRemaining by viewModel.smartSkipRemaining.collectAsState()
+        val nextEpisodePrompt by viewModel.nextEpisodePrompt.collectAsState()
+        val nextEpisodeRemaining by viewModel.nextEpisodeRemaining.collectAsState()
         val shaderPeek by viewModel.shaderPeek.collectAsState()
         val accidentalSeekUndo by viewModel.accidentalSeekUndo.collectAsState()
         val resumeContextRewind by viewModel.resumeContextRewind.collectAsState()
@@ -1699,7 +1702,7 @@ fun PlayerControls(
         }
 
         AnimatedVisibility(
-          visible = controlsShown && !areControlsLocked && !areSlidersShown && !isModern,
+          visible = !isModern && !areControlsLocked && !areSlidersShown && (controlsShown || nextEpisodePrompt != null),
           enter =
             if (!reduceMotion) {
               slideInHorizontally(playerControlsEnterAnimationSpec()) { it } +
@@ -1729,7 +1732,10 @@ fun PlayerControls(
               )
               .onSizeChanged { classicBottomRightHeightPx = it.height }
               .constrainAs(bottomRightControls) {
-                if (isPortrait) {
+                if (!controlsShown) {
+                  bottom.linkTo(parent.bottom, spacing.large + tabletBottomOffset)
+                  end.linkTo(parent.end, spacing.large)
+                } else if (isPortrait) {
                   bottom.linkTo(parent.bottom, spacing.extraLarge + tabletBottomOffset)
                   start.linkTo(parent.start, spacing.large)
                   end.linkTo(parent.end, spacing.large)
@@ -1740,7 +1746,21 @@ fun PlayerControls(
                 }
               },
         ) {
-          if (isPortrait) {
+          if (nextEpisodePrompt != null) {
+            Box(
+              modifier = if (isPortrait && controlsShown) Modifier.fillMaxWidth() else Modifier,
+              contentAlignment = Alignment.CenterEnd,
+            ) {
+              IntroSkipChip(
+                label = stringResource(R.string.player_next_episode),
+                detail = stringResource(R.string.player_smart_skip_seconds, nextEpisodeRemaining),
+                icon = Icons.Default.SkipNext,
+                reduceMotion = reduceMotion,
+                onDismiss = viewModel::dismissNextEpisodePrompt,
+                onClick = viewModel::triggerNextEpisode,
+              )
+            }
+          } else if (isPortrait) {
             BottomPlayerControlsPortrait(
               buttons = portraitBottomButtons,
               chapters = chapters,

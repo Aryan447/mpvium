@@ -77,6 +77,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.outlined.Forward10
 import androidx.compose.material.icons.outlined.GraphicEq
@@ -92,6 +93,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import app.aryan447.mpvium.ui.components.IconTooltipBox
+import app.aryan447.mpvium.ui.player.controls.components.IntroSkipChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -220,6 +222,7 @@ fun ModernPlayerControls(
   decoder: app.aryan447.mpvium.ui.player.Decoder = app.aryan447.mpvium.ui.player.Decoder.SW,
   playPauseFocusRequester: FocusRequester? = null,
   customButtons: List<CustomScriptButton> = emptyList(),
+  reduceMotion: Boolean = false,
   onSeekbarOccupiedHeightChanged: (Float) -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
@@ -250,6 +253,8 @@ fun ModernPlayerControls(
   val surfaceColor = if (amoledMode) Color(0xCC0A0B0E) else Color(0x9916181D)
   val borderStroke = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
   val accidentalSeekUndo by viewModel.accidentalSeekUndo.collectAsState()
+  val nextEpisodePrompt by viewModel.nextEpisodePrompt.collectAsState()
+  val nextEpisodeRemaining by viewModel.nextEpisodeRemaining.collectAsState()
   val topCustomButtons = remember(customButtons) {
     customButtons.filter { it.position.equals("top", ignoreCase = true) }
   }
@@ -649,44 +654,55 @@ fun ModernPlayerControls(
             Spacer(modifier = Modifier.width(12.dp))
           }
 
-          // Bottom-Right Actions Pill: [ Subtitles | Audio | Explain | Menu ]
-          ModernBottomActionsPill(
-            buttons = if (actionButtons.isNotEmpty()) actionButtons else bottomRightButtons,
-            onOpenSubtitles = {
-              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-              resetControlsTimestamp()
-              onOpenSheet(Sheets.SubtitleTracks)
-            },
-            onOpenAudio = {
-              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-              resetControlsTimestamp()
-              onOpenSheet(Sheets.AudioTracks)
-            },
-            onOpenExplain = {
-              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-              resetControlsTimestamp()
-              onOpenSheet(Sheets.Explain)
-            },
-            onOpenMore = {
-              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-              resetControlsTimestamp()
-              onOpenSheet(Sheets.More)
-            },
-            onOpenSheet = onOpenSheet,
-            onOpenPanel = onOpenPanel,
-            viewModel = viewModel,
-            activity = activity,
-            chapters = chapters,
-            currentChapter = currentChapter,
-            surfaceColor = surfaceColor,
-            borderStroke = borderStroke,
-            resetControlsTimestamp = resetControlsTimestamp,
-            isSpeedNonOne = isSpeedNonOne,
-            playbackSpeed = playbackSpeed,
-            currentZoom = currentZoom,
-            aspect = aspect,
-            decoder = decoder,
-          )
+          // Bottom-Right Actions Pill (or Next Episode chip during ending)
+          if (nextEpisodePrompt != null) {
+            IntroSkipChip(
+              label = stringResource(R.string.player_next_episode),
+              detail = stringResource(R.string.player_smart_skip_seconds, nextEpisodeRemaining),
+              icon = Icons.Default.SkipNext,
+              reduceMotion = reduceMotion,
+              onDismiss = viewModel::dismissNextEpisodePrompt,
+              onClick = viewModel::triggerNextEpisode,
+            )
+          } else {
+            ModernBottomActionsPill(
+              buttons = if (actionButtons.isNotEmpty()) actionButtons else bottomRightButtons,
+              onOpenSubtitles = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                resetControlsTimestamp()
+                onOpenSheet(Sheets.SubtitleTracks)
+              },
+              onOpenAudio = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                resetControlsTimestamp()
+                onOpenSheet(Sheets.AudioTracks)
+              },
+              onOpenExplain = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                resetControlsTimestamp()
+                onOpenSheet(Sheets.Explain)
+              },
+              onOpenMore = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                resetControlsTimestamp()
+                onOpenSheet(Sheets.More)
+              },
+              onOpenSheet = onOpenSheet,
+              onOpenPanel = onOpenPanel,
+              viewModel = viewModel,
+              activity = activity,
+              chapters = chapters,
+              currentChapter = currentChapter,
+              surfaceColor = surfaceColor,
+              borderStroke = borderStroke,
+              resetControlsTimestamp = resetControlsTimestamp,
+              isSpeedNonOne = isSpeedNonOne,
+              playbackSpeed = playbackSpeed,
+              currentZoom = currentZoom,
+              aspect = aspect,
+              decoder = decoder,
+            )
+          }
         }
 
         // Seekbar track and timers
@@ -734,7 +750,7 @@ fun ModernPlayerControls(
         .align(Alignment.TopCenter)
         .padding(top = topSafeInset, start = startSafeInset, end = endSafeInset),
     ) {
-      accidentalSeekUndo?.let { undo ->
+        accidentalSeekUndo?.let { undo ->
         SeekUndoPill(
           deltaSeconds = undo.deltaSeconds,
           onUndo = viewModel::undoAccidentalSeek,
@@ -748,6 +764,27 @@ fun ModernPlayerControls(
     }
 
     AnimatedVisibility(
+      visible = !controlsShown && !areControlsLocked && nextEpisodePrompt != null,
+      enter = slideInVertically { it } + fadeIn(),
+      exit = slideOutVertically { it } + fadeOut(),
+      modifier = Modifier
+        .align(Alignment.BottomEnd)
+        .padding(
+          end = endSafeInset,
+          bottom = gestureSafeBottom + tabletBottomOffset + 16.dp,
+        ),
+    ) {
+      IntroSkipChip(
+        label = stringResource(R.string.player_next_episode),
+        detail = stringResource(R.string.player_smart_skip_seconds, nextEpisodeRemaining),
+        icon = Icons.Default.SkipNext,
+        reduceMotion = reduceMotion,
+        onDismiss = viewModel::dismissNextEpisodePrompt,
+        onClick = viewModel::triggerNextEpisode,
+      )
+    }
+
+    AnimatedVisibility(
       visible = !controlsShown && !areControlsLocked && accidentalSeekUndo != null && hasTopCustomButtons,
       enter = slideInVertically(playerControlsEnterAnimationSpec()) { it / 2 } + fadeIn(playerControlsEnterAnimationSpec()),
       exit = slideOutVertically(playerControlsExitAnimationSpec()) { it / 2 } + fadeOut(playerControlsExitAnimationSpec()),
@@ -758,7 +795,7 @@ fun ModernPlayerControls(
           bottom = gestureSafeBottom + tabletBottomOffset + 96.dp,
         ),
     ) {
-      accidentalSeekUndo?.let { undo ->
+        accidentalSeekUndo?.let { undo ->
         SeekUndoPill(
           deltaSeconds = undo.deltaSeconds,
           onUndo = viewModel::undoAccidentalSeek,
@@ -769,6 +806,27 @@ fun ModernPlayerControls(
           borderStroke = borderStroke,
         )
       }
+    }
+
+    AnimatedVisibility(
+      visible = !controlsShown && !areControlsLocked && nextEpisodePrompt != null,
+      enter = slideInVertically { it } + fadeIn(),
+      exit = slideOutVertically { it } + fadeOut(),
+      modifier = Modifier
+        .align(Alignment.BottomEnd)
+        .padding(
+          end = endSafeInset,
+          bottom = gestureSafeBottom + tabletBottomOffset + 16.dp,
+        ),
+    ) {
+      IntroSkipChip(
+        label = stringResource(R.string.player_next_episode),
+        detail = stringResource(R.string.player_smart_skip_seconds, nextEpisodeRemaining),
+        icon = Icons.Default.SkipNext,
+        reduceMotion = reduceMotion,
+        onDismiss = viewModel::dismissNextEpisodePrompt,
+        onClick = viewModel::triggerNextEpisode,
+      )
     }
   }
 }

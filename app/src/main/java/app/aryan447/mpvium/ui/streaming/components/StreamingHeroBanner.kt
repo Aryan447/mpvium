@@ -474,6 +474,11 @@ fun StreamingHeroCarousel(
   }
   val haptic = LocalHapticFeedback.current
   val pagerState = rememberPagerState(pageCount = { items.size })
+  LaunchedEffect(items.firstOrNull()?.key) {
+    if (pagerState.currentPage != 0) {
+      pagerState.scrollToPage(0)
+    }
+  }
   var autoAdvanceEnabled by remember { mutableStateOf(!heroAutoAdvanceStoppedByUser) }
   val autoAdvanceProgress = remember { Animatable(0f) }
   LaunchedEffect(pagerState) {

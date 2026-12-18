@@ -118,6 +118,7 @@
   <string name="press_back_again_to_exit">Press back again to exit</string>
   <!-- Smart Skip -->
   <string name="player_smart_skip_seconds">%1$ds</string>
+  <string name="player_next_episode">Next episode</string>
   <!-- Shader Peek (Anime4K compare) -->
   <string name="player_shader_peek_upscale">Upscale</string>
   <string name="player_shader_peek_upscaled">Upscaled</string>
@@ -726,6 +727,8 @@
   <string name="pref_player_accidental_seek_undo_summary">Show an Undo pill for 4 seconds after jumping more than 25 seconds</string>
   <string name="pref_player_skip_intro_enabled_title">Skip intro and recap</string>
   <string name="pref_player_skip_intro_enabled_summary">Offer to skip intros and recaps using chapter titles and online data</string>
+  <string name="pref_player_next_episode_enabled_title">Next episode prompt</string>
+  <string name="pref_player_next_episode_enabled_summary">Offer to jump to the next episode during ending credits using chapter titles, online data, or the end of the video</string>
   <string name="pref_player_time_aware_resume_rewind">Time-aware resume rewind</string>
   <string name="pref_player_time_aware_resume_rewind_summary">Step back 3–10 seconds when resuming a video after a break</string>
   <string name="pref_gesture_clarify_rewind">Clarify rewind (-8s + subtitles)</string>

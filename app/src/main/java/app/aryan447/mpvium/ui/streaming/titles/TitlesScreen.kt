@@ -50,6 +50,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -73,9 +74,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.aryan447.mpvium.R
-import app.aryan447.mpvium.domain.streaming.LibraryIndexRepository
-import app.aryan447.mpvium.domain.streaming.MovieLibraryClassifier
 import app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository
 import app.aryan447.mpvium.domain.streaming.model.LocalMovie
 import app.aryan447.mpvium.domain.streaming.model.LocalSeries
@@ -117,13 +117,10 @@ import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalDetailPaneBack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
-import app.aryan447.mpvium.utils.media.MediaLibraryEvents
 import app.aryan447.mpvium.utils.permission.PermissionUtils
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 
@@ -150,11 +147,17 @@ data class TitlesScreen(
     val context = LocalContext.current
     val backstack = LocalBackStack.current
     val streamingPreferences = koinInject<StreamingPreferences>()
-    val libraryIndexRepository = koinInject<LibraryIndexRepository>()
     val metadataRepository = koinInject<StreamingMetadataRepository>()
     val introSkipRepository = koinInject<IntroSkipRepository>()
     val foldersPreferences = koinInject<FoldersPreferences>()
     val browserPreferences = koinInject<BrowserPreferences>()
+    val titlesViewModel: TitlesViewModel = viewModel(
+      factory = TitlesViewModel.factory(context.applicationContext as android.app.Application),
+    )
+    val titlesUiState by titlesViewModel.uiState.collectAsState()
+    val seriesList = titlesUiState.seriesList
+    val movieList = titlesUiState.movieList
+    val isLoading = titlesUiState.isLoading
 
     val layoutTitles by browserPreferences.layoutTitles.collectAsState()
     val whitelistOnlyEnabled by foldersPreferences.whitelistOnlyEnabled.collectAsState()
@@ -172,14 +175,10 @@ data class TitlesScreen(
       else -> 3
     }
 
-    var seriesList by remember { mutableStateOf<List<LocalSeries>>(emptyList()) }
-    var movieList by remember { mutableStateOf<List<LocalMovie>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
     var searchQuery by remember { mutableStateOf("") }
     var isSearching by remember { mutableStateOf(false) }
     var moviePendingDeletion by remember { mutableStateOf<LocalMovie?>(null) }
     var movieActionTarget by remember { mutableStateOf<LocalMovie?>(null) }
-    var refreshKey by remember { mutableIntStateOf(0) }
     val isRefreshing = remember { mutableStateOf(false) }
     val gridState = rememberLazyGridState()
     val listState = rememberLazyListState()
@@ -240,41 +239,17 @@ data class TitlesScreen(
     }
     val coroutineScope = rememberCoroutineScope()
 
-    LaunchedEffect(refreshKey) {
-      withContext(Dispatchers.IO) {
-        val detected = libraryIndexRepository.getLibrary(force = isRefreshing.value)
-        val libraryMovies = detected.movies.filter { MovieLibraryClassifier.isMovieLibraryItem(it, isTv = isTv) }
-
-        runCatching {
-          metadataRepository.pruneStaleMetadata(
-            presentSeriesIds = detected.series.map { it.id }.toSet(),
-            presentMovieKeys = detected.movies.map {
-              StreamingMetadataRepository.movieKeyFor(it.title, it.year)
-            }.toSet(),
-          )
-        }
-
-        val cachedSeries = detected.series.map { metadataRepository.applyCachedSeries(it) }
-        val cachedMovies = libraryMovies.map { metadataRepository.applyCachedMovie(it) }
-        seriesList = cachedSeries
-        movieList = cachedMovies
-        isLoading = false
-
-        // Background enrichment
-        val enrichedSeries = detected.series.map { metadataRepository.enrichSeries(it) }
-        val enrichedMovies = libraryMovies.map { metadataRepository.enrichMovie(it) }
-        seriesList = enrichedSeries
-        movieList = enrichedMovies
-      }
+    LaunchedEffect(isTv) {
+      titlesViewModel.ensureLoaded(isTv = isTv)
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, isTv) {
       var resumedOnce = false
       val observer = LifecycleEventObserver { _, event ->
         if (event == Lifecycle.Event.ON_RESUME) {
           if (resumedOnce) {
-            refreshKey++
+            titlesViewModel.refresh(isTv = isTv, force = false)
           } else {
             resumedOnce = true
           }
@@ -282,10 +257,6 @@ data class TitlesScreen(
       }
       lifecycleOwner.lifecycle.addObserver(observer)
       onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    LaunchedEffect(Unit) {
-      MediaLibraryEvents.changes.collect { refreshKey++ }
     }
 
     var watchFilterOrdinal by rememberSaveable { mutableIntStateOf(0) }
@@ -459,7 +430,7 @@ data class TitlesScreen(
               layoutMode = layoutTitles,
               navigationBarHeight = navigationBarHeight,
               isRefreshing = isRefreshing,
-              onRefresh = { refreshKey++ },
+              onRefresh = { titlesViewModel.refresh(isTv = isTv, force = true) },
               refreshEnabled = atTop && !isLoading,
               typeFilter = activeTypeFilter,
               onTypeFilterChange = { streamingPreferences.titlesTypeFilter.set(it) },
@@ -521,7 +492,7 @@ data class TitlesScreen(
           layoutMode = layoutTitles,
           navigationBarHeight = navigationBarHeight,
           isRefreshing = isRefreshing,
-          onRefresh = { refreshKey++ },
+          onRefresh = { titlesViewModel.refresh(isTv = isTv, force = true) },
           refreshEnabled = atTop && !isLoading,
           typeFilter = activeTypeFilter,
           onTypeFilterChange = { streamingPreferences.titlesTypeFilter.set(it) },
@@ -619,7 +590,7 @@ data class TitlesScreen(
             PermissionUtils.StorageOps.deleteVideos(context, listOf(movie.video))
             runCatching { metadataRepository.clearMovieMetadata(movie.title) }
             runCatching { introSkipRepository.evictAll(listOf(movie.video.displayName, movie.title)) }
-            movieList = movieList.filterNot { it.video.id == movie.video.id }
+            titlesViewModel.removeMovie(movie.video.id)
           }
         },
         itemType = "movie",
