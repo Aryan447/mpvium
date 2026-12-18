@@ -78,6 +78,7 @@ class PlayerPreferences(
   val useWavySeekbar = preferenceStore.getBoolean("use_wavy_seekbar", true)
 
   val skipIntroEnabled = preferenceStore.getBoolean("skip_intro_enabled", true)
+  val nextEpisodeEnabled = preferenceStore.getBoolean("next_episode_enabled", true)
   val customSkipDuration = preferenceStore.getInt("custom_skip_duration", 90)
   val skipIntroDuration = preferenceStore.getInt("skip_intro_duration", 90)
   val skipRecapDuration = preferenceStore.getInt("skip_recap_duration", 90)

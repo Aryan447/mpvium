@@ -98,6 +98,7 @@ object PlayerPreferencesScreen : Screen {
         "player.use_precise_seeking" to 7,
         "player.seek_undo" to 7,
         "player.skip_intro_enabled" to 7,
+        "player.next_episode_enabled" to 7,
         "player.gestures.brightness" to 9,
         "player.gestures.volume" to 9,
         "player.gestures.precise_volume" to 9,
@@ -509,6 +510,23 @@ object PlayerPreferencesScreen : Screen {
                 summary = { Text("Skip forward $skipRecapDuration s", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                 onSliderValueChange = { preferences.skipRecapDuration.set(it.roundToInt()) },
                 sliderValue = skipRecapDuration.toFloat(),
+              )
+
+              PreferenceDivider()
+
+              val nextEpisodeEnabled by preferences.nextEpisodeEnabled.collectAsState()
+              HapticSwitchPreference(
+                value = nextEpisodeEnabled,
+                onValueChange = preferences.nextEpisodeEnabled::set,
+                icon = { PreferenceRowIcon(icon = Icons.Outlined.SkipNext) },
+                title = { Text(stringResource(R.string.pref_player_next_episode_enabled_title)) },
+                summary = {
+                  Text(
+                    text = stringResource(R.string.pref_player_next_episode_enabled_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+                modifier = Modifier.settingsHighlightTarget(highlightState, "player.next_episode_enabled"),
               )
             }
           }

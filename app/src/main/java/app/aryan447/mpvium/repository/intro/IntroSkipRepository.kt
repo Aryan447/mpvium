@@ -40,7 +40,7 @@ data class IntroWindow(
 }
 
 @Serializable
-enum class IntroSegmentType { INTRO, RECAP }
+enum class IntroSegmentType { INTRO, RECAP, CREDITS }
 
 private sealed interface CachedWindows {
   data class Present(val windows: List<IntroWindow>) : CachedWindows
@@ -58,6 +58,7 @@ private data class TheIntroDbResponse(
   val type: String? = null,
   val intro: List<TheIntroDbSegment>? = null,
   val recap: List<TheIntroDbSegment>? = null,
+  val credits: List<TheIntroDbSegment>? = null,
 )
 
 /**
@@ -383,6 +384,9 @@ class IntroSkipRepository(
     }
     response.intro?.forEach { segment ->
       toWindow(segment, IntroSegmentType.INTRO)?.let { list.add(it) }
+    }
+    response.credits?.forEach { segment ->
+      toWindow(segment, IntroSegmentType.CREDITS)?.let { list.add(it) }
     }
     return list.sortedBy { it.startSeconds }
   }

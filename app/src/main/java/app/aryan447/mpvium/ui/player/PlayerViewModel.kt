@@ -255,6 +255,7 @@ class PlayerViewModel(
   private val _introSkipWindows = MutableStateFlow<List<app.aryan447.mpvium.repository.intro.IntroWindow>>(emptyList())
   private val _introSkipWindow = MutableStateFlow<app.aryan447.mpvium.repository.intro.IntroWindow?>(null)
   val introSkipWindow: StateFlow<app.aryan447.mpvium.repository.intro.IntroWindow?> = _introSkipWindow.asStateFlow()
+  private val _creditsSkipWindow = MutableStateFlow<app.aryan447.mpvium.repository.intro.IntroWindow?>(null)
 
   private val _introSkipShown = MutableStateFlow(false)
   val introSkipShown: StateFlow<Boolean> = _introSkipShown.asStateFlow()
@@ -262,6 +263,7 @@ class PlayerViewModel(
   private var introSkipTitle = ""
   private val dismissedWindows = mutableSetOf<app.aryan447.mpvium.repository.intro.IntroWindow>()
   private val dismissedChapterStarts = mutableSetOf<Int>()
+  private val dismissedNextEpisodeStarts = mutableSetOf<Int>()
 
   // Media title for subtitle association (must be declared before init blocks that reference it)
   var currentMediaTitle: String = ""
@@ -315,9 +317,10 @@ class PlayerViewModel(
       }.collectLatest { (windows, isPaused) ->
         val titleKnown = currentMediaTitle.isNotBlank()
         if (windows.isEmpty() || !titleKnown) {
-          if (_introSkipShown.value || _introSkipWindow.value != null) {
+          if (_introSkipShown.value || _introSkipWindow.value != null || _creditsSkipWindow.value != null) {
             _introSkipWindow.value = null
             _introSkipShown.value = false
+            _creditsSkipWindow.value = null
           }
           return@collectLatest
         }
@@ -331,19 +334,43 @@ class PlayerViewModel(
               ?: 0
           }
 
-          if (!playerPreferences.skipIntroEnabled.get()) {
+          val introEnabled = playerPreferences.skipIntroEnabled.get()
+          val nextEpEnabled = playerPreferences.nextEpisodeEnabled.get()
+          if (!introEnabled && !nextEpEnabled) {
             _introSkipWindow.value = null
             _introSkipShown.value = false
+            _creditsSkipWindow.value = null
             break
           }
 
           // Un-dismiss windows if user seeks backward before their start
           dismissedWindows.removeAll { it.startSeconds > pos }
 
-          val active = windows.firstOrNull { it.contains(pos) && !dismissedWindows.contains(it) }
+          val active = if (introEnabled) {
+            windows.firstOrNull {
+              it.type != app.aryan447.mpvium.repository.intro.IntroSegmentType.CREDITS &&
+                it.contains(pos) &&
+                !dismissedWindows.contains(it)
+            }
+          } else {
+            null
+          }
           if (_introSkipWindow.value != active) {
             _introSkipWindow.value = active
             _introSkipShown.value = (active != null)
+          }
+
+          val activeCredits = if (nextEpEnabled) {
+            windows.firstOrNull {
+              it.type == app.aryan447.mpvium.repository.intro.IntroSegmentType.CREDITS &&
+                it.contains(pos) &&
+                !dismissedWindows.contains(it)
+            }
+          } else {
+            null
+          }
+          if (_creditsSkipWindow.value != activeCredits) {
+            _creditsSkipWindow.value = activeCredits
           }
           if (isPaused) break
           delay(500)
@@ -1180,16 +1207,20 @@ class PlayerViewModel(
     introSkipTitle = mediaTitle
     dismissedWindows.clear()
     dismissedChapterStarts.clear()
+    dismissedNextEpisodeStarts.clear()
     _introSkipShown.value = false
     _introSkipWindows.value = emptyList()
     _introSkipWindow.value = null
+    _creditsSkipWindow.value = null
     _smartSkip.value = null
     _smartSkipRemaining.value = 0
+    _nextEpisodePrompt.value = null
+    _nextEpisodeRemaining.value = 0
     // New media gets a fresh upscale/compare state as well.
     shadersBypassed = false
     activeShaderChain = null
     _shaderPeek.value = ShaderPeekState.Hidden
-    if (!playerPreferences.skipIntroEnabled.get()) return
+    if (!playerPreferences.skipIntroEnabled.get() && !playerPreferences.nextEpisodeEnabled.get()) return
     viewModelScope.launch(Dispatchers.IO) {
       val windows = introSkipRepository.getSkipWindows(mediaTitle)
       if (introSkipTitle == mediaTitle) {
@@ -1214,6 +1245,12 @@ class PlayerViewModel(
 
   private val _smartSkipRemaining = MutableStateFlow(0)
   val smartSkipRemaining: StateFlow<Int> = _smartSkipRemaining.asStateFlow()
+
+  private val _nextEpisodePrompt = MutableStateFlow<NextEpisodePrompt?>(null)
+  val nextEpisodePrompt: StateFlow<NextEpisodePrompt?> = _nextEpisodePrompt.asStateFlow()
+
+  private val _nextEpisodeRemaining = MutableStateFlow(0)
+  val nextEpisodeRemaining: StateFlow<Int> = _nextEpisodeRemaining.asStateFlow()
 
   private fun detectChapterSkip(pos: Int): SmartSkip? {
     // Un-dismiss chapters if user seeks backward before their start
@@ -1253,6 +1290,83 @@ class PlayerViewModel(
     val target = _smartSkip.value?.targetSeconds ?: return
     recordCurrentSmartSkipDismissal()
     seekTo(target.coerceIn(0, duration ?: 0))
+  }
+
+  private fun detectNextEpisodePrompt(pos: Int): NextEpisodePrompt? {
+    if (!playerPreferences.nextEpisodeEnabled.get() || !hasNext()) return null
+    dismissedNextEpisodeStarts.removeAll { it > pos }
+
+    val apiCredits = _creditsSkipWindow.value
+    if (apiCredits != null) {
+      return NextEpisodePrompt(
+        windowStartSeconds = apiCredits.startSeconds,
+        targetSeconds = apiCredits.endSeconds,
+        isFromApi = true,
+      )
+    }
+
+    val segments = chapters.value
+    if (segments.size >= 2) {
+      val index = segments.indexOfLast { it.start <= pos }
+      if (index >= 0) {
+        val segment = segments[index]
+        val segStart = segment.start.toInt()
+        val segEnd = segments.getOrNull(index + 1)?.start?.toInt() ?: duration
+        if (segEnd != null &&
+          segStart !in dismissedNextEpisodeStarts &&
+          segEnd - segStart <= MAX_SMART_SKIP_CHAPTER_SECONDS &&
+          pos < segEnd
+        ) {
+          val title = segment.name.lowercase()
+          val isEnding = "ending" in title ||
+            "outro" in title ||
+            "credits" in title ||
+            "closing" in title ||
+            title == "ed" ||
+            title.startsWith("ed ") ||
+            title.endsWith(" ed")
+          if (isEnding) {
+            return NextEpisodePrompt(
+              windowStartSeconds = segStart,
+              targetSeconds = segEnd,
+              isFromChapter = true,
+            )
+          }
+        }
+      }
+    }
+
+    val totalDuration = duration ?: return null
+    if (totalDuration >= 180) {
+      val fallbackStart = (totalDuration - 30).coerceAtLeast(0)
+      if (pos in fallbackStart until totalDuration && fallbackStart !in dismissedNextEpisodeStarts) {
+        return NextEpisodePrompt(
+          windowStartSeconds = fallbackStart,
+          targetSeconds = totalDuration,
+        )
+      }
+    }
+    return null
+  }
+
+  private fun recordCurrentNextEpisodeDismissal() {
+    _creditsSkipWindow.value?.let { dismissedWindows.add(it) }
+    _nextEpisodePrompt.value?.let {
+      if (!it.isFromApi) {
+        dismissedNextEpisodeStarts.add(it.windowStartSeconds)
+      }
+    }
+    _creditsSkipWindow.value = null
+    _nextEpisodePrompt.value = null
+  }
+
+  fun dismissNextEpisodePrompt() {
+    recordCurrentNextEpisodeDismissal()
+  }
+
+  fun triggerNextEpisode() {
+    recordCurrentNextEpisodeDismissal()
+    playNext()
   }
 
   // Shader Peek: one-tap Anime4K upscale suggestion and original/upscaled
@@ -1499,6 +1613,12 @@ class PlayerViewModel(
           _smartSkip.value = smart
         }
         _smartSkipRemaining.value = smart?.let { (it.targetSeconds - pos).coerceAtLeast(0) } ?: 0
+
+        val nextPrompt = detectNextEpisodePrompt(pos)
+        if (nextPrompt != _nextEpisodePrompt.value) {
+          _nextEpisodePrompt.value = nextPrompt
+        }
+        _nextEpisodeRemaining.value = nextPrompt?.let { (it.targetSeconds - pos).coerceAtLeast(0) } ?: 0
 
         // Shader Peek availability follows the video height and prefs.
         updateShaderPeek()
@@ -3751,6 +3871,14 @@ data class SmartSkip(
   val isRecap: Boolean,
   val targetSeconds: Int,
   val chapterStartSeconds: Int? = null,
+)
+
+// Next Episode prompt target: shown during ending credits or near the end of an episode.
+data class NextEpisodePrompt(
+  val windowStartSeconds: Int,
+  val targetSeconds: Int,
+  val isFromChapter: Boolean = false,
+  val isFromApi: Boolean = false,
 )
 
 // Shader Peek overlay state for one-tap Anime4K upscale + compare.
