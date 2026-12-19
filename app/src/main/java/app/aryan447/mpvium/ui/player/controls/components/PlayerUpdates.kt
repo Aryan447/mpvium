@@ -217,6 +217,7 @@ fun AspectRatioMorphUpdate(
     aspect == app.aryan447.mpvium.ui.player.VideoAspect.Fit -> 1.33f
     aspect == app.aryan447.mpvium.ui.player.VideoAspect.Crop -> 1.85f
     aspect == app.aryan447.mpvium.ui.player.VideoAspect.Stretch -> 2.15f
+    aspect == app.aryan447.mpvium.ui.player.VideoAspect.DynamicCrop -> 2.39f
     else -> 1.6f
   }
   val animatedRatio by animateFloatAsState(

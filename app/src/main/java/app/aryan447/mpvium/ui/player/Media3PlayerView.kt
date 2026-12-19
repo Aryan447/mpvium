@@ -407,6 +407,7 @@ class Media3PlayerView @JvmOverloads constructor(
       VideoAspect.Fit -> AspectRatioFrameLayout.RESIZE_MODE_FIT
       VideoAspect.Crop -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
       VideoAspect.Stretch -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+      VideoAspect.DynamicCrop -> AspectRatioFrameLayout.RESIZE_MODE_FIT
     }
   }
 
