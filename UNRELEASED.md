@@ -65,6 +65,7 @@
 - Hid the external Support / Buy Me a Coffee link in About on Play Store builds.
 - Online subtitle results now show the season and episode (or season, for a pack) instead of video tags like 1080p, NF, and x264, which do not describe a subtitle.
 - Enabled AMOLED Black Mode by default for dark themes.
+- The A-B loop close button now clears active points first and collapses only when none are set.
 - Changed the default app theme on new installs to Aura, and renamed the classic purple theme to Orchid.
 - Positioned the Modern player's Seek Undo pill beside the top-left pill (matching the top-right 8dp gap) when no top custom buttons are present, or just above the bottom-right action shortcuts pill matching its height and shape.
 - Updated the "What Did They Say?" Clarify Rewind icon to an ear icon so it is distinct from Captions and Rewind 10s.
@@ -88,6 +89,7 @@
 - Opening the on-screen keyboard when the Settings search field is clicked.
 - Modern and TV layouts now respect the configured controls auto-hide delay setting instead of using hardcoded values.
 - Fixed incorrect settings search navigation in TV layout, where results could lead to the wrong settings (Player Layout screen only).
+- A-B loop buttons keep a stable width when timestamps are set.
 - Fixed the Movie and Series Detail hero gradient turning into a washed-out light-grey fog, tightened its height to keep artwork clear, and fixed the MORE/LESS synopsis pill overlapping text.
 - Fixed a crash when tapping or using gestures on the video while playing with the Media3 decoder.
 - Fixed hero ratings showing when **Show poster ratings** is disabled, fixed official title logo fetching, and fixed the MediaInfo preview sheet requiring two swipes to dismiss.

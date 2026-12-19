@@ -70,6 +70,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -78,6 +79,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -99,6 +102,117 @@ import app.aryan447.mpvium.ui.player.controls.components.CurrentChapter
 import app.aryan447.mpvium.ui.player.controls.components.PlayerPillButton
 import app.aryan447.mpvium.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
+import java.util.Locale
+
+/**
+ * Formats a time value in seconds as `MM:SS` (or `H:MM:SS` when >= 1 hour) for on-screen display.
+ * Uses [Locale.ROOT] to guarantee ASCII digits on Arabic and Persian locales.
+ */
+internal fun formatTimestamp(seconds: Double): String {
+  val totalSec = seconds.toInt()
+  val h = totalSec / 3600
+  val m = (totalSec % 3600) / 60
+  val s = totalSec % 60
+  return if (h > 0) {
+    String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s)
+  } else {
+    String.format(Locale.ROOT, "%02d:%02d", m, s)
+  }
+}
+
+/**
+ * Builds a zero-filled placeholder matching the maximum width of [formatTimestamp]
+ * for a given duration, allowing UI elements to reserve space upfront and avoid layout jumps.
+ */
+internal fun timestampPlaceholder(durationSeconds: Int): String =
+  formatTimestamp(durationSeconds.toDouble()).map { if (it.isDigit()) '0' else it }.joinToString("")
+
+/**
+ * Point A/B button for the A-B loop control.
+ *
+ * Displays the formatted [timestamp] (or [label] when unset) with a transparent background
+ * until set. Reserves minimum width based on [maxTimestamp] (falling back to `"0:00:00"`
+ * when `null` or zero) to prevent layout jumps.
+ */
+@Composable
+private fun ABLoopPointButton(
+  label: String,
+  timestamp: Double?,
+  maxTimestamp: Int?,
+  buttonSize: Dp,
+  textStyle: TextStyle,
+  defaultTextColor: Color,
+  activeFillColor: Color,
+  activeContentColor: Color,
+  onClick: () -> Unit,
+) {
+  val isSet = timestamp != null
+  Surface(
+    shape = CircleShape,
+    color = if (isSet) activeFillColor else Color.Transparent,
+    modifier = Modifier
+      .height(buttonSize - 4.dp)
+      .widthIn(min = buttonSize - 4.dp)
+      .clip(CircleShape)
+      .clickable(onClick = onClick),
+  ) {
+    Box(
+      contentAlignment = Alignment.Center,
+      modifier = Modifier.padding(horizontal = 8.dp),
+    ) {
+      Text(
+        text = maxTimestamp?.takeIf { it > 0 }?.let { timestampPlaceholder(it) } ?: "0:00:00",
+        style = textStyle,
+        fontFamily = FontFamily.Monospace,
+        maxLines = 1,
+        modifier = Modifier
+          .alpha(0f)
+          .clearAndSetSemantics {},
+      )
+      Text(
+        text = timestamp?.let(::formatTimestamp) ?: label,
+        style = textStyle,
+        fontFamily = FontFamily.Monospace,
+        maxLines = 1,
+        color = if (isSet) activeContentColor else defaultTextColor,
+      )
+    }
+  }
+}
+
+/**
+ * Clear/close button for the A-B loop control.
+ * Always has a background in Classic mode.
+ */
+@Composable
+private fun ABLoopCloseButton(
+  contentDescription: String,
+  buttonSize: Dp,
+  isModern: Boolean,
+  fillColor: Color,
+  borderColor: Color,
+  iconTint: Color,
+  onClick: () -> Unit,
+) {
+  Surface(
+    shape = CircleShape,
+    color = if (isModern) Color.Transparent else fillColor,
+    border = if (isModern) null else BorderStroke(1.dp, borderColor),
+    modifier = Modifier
+      .size(buttonSize - 4.dp)
+      .clip(CircleShape)
+      .clickable(onClick = onClick),
+  ) {
+    Box(contentAlignment = Alignment.Center) {
+      Icon(
+        imageVector = Icons.Default.Close,
+        contentDescription = contentDescription,
+        tint = iconTint,
+        modifier = Modifier.size(16.dp),
+      )
+    }
+  }
+}
 
 @Composable
 fun RenderPlayerButton(
@@ -674,6 +788,7 @@ fun RenderPlayerButton(
 
     PlayerButton.AB_LOOP -> {
       val isExpanded by viewModel.isABLoopExpanded.collectAsState()
+      val duration by viewModel.durationFlow.collectAsState()
       val loopA by viewModel.abLoopA.collectAsState()
       val loopB by viewModel.abLoopB.collectAsState()
 
@@ -704,69 +819,43 @@ fun RenderPlayerButton(
               verticalAlignment = Alignment.CenterVertically,
               modifier = Modifier.padding(horizontal = 4.dp),
             ) {
-              // Point A Button - transparent until a timestamp is set
-              Surface(
-                shape = CircleShape,
-                color = if (loopA != null) colors.activeFill else Color.Transparent,
-                modifier = Modifier
-                  .height(buttonSize - 4.dp)
-                  .widthIn(min = buttonSize - 4.dp)
-                  .clip(CircleShape)
-                  .clickable(onClick = { viewModel.setLoopA() }),
+
+              ABLoopPointButton(
+                label = "A",
+                timestamp = loopA,
+                maxTimestamp = duration,
+                buttonSize = buttonSize,
+                textStyle = abTextStyle,
+                defaultTextColor = abDefaultTextColor,
+                activeFillColor = colors.activeFill,
+                activeContentColor = colors.activeContent,
               ) {
-                Box(contentAlignment = Alignment.Center) {
-                  Text(
-                    text = if (loopA != null) viewModel.formatTimestamp(loopA!!) else "A",
-                    style = abTextStyle,
-                    fontFamily = FontFamily.Monospace,
-                    color = if (loopA != null) colors.activeContent else abDefaultTextColor,
-                    modifier = Modifier.padding(horizontal = if (loopA != null) 8.dp else 0.dp),
-                  )
-                }
+                viewModel.setLoopA()
               }
 
-              // Clear/Close Button - always has background in Classic mode
-              Surface(
-                shape = CircleShape,
-                color = if (isModern) Color.Transparent else colors.controlFill,
-                border = if (isModern) null else BorderStroke(1.dp, colors.controlBorder),
-                modifier = Modifier
-                  .size(buttonSize - 4.dp)
-                  .clip(CircleShape)
-                  .clickable(onClick = {
-                    viewModel.clearABLoop()
-                    viewModel.toggleABLoopExpanded()
-                  }),
-              ) {
-                Box(contentAlignment = Alignment.Center) {
-                  Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = "Clear Loop",
-                    tint = if (isModern) ModernChrome.glyph else colors.controlIconContent,
-                    modifier = Modifier.size(16.dp),
-                  )
-                }
-              }
+              val hasPoints = loopA != null || loopB != null
 
-              // Point B Button - transparent until a timestamp is set
-              Surface(
-                shape = CircleShape,
-                color = if (loopB != null) colors.activeFill else Color.Transparent,
-                modifier = Modifier
-                  .height(buttonSize - 4.dp)
-                  .widthIn(min = buttonSize - 4.dp)
-                  .clip(CircleShape)
-                  .clickable(onClick = { viewModel.setLoopB() }),
+              ABLoopCloseButton(
+                contentDescription = stringResource(if (hasPoints) R.string.player_ab_clear else R.string.player_ab_collapse),
+                buttonSize = buttonSize,
+                isModern = isModern,
+                fillColor = colors.controlFill,
+                borderColor = colors.controlBorder,
+                iconTint = if (isModern) ModernChrome.glyph else colors.controlIconContent,
+                onClick = viewModel::clearABLoopOrCollapsePanel
+              )
+
+              ABLoopPointButton(
+                label = "B",
+                timestamp = loopB,
+                maxTimestamp = duration,
+                buttonSize = buttonSize,
+                textStyle = abTextStyle,
+                defaultTextColor = abDefaultTextColor,
+                activeFillColor = colors.activeFill,
+                activeContentColor = colors.activeContent,
               ) {
-                Box(contentAlignment = Alignment.Center) {
-                  Text(
-                    text = if (loopB != null) viewModel.formatTimestamp(loopB!!) else "B",
-                    style = abTextStyle,
-                    fontFamily = FontFamily.Monospace,
-                    color = if (loopB != null) colors.activeContent else abDefaultTextColor,
-                    modifier = Modifier.padding(horizontal = if (loopB != null) 8.dp else 0.dp),
-                  )
-                }
+                viewModel.setLoopB()
               }
             }
           }

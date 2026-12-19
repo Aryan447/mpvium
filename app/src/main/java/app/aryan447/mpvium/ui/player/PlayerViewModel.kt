@@ -3773,7 +3773,6 @@ class PlayerViewModel(
   }
 
   fun clearABLoop() {
-    val hadLoop = _abLoopA.value != null || _abLoopB.value != null
     _abLoopA.value = null
     _abLoopB.value = null
     if (!_isMedia3Active.value && MpvPlayer.isReady) {
@@ -3782,12 +3781,15 @@ class PlayerViewModel(
     }
   }
 
-  fun formatTimestamp(seconds: Double): String {
-    val totalSec = seconds.toInt()
-    val h = totalSec / 3600
-    val m = (totalSec % 3600) / 60
-    val s = totalSec % 60
-    return if (h > 0) String.format("%d:%02d:%02d", h, m, s) else String.format("%02d:%02d", m, s)
+  /**
+   * Clears A-B loop points and collapses the panel if none were set.
+   * Reads the live state directly to avoid stale-capture races on rapid taps, and calls
+   * [clearABLoop] unconditionally so loops created via custom-button presets are also cleared.
+   */
+  fun clearABLoopOrCollapsePanel() {
+    val hasPoints = _abLoopA.value != null || _abLoopB.value != null
+    clearABLoop()
+    if (!hasPoints) _isABLoopExpanded.value = false
   }
 
   // ==================== Mirroring ====================
