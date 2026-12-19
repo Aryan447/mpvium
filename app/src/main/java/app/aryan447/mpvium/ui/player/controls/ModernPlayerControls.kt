@@ -1650,6 +1650,10 @@ fun ModernBottomActionsPill(
     )
   }
 
+  val isMedia3Active = viewModel?.isMedia3Active?.collectAsState()?.value == true
+  val videoTracks = viewModel?.videoTracks?.collectAsState()?.value ?: emptyList()
+  val showMedia3QualityButton = isMedia3Active && videoTracks.size > 1 && PlayerButton.STREAM_QUALITY !in displayButtons
+
   Surface(
     modifier = modifier.height(42.dp),
     shape = RoundedCornerShape(21.dp),
@@ -1662,6 +1666,16 @@ fun ModernBottomActionsPill(
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       displayButtons.forEach { button ->
+        if (button == PlayerButton.MORE_OPTIONS && showMedia3QualityButton) {
+          ModernActionIconButton(
+            icon = PlayerButton.STREAM_QUALITY.icon,
+            contentDescription = androidx.compose.ui.res.stringResource(app.aryan447.mpvium.R.string.player_quality_title),
+            onClick = {
+              resetControlsTimestamp()
+              onOpenSheet(Sheets.StreamQuality)
+            },
+          )
+        }
         when (button) {
           PlayerButton.SUBTITLES -> {
             ModernActionIconButton(

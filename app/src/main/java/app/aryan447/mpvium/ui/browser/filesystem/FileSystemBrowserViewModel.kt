@@ -424,6 +424,7 @@ class FileSystemBrowserViewModel(
               val enrichedItems = if (MetadataRetrieval.isVideoMetadataNeeded(browserPreferences)) {
                 Log.d(TAG, "Metadata chips enabled, enriching $videoCount videos")
                 val videoFiles = items.filterIsInstance<FileSystemItem.VideoFile>()
+                  .filterNot { app.aryan447.mpvium.utils.storage.FileTypeUtils.isPlaylistFileName(it.video.displayName) }
                 val videos = videoFiles.map { it.video }
                 val enrichedVideos = MetadataRetrieval.enrichVideosIfNeeded(
                   context = getApplication(),
@@ -487,6 +488,9 @@ class FileSystemBrowserViewModel(
 
       videoFiles.forEach { videoFile ->
         val video = videoFile.video
+        if (app.aryan447.mpvium.utils.storage.FileTypeUtils.isPlaylistFileName(video.displayName)) {
+          return@forEach
+        }
         val playbackState = playbackStateRepository.getVideoDataByTitle(video.displayName)
 
         if (playbackState != null && video.duration > 0) {

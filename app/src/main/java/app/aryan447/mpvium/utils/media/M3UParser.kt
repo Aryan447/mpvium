@@ -35,6 +35,14 @@ sealed class M3UParseResult {
  */
 object M3UParser {
   private const val TAG = "M3UParser"
+
+  private fun logDebug(message: String) {
+    runCatching { Log.d(TAG, message) }
+  }
+
+  private fun logError(message: String, throwable: Throwable) {
+    runCatching { Log.e(TAG, message, throwable) }
+  }
   private const val TIMEOUT_MS = 15000
 
   /**
@@ -98,18 +106,29 @@ object M3UParser {
   }
 
   /**
+   * Returns true if [content] looks like an HLS media/master manifest rather than an M3U playlist.
+   */
+  fun isHlsManifest(content: String): Boolean {
+    val clean = content.removePrefix("\uFEFF")
+    return clean.lineSequence().any { raw ->
+      val line = raw.trim()
+      line.startsWith("#EXT-X-TARGETDURATION") ||
+        line.startsWith("#EXT-X-MEDIA-SEQUENCE") ||
+        line.startsWith("#EXT-X-STREAM-INF")
+    }
+  }
+
+  /**
    * Parse M3U/M3U8 content from string
    */
   fun parseContent(content: String, sourceUrl: String? = null): M3UParseResult {
     try {
-      val lines = content.lines().map { it.trim() }.filter { it.isNotEmpty() }
+      val sanitized = content.removePrefix("\uFEFF")
+      val lines = sanitized.lines().map { it.trim().removePrefix("\uFEFF") }.filter { it.isNotEmpty() }
 
       if (lines.isEmpty()) {
         return M3UParseResult.Error("Playlist is empty")
       }
-
-      // Check if it's an extended M3U format
-      lines.firstOrNull()?.startsWith("#EXTM3U") == true
 
       val items = mutableListOf<M3UPlaylistItem>()
       var currentTitle: String? = null
@@ -127,22 +146,21 @@ object M3UParser {
           }
 
           line.startsWith("#EXTINF:") -> {
-            // Extended info line: #EXTINF:duration,title
+            // Extended info line: #EXTINF:duration [attrs],title
             val info = line.substring(8) // Remove "#EXTINF:"
-            val parts = info.split(",", limit = 2)
+            val commaIndex = findExtinfCommaIndex(info)
+            val attributesPart = if (commaIndex >= 0) info.substring(0, commaIndex) else info
+            val titlePart = if (commaIndex >= 0) info.substring(commaIndex + 1).trim() else null
 
             // Parse duration
-            currentDuration = parts.firstOrNull()?.trim()?.split(" ")?.firstOrNull()?.toIntOrNull() ?: -1
+            currentDuration = attributesPart.trim().split(Regex("\\s+")).firstOrNull()?.toIntOrNull() ?: -1
 
             // Parse title (second part after comma)
-            currentTitle = if (parts.size > 1) parts[1].trim() else null
+            currentTitle = titlePart?.takeIf { it.isNotEmpty() }
 
             // Parse additional attributes from the duration part (tvg-logo, group-title, etc.)
-            if (parts.isNotEmpty()) {
-              val attributesPart = parts[0]
-              currentTvgLogo = extractAttribute(attributesPart, "tvg-logo")
-              currentGroupTitle = extractAttribute(attributesPart, "group-title")
-            }
+            currentTvgLogo = extractAttribute(attributesPart, "tvg-logo")
+            currentGroupTitle = extractAttribute(attributesPart, "group-title")
           }
 
           line.startsWith("#EXT-X-") -> {
@@ -160,7 +178,8 @@ object M3UParser {
             var mediaUrl = line
 
             // If URL is relative and we have a base URL, make it absolute
-            if (!mediaUrl.startsWith("http://") && !mediaUrl.startsWith("https://") && baseUrl != null) {
+            val hasScheme = SCHEME_REGEX.containsMatchIn(mediaUrl)
+            if (!hasScheme && baseUrl != null) {
               mediaUrl = resolveRelativeUrl(baseUrl, mediaUrl)
             }
 
@@ -205,13 +224,28 @@ object M3UParser {
         }
       } ?: "M3U Playlist"
 
-      Log.d(TAG, "Successfully parsed M3U playlist with ${items.size} items")
+      logDebug("Successfully parsed M3U playlist with ${items.size} items")
       return M3UParseResult.Success(playlistName, items)
 
     } catch (e: Exception) {
-      Log.e(TAG, "Error parsing M3U content", e)
+      logError("Error parsing M3U content", e)
       return M3UParseResult.Error("Failed to parse playlist content: ${e.message}", e)
     }
+  }
+
+  private val SCHEME_REGEX = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://")
+
+  private fun findExtinfCommaIndex(info: String): Int {
+    var inQuotes = false
+    for (i in info.indices) {
+      val ch = info[i]
+      if (ch == '"') {
+        inQuotes = !inQuotes
+      } else if (ch == ',' && !inQuotes) {
+        return i
+      }
+    }
+    return -1
   }
 
   /**
@@ -224,9 +258,12 @@ object M3UParser {
   }
 
   /**
-   * Extract base URL from a full URL
+   * Extract base URL from a full URL (returns null for bare filenames without directory/scheme).
    */
-  private fun extractBaseUrl(url: String): String {
+  private fun extractBaseUrl(url: String): String? {
+    if (!url.startsWith("http://") && !url.startsWith("https://")) {
+      return null
+    }
     return try {
       val urlObj = URL(url)
       val path = urlObj.path
@@ -234,7 +271,7 @@ object M3UParser {
       val basePath = if (lastSlash >= 0) path.substring(0, lastSlash + 1) else "/"
       "${urlObj.protocol}://${urlObj.host}${if (urlObj.port != -1) ":${urlObj.port}" else ""}$basePath"
     } catch (_: Exception) {
-      url.substringBeforeLast('/') + "/"
+      null
     }
   }
 
@@ -259,18 +296,21 @@ object M3UParser {
    * Extract a readable title from a URL
    */
   private fun extractTitleFromUrl(url: String): String {
+    val cleanUrl = url.substringBefore('|')
     return try {
-      val urlObj = URL(url)
+      val urlObj = URL(cleanUrl)
       val path = urlObj.path
       val filename = path.substringAfterLast('/')
 
       // Remove extension and decode
       val nameWithoutExt = filename.substringBeforeLast('.')
-      java.net.URLDecoder.decode(nameWithoutExt, "UTF-8")
+      val decoded = java.net.URLDecoder.decode(nameWithoutExt, "UTF-8")
         .replace('_', ' ')
         .replace('-', ' ')
+        .trim()
+      decoded.ifEmpty { urlObj.host }
     } catch (_: Exception) {
-      url.substringAfterLast('/').take(50)
+      cleanUrl.substringAfterLast('/').take(50).ifEmpty { cleanUrl.take(50) }
     }
   }
 

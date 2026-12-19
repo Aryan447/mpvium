@@ -348,6 +348,8 @@ fun PlayerSheets(
       val availableHeights by viewModel.availableYouTubeHeights.composeCollectAsState()
       val activeHeight by viewModel.activeYouTubeHeight.composeCollectAsState()
       val isYouTube by viewModel.isYouTubeStream.composeCollectAsState()
+      val isMedia3Active by viewModel.isMedia3Active.composeCollectAsState()
+      val isMedia3AutoQuality by viewModel.isMedia3AutoQuality.composeCollectAsState()
       val videoTracks by viewModel.videoTracks.composeCollectAsState()
       val trackHeights = remember(videoTracks) {
         videoTracks.mapNotNull { it.demuxH?.toInt()?.takeIf { h -> h > 0 } }.distinct().sortedDescending()
@@ -360,6 +362,9 @@ fun PlayerSheets(
         availableHeights = effectiveHeights,
         activeHeight = activeHeight,
         hasMultipleQualities = isYouTube || videoTracks.size > 1,
+        media3Tracks = if (isMedia3Active) videoTracks else emptyList(),
+        isMedia3AutoQuality = isMedia3AutoQuality,
+        onSelectMedia3Track = if (isMedia3Active) viewModel::selectMedia3VideoTrack else null,
       )
     }
 

@@ -257,6 +257,7 @@ class PlayerActivity :
    * Display titles for YouTube playlist entries, keyed by canonical watch URL.
    */
   private val youTubePlaylistTitles = mutableMapOf<String, String>()
+  private val m3uPlaylistTitles = mutableMapOf<String, String>()
 
   /**
    * Playlist of URIs for sequential playback
@@ -558,44 +559,14 @@ class PlayerActivity :
         setupMPV()
         applyDecoderOptionsBeforeLoadfile()
         resolveAndPlayYouTube(uri, isInitialPlay = true)
-      } else {
-        youtubeResolveJob?.cancel()
-        pendingYouTubeAudioUrl = null
-        isCurrentStreamYouTube = false
-        currentYouTubeUrl = null
-        pendingYouTubeResumePaused = null
-        viewModel.updateStreamSourceState(
-          isYouTube = false,
-          isNetwork = HttpUtils.isNetworkStream(Uri.parse(uri)),
+      } else if (playlistId == null && playlist.isEmpty() && isLocalPlaylistUri(rawIntentUri)) {
+        loadLocalM3UAndPlay(
+          playlistUri = rawIntentUri!!,
+          fallbackUri = uri,
+          isAudioMode = isAudioMode,
         )
-
-        val configuredEngine = decoderPreferences.playbackEngine.get()
-        val extraDv = intent.getBooleanExtra("is_dolby_vision", false)
-        when {
-          isAudioMode || configuredEngine == PlaybackEngine.MPV -> {
-            startWithMpv(uri)
-          }
-          configuredEngine == PlaybackEngine.Media3 || (configuredEngine == PlaybackEngine.Auto && extraDv) -> {
-            startWithMedia3(rawIntentUri ?: Uri.parse(uri))
-          }
-          else -> {
-            // PlaybackEngine.Auto: probe for Dolby Vision before selecting the engine
-            val probeUri = rawIntentUri ?: Uri.parse(uri)
-            lifecycleScope.launch {
-              val isDv = DolbyVisionDetector.isDolbyVision(
-                this@PlayerActivity,
-                probeUri,
-                pendingMedia3Headers.takeIf { it.isNotEmpty() },
-              )
-              if (isFinishing || isDestroyed) return@launch
-              if (isDv) {
-                startWithMedia3(probeUri)
-              } else {
-                startWithMpv(uri)
-              }
-            }
-          }
-        }
+      } else {
+        startStandardPlayback(uri = uri, rawIntentUri = rawIntentUri, isAudioMode = isAudioMode)
       }
     } ?: run {
       setupMPV()
@@ -1894,6 +1865,7 @@ class PlayerActivity :
    */
   internal fun getPlaylistItemTitle(uri: Uri): String {
     youTubePlaylistTitles[uri.toString()]?.let { return it }
+    m3uPlaylistTitles[uri.toString()]?.let { return it }
 
     // Try content resolver first for content:// URIs
     getDisplayNameFromUri(uri)?.let { return it }
@@ -3219,6 +3191,7 @@ class PlayerActivity :
     if (incomingPlaylistUrl != null) {
       playlistId = null
       isM3uPlaylist = false
+      m3uPlaylistTitles.clear()
     }
 
     // If playlist is empty but playlist_id is provided, load from database
@@ -4580,6 +4553,16 @@ class PlayerActivity :
       return
     }
 
+    if (app.aryan447.mpvium.utils.media.PipeUrlParser.hasPipeParams(uri.toString()) &&
+      decoderPreferences.playbackEngine.get() != PlaybackEngine.MPV
+    ) {
+      currentRawUri = uri
+      currentPlayableUri = playableUri
+      startWithMedia3(uri)
+      viewModel.refreshPlaylistItems()
+      return
+    }
+
     // Load the new video
     // Avoid blocking UI thread while mpv opens network streams (e.g., HLS).
     applyDecoderOptionsBeforeLoadfile()
@@ -4589,8 +4572,9 @@ class PlayerActivity :
     }
 
     // Update media title (this will trigger UI update)
-    // Don't force media-title for m3u/m3u8 streams - let MPV provide it
-    val isM3U = uri.toString().lowercase().contains(".m3u8") || uri.toString().lowercase().contains(".m3u")
+    // Don't force media-title for m3u/m3u8 streams unless we have an explicit EXTINF title
+    val hasExplicitM3uTitle = m3uPlaylistTitles.containsKey(uri.toString())
+    val isM3U = !hasExplicitM3uTitle && (uri.toString().lowercase().contains(".m3u8") || uri.toString().lowercase().contains(".m3u"))
     if (!isM3U) {
       MpvPlayer.mpv.setPropertyString("force-media-title", fileName)
       viewModel.setMediaTitle(fileName, uri.path ?: uri.toString())
@@ -4614,6 +4598,7 @@ class PlayerActivity :
    */
   private fun getFileNameFromUri(uri: Uri): String {
     youTubePlaylistTitles[uri.toString()]?.let { return it }
+    m3uPlaylistTitles[uri.toString()]?.let { return it }
     getDisplayNameFromUri(uri)?.let { return it }
     return extractFileNameFromUri(uri)
   }
@@ -5009,6 +4994,119 @@ class PlayerActivity :
         }
       }.onFailure { e ->
         Log.e(TAG, "Failed to auto-generate playlist", e)
+      }
+    }
+  }
+
+  private fun isLocalPlaylistUri(uri: Uri?): Boolean {
+    if (uri == null) return false
+    val scheme = uri.scheme?.lowercase()
+    if (scheme != null && scheme != "file" && scheme != "content") return false
+    if (FileTypeUtils.isPlaylistFileName(fileName) || FileTypeUtils.isPlaylistFileName(uri.toString())) {
+      return true
+    }
+    val mime = intent.type?.lowercase()
+    return mime in setOf(
+      "audio/x-mpegurl",
+      "application/x-mpegurl",
+      "audio/mpegurl",
+      "application/vnd.apple.mpegurl",
+    )
+  }
+
+  private fun loadLocalM3UAndPlay(
+    playlistUri: Uri,
+    fallbackUri: String,
+    isAudioMode: Boolean,
+  ) {
+    lifecycleScope.launch {
+      val parsed = withContext(Dispatchers.IO) {
+        runCatching {
+          val content = contentResolver.openInputStream(playlistUri)?.use { input ->
+            input.bufferedReader(Charsets.UTF_8).readText()
+          } ?: return@runCatching null
+          if (app.aryan447.mpvium.utils.media.M3UParser.isHlsManifest(content)) {
+            return@runCatching null
+          }
+          app.aryan447.mpvium.utils.media.M3UParser.parseContent(content, fileName.ifBlank { playlistUri.toString() })
+        }.getOrNull()
+      }
+
+      if (isFinishing || isDestroyed) return@launch
+
+      if (parsed is app.aryan447.mpvium.utils.media.M3UParseResult.Success && parsed.items.isNotEmpty()) {
+        isM3uPlaylist = true
+        m3uPlaylistTitles.clear()
+        parsed.items.forEach { item ->
+          item.title?.takeIf { it.isNotBlank() }?.let { title ->
+            m3uPlaylistTitles[item.url] = title
+          }
+        }
+        val uris = parsed.items.map { it.url.toUri() }
+        playlist = uris
+        playlistIndex = 0
+        playlistTotalCount = uris.size
+
+        val firstUri = uris[0]
+        val firstPlayable = firstUri.openContentFd(this@PlayerActivity) ?: firstUri.toString()
+        currentRawUri = firstUri
+        currentPlayableUri = firstPlayable
+        fileName = getFileNameFromUri(firstUri)
+        mediaIdentifier = getMediaIdentifierFromUri(firstUri, fileName)
+        viewModel.setMediaTitle(fileName, firstUri.toString())
+        viewModel.refreshPlaylistItems()
+        if (viewModel.shuffleEnabled.value) {
+          onShuffleToggled(true)
+        }
+        startStandardPlayback(uri = firstPlayable, rawIntentUri = firstUri, isAudioMode = isAudioMode)
+      } else {
+        startStandardPlayback(uri = fallbackUri, rawIntentUri = playlistUri, isAudioMode = isAudioMode)
+      }
+    }
+  }
+
+  private fun startStandardPlayback(
+    uri: String,
+    rawIntentUri: Uri?,
+    isAudioMode: Boolean,
+  ) {
+    youtubeResolveJob?.cancel()
+    pendingYouTubeAudioUrl = null
+    isCurrentStreamYouTube = false
+    currentYouTubeUrl = null
+    pendingYouTubeResumePaused = null
+    viewModel.updateStreamSourceState(
+      isYouTube = false,
+      isNetwork = HttpUtils.isNetworkStream(Uri.parse(uri)),
+    )
+
+    val configuredEngine = decoderPreferences.playbackEngine.get()
+    val hasPipeParams = app.aryan447.mpvium.utils.media.PipeUrlParser.hasPipeParams(rawIntentUri?.toString() ?: uri)
+    val extraDv = intent.getBooleanExtra("is_dolby_vision", false)
+    when {
+      isAudioMode || configuredEngine == PlaybackEngine.MPV -> {
+        startWithMpv(uri)
+      }
+      configuredEngine == PlaybackEngine.Media3 ||
+        (configuredEngine == PlaybackEngine.Auto && (extraDv || hasPipeParams)) -> {
+        startWithMedia3(rawIntentUri ?: Uri.parse(uri))
+      }
+      else -> {
+        // PlaybackEngine.Auto: probe for Dolby Vision before selecting the engine
+        val probeUri = rawIntentUri ?: Uri.parse(uri)
+        lifecycleScope.launch {
+          val isDv = DolbyVisionDetector.isDolbyVision(
+            this@PlayerActivity,
+            probeUri,
+            pendingMedia3Headers.takeIf { it.isNotEmpty() },
+          )
+          if (isFinishing || isDestroyed) return@launch
+          if (isDv) {
+            startWithMedia3(probeUri)
+          } else {
+            startWithMpv(uri)
+          }
+        }
       }
     }
   }

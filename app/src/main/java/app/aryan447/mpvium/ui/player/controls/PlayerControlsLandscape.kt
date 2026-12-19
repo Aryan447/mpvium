@@ -24,6 +24,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -260,6 +262,13 @@ fun TopRightPlayerControlsLandscape(
   viewModel: PlayerViewModel,
   activity: PlayerActivity,
 ) {
+  val isMedia3Active by viewModel.isMedia3Active.collectAsState()
+  val videoTracks by viewModel.videoTracks.collectAsState()
+  val effectiveButtons = if (isMedia3Active && videoTracks.size > 1 && PlayerButton.STREAM_QUALITY !in buttons) {
+    listOf(PlayerButton.STREAM_QUALITY) + buttons
+  } else {
+    buttons
+  }
   Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(
@@ -270,7 +279,7 @@ fun TopRightPlayerControlsLandscape(
       },
     ),
   ) {
-    buttons.forEach { button ->
+    effectiveButtons.forEach { button ->
       RenderPlayerButton(
         button = button,
         chapters = chapters,
@@ -312,6 +321,13 @@ fun BottomRightPlayerControlsLandscape(
   viewModel: PlayerViewModel,
   activity: PlayerActivity,
 ) {
+  val isMedia3Active by viewModel.isMedia3Active.collectAsState()
+  val videoTracks by viewModel.videoTracks.collectAsState()
+  val effectiveButtons = if (isMedia3Active && videoTracks.size > 1 && PlayerButton.STREAM_QUALITY !in buttons) {
+    listOf(PlayerButton.STREAM_QUALITY) + buttons
+  } else {
+    buttons
+  }
   Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(
@@ -322,7 +338,7 @@ fun BottomRightPlayerControlsLandscape(
       },
     ),
   ) {
-    buttons.forEach { button ->
+    effectiveButtons.forEach { button ->
       RenderPlayerButton(
         button = button,
         chapters = chapters,
@@ -364,6 +380,13 @@ fun BottomLeftPlayerControlsLandscape(
   viewModel: PlayerViewModel,
   activity: PlayerActivity,
 ) {
+  val isMedia3Active by viewModel.isMedia3Active.collectAsState()
+  val videoTracks by viewModel.videoTracks.collectAsState()
+  val effectiveButtons = if (isMedia3Active && videoTracks.size > 1 && PlayerButton.STREAM_QUALITY !in buttons) {
+    listOf(PlayerButton.STREAM_QUALITY) + buttons
+  } else {
+    buttons
+  }
   Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(
@@ -374,7 +397,7 @@ fun BottomLeftPlayerControlsLandscape(
       },
     ),
   ) {
-    buttons.forEach { button ->
+    effectiveButtons.forEach { button ->
       RenderPlayerButton(
         button = button,
         chapters = chapters,
