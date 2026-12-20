@@ -173,6 +173,13 @@ object MediaInfoParser {
     // DTS-HD MA and similar compound audio tags
     private val COMPOUND_AUDIO_REGEX = Regex("""\b(?:DTS[-.]?HD(?:[-.]?MA)?|TrueHD|DD\+?|DDP)\b""", RegexOption.IGNORE_CASE)
 
+    // Used by parse()/parseWithPath() on every library file: compile once.
+    private val SEASON_FOLDER_REGEX = Regex("""\b(?:Season|Series|Specials|S)[\s._-]*(\d{1,2})\b""", RegexOption.IGNORE_CASE)
+    private val SHORT_NUMBER_REGEX = Regex("""\d{1,3}""")
+    private val LEADING_EPISODE_REGEX = Regex("""^(\d{1,4})\s*[-._]\s*(.+)$""")
+    private val GENERIC_LEAF_TITLES = setOf("movie", "video", "film", "sample")
+    private val RESOLUTION_EPISODE_NUMBERS = setOf(360, 480, 576, 720, 1080, 2160)
+
     // ── Main parse function ──────────────────────────────────────────────────────
 
     fun parse(fileName: String): ParsedMediaInfo {
@@ -191,14 +198,14 @@ object MediaInfoParser {
 
                 val leafParsed = parse(leafFile)
 
-                val seasonMatch = Regex("""\b(?:Season|Series|Specials|S)[\s._-]*(\d{1,2})\b""", RegexOption.IGNORE_CASE).find(parentFolder)
+                val seasonMatch = SEASON_FOLDER_REGEX.find(parentFolder)
                 val folderSeason = seasonMatch?.groupValues?.getOrNull(1)?.toIntOrNull()
 
                 val showFolder = if (folderSeason != null && grandParentFolder != null) grandParentFolder else parentFolder
 
                 val isGenericOrEmptyTitle = leafParsed.title.isBlank() ||
-                        leafParsed.title.lowercase(java.util.Locale.ROOT) in setOf("movie", "video", "film", "sample") ||
-                        leafParsed.title.matches(Regex("""\d{1,3}"""))
+                        leafParsed.title.lowercase(java.util.Locale.ROOT) in GENERIC_LEAF_TITLES ||
+                        leafParsed.title.matches(SHORT_NUMBER_REGEX)
 
                 if (isGenericOrEmptyTitle) {
                     val folderParsed = parse(showFolder)
@@ -347,10 +354,10 @@ object MediaInfoParser {
         // Step 7c: Leading episode pattern (e.g. "01 - Title.mkv" or "01.mkv")
         if (episode == null) {
             val stripped = stripBracketsAndExtension(fileName).trim()
-            val leadingMatch = Regex("""^(\d{1,4})\s*[-._]\s*(.+)$""").find(stripped)
+            val leadingMatch = LEADING_EPISODE_REGEX.find(stripped)
             if (leadingMatch != null) {
                 val ep = leadingMatch.groupValues[1].toIntOrNull()
-                if (ep != null && ep !in setOf(360, 480, 576, 720, 1080, 2160) && ep !in 1900..2100 && ep < 2000) {
+                if (ep != null && ep !in RESOLUTION_EPISODE_NUMBERS && ep !in 1900..2100 && ep < 2000) {
                     episode = ep
                     if (season == null) season = 1
                     val epTitle = cleanRawTitle(leadingMatch.groupValues[2], yearToRemove = year)

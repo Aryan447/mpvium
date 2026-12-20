@@ -82,9 +82,11 @@ class IntroSkipRepository(
     private const val THE_INTRO_DB_BASE = "https://api.theintrodb.org/v4/media"
     private const val DISK_CACHE_FILE_NAME = "intro_skip_cache_v1.json"
 
+    private val NON_ALPHANUMERIC_REGEX = Regex("""[^\p{L}\p{N}]""")
+
     fun normalizeKey(title: String): String =
       title.lowercase(java.util.Locale.ROOT)
-        .replace(Regex("""[^\p{L}\p{N}]"""), "")
+        .replace(NON_ALPHANUMERIC_REGEX, "")
         .trim()
   }
 

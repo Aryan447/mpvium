@@ -75,9 +75,11 @@ class SubtitleProfileRepository(
     private val PART_OR_EPISODE_TITLE_REGEX =
       Regex("""(?:cd|disc|disk|part|pt|episode|ep|e)?[\s._-]*\d{1,3}""", RegexOption.IGNORE_CASE)
 
+    private val NON_ALPHANUMERIC_REGEX = Regex("""[^\p{L}\p{N}]""")
+
     fun normalizeKey(title: String): String =
       title.lowercase(Locale.ROOT)
-        .replace(Regex("""[^\p{L}\p{N}]"""), "")
+        .replace(NON_ALPHANUMERIC_REGEX, "")
         .trim()
 
     fun seriesKeyFor(seriesId: String): String {
