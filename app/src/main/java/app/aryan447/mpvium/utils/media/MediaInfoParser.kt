@@ -180,6 +180,45 @@ object MediaInfoParser {
     private val GENERIC_LEAF_TITLES = setOf("movie", "video", "film", "sample")
     private val RESOLUTION_EPISODE_NUMBERS = setOf(360, 480, 576, 720, 1080, 2160)
 
+    // cleanRawTitle/finalCleanup run 1-4 times per parsed filename. These used
+    // to be compiled inline on every call, including one regex per noise tag
+    // and per release group (~200 per call). Same text, flags and order.
+    private val PERCENT_BRACKET_REGEX = Regex("""%5B.*?%5D""", RegexOption.IGNORE_CASE)
+    private val SQUARE_BRACKET_REGEX = Regex("""\[.*?]""")
+    private val ROUND_BRACKET_REGEX = Regex("""\(.*?\)""")
+    private val LENTICULAR_BRACKET_REGEX = Regex("""【.*?】""")
+    private val FULLWIDTH_PAREN_REGEX = Regex("""（.*?）""")
+    private val CURLY_BRACKET_REGEX = Regex("""\{.*?\}""")
+    private val FILE_EXTENSION_SUFFIX_REGEX = Regex("""\.(${FILE_EXTENSIONS.joinToString("|")})$""", RegexOption.IGNORE_CASE)
+    private val TELEGRAM_LINK_REGEX = Regex("""(?:https?://)?\bt\.me/[A-Za-z0-9_/+]+""", RegexOption.IGNORE_CASE)
+    private val CHANNEL_HANDLE_REGEX = Regex("""@[A-Za-z0-9]{2,}""")
+    private val DELIMITER_REGEX = Regex("""[._]""")
+    private val VERSION_SUFFIX_REGEX = Regex("""\b[Vv]\d+\b""")
+    private val TRAILING_DASH_GROUP_REGEX = Regex("""\s*-\s*[A-Z0-9]{2,10}$""")
+    private val TRAILING_GROUP_SUFFIX_REGEX = Regex("""\s+-[A-Za-z0-9][A-Za-z0-9._-]{1,29}$""")
+    private val CRC32_REGEX = Regex("""\b[A-Fa-f0-9]{8}\b""")
+    private val UNMATCHED_BRACKET_REGEX = Regex("""[\[\]\(\)\{\}【】（）]""")
+    private val WHITESPACE_RUN_REGEX = Regex("""\s+""")
+    private val LEADING_SEPARATORS_REGEX = Regex("""^[\s\-_.\)\]\}]+""")
+    private val TRAILING_SEPARATORS_REGEX = Regex("""[\s\-_.\(\[\{]+$""")
+    private val TRAILING_DASH_REGEX = Regex("""\s*-\s*$""")
+    private val JAPANESE_SEASON_PHRASE_REGEX = Regex("""\w+\s+no\s+[Ss]hou""", RegexOption.IGNORE_CASE)
+    private val SEASON_LABEL_REGEX = Regex("""\b[Ss]eason\s*\d+\b""")
+    private val BARE_YEAR_REGEX = Regex("""^(?:19|20)\d{2}$""")
+    private val BARE_NUMBER_REGEX = Regex("""^(\d{1,3})$""")
+    private val DASH_EPISODE_REGEX = Regex("""[\s_]+-[\s_]+(\d{1,4})(?:[vV]\d+)?(?:\s*-\s*\d{1,4})?(?:[\s_]*-(?:[\s_]*(.+))?)?""")
+    private val DASH_TITLE_BOUNDARY_REGEX = Regex("""[\s_]+-[\s_]+\d{1,4}""")
+
+    // Pre-built "\btag\b" patterns, kept in the sets' iteration order. Each is
+    // only run when the title contains its tag (ignoring case): a regex hit
+    // implies that substring, so skipping the others cannot change the result.
+    private val NOISE_TAG_PATTERNS: List<Pair<String, Regex>> by lazy {
+        ALL_NOISE.map { tag -> tag to Regex("""\b${Regex.escape(tag)}\b""", RegexOption.IGNORE_CASE) }
+    }
+    private val RELEASE_GROUP_PATTERNS: List<Pair<String, Regex>> by lazy {
+        RELEASE_GROUPS.map { group -> group to Regex("""\b${Regex.escape(group)}\b""", RegexOption.IGNORE_CASE) }
+    }
+
     // ── Main parse function ──────────────────────────────────────────────────────
 
     fun parse(fileName: String): ParsedMediaInfo {
@@ -367,7 +406,7 @@ object MediaInfoParser {
                     cleanTitle = ""
                 }
             } else {
-                val bareNumMatch = Regex("""^(\d{1,3})$""").find(stripped)
+                val bareNumMatch = BARE_NUMBER_REGEX.find(stripped)
                 if (bareNumMatch != null) {
                     val ep = bareNumMatch.groupValues[1].toIntOrNull()
                     if (ep != null) {
@@ -387,16 +426,16 @@ object MediaInfoParser {
         // Step 9: Remove Japanese season phrase from title if season was extracted
         if (season != null) {
             cleanTitle = cleanTitle
-                .replace(Regex("""\w+\s+no\s+[Ss]hou""", RegexOption.IGNORE_CASE), "")
-                .replace(Regex("""\s+"""), " ")
+                .replace(JAPANESE_SEASON_PHRASE_REGEX, "")
+                .replace(WHITESPACE_RUN_REGEX, " ")
                 .trim()
         }
 
         // Step 10: Remove "Season X" from the title if season was already extracted
         if (season != null) {
             cleanTitle = cleanTitle
-                .replace(Regex("""\b[Ss]eason\s*\d+\b"""), "")
-                .replace(Regex("""\s+"""), " ")
+                .replace(SEASON_LABEL_REGEX, "")
+                .replace(WHITESPACE_RUN_REGEX, " ")
                 .trim()
         }
 
@@ -405,7 +444,7 @@ object MediaInfoParser {
 
         // Never return a bare year as title
         var finalYear = year
-        if (cleanTitle.matches(Regex("""^(?:19|20)\d{2}$"""))) {
+        if (cleanTitle.matches(BARE_YEAR_REGEX)) {
             if (finalYear == null || finalYear == cleanTitle) {
                 finalYear = cleanTitle
                 cleanTitle = ""
@@ -499,12 +538,12 @@ object MediaInfoParser {
 
     private fun detectDashEpisode(fileName: String, yearMatch: MatchResult? = null): Pair<Int, String?>? {
         // Match: " - 08 - " or " - 08." or " - 08 (" or "_-_08" or multi-ep " - 01-02" or " - 01v2"
-        val match = Regex("""[\s_]+-[\s_]+(\d{1,4})(?:[vV]\d+)?(?:\s*-\s*\d{1,4})?(?:[\s_]*-(?:[\s_]*(.+))?)?""").find(fileName) ?: return null
+        val match = DASH_EPISODE_REGEX.find(fileName) ?: return null
         val rawEp = match.groupValues[1]
         val ep = rawEp.toIntOrNull() ?: return null
 
         // Guard: don't match resolution/year-like numbers
-        if (ep in setOf(360, 480, 576, 720, 1080, 2160)) return null
+        if (ep in RESOLUTION_EPISODE_NUMBERS) return null
         if (ep in 1900..2100) return null
         if (ep > 1999) return null
 
@@ -524,7 +563,7 @@ object MediaInfoParser {
     }
 
     private fun detectDashTitleBoundary(fileName: String): String? {
-        val match = Regex("""[\s_]+-[\s_]+\d{1,4}""").find(fileName) ?: return null
+        val match = DASH_TITLE_BOUNDARY_REGEX.find(fileName) ?: return null
         return if (match.range.first > 0) fileName.substring(0, match.range.first) else null
     }
 
@@ -551,7 +590,7 @@ object MediaInfoParser {
             val ep = rawEp.toIntOrNull() ?: continue
 
             // Guard: don't match resolution or release year-like numbers
-            if (ep in setOf(360, 480, 576, 720, 1080, 2160)) continue
+            if (ep in RESOLUTION_EPISODE_NUMBERS) continue
             if (ep in 1900..2100 || ep > 1999) continue
 
             val hasLeadingGroup = LEADING_BRACKET_GROUP_REGEX.containsMatchIn(fileName)
@@ -658,13 +697,13 @@ object MediaInfoParser {
 
     private fun stripBracketsAndExtension(text: String): String {
         return text
-            .replace(Regex("""%5B.*?%5D""", RegexOption.IGNORE_CASE), " ")
-            .replace(Regex("""\[.*?]"""), " ")
-            .replace(Regex("""\(.*?\)"""), " ")
-            .replace(Regex("""【.*?】"""), " ")
-            .replace(Regex("""（.*?）"""), " ")
-            .replace(Regex("""\{.*?\}"""), " ")
-            .replace(Regex("""\.(${FILE_EXTENSIONS.joinToString("|")})$""", RegexOption.IGNORE_CASE), "")
+            .replace(PERCENT_BRACKET_REGEX, " ")
+            .replace(SQUARE_BRACKET_REGEX, " ")
+            .replace(ROUND_BRACKET_REGEX, " ")
+            .replace(LENTICULAR_BRACKET_REGEX, " ")
+            .replace(FULLWIDTH_PAREN_REGEX, " ")
+            .replace(CURLY_BRACKET_REGEX, " ")
+            .replace(FILE_EXTENSION_SUFFIX_REGEX, "")
     }
 
     // ── Helper: Clean raw title string ───────────────────────────────────────────
@@ -672,17 +711,17 @@ object MediaInfoParser {
     private fun cleanRawTitle(raw: String, yearToRemove: String? = null): String {
         var title = raw
             // Remove Telegram links and @channel handles (stop at underscores/dots/spaces so underscore-delimited titles stay intact)
-            .replace(Regex("""(?:https?://)?\bt\.me/[A-Za-z0-9_/+]+""", RegexOption.IGNORE_CASE), " ")
-            .replace(Regex("""@[A-Za-z0-9]{2,}"""), " ")
+            .replace(TELEGRAM_LINK_REGEX, " ")
+            .replace(CHANNEL_HANDLE_REGEX, " ")
             // Remove brackets and their content
-            .replace(Regex("""%5B.*?%5D""", RegexOption.IGNORE_CASE), " ")
-            .replace(Regex("""\[.*?]"""), " ")
-            .replace(Regex("""\(.*?\)"""), " ")
-            .replace(Regex("""【.*?】"""), " ")
-            .replace(Regex("""（.*?）"""), " ")
-            .replace(Regex("""\{.*?\}"""), " ")
+            .replace(PERCENT_BRACKET_REGEX, " ")
+            .replace(SQUARE_BRACKET_REGEX, " ")
+            .replace(ROUND_BRACKET_REGEX, " ")
+            .replace(LENTICULAR_BRACKET_REGEX, " ")
+            .replace(FULLWIDTH_PAREN_REGEX, " ")
+            .replace(CURLY_BRACKET_REGEX, " ")
             // Remove file extension
-            .replace(Regex("""\.(${FILE_EXTENSIONS.joinToString("|")})$""", RegexOption.IGNORE_CASE), "")
+            .replace(FILE_EXTENSION_SUFFIX_REGEX, "")
             // Remove audio channel patterns (5.1, 7.1, DDP5.1, DD5.1) before delimiter replacement
             .replace(AUDIO_CHANNEL_REGEX, " ")
             // Remove compound audio tags (DTS-HD MA, TrueHD, DD+, DDP)
@@ -692,9 +731,9 @@ object MediaInfoParser {
             // Remove WEB-DL pattern
             .replace(WEB_DL_REGEX, " ")
             // Replace delimiters (dots & underscores → spaces, preserve hyphens for now)
-            .replace(Regex("""[._]"""), " ")
+            .replace(DELIMITER_REGEX, " ")
             // Remove version suffixes (v2, v3, etc.)
-            .replace(Regex("""\b[Vv]\d+\b"""), " ")
+            .replace(VERSION_SUFFIX_REGEX, " ")
             // Remove file size patterns (700MB, 1.2 GB)
             .replace(FILESIZE_REGEX, " ")
             // Remove bitrate patterns (4500kbps)
@@ -712,8 +751,8 @@ object MediaInfoParser {
         }
 
         // Remove all noise tags (with word boundaries)
-        ALL_NOISE.forEach { tag ->
-            title = title.replace(Regex("""\b${Regex.escape(tag)}\b""", RegexOption.IGNORE_CASE), " ")
+        for ((tag, pattern) in NOISE_TAG_PATTERNS) {
+            if (title.contains(tag, ignoreCase = true)) title = title.replace(pattern, " ")
         }
 
         // Remove S01E02 patterns from title
@@ -735,18 +774,18 @@ object MediaInfoParser {
         title = title.replace(SEASON_WORD_REGEX, " ")
 
         // Remove release groups
-        RELEASE_GROUPS.forEach { group ->
-            title = title.replace(Regex("""\b${Regex.escape(group)}\b""", RegexOption.IGNORE_CASE), " ")
+        for ((group, pattern) in RELEASE_GROUP_PATTERNS) {
+            if (title.contains(group, ignoreCase = true)) title = title.replace(pattern, " ")
         }
 
         // Remove trailing group after dash (e.g., "-PSA", "-DEMAND")
-        title = title.replace(Regex("""\s*-\s*[A-Z0-9]{2,10}$"""), " ")
+        title = title.replace(TRAILING_DASH_GROUP_REGEX, " ")
 
         // Remove a lowercase/underscored release-group suffix left behind after
         // metadata removal (e.g. "...[x265]-edge2020.mkv" -> "... -edge2020").
-        title = title.replace(Regex("""\s+-[A-Za-z0-9][A-Za-z0-9._-]{1,29}$"""), " ")
+        title = title.replace(TRAILING_GROUP_SUFFIX_REGEX, " ")
         // Remove CRC32 hashes (8-char hex)
-        title = title.replace(Regex("""\b[A-Fa-f0-9]{8}\b"""), " ")
+        title = title.replace(CRC32_REGEX, " ")
 
         // Remove standalone resolution numbers (1080p, 720p)
         title = title.replace(RESOLUTION_NUM_REGEX, " ")
@@ -763,14 +802,14 @@ object MediaInfoParser {
     private fun finalCleanup(title: String): String {
         return title
             // Drop unmatched brackets left behind by partial bracket removal
-            .replace(Regex("""[\[\]\(\)\{\}【】（）]"""), " ")
+            .replace(UNMATCHED_BRACKET_REGEX, " ")
             // Collapse multiple spaces
-            .replace(Regex("""\s+"""), " ")
+            .replace(WHITESPACE_RUN_REGEX, " ")
             // Remove leading/trailing separators, whitespace, and unmatched brackets
-            .replace(Regex("""^[\s\-_.\)\]\}]+"""), "")
-            .replace(Regex("""[\s\-_.\(\[\{]+$"""), "")
+            .replace(LEADING_SEPARATORS_REGEX, "")
+            .replace(TRAILING_SEPARATORS_REGEX, "")
             // Remove trailing dash left over from group removal
-            .replace(Regex("""\s*-\s*$"""), "")
+            .replace(TRAILING_DASH_REGEX, "")
             .trim()
     }
 }
