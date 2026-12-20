@@ -1,14 +1,20 @@
 package app.aryan447.mpvium.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
@@ -16,20 +22,33 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
+import com.kyant.backdrop.BackdropEffectScope
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.Shadow
 
 /**
- * Clear Liquid Glass core kit (iOS-inspired).
+ * Glass theme material kit.
  *
- * Provides true optical clarity:
- * - Clear (unblurred) backdrop sampling; [HazeState] is kept for layout
- *   compatibility and future Haze effects
- * - Directional specular rim gradient (bright overhead light catch on top edge, subtle shadow below)
- * - Refractive top-lip specular glint (internal reflection inside curved glass thickness)
- * - Crystal dark-tinted glass in dark theme (never chalky or milky white) and luminous clarity in light theme
- * - Deep smoked glass for sheets/dialogs for 100% typography contrast
+ * A glass surface placed over a [glassBackdropSource] samples the content
+ * behind it and renders it as a thick, clear pane: light blur and boosted
+ * saturation (Android 12+), edge refraction with a faint colour split
+ * (Android 13+), an angled specular rim, and a soft drop shadow. Without a
+ * live source behind it, or below Android 12, the surface falls back to a
+ * tinted fill with a top-lip glint and gradient rim.
+ *
+ * A surface must never sit inside the content of the source it samples:
+ * keep it a sibling (Scaffold bars, overlays drawn after the content).
  */
 enum class GlassKind {
   Bar,
@@ -39,13 +58,38 @@ enum class GlassKind {
 }
 
 object GlassTokens {
-  // CLEAR LIQUID GLASS (NO BLUR, NO FROST):
-  // Optical crystal clarity with specular rim and liquid top-lip glint.
-  val blurRadius: Dp = 0.dp
-  val chipBlurRadius: Dp = 0.dp
-  val cardBlurRadius: Dp = 0.dp
+  // Live-backdrop optics. Blur stays low so the pane reads as clear glass
+  // rather than frosted plastic; sheets blur more to keep text legible.
+  val barBlurRadius: Dp = 3.dp
+  val cardBlurRadius: Dp = 6.dp
+  val sheetBlurRadius: Dp = 16.dp
+  val chipBlurRadius: Dp = 2.dp
 
-  // Translucent base fills: deep crystal in dark, luminous in light
+  // Edge refraction: bezel width (capped at the smallest corner radius) and
+  // how far content behind the rim bends.
+  val refractionHeight: Dp = 20.dp
+  val refractionAmount: Dp = 32.dp
+
+  // Vibrancy applied to the backdrop before refraction.
+  const val backdropSaturation: Float = 1.5f
+  const val darkBackdropBrightness: Float = -0.04f
+  const val lightBackdropBrightness: Float = 0.04f
+
+  // Tint over a live backdrop: far lighter than the fallback fill because
+  // the blurred, saturated backdrop already separates the pane from content.
+  const val darkBarTintAlpha: Float = 0.20f
+  const val lightBarTintAlpha: Float = 0.30f
+  const val darkCardTintAlpha: Float = 0.24f
+  const val lightCardTintAlpha: Float = 0.34f
+  const val darkSheetTintAlpha: Float = 0.55f
+  const val lightSheetTintAlpha: Float = 0.60f
+
+  // Soft drop shadow under floating panes (bars, chips).
+  val shadowRadius: Dp = 24.dp
+  const val darkShadowAlpha: Float = 0.28f
+  const val lightShadowAlpha: Float = 0.12f
+
+  // Fallback fills (no live backdrop): deep crystal in dark, luminous in light
   const val lightSurfaceAlpha: Float = 0.32f
   const val darkSurfaceAlpha: Float = 0.28f
   const val lightCardAlpha: Float = 0.28f
@@ -75,70 +119,204 @@ object GlassTokens {
 
 val LocalGlass = compositionLocalOf { false }
 
-val GlassHazeBlurRadius: Dp = GlassTokens.blurRadius
-
 /**
- * Immutable appearance of a glass surface.
- *
- * Clear Liquid Glass is fill-only (no backdrop blur), so this carries just the
- * container colour. Haze 2 removed the readable `HazeStyle` that this code
- * previously borrowed for the same purpose.
+ * Immutable appearance of a glass surface: the fallback fill colour plus the
+ * theme brightness and surface kind that drive the live-backdrop optics.
  */
 @Immutable
-data class GlassStyle(val backgroundColor: Color)
-
-/** State holder for glass layout compatibility. */
-@Composable
-fun rememberGlassHazeState(): HazeState = remember { HazeState() }
+data class GlassStyle(
+  val backgroundColor: Color,
+  val isDark: Boolean = false,
+  val kind: GlassKind = GlassKind.Bar,
+)
 
 /**
- * In Clear Liquid Glass (blur replaced with clear glass), backdrop sampling
- * is a lightweight pass-through: content behind the glass shines through 100%
- * sharp and clear with zero GPU blur smearing.
+ * Shared capture of the content behind glass surfaces. Mark the content with
+ * [glassBackdropSource] and pass the same instance to sibling [glassChrome]
+ * surfaces. A surface whose backdrop has no attached source uses the fallback.
  */
-fun Modifier.glassBackdrop(
-  state: HazeState,
-  enabled: Boolean,
-): Modifier = this
+@Stable
+class GlassBackdrop internal constructor(internal val layer: LayerBackdrop) {
+  internal var sourceCount by mutableIntStateOf(0)
 
-/** Style for clear liquid glass: optical crystal clarity without blur. */
+  /** Whether a source is currently attached and capturing content. */
+  val hasSource: Boolean get() = sourceCount > 0
+}
+
 @Composable
-fun glassHazeStyle(
+fun rememberGlassBackdrop(): GlassBackdrop {
+  val layer = rememberLayerBackdrop()
+  return remember(layer) { GlassBackdrop(layer) }
+}
+
+private val isLiveGlassSupported: Boolean
+  get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/**
+ * Captures this content as the backdrop for sibling glass surfaces. A no-op
+ * when glass is off or the device cannot process the capture (below
+ * Android 12), so no capture cost is paid where it would not be shown.
+ */
+fun Modifier.glassBackdropSource(
+  state: GlassBackdrop,
+  enabled: Boolean,
+): Modifier = if (enabled && isLiveGlassSupported) {
+  this.then(GlassSourceElement(state)).layerBackdrop(state.layer)
+} else {
+  this
+}
+
+private class GlassSourceElement(val state: GlassBackdrop) : ModifierNodeElement<GlassSourceNode>() {
+  override fun create() = GlassSourceNode(state)
+
+  override fun update(node: GlassSourceNode) {
+    if (node.state !== state) {
+      if (node.isAttached) {
+        node.state.sourceCount--
+        state.sourceCount++
+      }
+      node.state = state
+    }
+  }
+
+  override fun InspectorInfo.inspectableProperties() {
+    name = "glassBackdropSource"
+  }
+
+  override fun equals(other: Any?): Boolean = other is GlassSourceElement && other.state === state
+
+  override fun hashCode(): Int = System.identityHashCode(state)
+}
+
+private class GlassSourceNode(var state: GlassBackdrop) : Modifier.Node() {
+  override fun onAttach() {
+    state.sourceCount++
+  }
+
+  override fun onDetach() {
+    state.sourceCount--
+  }
+}
+
+/** Style for a glass surface of [kind] in the given theme brightness. */
+@Composable
+fun glassSurfaceStyle(
   isDark: Boolean,
   kind: GlassKind = GlassKind.Bar,
-): GlassStyle = GlassStyle(backgroundColor = glassFrostColor(isDark = isDark, kind = kind))
+): GlassStyle = GlassStyle(
+  backgroundColor = glassFrostColor(isDark = isDark, kind = kind),
+  isDark = isDark,
+  kind = kind,
+)
 
 /**
- * Clear-glass chrome modifier: crystal optical transparency +
- * top-lip specular glint + optional directional specular rim.
+ * Glass chrome for bars, rails, cards, and panels.
+ *
+ * With a live source behind it (Android 12+), this renders the refracted,
+ * blurred backdrop with a specular rim and soft shadow, then [style]'s live
+ * tint under the content. Otherwise it draws the fallback fill with the
+ * top-lip [glint] and, when [rim] is set, the gradient rim stroke.
  */
 fun Modifier.glassChrome(
-  state: HazeState,
+  state: GlassBackdrop,
   style: GlassStyle,
-  shape: RoundedCornerShape = GlassTokens.pillShape,
+  shape: CornerBasedShape = GlassTokens.pillShape,
   enabled: Boolean,
   rim: Boolean = false,
   glint: Boolean = shape != RoundedCornerShape(0.dp),
-): Modifier = composed {
-  if (!enabled) return@composed this
-  val isDark = isSystemInDarkTheme()
-  clip(shape)
+): Modifier {
+  if (!enabled) return this
+  // Read during composition, so attaching or removing the source recomposes
+  // the surface onto the right path.
+  if (isLiveGlassSupported && state.hasSource) {
+    return liveGlass(state = state, style = style, shape = shape)
+  }
+  return fallbackGlass(style = style, shape = shape, rim = rim, glint = glint)
+}
+
+private fun Modifier.liveGlass(
+  state: GlassBackdrop,
+  style: GlassStyle,
+  shape: CornerBasedShape,
+): Modifier {
+  val isDark = style.isDark
+  val tint = liveGlassTint(isDark = isDark, kind = style.kind)
+  val floating = style.kind == GlassKind.Bar || style.kind == GlassKind.Chip
+  val shadowColor = Color.Black.copy(
+    alpha = if (isDark) GlassTokens.darkShadowAlpha else GlassTokens.lightShadowAlpha,
+  )
+  return drawBackdrop(
+    backdrop = state.layer,
+    shape = { shape },
+    effects = {
+      colorControls(
+        brightness = if (isDark) GlassTokens.darkBackdropBrightness else GlassTokens.lightBackdropBrightness,
+        saturation = GlassTokens.backdropSaturation,
+      )
+      blur(glassBlurRadius(style.kind).toPx())
+      val height = minOf(GlassTokens.refractionHeight.toPx(), minCornerRadius(shape))
+      if (height > 0f) {
+        lens(
+          refractionHeight = height,
+          refractionAmount = minOf(GlassTokens.refractionAmount.toPx(), size.minDimension / 2f),
+          depthEffect = true,
+          chromaticAberration = true,
+        )
+      }
+    },
+    highlight = { Highlight.Default },
+    shadow = if (floating) {
+      { Shadow(radius = GlassTokens.shadowRadius, color = shadowColor) }
+    } else {
+      null
+    },
+    onDrawSurface = { drawRect(tint) },
+  )
+}
+
+/** Smallest resolved corner radius; refraction needs a curved bezel on every corner. */
+private fun BackdropEffectScope.minCornerRadius(shape: CornerBasedShape): Float {
+  val maxRadius = size.minDimension / 2f
+  return minOf(
+    shape.topStart.toPx(size, this),
+    shape.topEnd.toPx(size, this),
+    shape.bottomEnd.toPx(size, this),
+    shape.bottomStart.toPx(size, this),
+  ).coerceIn(0f, maxRadius)
+}
+
+private fun glassBlurRadius(kind: GlassKind): Dp = when (kind) {
+  GlassKind.Bar -> GlassTokens.barBlurRadius
+  GlassKind.Card -> GlassTokens.cardBlurRadius
+  GlassKind.Sheet -> GlassTokens.sheetBlurRadius
+  GlassKind.Chip -> GlassTokens.chipBlurRadius
+}
+
+private fun liveGlassTint(isDark: Boolean, kind: GlassKind): Color {
+  val alpha = when (kind) {
+    GlassKind.Bar, GlassKind.Chip ->
+      if (isDark) GlassTokens.darkBarTintAlpha else GlassTokens.lightBarTintAlpha
+    GlassKind.Card -> if (isDark) GlassTokens.darkCardTintAlpha else GlassTokens.lightCardTintAlpha
+    GlassKind.Sheet -> if (isDark) GlassTokens.darkSheetTintAlpha else GlassTokens.lightSheetTintAlpha
+  }
+  return if (isDark) Color(0xFF0E0E12).copy(alpha = alpha) else Color.White.copy(alpha = alpha)
+}
+
+private fun Modifier.fallbackGlass(
+  style: GlassStyle,
+  shape: CornerBasedShape,
+  rim: Boolean,
+  glint: Boolean,
+): Modifier {
+  val isDark = style.isDark
+  return clip(shape)
     .background(style.backgroundColor, shape)
     .then(
       if (glint) {
         Modifier.drawWithContent {
           drawContent()
           // Top-lip specular reflection (light caught in curved glass edge)
-          drawRect(
-            brush = Brush.verticalGradient(
-              0.0f to (if (isDark) Color.White.copy(alpha = GlassTokens.glintTopAlphaDark)
-              else Color.White.copy(alpha = GlassTokens.glintTopAlphaLight)),
-              0.18f to (if (isDark) Color.White.copy(alpha = GlassTokens.glintMidAlphaDark)
-              else Color.White.copy(alpha = GlassTokens.glintMidAlphaLight)),
-              0.50f to Color.Transparent,
-            ),
-            size = size,
-          )
+          drawRect(brush = glassGlintBrush(isDark, midStop = 0.18f), size = size)
         }
       } else {
         Modifier
@@ -146,16 +324,22 @@ fun Modifier.glassChrome(
     )
     .then(
       if (rim) {
-        Modifier.border(
-          width = 1.dp,
-          brush = glassRimBrush(isDark),
-          shape = shape,
-        )
+        Modifier.border(width = 1.dp, brush = glassRimBrush(isDark), shape = shape)
       } else {
         Modifier
       },
     )
 }
+
+private fun glassGlintBrush(isDark: Boolean, midStop: Float): Brush = Brush.verticalGradient(
+  0.0f to Color.White.copy(
+    alpha = if (isDark) GlassTokens.glintTopAlphaDark else GlassTokens.glintTopAlphaLight,
+  ),
+  midStop to Color.White.copy(
+    alpha = if (isDark) GlassTokens.glintMidAlphaDark else GlassTokens.glintMidAlphaLight,
+  ),
+  0.50f to Color.Transparent,
+)
 
 /**
  * Specular gloss overlay for glass components (buttons, icon buttons):
@@ -170,21 +354,12 @@ fun Modifier.glassSheen(
   clip(shape)
     .drawWithContent {
       drawContent()
-      drawRect(
-        brush = Brush.verticalGradient(
-          0.0f to (if (isDark) Color.White.copy(alpha = GlassTokens.glintTopAlphaDark)
-          else Color.White.copy(alpha = GlassTokens.glintTopAlphaLight)),
-          0.20f to (if (isDark) Color.White.copy(alpha = GlassTokens.glintMidAlphaDark)
-          else Color.White.copy(alpha = GlassTokens.glintMidAlphaLight)),
-          0.50f to Color.Transparent,
-        ),
-        size = size,
-      )
+      drawRect(brush = glassGlintBrush(isDark, midStop = 0.20f), size = size)
     }
 }
 
 /**
- * Color fill used by glass surfaces:
+ * Color fill used by glass surfaces without a live backdrop:
  * In dark mode: crystal-tinted dark neutral glass (never chalky white).
  * In light mode: luminous crystal white glass.
  * Sheets stay deep smoked glass so text remains razor sharp.

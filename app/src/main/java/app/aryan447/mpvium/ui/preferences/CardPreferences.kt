@@ -63,10 +63,10 @@ import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassCardColors
 import app.aryan447.mpvium.ui.theme.glassChrome
-import app.aryan447.mpvium.ui.theme.glassHazeStyle
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.glassRimStroke
 import app.aryan447.mpvium.ui.theme.glassSheen
-import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 
@@ -235,14 +235,14 @@ fun SettingsTopBar(
   onBack: (() -> Unit)? = null,
 ) {
   val isGlass = LocalGlass.current
-  val glassHaze = rememberGlassHazeState()
-  val glassStyle = glassHazeStyle(
+  val glassBackdrop = rememberGlassBackdrop()
+  val glassStyle = glassSurfaceStyle(
     isDark = androidx.compose.foundation.isSystemInDarkTheme(),
     kind = GlassKind.Bar,
   )
   TopAppBar(
     modifier = modifier.glassChrome(
-      state = glassHaze,
+      state = glassBackdrop,
       style = glassStyle,
       shape = RoundedCornerShape(0.dp),
       enabled = isGlass,
@@ -281,14 +281,14 @@ fun SettingsFlexibleTopBar(
   onBack: (() -> Unit)? = null,
 ) {
   val isGlass = LocalGlass.current
-  val glassHaze = rememberGlassHazeState()
-  val glassStyle = glassHazeStyle(
+  val glassBackdrop = rememberGlassBackdrop()
+  val glassStyle = glassSurfaceStyle(
     isDark = androidx.compose.foundation.isSystemInDarkTheme(),
     kind = GlassKind.Bar,
   )
   MediumFlexibleTopAppBar(
     modifier = modifier.glassChrome(
-      state = glassHaze,
+      state = glassBackdrop,
       style = glassStyle,
       shape = RoundedCornerShape(0.dp),
       enabled = isGlass,

@@ -45,8 +45,8 @@ import app.aryan447.mpvium.ui.player.controls.CARDS_MAX_WIDTH
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassChrome
-import app.aryan447.mpvium.ui.theme.glassHazeStyle
-import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.theme.spacing
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -67,8 +67,8 @@ fun MultiCardPanel(
 
     val pagerState = rememberPagerState { cardCount }
   val isGlass = LocalGlass.current
-  val glassHaze = rememberGlassHazeState()
-  val glassStyle = glassHazeStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
+  val glassBackdrop = rememberGlassBackdrop()
+  val glassStyle = glassSurfaceStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
     if (orientation == ORIENTATION_PORTRAIT) {
       Column(
         modifier =
@@ -92,7 +92,7 @@ fun MultiCardPanel(
           },
           colors = TopAppBarDefaults.topAppBarColors().copy(containerColor = Color.Transparent),
           modifier = Modifier.glassChrome(
-            state = glassHaze,
+            state = glassBackdrop,
             style = glassStyle,
             shape = RoundedCornerShape(0.dp),
             enabled = isGlass,

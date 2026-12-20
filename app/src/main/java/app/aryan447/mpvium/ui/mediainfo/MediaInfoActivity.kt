@@ -101,10 +101,10 @@ import app.aryan447.mpvium.ui.theme.glassButtonContainerColor
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
 import app.aryan447.mpvium.ui.theme.glassCardColors
 import app.aryan447.mpvium.ui.theme.glassChrome
-import app.aryan447.mpvium.ui.theme.glassHazeStyle
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.glassRimStroke
 import app.aryan447.mpvium.ui.theme.glassSheen
-import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.utils.media.MediaInfoOps
 import kotlinx.coroutines.Dispatchers
@@ -166,8 +166,8 @@ class MediaInfoActivity : ComponentActivity() {
     var viewMode by remember { mutableStateOf(MediaInfoViewMode.OVERVIEW) }
 
     val isGlass = LocalGlass.current
-    val glassHaze = rememberGlassHazeState()
-    val glassStyle = glassHazeStyle(isDark = isDarkMode, kind = GlassKind.Bar)
+    val glassBackdrop = rememberGlassBackdrop()
+    val glassStyle = glassSurfaceStyle(isDark = isDarkMode, kind = GlassKind.Bar)
 
     LaunchedEffect(Unit) {
       val uri = when (intent?.action) {
@@ -283,7 +283,7 @@ class MediaInfoActivity : ComponentActivity() {
             titleContentColor = MaterialTheme.colorScheme.onSurface,
           ),
           modifier = Modifier.glassChrome(
-            state = glassHaze,
+            state = glassBackdrop,
             style = glassStyle,
             shape = RoundedCornerShape(0.dp),
             enabled = isGlass,

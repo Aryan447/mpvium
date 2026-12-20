@@ -65,9 +65,9 @@ import app.aryan447.mpvium.ui.theme.DarkMode
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassChrome
-import app.aryan447.mpvium.ui.theme.glassHazeStyle
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.glassMenuContainerColor
-import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.theme.LocalThemeTransitionState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -171,8 +171,8 @@ private fun NormalTopBar(
   val themeTransition = LocalThemeTransitionState.current
   val coroutineScope = rememberCoroutineScope()
   val isGlass = LocalGlass.current
-  val glassHaze = rememberGlassHazeState()
-  val glassStyle = glassHazeStyle(
+  val glassBackdrop = rememberGlassBackdrop()
+  val glassStyle = glassSurfaceStyle(
     isDark = darkMode == DarkMode.Dark || (darkMode == DarkMode.System && darkTheme),
     kind = GlassKind.Bar,
   )
@@ -320,7 +320,7 @@ private fun NormalTopBar(
       modifier
         .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
         .glassChrome(
-          state = glassHaze,
+          state = glassBackdrop,
           style = glassStyle,
           shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
           enabled = true,
@@ -328,7 +328,7 @@ private fun NormalTopBar(
         )
     } else {
       modifier.glassChrome(
-        state = glassHaze,
+        state = glassBackdrop,
         style = glassStyle,
         shape = RoundedCornerShape(0.dp),
         enabled = false,
@@ -364,8 +364,8 @@ private fun SelectionTopBar(
 ) {
   var showDropdown by remember { mutableStateOf(false) }
   val isGlass = LocalGlass.current
-  val glassHaze = rememberGlassHazeState()
-  val glassStyle = glassHazeStyle(
+  val glassBackdrop = rememberGlassBackdrop()
+  val glassStyle = glassSurfaceStyle(
     isDark = isSystemInDarkTheme(),
     kind = GlassKind.Bar,
   )
@@ -594,7 +594,7 @@ private fun SelectionTopBar(
     modifier = modifier
       .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
       .glassChrome(
-        state = glassHaze,
+        state = glassBackdrop,
         style = glassStyle,
         shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
         enabled = isGlass,

@@ -194,7 +194,7 @@ fun ContinueWatchingCard(
         )
       }
 
-      // Center Play Icon Button (liquid glass in Glass theme)
+      // Center Play Icon Button (clear glass in Glass theme)
       Box(
         modifier = Modifier
           .align(Alignment.Center)
