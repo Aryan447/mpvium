@@ -54,6 +54,10 @@ import app.aryan447.mpvium.ui.splash.MpviumSplashGate
 import app.aryan447.mpvium.ui.theme.DarkMode
 import app.aryan447.mpvium.ui.theme.MpviumTheme
 import app.aryan447.mpvium.ui.theme.themeGlow
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.LocalGlassBackdrop
+import app.aryan447.mpvium.ui.theme.glassBackdropSource
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalAnimatedVisibilityScope
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalSharedTransitionScope
@@ -132,10 +136,21 @@ class MainActivity : AppCompatActivity() {
       MpviumTheme {
         // Flat background is replaced by the theme-reactive bottom glow so every
         // tab inherits it from one layer instead of each screen painting its own.
+        // The glow paints on its own layer beneath the content so Glass
+        // surfaces anywhere in the app can sample it as their backdrop.
+        val backgroundBackdrop = rememberGlassBackdrop()
         Surface(color = Color.Transparent) {
-          Box(modifier = Modifier.fillMaxSize().themeGlow()) {
-            MpviumSplashGate {
-              Navigator()
+          Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+              modifier = Modifier
+                .matchParentSize()
+                .themeGlow()
+                .glassBackdropSource(state = backgroundBackdrop, enabled = LocalGlass.current),
+            )
+            CompositionLocalProvider(LocalGlassBackdrop provides backgroundBackdrop) {
+              MpviumSplashGate {
+                Navigator()
+              }
             }
           }
         }
