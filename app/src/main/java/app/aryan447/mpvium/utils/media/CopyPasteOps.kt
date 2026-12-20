@@ -32,7 +32,12 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 object CopyPasteOps {
   private const val TAG = "CopyPasteOps"
-  private const val BUFFER_SIZE = 8 * 1024 // 8KB buffer for file operations
+  private const val BUFFER_SIZE = 64 * 1024 // 64KB buffer for file operations
+
+  // Report copy progress when it moves by at least 0.5 % (or the file is
+  // done), not once per read: a multi-GB video is hundreds of thousands of
+  // reads, and every report allocates a new progress state for the UI.
+  private const val PROGRESS_REPORT_STEP = 0.005f
   private const val MAX_FILENAME_ATTEMPTS = 1000
 
   // ============================================================================
@@ -419,19 +424,25 @@ object CopyPasteOps {
             val buffer = ByteArray(BUFFER_SIZE)
             var copiedForFile = 0L
             var read: Int
+            var lastReported = Float.NEGATIVE_INFINITY
             while (input.read(buffer).also { read = it } != -1) {
               checkCancellation()
               output.write(buffer, 0, read)
               copiedForFile += read
               val progress = if (video.size > 0) copiedForFile.toFloat() / video.size else 0f
-              updateProgress(
-                currentFile = video.displayName,
-                currentFileIndex = index + 1,
-                totalFiles = videos.size,
-                currentFileProgress = progress.coerceIn(0f, 1f),
-                bytesProcessed = processedBytes + copiedForFile,
-                totalBytes = totalBytes,
-              )
+              if (video.size <= 0 || copiedForFile >= video.size ||
+                progress - lastReported >= PROGRESS_REPORT_STEP
+              ) {
+                lastReported = progress
+                updateProgress(
+                  currentFile = video.displayName,
+                  currentFileIndex = index + 1,
+                  totalFiles = videos.size,
+                  currentFileProgress = progress.coerceIn(0f, 1f),
+                  bytesProcessed = processedBytes + copiedForFile,
+                  totalBytes = totalBytes,
+                )
+              }
             }
             output.flush()
           }
@@ -584,19 +595,25 @@ object CopyPasteOps {
             val buffer = ByteArray(BUFFER_SIZE)
             var copiedForFile = 0L
             var read: Int
+            var lastReported = Float.NEGATIVE_INFINITY
             while (input.read(buffer).also { read = it } != -1) {
               checkCancellation()
               output.write(buffer, 0, read)
               copiedForFile += read
               val progress = if (video.size > 0) copiedForFile.toFloat() / video.size else 0f
-              updateProgress(
-                currentFile = video.displayName,
-                currentFileIndex = index + 1,
-                totalFiles = validVideos.size,
-                currentFileProgress = progress.coerceIn(0f, 1f),
-                bytesProcessed = processedBytes + copiedForFile,
-                totalBytes = totalBytes,
-              )
+              if (video.size <= 0 || copiedForFile >= video.size ||
+                progress - lastReported >= PROGRESS_REPORT_STEP
+              ) {
+                lastReported = progress
+                updateProgress(
+                  currentFile = video.displayName,
+                  currentFileIndex = index + 1,
+                  totalFiles = validVideos.size,
+                  currentFileProgress = progress.coerceIn(0f, 1f),
+                  bytesProcessed = processedBytes + copiedForFile,
+                  totalBytes = totalBytes,
+                )
+              }
             }
             output.flush()
           }
@@ -946,6 +963,7 @@ object CopyPasteOps {
           val buffer = ByteArray(BUFFER_SIZE)
           var bytesCopied = 0L
           var bytesRead: Int
+          var lastReported = Float.NEGATIVE_INFINITY
 
           while (input.read(buffer).also { bytesRead = it } != -1) {
             checkCancellation()
@@ -954,7 +972,12 @@ object CopyPasteOps {
             bytesCopied += bytesRead
 
             val progress = if (fileSize > 0) bytesCopied.toFloat() / fileSize else 1f
-            onProgress(progress.coerceIn(0f, 1f))
+            if (fileSize <= 0 || bytesCopied >= fileSize ||
+              progress - lastReported >= PROGRESS_REPORT_STEP
+            ) {
+              lastReported = progress
+              onProgress(progress.coerceIn(0f, 1f))
+            }
           }
 
           output.flush()
