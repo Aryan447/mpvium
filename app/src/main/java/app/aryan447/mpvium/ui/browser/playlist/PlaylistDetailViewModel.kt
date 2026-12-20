@@ -48,6 +48,16 @@ class PlaylistDetailViewModel(
   companion object {
     private const val TAG = "PlaylistDetailViewModel"
 
+    /**
+     * Path -> video, keeping the first video for a path as `find {}` did, so
+     * each playlist item is matched with one lookup instead of a scan.
+     */
+    private fun indexVideosByPath(videos: List<Video>): Map<String, Video> {
+      val byPath = HashMap<String, Video>(videos.size * 2)
+      for (video in videos) byPath.putIfAbsent(video.path, video)
+      return byPath
+    }
+
     fun factory(
       application: Application,
       playlistId: Int,
@@ -123,8 +133,9 @@ class PlaylistDetailViewModel(
               val allVideos = MediaFileRepository.getVideosForBuckets(getApplication(), bucketIds)
 
               // Match videos by path, maintaining playlist order
+              val videosByPath = indexVideosByPath(allVideos)
               val videoItems = items.mapNotNull { item ->
-                val matchedVideo = allVideos.find { video -> video.path == item.filePath }
+                val matchedVideo = videosByPath[item.filePath]
                 if (matchedVideo != null) {
                   PlaylistVideoItem(item, matchedVideo)
                 } else {
@@ -200,8 +211,9 @@ class PlaylistDetailViewModel(
             File(item.filePath).parent ?: ""
           }.toSet()
           val allVideos = MediaFileRepository.getVideosForBuckets(getApplication(), bucketIds)
+          val videosByPath = indexVideosByPath(allVideos)
           val videoItems = items.mapNotNull { item ->
-            allVideos.find { video -> video.path == item.filePath }?.let { video ->
+            videosByPath[item.filePath]?.let { video ->
               PlaylistVideoItem(item, video)
             }
           }
