@@ -256,7 +256,11 @@ fun PlayerControls(
   }
   val seekText by viewModel.seekText.collectAsState()
   val currentChapterRaw by viewModel.currentChapterFlow.collectAsState()
-  val chapters by viewModel.chapters.collectAsState(persistentListOf())
+  val chapterList by viewModel.chapters.collectAsState(persistentListOf())
+  // Convert once per chapter change; the seekbars, sheets and TV strip all take
+  // an ImmutableList, and converting at each call site allocated a fresh copy
+  // for every one of them on every recomposition.
+  val chapters = remember(chapterList) { chapterList.toImmutableList() }
   val currentChapter = remember(currentChapterRaw, chapters, controlsShown) {
     if (currentChapterRaw != null && currentChapterRaw!! >= 0) {
       currentChapterRaw
@@ -1021,7 +1025,7 @@ fun PlayerControls(
             position = seekbarPosition,
             duration = if (preciseDuration > 0) preciseDuration else duration?.toFloat() ?: 0f,
             isSwipeSeeking = isSwipeSeeking,
-            chapters = chapters.toImmutableList(),
+            chapters = chapters,
             currentChapter = currentChapter,
             cacheRanges = cacheRanges.toImmutableList(),
             forwardCacheDuration = forwardCacheDuration,
@@ -1074,7 +1078,7 @@ fun PlayerControls(
             paused = paused == true,
             position = seekbarPosition,
             duration = if (preciseDuration > 0) preciseDuration else duration?.toFloat() ?: 0f,
-            chapters = chapters.toImmutableList(),
+            chapters = chapters,
             currentChapter = currentChapter,
             cacheRanges = cacheRanges.toImmutableList(),
             invertDuration = invertDuration,
@@ -1284,7 +1288,7 @@ fun PlayerControls(
             playbackSpeed = playbackSpeed ?: 1f,
             durationTimerOnCLick = cycleDurationTimerMode,
             positionTimerOnClick = {},
-            chapters = chapters.toImmutableList(),
+            chapters = chapters,
             paused = paused ?: false,
             seekbarStyle = seekbarStyle,
             loopStart = abLoopA?.toFloat(),
@@ -1963,7 +1967,7 @@ fun PlayerControls(
         ) {
           val selectedChapterIdx = tvChapterStripIndex ?: 0
           TvChapterPreviewStrip(
-            chapters = chapters.toImmutableList(),
+            chapters = chapters,
             selectedIndex = selectedChapterIdx,
             currentChapterIndex = currentChapter,
             onSelectChapter = { idx ->
@@ -2034,7 +2038,7 @@ fun PlayerControls(
       onAddAudio = viewModel::addAudio,
       onSelectAudio = { viewModel.selectAudioTrack(it.id) },
       chapter = chapters.getOrNull(currentChapter ?: 0),
-      chapters = chapters.toImmutableList(),
+      chapters = chapters,
       onSeekToChapter = {
         viewModel.selectChapter(it)
         viewModel.unpause()
