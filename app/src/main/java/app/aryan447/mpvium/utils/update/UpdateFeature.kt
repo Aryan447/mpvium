@@ -47,12 +47,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.koin.java.KoinJavaComponent
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.TimeUnit
 
 // --- Data Models ---
 
@@ -78,7 +80,14 @@ data class Asset(
 class UpdateManager(
     private val context: Context
 ) {
-    private val client = OkHttpClient()
+    // Shares the app-wide connection pool and dispatcher; OkHttp's 10 s
+    // default timeouts are kept as before.
+    private val client: OkHttpClient = KoinJavaComponent.get<OkHttpClient>(OkHttpClient::class.java)
+        .newBuilder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
+        .writeTimeout(10, TimeUnit.SECONDS)
+        .build()
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun checkForUpdate(forceShow: Boolean = false): Release? {

@@ -80,6 +80,7 @@ class Media3PlayerView @JvmOverloads constructor(
 
   private val audioPreferences: AudioPreferences by inject()
   private val subtitlesPreferences: SubtitlesPreferences by inject()
+  private val sharedHttpClient: OkHttpClient by inject()
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -188,9 +189,12 @@ class Media3PlayerView @JvmOverloads constructor(
   fun initialize(httpHeaders: Map<String, String> = emptyMap()) {
     if (exoPlayer != null) return
 
-    val okHttpClient = OkHttpClient.Builder()
+    // Derive from the app-wide client so every player shares one connection
+    // pool and dispatcher instead of spinning up its own per playback.
+    val okHttpClient = sharedHttpClient.newBuilder()
       .connectTimeout(15, TimeUnit.SECONDS)
       .readTimeout(30, TimeUnit.SECONDS)
+      .writeTimeout(10, TimeUnit.SECONDS)
       .retryOnConnectionFailure(true)
       .followRedirects(true)
       .followSslRedirects(true)
