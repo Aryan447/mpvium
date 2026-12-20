@@ -125,7 +125,8 @@ fun ZenPlayerControls(
   onSeekingChanged: (Boolean) -> Unit,
   resetControlsTimestamp: () -> Unit,
   paused: Boolean,
-  position: Float,
+  /** Read only inside the seekbar so position ticks don't recompose the whole layout. */
+  position: () -> Float,
   duration: Float,
   chapters: ImmutableList<Segment>,
   currentChapter: Int?,
@@ -678,7 +679,7 @@ private fun ZenTransportPill(
 
 @Composable
 private fun ZenSeekbarPill(
-  position: Float,
+  position: () -> Float,
   duration: Float,
   chapters: ImmutableList<Segment>,
   cacheRanges: ImmutableList<SeekCacheResolver.SeekableRange>,
@@ -694,8 +695,7 @@ private fun ZenSeekbarPill(
   modifier: Modifier = Modifier,
 ) {
   var isDragging by remember { mutableStateOf(false) }
-  var dragPosition by remember { mutableFloatStateOf(position) }
-  val effectivePosition = if (isDragging) dragPosition else position
+  var dragPosition by remember { mutableFloatStateOf(position()) }
 
   PlayerControlBackdropSurface(
     modifier = modifier
@@ -711,8 +711,10 @@ private fun ZenSeekbarPill(
         .padding(horizontal = 16.dp, vertical = 4.dp),
       verticalArrangement = Arrangement.Center,
     ) {
+      WithLivePosition(position) { livePosition ->
+      val effectivePosition = if (isDragging) dragPosition else livePosition
       ModernSeekbarTrack(
-        position = position,
+        position = livePosition,
         duration = duration,
         chapters = chapters,
         cacheRanges = cacheRanges,
@@ -755,6 +757,7 @@ private fun ZenSeekbarPill(
             .clip(RoundedCornerShape(4.dp))
             .clickable { onToggleInvertDuration() },
         )
+      }
       }
     }
   }

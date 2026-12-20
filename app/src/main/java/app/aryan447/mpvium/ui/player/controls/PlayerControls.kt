@@ -726,13 +726,14 @@ fun PlayerControls(
 
         val holdForMultipleSpeed by playerPreferences.holdForMultipleSpeed.collectAsState()
         val playerUpdate by viewModel.playerUpdate.collectAsState()
-        val livePos by viewModel.precisePosition.collectAsState()
+        // Hold the State, not its value: the position ticks ~24 Hz while the
+        // controls are shown, and reading it here would recompose this whole
+        // layout on every tick. Only the seekbars read it (WithLivePosition).
+        val livePosState = viewModel.precisePosition.collectAsState()
 
         val isSwipeSeeking = playerUpdate is PlayerUpdates.HorizontalSeek
-        val seekbarPosition = if (playerUpdate is PlayerUpdates.HorizontalSeek) {
-          (playerUpdate as PlayerUpdates.HorizontalSeek).position ?: livePos
-        } else {
-          livePos
+        val seekbarPosition: () -> Float = {
+          (playerUpdate as? PlayerUpdates.HorizontalSeek)?.position ?: livePosState.value
         }
         val aspectRatio by viewModel.videoAspect.collectAsState()
         val currentAspectRatio by viewModel.currentAspectRatio.collectAsState()
@@ -1232,8 +1233,9 @@ fun PlayerControls(
           val seekbarStyle by appearancePreferences.seekbarStyle.collectAsState()
           var wasPlayerAlreadyPaused by remember { mutableStateOf(false) }
 
+          WithLivePosition(seekbarPosition) { livePosition ->
           SeekbarWithTimers(
-            position = seekbarPosition,
+            position = livePosition,
             isExternalSeeking = isSwipeSeeking,
             duration = if (preciseDuration > 0) preciseDuration else duration?.toFloat() ?: 0f,
             onValueChange = {
@@ -1291,6 +1293,7 @@ fun PlayerControls(
             forwardCacheDuration = forwardCacheDuration,
             isLeanSeekCacheEnabled = leanSeekCache,
           )
+          }
         }
 
         AnimatedVisibility(

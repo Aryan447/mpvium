@@ -825,3 +825,16 @@ fun RenderPlayerButton(
     }
   }
 }
+
+/**
+ * Reads [position] (the playback position, polled ~24 times a second while
+ * the controls are shown) inside its own restart scope, so each tick only
+ * recomposes [content] instead of the whole controls layout around it.
+ */
+@Composable
+internal fun WithLivePosition(
+  position: () -> Float,
+  content: @Composable (position: Float) -> Unit,
+) {
+  content(position())
+}
