@@ -35,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +76,7 @@ import me.zhanghai.compose.preference.SliderPreference
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalLocale
+import app.aryan447.mpvium.ui.player.collectAsState
 
 // Enum to identify which region we are editing
 @Serializable
@@ -138,19 +140,19 @@ object PlayerControlsPreferencesScreen : Screen {
       buildMap {
         // Player Layout Style Section
         var index = 1
-        put("player.controls.player_layout", index)
+        put(SettingsEntryKeys.PlayerControls.PLAYER_LAYOUT, index)
 
         // Landscape Controls Section
         index += 2
-        put("player.controls.layout", index)
-        put("player.controls.top_right", index)
-        put("player.controls.bottom_right", index)
-        put("player.controls.bottom_left", index)
+        put(SettingsEntryKeys.PlayerControls.LAYOUT, index)
+        put(SettingsEntryKeys.PlayerControls.TOP_RIGHT, index)
+        put(SettingsEntryKeys.PlayerControls.BOTTOM_RIGHT, index)
+        put(SettingsEntryKeys.PlayerControls.BOTTOM_LEFT, index)
 
         if (!isTv) {
           // Portrait Controls Section
           index += 2
-          put("player.controls.portrait_bottom", index)
+          put(SettingsEntryKeys.PlayerControls.PORTRAIT_BOTTOM, index)
         }
 
         // Seekbar Section
@@ -166,19 +168,20 @@ object PlayerControlsPreferencesScreen : Screen {
 
         // Appearance Section
         index += 2
-        put("player.controls.colors", index)
-        put("player.controls.buttons_background", index)
-        if (isModernLayout)
-          put("player.appearance.reduce_bottom_padding", index)
+        put(SettingsEntryKeys.PlayerControls.COLORS, index)
+        put(SettingsEntryKeys.PlayerControls.BUTTONS_BACKGROUND, index)
+        if (isModernLayout) {
+          put(SettingsEntryKeys.PlayerControls.REDUCE_BOTTOM_PADDING, index)
+        }
 
         // Behavior Section
         index += 2
-        put("player.behavior.hide_controls", index)
+        put(SettingsEntryKeys.PlayerControls.HIDE_DELAY, index)
 
         if (!isTv) {
           // One-Handed thumb Arc Section
           index += 2
-          put("player.controls.thumb_arc", index)
+          put(SettingsEntryKeys.PlayerControls.THUMB_ARC, index)
         }
       }
     }
@@ -218,7 +221,7 @@ object PlayerControlsPreferencesScreen : Screen {
             PreferenceCard(
               modifier = Modifier.settingsHighlightTarget(
                 state = highlightState,
-                key = "player.controls.player_layout",
+                key = SettingsEntryKeys.PlayerControls.PLAYER_LAYOUT,
                 isCard = true,
               ),
             ) {
@@ -249,7 +252,7 @@ object PlayerControlsPreferencesScreen : Screen {
             PreferenceCard(
               modifier = Modifier.settingsHighlightTarget(
                 state = highlightState,
-                key = "player.controls.layout",
+                key = SettingsEntryKeys.PlayerControls.LAYOUT,
                 isCard = true,
               ),
             ) {
@@ -269,7 +272,7 @@ object PlayerControlsPreferencesScreen : Screen {
                   onClick = {
                     backstack.add(ControlLayoutEditorScreen(ControlRegion.MODERN_ACTIONS))
                   },
-                  modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.bottom_right"),
+                  modifier = Modifier.settingsHighlightTarget(highlightState, SettingsEntryKeys.PlayerControls.BOTTOM_RIGHT),
                 )
                 PreferenceIconSummary(buttons = modernActionButtons)
               } else {
@@ -278,7 +281,7 @@ object PlayerControlsPreferencesScreen : Screen {
                   onClick = {
                     backstack.add(ControlLayoutEditorScreen(ControlRegion.TOP_RIGHT))
                   },
-                  modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.top_right"),
+                  modifier = Modifier.settingsHighlightTarget(highlightState, SettingsEntryKeys.PlayerControls.TOP_RIGHT),
                 )
                 PreferenceIconSummary(buttons = topRightButtons)
 
@@ -289,7 +292,7 @@ object PlayerControlsPreferencesScreen : Screen {
                   onClick = {
                     backstack.add(ControlLayoutEditorScreen(ControlRegion.BOTTOM_RIGHT))
                   },
-                  modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.bottom_right"),
+                  modifier = Modifier.settingsHighlightTarget(highlightState, SettingsEntryKeys.PlayerControls.BOTTOM_RIGHT),
                 )
                 PreferenceIconSummary(buttons = bottomRightButtons)
 
@@ -300,7 +303,7 @@ object PlayerControlsPreferencesScreen : Screen {
                   onClick = {
                     backstack.add(ControlLayoutEditorScreen(ControlRegion.BOTTOM_LEFT))
                   },
-                  modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.bottom_left"),
+                  modifier = Modifier.settingsHighlightTarget(highlightState, SettingsEntryKeys.PlayerControls.BOTTOM_LEFT),
                 )
                 PreferenceIconSummary(buttons = bottomLeftButtons)
               }
@@ -320,7 +323,7 @@ object PlayerControlsPreferencesScreen : Screen {
                   onClick = {
                     backstack.add(ControlLayoutEditorScreen(ControlRegion.PORTRAIT_BOTTOM))
                   },
-                  modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.portrait_bottom"),
+                  modifier = Modifier.settingsHighlightTarget(highlightState, SettingsEntryKeys.PlayerControls.PORTRAIT_BOTTOM),
                 )
                 PreferenceIconSummary(buttons = portraitBottomButtons)
               }
@@ -413,7 +416,7 @@ object PlayerControlsPreferencesScreen : Screen {
                     ),
                   )
                 },
-                modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.colors"),
+                modifier = Modifier.settingsHighlightTarget(highlightState, SettingsEntryKeys.PlayerControls.COLORS),
               )
 
               PreferenceDivider()
@@ -432,27 +435,35 @@ object PlayerControlsPreferencesScreen : Screen {
                     text = stringResource(id = R.string.pref_appearance_player_buttons_background_summary),
                   )
                 },
-                modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.buttons_background"),
+                modifier = Modifier.settingsHighlightTarget(highlightState, SettingsEntryKeys.PlayerControls.BUTTONS_BACKGROUND),
               )
 
               if (isModernLayout) {
+                val reduceBottomPadding by remember(isTv) {
+                  appearancePrefs.reduceBottomPaddingFlow(isTv)
+                }.collectAsState(initial = appearancePrefs.isReduceBottomPaddingEnabled(isTv)) // true on TV
+
                 PreferenceDivider()
 
                 HapticSwitchPreference(
-                  value = false,
-                  onValueChange = { },
+                  value = reduceBottomPadding,
+                  onValueChange = { appearancePrefs.setReduceBottomPadding(it) },
                   icon = { PreferenceRowIcon(icon = Icons.Outlined.AspectRatio) },
                   title = {
                     Text(
-                      text = "Reduce bottom padding",
+                      text = stringResource(id = R.string.pref_appearance_reduce_bottom_padding_title),
                     )
                   },
                   summary = {
                     Text(
-                      text = "Reduce bottom padding",
+                      text = stringResource(id = if (reduceBottomPadding) { 
+                        R.string.pref_appearance_reduce_bottom_padding_summary_on
+                      } else {
+                        R.string.pref_appearance_reduce_bottom_padding_summary_off
+                      }),
                     )
                   },
-                  modifier = Modifier.settingsHighlightTarget(highlightState, "player.appeadance.reduce_bottom_padding"),
+                  modifier = Modifier.settingsHighlightTarget(highlightState, SettingsEntryKeys.PlayerControls.REDUCE_BOTTOM_PADDING),
                 )
               }
             }
@@ -467,7 +478,7 @@ object PlayerControlsPreferencesScreen : Screen {
             PreferenceCard(
               modifier = Modifier.settingsHighlightTarget(
                 highlightState,
-                "player.behavior.hide_controls",
+                SettingsEntryKeys.PlayerControls.HIDE_DELAY,
                 isCard = true,
               ),
             ) {
@@ -546,7 +557,7 @@ object PlayerControlsPreferencesScreen : Screen {
               val selectedActions = remember(thumbArcActionsRaw) { gesturePrefs.parsedThumbArcActions() }
 
               PreferenceCard(
-                modifier = Modifier.settingsHighlightTarget(highlightState, "player.controls.thumb_arc", isCard = true),
+                modifier = Modifier.settingsHighlightTarget(highlightState, SettingsEntryKeys.PlayerControls.THUMB_ARC, isCard = true),
               ) {
                 HapticSwitchPreference(
                   value = thumbArcEnabled,

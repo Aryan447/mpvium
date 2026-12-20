@@ -189,7 +189,7 @@ object SearchablePreferences {
 
             // Layout preferences
             add(SearchablePreference(
-                key = "player.controls.player_layout",
+                key = SettingsEntryKeys.PlayerControls.PLAYER_LAYOUT,
                 titleRes = R.string.pref_player_layout_style_title,
                 summaryRes = R.string.pref_player_layout_style_summary,
                 keywords = listOf("layout", "classic", "modern", "minimal", "cinema", "glass", "pill", "style", "flat", "controls"),
@@ -197,7 +197,7 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                key = "player.controls.layout",
+                key = SettingsEntryKeys.PlayerControls.LAYOUT,
                 titleRes = R.string.pref_layout_title,
                 summaryRes = R.string.pref_layout_summary,
                 keywords = listOf("layout", "controls", "buttons", "player", "customize", "arrange"),
@@ -205,35 +205,35 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                key = "player.controls.top_right",
+                key = SettingsEntryKeys.PlayerControls.TOP_RIGHT,
                 titleRes = R.string.pref_layout_top_right_controls,
                 keywords = listOf("controls", "top", "right", "landscape", "buttons"),
                 category = "Appearance",
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                key = "player.controls.bottom_right",
+                key = SettingsEntryKeys.PlayerControls.BOTTOM_RIGHT,
                 titleRes = R.string.pref_layout_bottom_right_controls,
                 keywords = listOf("controls", "bottom", "right", "landscape", "buttons"),
                 category = "Appearance",
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                key = "player.controls.bottom_left",
+                key = SettingsEntryKeys.PlayerControls.BOTTOM_LEFT,
                 titleRes = R.string.pref_layout_bottom_left_controls,
                 keywords = listOf("controls", "bottom", "left", "landscape", "buttons"),
                 category = "Appearance",
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                key = "player.controls.portrait_bottom",
+                key = SettingsEntryKeys.PlayerControls.PORTRAIT_BOTTOM,
                 titleRes = R.string.pref_layout_portrait_bottom_controls,
                 keywords = listOf("controls", "portrait", "bottom", "buttons"),
                 category = "Appearance",
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                key = "player.controls.colors",
+                key = SettingsEntryKeys.PlayerControls.COLORS,
                 titleRes = R.string.pref_player_colors_title,
                 summaryRes = R.string.pref_player_colors_summary_off,
                 keywords = listOf("player", "colors", "theme", "buttons", "seekbar", "sliders", "full"),
@@ -241,18 +241,16 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                key = "player.controls.buttons_background",
+                key = SettingsEntryKeys.PlayerControls.BUTTONS_BACKGROUND,
                 titleRes = R.string.pref_appearance_player_buttons_background_title,
                 summaryRes = R.string.pref_appearance_player_buttons_background_summary,
                 keywords = listOf("background", "buttons", "circle", "controls", "transparent", "player"),
                 category = "Appearance",
                 screen = PlayerControlsPreferencesScreen,
             ))
-            // TODO: Add string resources for pref_appearance_reduce_bottom_padding_title and separate _summary_on / _summary_off
-            /*
             add(
               SearchablePreference(
-                key = "player.appearance.reduce_bottom_padding",
+                key = SettingsEntryKeys.PlayerControls.REDUCE_BOTTOM_PADDING,
                 titleRes = R.string.pref_appearance_reduce_bottom_padding_title,
                 summaryRes = R.string.pref_appearance_reduce_bottom_padding_summary_off,
                 keywords = listOf("bottom", "padding", "spacing", "margin", "seekbar", "controls", "compact", "tv", "player"),
@@ -260,16 +258,15 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
               ),
             )
-            */
             add(SearchablePreference(
-                key = "player.behavior.hide_controls",
+                key = SettingsEntryKeys.PlayerControls.HIDE_DELAY,
                 titleRes = R.string.pref_player_display_hide_player_control_time,
                 keywords = listOf("time", "hide", "controls", "disappear", "timeout", "delay", "ms", "automatic", "never"),
                 category = "Behavior",
                 screen = PlayerControlsPreferencesScreen,
             ))
             add(SearchablePreference(
-                key = "player.controls.thumb_arc",
+                key = SettingsEntryKeys.PlayerControls.THUMB_ARC,
                 titleRes = R.string.pref_thumb_arc_title,
                 keywords = listOf("thumb", "arc", "radial", "one-handed", "quick", "menu", "corner"),
                 category = "Appearance",
