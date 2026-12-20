@@ -82,6 +82,7 @@
 
 - Seeking in WebDAV streams reuses the open connection instead of reconnecting on every seek.
 - Only the seekbar redraws as playback advances while player controls are shown, instead of the whole controls layout.
+- Library card thumbnails take a quarter of the memory, so more stay loaded instead of reloading while you scroll.
 - Fixed playback position reverting to an older checkpoint when returning from background playback and immediately closing the player with the X button.
 - Fixed a ~1-second delay before subtitle track checkboxes ticked when toggling subtitles in the Subtitles sheet.
 - Fixed PGS and VOBSUB bitmap subtitles appearing too high on cropped widescreen videos by matching image-subtitle resolution to the video frame.

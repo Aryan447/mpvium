@@ -95,7 +95,7 @@ class ThumbnailRepository(
       val deferred =
         async {
           try {
-            loadFromDisk(video)?.let { thumbnail ->
+            loadFromDisk(video, widthPx, heightPx)?.let { thumbnail ->
               memoryCache.put(key, thumbnail)
               _thumbnailReadyKeys.tryEmit(key)
               return@async thumbnail
@@ -107,15 +107,18 @@ class ThumbnailRepository(
 
             // Thumbnails come from MediaStore, which is the only thumbnail
             // source the library exposes now that FastThumbnails is gone.
-            val thumbnail = generateWithMediaStore(video, diskCacheDimension)
+            val generated = generateWithMediaStore(video, diskCacheDimension)
 
-            if (thumbnail == null) {
+            if (generated == null) {
               return@async null
             }
 
+            // Disk keeps the full 1024 px frame; memory keeps a copy sized
+            // for the requested card, the same size a disk hit decodes to.
+            val thumbnail = downscaleForMemory(generated, widthPx, heightPx)
             memoryCache.put(key, thumbnail)
             _thumbnailReadyKeys.tryEmit(key)
-            writeToDisk(video, thumbnail)
+            writeToDisk(video, generated)
 
             thumbnail
           } finally {
@@ -139,7 +142,7 @@ class ThumbnailRepository(
 
       val key = thumbnailKey(video, widthPx, heightPx)
       synchronized(memoryCache) { memoryCache.get(key) }?.let { return@withContext it }
-      loadFromDisk(video)?.let { thumbnail ->
+      loadFromDisk(video, widthPx, heightPx)?.let { thumbnail ->
         synchronized(memoryCache) { memoryCache.put(key, thumbnail) }
         return@withContext thumbnail
       }
@@ -319,15 +322,12 @@ class ThumbnailRepository(
     keys.forEach { _thumbnailReadyKeys.tryEmit(it) }
   }
 
-  private fun loadFromDisk(video: Video): Bitmap? {
+  private fun loadFromDisk(video: Video, widthPx: Int, heightPx: Int): Bitmap? {
     if (video.path.isNotBlank()) {
       val snapFile = resumeSnapshotFile(video.path)
       if (snapFile.exists()) {
         runCatching {
-          val options = BitmapFactory.Options().apply {
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-          }
-          BitmapFactory.decodeFile(snapFile.absolutePath, options)?.also {
+          decodeSampled(snapFile, widthPx, heightPx)?.also {
             snapFile.setLastModified(System.currentTimeMillis())
             return it
           }
@@ -337,14 +337,42 @@ class ThumbnailRepository(
     val diskFile = File(diskDir, keyToFileName(diskKey(video)))
     if (!diskFile.exists()) return null
     return runCatching {
-      val options =
-        BitmapFactory.Options().apply {
-          inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-      BitmapFactory.decodeFile(diskFile.absolutePath, options)?.also {
+      decodeSampled(diskFile, widthPx, heightPx)?.also {
         diskFile.setLastModified(System.currentTimeMillis())
       }
     }.getOrNull()
+  }
+
+  /**
+   * Decodes [file] at the largest power-of-two reduction that still covers
+   * [reqWidth] x [reqHeight]. Disk thumbnails are 1024 px wide, while a
+   * library card asks for ~480 px: decoding at full size held 4x the pixels
+   * in the memory cache for no visible gain.
+   */
+  private fun decodeSampled(file: File, reqWidth: Int, reqHeight: Int): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.absolutePath, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val options = BitmapFactory.Options().apply {
+      inPreferredConfig = Bitmap.Config.ARGB_8888
+      inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, reqWidth, reqHeight)
+    }
+    return BitmapFactory.decodeFile(file.absolutePath, options)
+  }
+
+  private fun downscaleForMemory(bitmap: Bitmap, reqWidth: Int, reqHeight: Int): Bitmap {
+    val sample = sampleSizeFor(bitmap.width, bitmap.height, reqWidth, reqHeight)
+    if (sample <= 1) return bitmap
+    return Bitmap.createScaledBitmap(bitmap, bitmap.width / sample, bitmap.height / sample, true)
+  }
+
+  private fun sampleSizeFor(width: Int, height: Int, reqWidth: Int, reqHeight: Int): Int {
+    if (reqWidth <= 0 || reqHeight <= 0) return 1
+    var sample = 1
+    while (width / (sample * 2) >= reqWidth && height / (sample * 2) >= reqHeight) {
+      sample *= 2
+    }
+    return sample
   }
 
   private fun writeToDisk(video: Video, bitmap: Bitmap) {
