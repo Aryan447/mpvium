@@ -8,7 +8,11 @@ import app.aryan447.mpvium.domain.streaming.model.LocalSeries
 import app.aryan447.mpvium.repository.wyzie.WyzieMediaMatcher
 import app.aryan447.mpvium.repository.wyzie.WyzieSearchRepository
 import app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -26,6 +30,7 @@ import java.net.URLEncoder
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 @Serializable
 data class CachedMediaMetadata(
@@ -117,6 +122,7 @@ class StreamingMetadataRepository(
     private const val CACHE_FILE_NAME = "streaming_metadata_cache_v3.json"
     private const val PREVIOUS_CACHE_FILE_NAME = "streaming_metadata_cache_v2.json"
     private const val LEGACY_CACHE_FILE_NAME = "streaming_metadata_cache_v1.json"
+    private const val PERSIST_DEBOUNCE_MS = 1_500L
 
     // Cache keys are indefinite: entries live until the underlying media is
     // deleted (pruned on rescan or evicted explicitly on delete). No TTL.
@@ -164,6 +170,25 @@ class StreamingMetadataRepository(
   private val cacheMutex = Mutex()
   private val persistMutex = Mutex()
   private var isCacheLoaded = false
+
+  // Automatic enrichment (a library scan resolving N titles) used to rewrite
+  // the whole JSON cache after every title: N full rewrites, O(N²) bytes.
+  // Those writes now coalesce into one per PERSIST_DEBOUNCE_MS window.
+  // User-driven edits (manual matches, overrides, clears) still persist
+  // immediately through persistCache().
+  private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+  private val persistScheduled = AtomicBoolean(false)
+
+  private fun schedulePersist() {
+    if (!persistScheduled.compareAndSet(false, true)) return
+    persistScope.launch {
+      delay(PERSIST_DEBOUNCE_MS)
+      // Clear before snapshotting: any change made after this point
+      // schedules another write, so nothing is left unpersisted.
+      persistScheduled.set(false)
+      persistCache()
+    }
+  }
 
   private suspend fun ensureCacheLoaded() {
     if (isCacheLoaded) return
@@ -424,7 +449,7 @@ class StreamingMetadataRepository(
 
         memoryCache[cacheKey] = mergedMetadata
         deleteReplacedArtwork(cached, mergedMetadata)
-        persistCache()
+        if (manualOverride) persistCache() else schedulePersist()
         return@withContext applyMetadataToSeries(series, mergedMetadata)
       } catch (e: Exception) {
         Log.w(TAG, "Error fetching metadata for series: ${series.title}", e)
@@ -601,7 +626,7 @@ class StreamingMetadataRepository(
       if (cachedEntry != null && fetchedTitles.isNotEmpty()) {
         val mergedTitles = cachedEntry.value.episodeTitles + fetchedTitles
         memoryCache[cachedEntry.key] = cachedEntry.value.copy(episodeTitles = mergedTitles)
-        persistCache()
+        schedulePersist()
       }
       matchedName
     }
@@ -723,7 +748,7 @@ class StreamingMetadataRepository(
             memoryCache.remove(legacyKey)
           }
           deleteReplacedArtwork(cached, mergedMetadata)
-          persistCache()
+          if (manualOverride) persistCache() else schedulePersist()
 
           return@withContext applyMetadataToMovie(movie, mergedMetadata)
         }
@@ -977,7 +1002,7 @@ class StreamingMetadataRepository(
       episodeRatings = newEpisodeRatings,
     )
     memoryCache[cacheKey] = updated
-    persistCache()
+    schedulePersist()
     return updated
   }
 
@@ -989,7 +1014,7 @@ class StreamingMetadataRepository(
     val newRating = wyzieRepository.getTmdbRating(tmdbId, isTv = false) ?: return cached
     val updated = cached.copy(rating = newRating)
     memoryCache[cacheKey] = updated
-    persistCache()
+    schedulePersist()
     return updated
   }
 
@@ -1020,7 +1045,7 @@ class StreamingMetadataRepository(
     val formatted = formatImageUrl(fetched, posterBase)
     if (cached != null) {
       memoryCache[cacheKey] = cached.copy(detailPosterUrl = formatted)
-      persistCache()
+      schedulePersist()
     }
     return formatted
   }
@@ -1049,7 +1074,7 @@ class StreamingMetadataRepository(
 
     if (cached != null) {
       memoryCache[cacheKey] = cached.copy(logoUrl = logo)
-      persistCache()
+      schedulePersist()
     }
     return logo
   }
