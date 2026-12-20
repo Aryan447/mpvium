@@ -35,20 +35,20 @@ import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassButtonContainerColor
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
 import app.aryan447.mpvium.ui.theme.glassChrome
-import app.aryan447.mpvium.ui.theme.glassHazeStyle
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.glassSheen
-import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import androidx.compose.foundation.isSystemInDarkTheme
-import dev.chrisbanes.haze.HazeState
+import app.aryan447.mpvium.ui.theme.GlassBackdrop
 
 /**
  * Material 3 Floating Button Bar for file/folder operations
  * Icon-only buttons in a floating pill-shaped surface
  *
- * Live blur (Step 5e): pass the screen's shared [hazeState]/[hazeStyle] (with
- * content marked via `glassBackdrop`) for true backdrop blur. When null
- * (default), the bar falls back to its private state = translucent frost,
- * so non-wired screens keep their existing look.
+ * Live glass: pass the screen's shared [backdrop]/[glassStyle] (with the
+ * content marked via `glassBackdropSource`) so the bar refracts what scrolls
+ * beneath it. When null (default), the bar uses its private backdrop, which
+ * has no source, so non-wired screens keep the translucent fallback fill.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -67,8 +67,8 @@ fun BrowserBottomBar(
   showAddToPlaylist: Boolean = true,
   onAddToSeriesClick: (() -> Unit)? = null,
   showAddToSeries: Boolean = true,
-  hazeState: HazeState? = null,
-  hazeStyle: GlassStyle? = null,
+  backdrop: GlassBackdrop? = null,
+  glassStyle: GlassStyle? = null,
 ) {
   AnimatedVisibility(
     visible = isSelectionMode,
@@ -78,21 +78,20 @@ fun BrowserBottomBar(
   ) {
     val isGlass = LocalGlass.current
     // Always remember the fallback so hooks stay unconditional; the shared
-    // screen state (when provided) takes precedence. Blur is removed: the
-    // style below only supplies the frost fill, never a blur lens.
-    val fallbackHaze = rememberGlassHazeState()
-    val fallbackStyle = glassHazeStyle(
+    // screen backdrop (when provided) takes precedence.
+    val fallbackBackdrop = rememberGlassBackdrop()
+    val fallbackStyle = glassSurfaceStyle(
       isDark = isSystemInDarkTheme(),
       kind = GlassKind.Bar,
     )
-    val effectiveHaze = hazeState ?: fallbackHaze
-    val effectiveStyle = hazeStyle ?: fallbackStyle
+    val effectiveBackdrop = backdrop ?: fallbackBackdrop
+    val effectiveStyle = glassStyle ?: fallbackStyle
     Surface(
       modifier = Modifier
         .windowInsetsPadding(WindowInsets.systemBars)
         .padding(horizontal = 20.dp, vertical = 8.dp)
         .glassChrome(
-          state = effectiveHaze,
+          state = effectiveBackdrop,
           style = effectiveStyle,
           shape = RoundedCornerShape(32.dp),
           enabled = isGlass,
@@ -100,8 +99,10 @@ fun BrowserBottomBar(
         ),
       shape = RoundedCornerShape(32.dp),
       color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
-      tonalElevation = 3.dp,
-      shadowElevation = 8.dp
+      // Glass draws its own soft shadow; an elevation shadow would show
+      // through the translucent pane as a dark smudge.
+      tonalElevation = if (isGlass) 0.dp else 3.dp,
+      shadowElevation = if (isGlass) 0.dp else 8.dp,
     ) {
       Row(
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),

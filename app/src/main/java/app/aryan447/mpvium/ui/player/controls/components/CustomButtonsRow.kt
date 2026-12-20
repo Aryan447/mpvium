@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.aryan447.mpvium.preferences.CustomScriptButton
+import app.aryan447.mpvium.ui.theme.playerGlass
 
 /**
  * Modern floating glass pill row for user-defined custom mpv / Lua script buttons.
@@ -45,6 +46,7 @@ fun CustomButtonsRow(
   modifier: Modifier = Modifier,
   surfaceColor: Color = Color(0x9916181D),
   borderStroke: BorderStroke = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+  glass: Boolean = false,
 ) {
   if (buttons.isEmpty()) return
 
@@ -61,6 +63,7 @@ fun CustomButtonsRow(
       Surface(
         modifier = Modifier
           .height(36.dp)
+          .playerGlass(RoundedCornerShape(18.dp), enabled = glass, tint = surfaceColor)
           .clip(RoundedCornerShape(18.dp))
           .combinedClickable(
             interactionSource = remember { MutableInteractionSource() },
@@ -79,8 +82,8 @@ fun CustomButtonsRow(
             } else null,
           ),
         shape = RoundedCornerShape(18.dp),
-        color = surfaceColor,
-        border = borderStroke,
+        color = if (glass) Color.Transparent else surfaceColor,
+        border = if (glass) null else borderStroke,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
       ) {

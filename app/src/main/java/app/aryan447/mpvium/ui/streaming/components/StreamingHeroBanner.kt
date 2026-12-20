@@ -124,7 +124,7 @@ fun StreamingHeroBanner(
       modifier = Modifier.fillMaxSize(),
     )
 
-    // Gradient Scrim overlays: in Glass theme, vignettes are replaced with clear liquid glass
+    // Gradient Scrim overlays: in Glass theme, vignettes are replaced with clear glass
     Box(
       modifier = Modifier
         .fillMaxSize()
