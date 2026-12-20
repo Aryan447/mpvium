@@ -26,6 +26,8 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
+private val ALBUM_EDITION_SUFFIX_REGEX = Regex("""\s*[\(\[][^\)\]]*(?:remaster|edition|deluxe|bonus|version|anniversary|expanded|reissue)[^\)\]]*[\)\]]""", RegexOption.IGNORE_CASE)
+
 /**
  * Rate limiter ensuring no more than 1 request per second to MusicBrainz API,
  * as required by MusicBrainz API usage guidelines.
@@ -429,7 +431,7 @@ class AudioArtworkStore(
 
   private fun cleanAlbumTitle(title: String): String {
     return title
-      .replace(Regex("""\s*[\(\[][^\)\]]*(?:remaster|edition|deluxe|bonus|version|anniversary|expanded|reissue)[^\)\]]*[\)\]]""", RegexOption.IGNORE_CASE), "")
+      .replace(ALBUM_EDITION_SUFFIX_REGEX, "")
       .trim()
   }
 

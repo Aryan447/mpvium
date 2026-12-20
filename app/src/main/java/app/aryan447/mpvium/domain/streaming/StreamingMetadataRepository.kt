@@ -32,6 +32,9 @@ import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
+// normalizeKey runs for every cache entry in the episode-title fallback scan.
+private val NON_ALPHANUMERIC_REGEX = Regex("""[^\p{L}\p{N}]""")
+
 @Serializable
 data class CachedMediaMetadata(
   val tmdbId: Int? = null,
@@ -134,7 +137,7 @@ class StreamingMetadataRepository(
     // key, making every show share one poster (and every movie, one match).
     fun normalizeKey(title: String): String =
       title.lowercase(java.util.Locale.ROOT)
-        .replace(Regex("""[^\p{L}\p{N}]"""), "")
+        .replace(NON_ALPHANUMERIC_REGEX, "")
         .trim()
 
     fun seriesKeyFor(seriesId: String): String = "$SERIES_KEY_PREFIX$seriesId"

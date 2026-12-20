@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 import kotlin.math.abs
 
+private val INITIALS_SEPARATOR_REGEX = Regex("[\\s_\\-–—·/\\\\]+")
+
 object AlbumPlaceholderUtils {
 
   /**
@@ -33,7 +35,7 @@ object AlbumPlaceholderUtils {
     val cleanTitle = title?.trim().orEmpty()
     if (cleanTitle.isNotBlank() && !cleanTitle.equals("Unknown Album", ignoreCase = true)) {
       val words = cleanTitle
-        .split(Regex("[\\s_\\-–—·/\\\\]+"))
+        .split(INITIALS_SEPARATOR_REGEX)
         .filter { it.isNotBlank() && it.any { char -> char.isLetterOrDigit() } }
       when {
         words.size >= 2 -> {
@@ -57,7 +59,7 @@ object AlbumPlaceholderUtils {
     val cleanArtist = artist?.trim().orEmpty()
     if (cleanArtist.isNotBlank() && !cleanArtist.equals("Unknown Artist", ignoreCase = true)) {
       val words = cleanArtist
-        .split(Regex("[\\s_\\-–—·/\\\\]+"))
+        .split(INITIALS_SEPARATOR_REGEX)
         .filter { it.isNotBlank() && it.any { char -> char.isLetterOrDigit() } }
       when {
         words.size >= 2 -> {

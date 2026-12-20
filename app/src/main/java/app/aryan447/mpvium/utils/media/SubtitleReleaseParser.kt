@@ -2,6 +2,9 @@ package app.aryan447.mpvium.utils.media
 
 import java.util.Locale
 
+private val DOT_UNDERSCORE_RUN_REGEX = Regex("""[._]+""")
+private val WHITESPACE_RUN_REGEX = Regex("""\s+""")
+
 /**
  * Structured, human-readable view of a subtitle release name.
  *
@@ -176,8 +179,8 @@ object SubtitleReleaseParser {
 
   private fun fallbackTitle(name: String): String =
     name.replace(BRACKET_GROUP, " ")
-      .replace(Regex("""[._]+"""), " ")
-      .replace(Regex("""\s+"""), " ")
+      .replace(DOT_UNDERSCORE_RUN_REGEX, " ")
+      .replace(WHITESPACE_RUN_REGEX, " ")
       .trim()
 
   private fun normalizeQuality(raw: String): String = when (raw.lowercase()) {
