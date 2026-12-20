@@ -45,6 +45,11 @@ class NetworkStreamingProxy private constructor() : NanoHTTPD("127.0.0.1", 0) {
       }
     }
 
+    // One client for every WebDAV range request: it keeps the connection
+    // pool (and the TLS session) warm across seeks instead of opening a new
+    // socket, dispatcher and handshake for each one.
+    private val rangeHttpClient: okhttp3.OkHttpClient by lazy { okhttp3.OkHttpClient() }
+
     fun stopInstance() {
       synchronized(this) {
         instance?.let { proxy ->
@@ -731,20 +736,11 @@ class NetworkStreamingProxy private constructor() : NanoHTTPD("127.0.0.1", 0) {
 
       Log.d(TAG, "WebDAV stream request - Protocol: $protocol, URL: $url")
 
-      // Use OkHttp directly to add Range header support
-      val okHttpClient = okhttp3.OkHttpClient.Builder()
-        .addInterceptor { chain ->
-          val request = chain.request().newBuilder()
-            .addHeader("Range", "bytes=$offset-")
-            .build()
-          chain.proceed(request)
-        }
-        .build()
-
-      // Build the request
+      // Build the request with a Range header for seeking
       val requestBuilder = okhttp3.Request.Builder()
         .url(url)
         .get()
+        .addHeader("Range", "bytes=$offset-")
 
       // Add auth if needed
       if (!streamInfo.connection.isAnonymous) {
@@ -753,7 +749,7 @@ class NetworkStreamingProxy private constructor() : NanoHTTPD("127.0.0.1", 0) {
       }
 
       val request = requestBuilder.build()
-      val response = okHttpClient.newCall(request).execute()
+      val response = rangeHttpClient.newCall(request).execute()
 
       if (!response.isSuccessful && response.code != 206) {
         response.close()

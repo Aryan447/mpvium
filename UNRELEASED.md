@@ -80,6 +80,7 @@
 
 ### Fixed
 
+- Seeking in WebDAV streams reuses the open connection instead of reconnecting on every seek.
 - Fixed playback position reverting to an older checkpoint when returning from background playback and immediately closing the player with the X button.
 - Fixed a ~1-second delay before subtitle track checkboxes ticked when toggling subtitles in the Subtitles sheet.
 - Fixed PGS and VOBSUB bitmap subtitles appearing too high on cropped widescreen videos by matching image-subtitle resolution to the video frame.
