@@ -36,6 +36,10 @@ class ThumbnailRepository(
   private val diskJpegQuality = 90
   // Bound for the on-disk thumbnail cache; oldest files evict first.
   private val maxDiskCacheBytes = 200L * 1024L * 1024L
+  // Running estimate of the disk cache size so a write doesn't have to list
+  // and stat every cached file. -1 = not measured yet. Guarded by the lock.
+  private val diskCacheLock = Any()
+  private var diskCacheBytes = -1L
   private val memoryCache: LruCache<String, Bitmap>
   private val diskDir: File = File(context.filesDir, "thumbnails").apply { mkdirs() }
   private val ongoingOperations = ConcurrentHashMap<String, Deferred<Bitmap?>>()
@@ -177,6 +181,7 @@ class ThumbnailRepository(
         diskDir.listFiles()?.forEach { it.delete() }
       }
     }
+    synchronized(diskCacheLock) { diskCacheBytes = -1L }
   }
 
   fun startFolderThumbnailGeneration(
@@ -305,11 +310,12 @@ class ThumbnailRepository(
     }
 
     runCatching {
+      val previousBytes = snapFile.length()
       FileOutputStream(snapFile).use { out ->
         scaled.compress(Bitmap.CompressFormat.JPEG, diskJpegQuality, out)
         out.flush()
       }
-      trimDiskCache()
+      onDiskCacheWrite(snapFile, previousBytes)
     }
     evictMemoryKeysForPath(path)
   }
@@ -378,23 +384,45 @@ class ThumbnailRepository(
   private fun writeToDisk(video: Video, bitmap: Bitmap) {
     val diskFile = File(diskDir, keyToFileName(diskKey(video)))
     runCatching {
+      val previousBytes = diskFile.length()
       FileOutputStream(diskFile).use { out ->
         bitmap.compress(Bitmap.CompressFormat.JPEG, diskJpegQuality, out)
         out.flush()
       }
-      trimDiskCache()
+      onDiskCacheWrite(diskFile, previousBytes)
     }
   }
 
-  private fun trimDiskCache() {
-    val files = diskDir.listFiles() ?: return
-    var totalBytes = files.sumOf { it.length() }
-    if (totalBytes <= maxDiskCacheBytes) return
-    files.sortedBy { it.lastModified() }.forEach { file ->
-      if (totalBytes <= maxDiskCacheBytes) return
-      val size = file.length()
-      if (file.delete()) totalBytes -= size
+  /**
+   * Updates the running size after [file] was (re)written and trims only
+   * when the estimate crosses the cap. Previously every write listed and
+   * stat'ed the whole directory, so generating thumbnails for a folder of
+   * N videos cost O(N²) filesystem calls.
+   */
+  private fun onDiskCacheWrite(file: File, previousBytes: Long) {
+    synchronized(diskCacheLock) {
+      if (diskCacheBytes < 0) {
+        diskCacheBytes = diskDir.listFiles()?.sumOf { it.length() } ?: 0L
+      } else {
+        diskCacheBytes += file.length() - previousBytes
+      }
+      if (diskCacheBytes > maxDiskCacheBytes) trimDiskCacheLocked()
     }
+  }
+
+  private fun trimDiskCacheLocked() {
+    val files = diskDir.listFiles() ?: return
+    // Re-measure: deletions elsewhere (resume snapshots) only ever make the
+    // estimate high, never low, so this is the only place it needs fixing.
+    var totalBytes = files.sumOf { it.length() }
+    if (totalBytes > maxDiskCacheBytes) {
+      for (file in files.sortedBy { it.lastModified() }) {
+        if (totalBytes <= maxDiskCacheBytes) break
+        val size = file.length()
+        if (file.delete()) totalBytes -= size
+      }
+    }
+    diskCacheBytes = totalBytes
   }
 
   private suspend fun rotateIfNeeded(
