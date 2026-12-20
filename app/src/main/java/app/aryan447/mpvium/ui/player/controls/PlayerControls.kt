@@ -1982,7 +1982,7 @@ fun PlayerControls(
       if (!isTv && thumbArcEnabled && !areControlsLocked && currentSheet == Sheets.None && currentPanel == Panels.None) {
         val thumbArcActions = remember(thumbArcActionsRaw) { gesturePreferences.parsedThumbArcActions() }
         val density = LocalDensity.current
-        val arcBottomClearance = remember(isModern, modernSeekbarOccupiedPx, classicSeekbarHeightPx, classicBottomRightHeightPx, tabletBottomOffset) {
+        val arcBottomClearance = remember(isOverlayLayout, modernSeekbarOccupiedPx, classicSeekbarHeightPx, classicBottomRightHeightPx, tabletBottomOffset) {
           if (isOverlayLayout) {
             val occupiedDp = with(density) { modernSeekbarOccupiedPx.toDp() }
             (occupiedDp + 52.dp).coerceAtLeast(108.dp)

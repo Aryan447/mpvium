@@ -77,6 +77,7 @@
 
 ### Fixed
 
+- Fixed the One-Handed Thumb Arc menu keeping its old height above the controls after switching between the Classic and Zen player layouts.
 - Seeking in WebDAV streams reuses the open connection instead of reconnecting on every seek.
 - Only the seekbar redraws as playback advances while player controls are shown, instead of the whole controls layout.
 - Fixed playback position reverting to an older checkpoint when returning from background playback and immediately closing the player with the X button.
