@@ -90,15 +90,14 @@ import app.aryan447.mpvium.ui.streaming.home.StreamingHomeScreen
 import app.aryan447.mpvium.ui.theme.DarkMode
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
-import app.aryan447.mpvium.ui.theme.glassBackdrop
+import app.aryan447.mpvium.ui.theme.glassBackdropSource
 import app.aryan447.mpvium.ui.theme.glassChrome
-import app.aryan447.mpvium.ui.theme.glassHazeStyle
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.glassShortNavigationBarItemColors
 import app.aryan447.mpvium.ui.theme.glassNavigationRailItemColors
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
-import app.aryan447.mpvium.ui.theme.glassRimBrush
 import app.aryan447.mpvium.ui.theme.glassRimColor
-import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import app.aryan447.mpvium.ui.browser.playlist.PlaylistScreen
@@ -207,8 +206,8 @@ object MainScreen : Screen {
       DarkMode.Light -> false
       DarkMode.System -> systemDark
     }
-    val glassHaze = rememberGlassHazeState()
-    val glassStyle = glassHazeStyle(isDark = isDark, kind = GlassKind.Bar)
+    val glassBackdrop = rememberGlassBackdrop()
+    val glassStyle = glassSurfaceStyle(isDark = isDark, kind = GlassKind.Bar)
     val audioRepository = koinInject<AudioRepository>()
     val hasAudio by audioRepository.hasAudio.collectAsState()
     LaunchedEffect(Unit) {
@@ -317,8 +316,7 @@ object MainScreen : Screen {
                 compactNavigationBar = compactNavigationBar,
                 maxPillWidth = maxPillWidth,
                 isGlass = isGlass,
-                isDark = isDark,
-                glassHaze = glassHaze,
+                glassBackdrop = glassBackdrop,
                 glassStyle = glassStyle,
                 onBarHeightChanged = { bottomBarHeightPx = it },
                 onSelectTab = ::selectTab,
@@ -336,8 +334,8 @@ object MainScreen : Screen {
             AnimatedVisibility(visible = !shouldHideBottomBar) {
               NavigationRail(
                 modifier = Modifier.glassChrome(
-                  state = glassHaze,
-                  style = glassHazeStyle(isDark = isDark, kind = GlassKind.Card),
+                  state = glassBackdrop,
+                  style = glassSurfaceStyle(isDark = isDark, kind = GlassKind.Card),
                   shape = RoundedCornerShape(24.dp),
                   enabled = isGlass,
                   rim = true,
@@ -376,7 +374,7 @@ object MainScreen : Screen {
               }
             }
           }
-          Box(modifier = Modifier.fillMaxSize().weight(1f).glassBackdrop(state = glassHaze, enabled = isGlass)) {
+          Box(modifier = Modifier.fillMaxSize().weight(1f).glassBackdropSource(state = glassBackdrop, enabled = isGlass)) {
             val fallbackBottomHeight = if (
               pillNavigationBar &&
               compactNavigationBar &&
@@ -500,8 +498,7 @@ private fun MainBottomBar(
   compactNavigationBar: Boolean,
   maxPillWidth: Dp,
   isGlass: Boolean,
-  isDark: Boolean,
-  glassHaze: dev.chrisbanes.haze.HazeState?,
+  glassBackdrop: app.aryan447.mpvium.ui.theme.GlassBackdrop?,
   glassStyle: app.aryan447.mpvium.ui.theme.GlassStyle?,
   onBarHeightChanged: (Int) -> Unit,
   onSelectTab: (Int) -> Unit,
@@ -528,12 +525,13 @@ private fun MainBottomBar(
           )
           .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
           .then(
-            if (glassHaze != null && glassStyle != null) {
+            if (glassBackdrop != null && glassStyle != null) {
               Modifier.glassChrome(
-                state = glassHaze,
+                state = glassBackdrop,
                 style = glassStyle,
-                shape = RoundedCornerShape(32.dp),
+                shape = CircleShape,
                 enabled = isGlass,
+                rim = true,
               )
             } else {
               Modifier
@@ -541,10 +539,12 @@ private fun MainBottomBar(
           ),
         shape = CircleShape,
         color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 6.dp,
-        shadowElevation = 8.dp,
+        // Glass draws its own rim and soft shadow; an elevation shadow would
+        // show through the translucent pane as a dark smudge.
+        tonalElevation = if (isGlass) 0.dp else 6.dp,
+        shadowElevation = if (isGlass) 0.dp else 8.dp,
         border = if (isGlass) {
-          BorderStroke(1.dp, glassRimBrush(isDark))
+          null
         } else {
           BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
         },
@@ -627,9 +627,9 @@ private fun MainBottomBar(
         .onSizeChanged { onBarHeightChanged(it.height) }
         .clip(classicShape)
         .then(
-          if (glassHaze != null && glassStyle != null) {
+          if (glassBackdrop != null && glassStyle != null) {
             Modifier.glassChrome(
-              state = glassHaze,
+              state = glassBackdrop,
               style = glassStyle,
               shape = classicShape,
               enabled = isGlass,
@@ -726,8 +726,7 @@ internal fun MainBottomBarPreviewLayout(
       compactNavigationBar = compactNavigationBar,
       maxPillWidth = maxPillWidth,
       isGlass = false,
-      isDark = false,
-      glassHaze = null,
+      glassBackdrop = null,
       glassStyle = null,
       onBarHeightChanged = {},
       onSelectTab = {},

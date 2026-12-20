@@ -34,7 +34,7 @@ import androidx.compose.ui.graphics.Color
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassChrome
-import app.aryan447.mpvium.ui.theme.glassHazeStyle
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -54,7 +54,7 @@ import app.aryan447.mpvium.ui.browser.playlist.PlaylistScreen
 import app.aryan447.mpvium.ui.browser.recentlyplayed.RecentlyPlayedScreen
 import app.aryan447.mpvium.ui.library.insights.InsightsScreen
 import app.aryan447.mpvium.ui.preferences.PreferencesScreen
-import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import kotlinx.serialization.Serializable
 
@@ -67,8 +67,8 @@ object MoreLibraryScreen : Screen {
     val backstack = LocalBackStack.current
     val navigationBarHeight = LocalNavigationBarHeight.current
     val isGlass = LocalGlass.current
-    val glassHaze = rememberGlassHazeState()
-    val glassStyle = glassHazeStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
+    val glassBackdrop = rememberGlassBackdrop()
+    val glassStyle = glassSurfaceStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
 
     Scaffold(
       containerColor = Color.Transparent,
@@ -82,7 +82,7 @@ object MoreLibraryScreen : Screen {
           },
           colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
           modifier = Modifier.glassChrome(
-            state = glassHaze,
+            state = glassBackdrop,
             style = glassStyle,
             shape = RoundedCornerShape(0.dp),
             enabled = isGlass,

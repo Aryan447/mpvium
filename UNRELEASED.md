@@ -57,6 +57,7 @@
 - Added Media3 pipe (`|`) URL parameter parsing for HTTP headers (`Cookie`, `Referer`, `Origin`, `User-Agent`) and ClearKey DRM (`drmScheme=clearkey&drmLicense=<KID>:<KEY>`), automatically routing pipe-parameter streams to Media3.
 - Added an in-player video quality selector button and resolution picker (Auto, 1080p, 720p, 540p, etc.) in Media3 controls for multi-quality `.m3u8` and `.mpd` streams.
 - Added **Show title logo in player** setting under Settings → Player (off by default) to replace the player title text with the show or movie's official logo.
+- The **Glass** theme's bottom navigation, side rail, and selection bar now bend, softly blur, and enrich the content scrolling behind them, with a bright rim light and soft shadow (Android 12+; edge refraction on Android 13+).
 
 ### Changed
 
