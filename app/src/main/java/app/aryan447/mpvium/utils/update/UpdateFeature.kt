@@ -80,6 +80,10 @@ data class Asset(
 class UpdateManager(
     private val context: Context
 ) {
+    private companion object {
+        const val PROGRESS_EMIT_STEP = 0.5f
+    }
+
     // Shares the app-wide connection pool and dispatcher; OkHttp's 10 s
     // default timeouts are kept as before.
     private val client: OkHttpClient = KoinJavaComponent.get<OkHttpClient>(OkHttpClient::class.java)
@@ -128,10 +132,10 @@ class UpdateManager(
 
     private suspend fun getLatestRelease(url: String): Release = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url).build()
-        val response = client.newCall(request).execute()
-        if (!response.isSuccessful) throw IOException("Unexpected code $response")
-
-        val responseBody = response.body?.string() ?: throw IOException("Empty body")
+        val responseBody = client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("Unexpected code $response")
+            response.body?.string() ?: throw IOException("Empty body")
+        }
         json.decodeFromString<Release>(responseBody)
     }
 
@@ -213,34 +217,42 @@ class UpdateManager(
 
     private fun downloadApk(url: String, destination: File): Flow<Float> = flow {
         val request = Request.Builder().url(url).build()
-        val response = client.newCall(request).execute()
-        if (!response.isSuccessful) throw IOException("Unexpected code $response")
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("Unexpected code $response")
 
-        val body = response.body ?: throw IOException("Empty body")
-        val contentLength = body.contentLength()
-        val inputStream = body.byteStream()
-        val outputStream = FileOutputStream(destination)
+            val body = response.body ?: throw IOException("Empty body")
+            val contentLength = body.contentLength()
+            body.byteStream().use { inputStream ->
+                FileOutputStream(destination).use { outputStream ->
+                    val buffer = ByteArray(64 * 1024)
+                    var bytesRead: Int
+                    var totalBytesRead: Long = 0
+                    // Emit only when the bar visibly moves (every 0.5 %), not
+                    // once per read: a 60 MB APK is thousands of reads.
+                    var lastEmitted = Float.NEGATIVE_INFINITY
 
-        try {
-            val buffer = ByteArray(8 * 1024)
-            var bytesRead: Int
-            var totalBytesRead: Long = 0
-
-            while (inputStream.read(buffer).also { bytesRead = it } != -1) {
-                outputStream.write(buffer, 0, bytesRead)
-                totalBytesRead += bytesRead
-                val progress = if (contentLength > 0) {
-                    (totalBytesRead.toFloat() / contentLength.toFloat()) * 100
-                } else {
-                    -1f
+                    while (inputStream.read(buffer).also { bytesRead = it } != -1) {
+                        outputStream.write(buffer, 0, bytesRead)
+                        totalBytesRead += bytesRead
+                        val progress = if (contentLength > 0) {
+                            (totalBytesRead.toFloat() / contentLength.toFloat()) * 100
+                        } else {
+                            -1f
+                        }
+                        if (progress < 0f) {
+                            if (lastEmitted != -1f) {
+                                lastEmitted = -1f
+                                emit(progress)
+                            }
+                        } else if (progress - lastEmitted >= PROGRESS_EMIT_STEP) {
+                            lastEmitted = progress
+                            emit(progress)
+                        }
+                    }
+                    outputStream.flush()
+                    emit(100f)
                 }
-                emit(progress)
             }
-            outputStream.flush()
-            emit(100f)
-        } finally {
-            inputStream.close()
-            outputStream.close()
         }
     }.flowOn(Dispatchers.IO)
 
