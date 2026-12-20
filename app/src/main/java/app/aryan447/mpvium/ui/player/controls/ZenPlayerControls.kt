@@ -696,6 +696,18 @@ private fun ZenSeekbarPill(
 ) {
   var isDragging by remember { mutableStateOf(false) }
   var dragPosition by remember { mutableFloatStateOf(position()) }
+  // Built outside the per-tick scope below: the position updates ~24 times a
+  // second, but the timer style and shape never change between ticks.
+  val labelSmall = MaterialTheme.typography.labelSmall
+  val timerStyle = remember(labelSmall) {
+    labelSmall.copy(
+      fontFamily = FontFamily.Monospace,
+      fontWeight = FontWeight.Medium,
+      fontSize = 11.sp,
+      color = Color.White.copy(alpha = 0.85f),
+    )
+  }
+  val timerShape = remember { RoundedCornerShape(4.dp) }
 
   PlayerControlBackdropSurface(
     modifier = modifier
@@ -734,27 +746,24 @@ private fun ZenSeekbarPill(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
+        // The labels only change once a second, so format them per whole
+        // second rather than on every position tick.
+        val leftSeconds = effectivePosition.toInt()
+        val leftText = remember(leftSeconds) { Utils.prettyTime(leftSeconds, false) }
         Text(
-          text = Utils.prettyTime(effectivePosition.toInt(), false),
-          style = MaterialTheme.typography.labelSmall.copy(
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
-            color = Color.White.copy(alpha = 0.85f),
-          ),
+          text = leftText,
+          style = timerStyle,
         )
 
-        val rightTimerValue = if (invertDuration) effectivePosition - duration else duration
+        val rightSeconds = (if (invertDuration) effectivePosition - duration else duration).toInt()
+        val rightText = remember(rightSeconds, invertDuration) {
+          Utils.prettyTime(rightSeconds, invertDuration)
+        }
         Text(
-          text = Utils.prettyTime(rightTimerValue.toInt(), invertDuration),
-          style = MaterialTheme.typography.labelSmall.copy(
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
-            color = Color.White.copy(alpha = 0.85f),
-          ),
+          text = rightText,
+          style = timerStyle,
           modifier = Modifier
-            .clip(RoundedCornerShape(4.dp))
+            .clip(timerShape)
             .clickable { onToggleInvertDuration() },
         )
       }
