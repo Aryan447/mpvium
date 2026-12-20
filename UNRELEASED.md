@@ -80,6 +80,7 @@
 
 ### Fixed
 
+- Fixed the movie **Resume** button on Home and Movie Detail showing the full runtime as time left, and episode progress bars in Series Detail looking almost empty.
 - Seeking in WebDAV streams reuses the open connection instead of reconnecting on every seek.
 - Only the seekbar redraws as playback advances while player controls are shown, instead of the whole controls layout.
 - Library card thumbnails take a quarter of the memory, so more stay loaded instead of reloading while you scroll.

@@ -464,7 +464,7 @@ data class MovieDetailScreen(
           currentMovie.video.duration > 0L
         val playLabel = remember(currentMovie, isResumable) {
           if (isResumable) {
-            val watchedMs = (currentMovie.video.duration * (currentMovie.progressPercentage / 100f)).toLong()
+            val watchedMs = (currentMovie.video.duration * currentMovie.progressPercentage.coerceIn(0f, 1f)).toLong()
             val remainingMin = ((currentMovie.video.duration - watchedMs) / 60_000L).coerceAtLeast(1L)
             "Resume · ${app.aryan447.mpvium.ui.streaming.components.formatRemainingDuration(remainingMin)} left"
           } else {

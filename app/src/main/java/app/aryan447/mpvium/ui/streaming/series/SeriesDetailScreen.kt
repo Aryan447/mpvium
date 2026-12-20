@@ -1649,7 +1649,7 @@ fun ImmersiveEpisodeCard(
 
       if (!episode.isWatched && episode.progressPercentage > 0f) {
         LinearProgressIndicator(
-          progress = { (episode.progressPercentage / 100f).coerceIn(0f, 1f) },
+          progress = { episode.progressPercentage.coerceIn(0f, 1f) },
           modifier = Modifier
             .fillMaxWidth()
             .height(3.dp)
