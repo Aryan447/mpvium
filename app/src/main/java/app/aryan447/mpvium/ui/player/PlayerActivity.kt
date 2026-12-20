@@ -1244,7 +1244,11 @@ class PlayerActivity :
     }
   }
 
-  fun switchPlaybackEngine(targetEngine: PlaybackEngine) {
+  fun switchPlaybackEngine(
+    targetEngine: PlaybackEngine,
+    startPositionMs: Long? = null,
+    startPaused: Boolean? = null,
+  ) {
     val useMedia3 = when (targetEngine) {
       PlaybackEngine.Media3 -> true
       PlaybackEngine.MPV -> false
@@ -1252,8 +1256,8 @@ class PlayerActivity :
     }
     if (useMedia3 == isMedia3Engine) return
 
-    val savedPosMs = (viewModel.pos ?: 0) * 1000L
-    val wasPaused = viewModel.paused ?: false
+    val savedPosMs = startPositionMs ?: ((viewModel.pos ?: 0) * 1000L)
+    val wasPaused = startPaused ?: (viewModel.paused ?: false)
 
     if (useMedia3) {
       val uri = currentRawUri ?: currentPlayableUri?.let { Uri.parse(it) } ?: return
@@ -2187,6 +2191,7 @@ class PlayerActivity :
     when (eventId) {
       MPV.mpvEvent.MPV_EVENT_FILE_LOADED -> {
         consecutivePlaybackErrors = 0
+        pendingHardwareDecodeCheck = true
         handleFileLoaded()
         player.syncSurfaceFrameRate()
         isReady = true
@@ -2198,12 +2203,60 @@ class PlayerActivity :
         if (!isReady) {
           isReady = true
         }
+        // First restart of a file: a frame has been decoded, so hwdec-current
+        // and the resume position are settled.
+        if (pendingHardwareDecodeCheck) {
+          pendingHardwareDecodeCheck = false
+          maybeHandOffHevcToMedia3()
+        }
       }
 
       MPV.mpvEvent.MPV_EVENT_END_FILE -> {
         handleEndFileEvent(data)
       }
     }
+  }
+
+  /** Set on each file load; consumed by the first PLAYBACK_RESTART. */
+  private var pendingHardwareDecodeCheck = false
+
+  /**
+   * Playback engine **Auto**: when the user wants hardware decoding but mpv
+   * fell back to software for an HEVC file, and Android reports a hardware
+   * HEVC decoder for it, continue the file on Media3 from the same position.
+   *
+   * MediaTek chips (e.g. Helio G99) decode HEVC in hardware through the
+   * platform codec stack, yet mpv's MediaCodec path can fail to engage them,
+   * which left HW and HW+ silently running on the CPU.
+   */
+  private fun maybeHandOffHevcToMedia3() {
+    if (isMedia3Engine || !mpvInitialized || player.isExiting) return
+    if (decoderPreferences.playbackEngine.get() != PlaybackEngine.Auto) return
+    if (viewModel.isAudioMode.value || isCurrentStreamYouTube) return
+    // The live value, so an in-player switch to SW is respected.
+    val requestedHwdec = MpvPlayer.mpv.getPropertyString("hwdec").orEmpty()
+    if (requestedHwdec.isBlank() || requestedHwdec == Decoder.SW.value) return
+    val codec = MpvPlayer.mpv.getPropertyString("current-tracks/video/codec").orEmpty()
+    if (!codec.equals("hevc", ignoreCase = true)) return
+    val hwdecCurrent = MpvPlayer.mpv.getPropertyString("hwdec-current").orEmpty()
+    if (hwdecCurrent.isNotBlank() && hwdecCurrent != "no") return
+
+    val width = MpvPlayer.mpv.getPropertyInt("video-params/w") ?: MpvPlayer.mpv.getPropertyInt("width") ?: 0
+    val height = MpvPlayer.mpv.getPropertyInt("video-params/h") ?: MpvPlayer.mpv.getPropertyInt("height") ?: 0
+    val tenBit = MpvPlayer.mpv.getPropertyString("video-params/pixelformat").orEmpty().contains("10")
+    val hardwareDecoder = app.aryan447.mpvium.utils.media.HardwareCodecSupport
+      .findHardwareHevcDecoder(width, height, tenBit)
+    Log.i(
+      TAG,
+      "HEVC hwdec check: hwdec=$requestedHwdec, hwdec-current=$hwdecCurrent, ${width}x$height, " +
+        "10bit=$tenBit, platform decoder=$hardwareDecoder",
+    )
+    if (hardwareDecoder == null) return
+
+    val positionMs = ((MpvPlayer.mpv.getPropertyDouble("time-pos") ?: 0.0) * 1000.0).toLong().coerceAtLeast(0L)
+    val paused = MpvPlayer.mpv.getPropertyBoolean("pause") ?: false
+    Toast.makeText(this, R.string.player_hevc_hardware_handoff, Toast.LENGTH_SHORT).show()
+    switchPlaybackEngine(PlaybackEngine.Media3, startPositionMs = positionMs, startPaused = paused)
   }
 
   private fun handleEndFileEvent(data: MPVNode?) {
