@@ -78,6 +78,37 @@ class SeriesDetector(
     private val PART_OR_EPISODE_TITLE_REGEX =
       Regex("""(?:cd|disc|disk|part|pt|episode|ep|e)?[\s._-]*\d{1,3}""", RegexOption.IGNORE_CASE)
 
+    // normalizeKey runs for every file and folder of a library scan, so its
+    // patterns are compiled once here instead of on every call.
+    private val VIDEO_EXTENSION_REGEX = Regex("""\.(?:mkv|mp4|avi|mov|wmv|flv|webm|m4v|mpg|mpeg)$""", RegexOption.IGNORE_CASE)
+    private val TELEGRAM_LINK_REGEX = Regex("""(?:https?://)?\bt\.me/[A-Za-z0-9_/+]+""", RegexOption.IGNORE_CASE)
+    private val CHANNEL_HANDLE_REGEX = Regex("""@[A-Za-z0-9_]{2,}""")
+    private val BRACKETED_REGEXES = listOf(
+      Regex("""%5B.*?%5D""", RegexOption.IGNORE_CASE),
+      Regex("""\[.*?]"""),
+      Regex("""\(.*?\)"""),
+      Regex("""【.*?】"""),
+      Regex("""（.*?）"""),
+      Regex("""\{.*?\}"""),
+    )
+    private val CRC32_REGEX = Regex("""\b[A-Fa-f0-9]{8}\b""")
+    private val RESOLUTION_REGEX = Regex("""\b\d{3,4}[pPiI]\b""")
+    private val K_RESOLUTION_REGEX = Regex("""\b[48][kK]\b""")
+    private val EPISODE_MARKER_REGEXES = listOf(
+      Regex("""[Ss]\d{1,2}[\s._-]*[Ee]\d{1,4}(?:(?:[\s._-]*[Ee]|\b[Xx]\b|-)\s*\d{1,4})*"""),
+      Regex("""\b\d{1,2}[xX]\d{1,4}\b"""),
+      Regex("""\b[Ee][Pp][\s._-]*\d{1,4}\b"""),
+      Regex("""\b[Ee]pisode[\s._-]*\d{1,4}\b""", RegexOption.IGNORE_CASE),
+      Regex("""(?:^|[\s._-])[Ee]\d{2,3}\b"""),
+      Regex("""[\s_]+-\s*\d{1,4}(?:[vV]\d+)?(?:\s*-\s*\d{1,4})?(?:[\s_]*-(?:[\s_]*.+)?)?"""),
+      Regex("""[\s_]+\d{1,4}(?:[vV]\d+)?(?:\s*-\s*\d{1,4})?\s*$"""),
+    )
+    private val DELIMITER_REGEX = Regex("""[._]""")
+    private val JAPANESE_SEASON_REGEX = Regex("""\w+\s+no\s+[Ss]hou""", RegexOption.IGNORE_CASE)
+    private val NON_ALPHANUMERIC_REGEX = Regex("""[^\p{L}\p{N}]""")
+    private val SHORT_NUMBER_REGEX = Regex("""\d{1,3}""")
+    private val DIGITS_ONLY_REGEX = Regex("""\d+""")
+
     /**
      * Normalizes a title or filename into a stable series identity key.
      * Collapses fansub tags ([SubsPlease], [1080p], CRC hashes, 【】, underscore separators)
@@ -86,47 +117,35 @@ class SeriesDetector(
     fun normalizeKey(title: String): String {
       var cleaned = title
       // Remove file extension if present
-      cleaned = cleaned.replace(Regex("""\.(?:mkv|mp4|avi|mov|wmv|flv|webm|m4v|mpg|mpeg)$""", RegexOption.IGNORE_CASE), "")
+      cleaned = cleaned.replace(VIDEO_EXTENSION_REGEX, "")
 
       // Strip Telegram links and @channel handles
       cleaned = cleaned
-        .replace(Regex("""(?:https?://)?\bt\.me/[A-Za-z0-9_/+]+""", RegexOption.IGNORE_CASE), " ")
-        .replace(Regex("""@[A-Za-z0-9_]{2,}"""), " ")
+        .replace(TELEGRAM_LINK_REGEX, " ")
+        .replace(CHANNEL_HANDLE_REGEX, " ")
 
       // Strip brackets and their contents (%5B..%5D, [...], (...), 【...】, （...）, {...})
-      cleaned = cleaned
-        .replace(Regex("""%5B.*?%5D""", RegexOption.IGNORE_CASE), " ")
-        .replace(Regex("""\[.*?]"""), " ")
-        .replace(Regex("""\(.*?\)"""), " ")
-        .replace(Regex("""【.*?】"""), " ")
-        .replace(Regex("""（.*?）"""), " ")
-        .replace(Regex("""\{.*?\}"""), " ")
+      for (regex in BRACKETED_REGEXES) cleaned = cleaned.replace(regex, " ")
 
       // Strip standalone CRC32 hashes (8-char hex)
-      cleaned = cleaned.replace(Regex("""\b[A-Fa-f0-9]{8}\b"""), " ")
+      cleaned = cleaned.replace(CRC32_REGEX, " ")
 
       // Strip standalone resolution numbers and quality tags
-      cleaned = cleaned.replace(Regex("""\b\d{3,4}[pPiI]\b"""), " ")
-      cleaned = cleaned.replace(Regex("""\b[48][kK]\b"""), " ")
+      cleaned = cleaned.replace(RESOLUTION_REGEX, " ")
+      cleaned = cleaned.replace(K_RESOLUTION_REGEX, " ")
 
       // Strip episode markers if raw filename was passed: S01E02, 1x02, EP01, E01, - 01
-      cleaned = cleaned.replace(Regex("""[Ss]\d{1,2}[\s._-]*[Ee]\d{1,4}(?:(?:[\s._-]*[Ee]|\b[Xx]\b|-)\s*\d{1,4})*"""), " ")
-      cleaned = cleaned.replace(Regex("""\b\d{1,2}[xX]\d{1,4}\b"""), " ")
-      cleaned = cleaned.replace(Regex("""\b[Ee][Pp][\s._-]*\d{1,4}\b"""), " ")
-      cleaned = cleaned.replace(Regex("""\b[Ee]pisode[\s._-]*\d{1,4}\b""", RegexOption.IGNORE_CASE), " ")
-      cleaned = cleaned.replace(Regex("""(?:^|[\s._-])[Ee]\d{2,3}\b"""), " ")
-      cleaned = cleaned.replace(Regex("""[\s_]+-\s*\d{1,4}(?:[vV]\d+)?(?:\s*-\s*\d{1,4})?(?:[\s_]*-(?:[\s_]*.+)?)?"""), " ")
-      cleaned = cleaned.replace(Regex("""[\s_]+\d{1,4}(?:[vV]\d+)?(?:\s*-\s*\d{1,4})?\s*$"""), " ")
+      for (regex in EPISODE_MARKER_REGEXES) cleaned = cleaned.replace(regex, " ")
 
       // Replace delimiters (dots, underscores) with space
-      cleaned = cleaned.replace(Regex("""[._]"""), " ")
+      cleaned = cleaned.replace(DELIMITER_REGEX, " ")
 
       // Remove Japanese season phrases if present
-      cleaned = cleaned.replace(Regex("""\w+\s+no\s+[Ss]hou""", RegexOption.IGNORE_CASE), " ")
+      cleaned = cleaned.replace(JAPANESE_SEASON_REGEX, " ")
 
       // Keep Unicode letters and digits
       return cleaned.lowercase(Locale.ROOT)
-        .replace(Regex("""[^\p{L}\p{N}]"""), "")
+        .replace(NON_ALPHANUMERIC_REGEX, "")
         .trim()
     }
   }
@@ -289,7 +308,7 @@ class SeriesDetector(
         // is an episode, not a one-file movie. "CD1"/"Part 1" stay movies.
         // Three digits max: "1917.mkv"/"2012.mkv" are film titles, not episodes.
         if (!isTvSeries && parentSeasonNum == null &&
-          parsed.title.matches(Regex("""\d{1,3}""")) &&
+          parsed.title.matches(SHORT_NUMBER_REGEX) &&
           (durationMs == 0L || durationMs < MAX_FALLBACK_EPISODE_DURATION_MS)
         ) {
           resolveFolderMedia(parentName)?.let { folder ->
@@ -673,7 +692,7 @@ class SeriesDetector(
     val title = parsed.title.ifBlank { trimmed }
     val key = normalizeKey(title)
     if (key.isBlank() || key in GENERIC_FOLDER_NAMES) return null
-    if (title.matches(Regex("""\d+"""))) return null
+    if (title.matches(DIGITS_ONLY_REGEX)) return null
     return parsed.copy(title = title)
   }
 
