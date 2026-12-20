@@ -49,6 +49,8 @@
 - Added an optional Support link in About that opens the website's support page.
 - Added four keyless subtitle sources — SubtitleCat, Moviesubtitles.org, Tvsubtitles, and MySubs — to online subtitle search, with a Keyless Sources filter in Settings → Subtitles.
 - Added a Stream Quality selector (Auto, Highest, Data Saver, 4K, 2K, 1080p, 720p, 480p, 240p, 144p) in the player menu for YouTube and network streams.
+- Zen player layout in Settings → Player controls → Layout Style (Modern, Zen, Classic) with floating frosted-glass pills, an expandable `...` single-line clean title pill, customizable action shortcuts with swipe/long-press alternate actions, seekbar style, and custom script buttons.
+- Player UI background option in Settings → Player controls → Appearance to choose between Glass, Blur, and None across Modern, Zen, and Classic layouts.
 - Automatically lift subtitles above the seekbar and playback controls when the player UI is visible and subtitles fall below the seekbar, with a toggle in Settings → Subtitles → Avoid seekbar overlap.
 - Added an optional Precise volume setting (on by default) under Player → Gestures so touch gestures can adjust volume in 1% steps while hardware volume buttons keep using system volume steps.
 - A unified slider to configure the player controls auto-hide delay, including a "Never" option to keep controls visible until manually toggled.
@@ -80,6 +82,9 @@
 
 ### Fixed
 
+- Fixed the One-Handed Thumb Arc menu keeping its old height above the controls after switching between the Classic and Zen player layouts.
+- Seeking in WebDAV streams reuses the open connection instead of reconnecting on every seek.
+- Only the seekbar redraws as playback advances while player controls are shown, instead of the whole controls layout.
 - Fixed playback position reverting to an older checkpoint when returning from background playback and immediately closing the player with the X button.
 - Fixed a ~1-second delay before subtitle track checkboxes ticked when toggling subtitles in the Subtitles sheet.
 - Fixed PGS and VOBSUB bitmap subtitles appearing too high on cropped widescreen videos by matching image-subtitle resolution to the video frame.

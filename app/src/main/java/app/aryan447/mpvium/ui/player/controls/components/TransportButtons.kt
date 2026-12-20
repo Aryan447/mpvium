@@ -41,9 +41,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.preferences.PlayerLayout
+import app.aryan447.mpvium.preferences.PlayerUiBackgroundStyle
 import app.aryan447.mpvium.ui.player.controls.ModernChrome
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerLayout
+import app.aryan447.mpvium.ui.player.controls.LocalPlayerUiBackgroundStyle
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 
@@ -71,6 +73,8 @@ fun PlayerTransportButton(
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
   val isModern = LocalPlayerLayout.current == PlayerLayout.MODERN
+  val useProgressiveBlur = !hideBackground && !isModern &&
+    LocalPlayerUiBackgroundStyle.current == PlayerUiBackgroundStyle.PROGRESSIVE_BLUR
   val interactionSource = remember { MutableInteractionSource() }
   val contentColor =
     when {
@@ -108,7 +112,7 @@ fun PlayerTransportButton(
     shape = CircleShape,
     color =
       when {
-        hideBackground || isModern -> Color.Transparent
+        hideBackground || isModern || useProgressiveBlur -> Color.Transparent
         else -> colors.controlFill
       },
     contentColor = contentColor,
@@ -116,24 +120,32 @@ fun PlayerTransportButton(
     shadowElevation = 0.dp,
     border =
       when {
-        hideBackground || isModern -> null
+        hideBackground || isModern || useProgressiveBlur -> null
         else -> BorderStroke(1.dp, colors.controlBorder)
       },
   ) {
-    Icon(
-      imageVector = icon,
-      contentDescription = contentDescription,
-      tint =
-        if (enabled) {
-          contentColor
-        } else {
-          contentColor.copy(alpha = 0.38f)
-        },
-      modifier =
-        Modifier
-          .fillMaxSize()
-          .padding(MaterialTheme.spacing.small),
-    )
+    PlayerControlBackdropSurface(
+      shape = CircleShape,
+      surfaceColor = colors.controlFill,
+      borderStroke = null,
+      style = if (useProgressiveBlur) PlayerUiBackgroundStyle.PROGRESSIVE_BLUR else PlayerUiBackgroundStyle.NONE,
+      modifier = Modifier.fillMaxSize(),
+    ) {
+      Icon(
+        imageVector = icon,
+        contentDescription = contentDescription,
+        tint =
+          if (enabled) {
+            contentColor
+          } else {
+            contentColor.copy(alpha = 0.38f)
+          },
+        modifier =
+          Modifier
+            .fillMaxSize()
+            .padding(MaterialTheme.spacing.small),
+      )
+    }
   }
 }
 
@@ -155,13 +167,15 @@ fun PlayerPillButton(
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
   val isModern = LocalPlayerLayout.current == PlayerLayout.MODERN
+  val useProgressiveBlur = !hideBackground && !isModern &&
+    LocalPlayerUiBackgroundStyle.current == PlayerUiBackgroundStyle.PROGRESSIVE_BLUR
   val interactionSource = remember { MutableInteractionSource() }
   Surface(
     shape = RoundedCornerShape(50),
     color =
       when {
         isModern -> Color.Transparent
-        hideBackground -> Color.Transparent
+        hideBackground || useProgressiveBlur -> Color.Transparent
         else -> colors.controlFill
       },
     contentColor =
@@ -175,7 +189,7 @@ fun PlayerPillButton(
     border =
       when {
         isModern -> null
-        hideBackground -> null
+        hideBackground || useProgressiveBlur -> null
         else -> BorderStroke(1.dp, colors.controlBorder)
       },
     modifier =
@@ -214,12 +228,20 @@ fun PlayerPillButton(
           },
         ),
     content = {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+      PlayerControlBackdropSurface(
+        shape = RoundedCornerShape(50),
+        surfaceColor = colors.controlFill,
+        borderStroke = null,
+        style = if (useProgressiveBlur) PlayerUiBackgroundStyle.PROGRESSIVE_BLUR else PlayerUiBackgroundStyle.NONE,
         modifier = Modifier.fillMaxHeight(),
-        content = content,
-      )
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.Center,
+          modifier = Modifier.fillMaxHeight(),
+          content = content,
+        )
+      }
     },
   )
 }
@@ -242,6 +264,8 @@ fun PlayerPlayPauseButton(
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
   val isModern = LocalPlayerLayout.current == PlayerLayout.MODERN
+  val useProgressiveBlur = !hideBackground &&
+    LocalPlayerUiBackgroundStyle.current == PlayerUiBackgroundStyle.PROGRESSIVE_BLUR
 
   Surface(
     modifier =
@@ -272,7 +296,7 @@ fun PlayerPlayPauseButton(
     shape = CircleShape,
     color =
       when {
-        hideBackground -> Color.Transparent
+        hideBackground || useProgressiveBlur -> Color.Transparent
         isModern -> ModernChrome.heroFill
         else -> colors.playPauseFill
       },
@@ -286,19 +310,27 @@ fun PlayerPlayPauseButton(
     shadowElevation = 0.dp,
     border =
       when {
-        hideBackground -> null
+        hideBackground || useProgressiveBlur -> null
         isModern -> BorderStroke(1.dp, Color.Black.copy(alpha = 0.10f))
         else -> BorderStroke(1.dp, colors.controlBorder)
       },
   ) {
-    Image(
-      painter = rememberAnimatedVectorPainter(icon, paused == false),
-      modifier =
-        Modifier
-          .fillMaxSize()
-          .padding(if (hideBackground) MaterialTheme.spacing.small else MaterialTheme.spacing.medium),
-      contentDescription = null,
-      colorFilter = ColorFilter.tint(LocalContentColor.current),
-    )
+    PlayerControlBackdropSurface(
+      shape = CircleShape,
+      surfaceColor = if (isModern) ModernChrome.heroFill else colors.playPauseFill,
+      borderStroke = null,
+      style = if (useProgressiveBlur) PlayerUiBackgroundStyle.PROGRESSIVE_BLUR else PlayerUiBackgroundStyle.NONE,
+      modifier = Modifier.fillMaxSize(),
+    ) {
+      Image(
+        painter = rememberAnimatedVectorPainter(icon, paused == false),
+        modifier =
+          Modifier
+            .fillMaxSize()
+            .padding(if (hideBackground) MaterialTheme.spacing.small else MaterialTheme.spacing.medium),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(LocalContentColor.current),
+      )
+    }
   }
 }

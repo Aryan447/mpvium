@@ -236,7 +236,8 @@ fun RenderPlayerButton(
 ) {
   val clickEvent = LocalPlayerButtonsClickEvent.current
   val colors = LocalPlayerColors.current
-  val isModern = LocalPlayerLayout.current == PlayerLayout.MODERN
+  val playerLayout = LocalPlayerLayout.current
+  val isModern = playerLayout == PlayerLayout.MODERN || playerLayout == PlayerLayout.ZEN
   val iconButtonSize = if (isModern) 20.dp else buttonSize
   when (button) {
     PlayerButton.BACK_ARROW -> {
@@ -916,4 +917,17 @@ fun RenderPlayerButton(
     PlayerButton.NONE -> { /* Do nothing */
     }
   }
+}
+
+/**
+ * Reads [position] (the playback position, polled ~24 times a second while
+ * the controls are shown) inside its own restart scope, so each tick only
+ * recomposes [content] instead of the whole controls layout around it.
+ */
+@Composable
+internal fun WithLivePosition(
+  position: () -> Float,
+  content: @Composable (position: Float) -> Unit,
+) {
+  content(position())
 }

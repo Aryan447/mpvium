@@ -52,6 +52,8 @@ object SubtitleReleaseParser {
   )
   private val BRACKET_PREFIX = Regex("""^\s*\[([^\]]{1,40})\]\s*""")
   private val BRACKET_GROUP = Regex("""\[[^\]]*]""")
+  private val DOT_UNDERSCORE_RUN = Regex("""[._]+""")
+  private val WHITESPACE_RUN = Regex("""\s+""")
   private val TRAILING_GROUP = Regex("""-([A-Za-z][A-Za-z0-9]{1,19})$""")
   private val TRAILING_LANGUAGE = Regex("""(?i)[._-]([a-z]{2,3})$""")
 
@@ -176,8 +178,8 @@ object SubtitleReleaseParser {
 
   private fun fallbackTitle(name: String): String =
     name.replace(BRACKET_GROUP, " ")
-      .replace(Regex("""[._]+"""), " ")
-      .replace(Regex("""\s+"""), " ")
+      .replace(DOT_UNDERSCORE_RUN, " ")
+      .replace(WHITESPACE_RUN, " ")
       .trim()
 
   private fun normalizeQuality(raw: String): String = when (raw.lowercase()) {

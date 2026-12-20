@@ -156,6 +156,11 @@ val LocalPlayerButtonsClickEvent = staticCompositionLocalOf { {} }
 @Suppress("CompositionLocalAllowlist")
 val LocalPlayerLayout = staticCompositionLocalOf { PlayerLayout.MODERN }
 
+@Suppress("CompositionLocalAllowlist")
+val LocalPlayerUiBackgroundStyle = staticCompositionLocalOf {
+  app.aryan447.mpvium.preferences.PlayerUiBackgroundStyle.SOLID
+}
+
 fun <T> playerControlsExitAnimationSpec(): FiniteAnimationSpec<T> =
   tween(
     durationMillis = 300,
@@ -186,8 +191,12 @@ fun PlayerControls(
   val appearancePreferences = koinInject<AppearancePreferences>()
   val playerLayout by appearancePreferences.playerLayout.collectAsState()
   val isModern = playerLayout == PlayerLayout.MODERN
+  val isZen = playerLayout == PlayerLayout.ZEN
+  val isOverlayLayout = isModern || isZen
   val showButtonsBackground by appearancePreferences.playerButtonsBackground.collectAsState()
-  val hideBackground = !showButtonsBackground
+  val uiBackgroundStyle by appearancePreferences.playerUiBackgroundStyle.collectAsState()
+  val showUiBackground = uiBackgroundStyle != app.aryan447.mpvium.preferences.PlayerUiBackgroundStyle.NONE
+  val hideBackground = !showButtonsBackground || !showUiBackground
   val amoledMode by appearancePreferences.amoledMode.collectAsState()
   val playerFullColors by appearancePreferences.playerFullColors.collectAsState()
   val playerPreferences = koinInject<PlayerPreferences>()
@@ -247,7 +256,11 @@ fun PlayerControls(
   }
   val seekText by viewModel.seekText.collectAsState()
   val currentChapterRaw by viewModel.currentChapterFlow.collectAsState()
-  val chapters by viewModel.chapters.collectAsState(persistentListOf())
+  val chapterList by viewModel.chapters.collectAsState(persistentListOf())
+  // Convert once per chapter change; the seekbars, sheets and TV strip all take
+  // an ImmutableList, and converting at each call site allocated a fresh copy
+  // for every one of them on every recomposition.
+  val chapters = remember(chapterList) { chapterList.toImmutableList() }
   val currentChapter = remember(currentChapterRaw, chapters, controlsShown) {
     if (currentChapterRaw != null && currentChapterRaw!! >= 0) {
       currentChapterRaw
@@ -381,13 +394,14 @@ fun PlayerControls(
   val darkRoomComfort by playerPreferences.darkRoomComfort.collectAsState()
 
   CompositionLocalProvider(
-    LocalPlayerColors provides playerColorsFor(playerFullColors, modern = isModern, darkRoomComfort = darkRoomComfort),
+    LocalPlayerColors provides playerColorsFor(playerFullColors, modern = isOverlayLayout, darkRoomComfort = darkRoomComfort),
     LocalPlayerLayout provides playerLayout,
+    LocalPlayerUiBackgroundStyle provides uiBackgroundStyle,
     LocalRippleConfiguration provides playerRippleConfiguration,
     LocalPlayerButtonsClickEvent provides { resetControlsTimestamp = System.currentTimeMillis() },
     LocalContentColor provides Color.White,
   ) {
-    val layoutDirection = if (isModern) {
+    val layoutDirection = if (isOverlayLayout) {
       LocalLayoutDirection.current
     } else {
       LayoutDirection.Ltr
@@ -420,7 +434,7 @@ fun PlayerControls(
       var classicBottomRightHeightPx by remember { mutableIntStateOf(0) }
 
       Box(modifier = modifier.fillMaxSize()) {
-        if (isModern) {
+        if (isOverlayLayout) {
           Box(
             modifier = Modifier
               .fillMaxSize()
@@ -471,7 +485,7 @@ fun PlayerControls(
               containerHeightPx = size.height
             }
             .then(
-              if (!isModern) {
+              if (!isOverlayLayout) {
                 Modifier.background(
                   Brush.verticalGradient(
                     Pair(0f, Color.Black),
@@ -716,13 +730,14 @@ fun PlayerControls(
 
         val holdForMultipleSpeed by playerPreferences.holdForMultipleSpeed.collectAsState()
         val playerUpdate by viewModel.playerUpdate.collectAsState()
-        val livePos by viewModel.precisePosition.collectAsState()
+        // Hold the State, not its value: the position ticks ~24 Hz while the
+        // controls are shown, and reading it here would recompose this whole
+        // layout on every tick. Only the seekbars read it (WithLivePosition).
+        val livePosState = viewModel.precisePosition.collectAsState()
 
         val isSwipeSeeking = playerUpdate is PlayerUpdates.HorizontalSeek
-        val seekbarPosition = if (playerUpdate is PlayerUpdates.HorizontalSeek) {
-          (playerUpdate as PlayerUpdates.HorizontalSeek).position ?: livePos
-        } else {
-          livePos
+        val seekbarPosition: () -> Float = {
+          (playerUpdate as? PlayerUpdates.HorizontalSeek)?.position ?: livePosState.value
         }
         val aspectRatio by viewModel.videoAspect.collectAsState()
         val currentAspectRatio by viewModel.currentAspectRatio.collectAsState()
@@ -986,7 +1001,7 @@ fun PlayerControls(
           )
         }
 
-        if (isModern) {
+        if (isOverlayLayout) {
           val modernActionControlsState by appearancePreferences.modernActionControls.collectAsState()
           val modernActionButtons = remember(modernActionControlsState) {
             appearancePreferences.parseButtons(modernActionControlsState, mutableSetOf())
@@ -1001,7 +1016,7 @@ fun PlayerControls(
             onOpenSheet = onOpenSheet,
             onOpenPanel = onOpenPanel,
             activity = activity,
-            controlsShown = if (isModern) controlsShown else (controlsShown && !areSlidersShown),
+            controlsShown = controlsShown,
             areControlsLocked = areControlsLocked,
             isSeeking = isSeeking,
             onSeekingChanged = { isSeeking = it },
@@ -1010,7 +1025,7 @@ fun PlayerControls(
             position = seekbarPosition,
             duration = if (preciseDuration > 0) preciseDuration else duration?.toFloat() ?: 0f,
             isSwipeSeeking = isSwipeSeeking,
-            chapters = chapters.toImmutableList(),
+            chapters = chapters,
             currentChapter = currentChapter,
             cacheRanges = cacheRanges.toImmutableList(),
             forwardCacheDuration = forwardCacheDuration,
@@ -1029,6 +1044,7 @@ fun PlayerControls(
             topLeftButtons = modernTopLeftButtons,
             amoledMode = amoledMode,
             showButtonsBackground = showButtonsBackground,
+            showUiBackground = showUiBackground,
             showSystemStatusBar = showSystemStatusBar,
             showSystemNavigationBar = showSystemNavigationBar,
             tabletBottomOffset = tabletBottomOffset,
@@ -1043,12 +1059,56 @@ fun PlayerControls(
             onSeekbarOccupiedHeightChanged = { modernSeekbarOccupiedPx = it },
             modifier = Modifier.fillMaxSize(),
           )
+        } else if (isZen) {
+          val zenActionControlsState by appearancePreferences.zenActionControls.collectAsState()
+          val zenActionButtons = remember(zenActionControlsState) {
+            appearancePreferences.parseButtons(zenActionControlsState, mutableSetOf())
+          }
+          ZenPlayerControls(
+            viewModel = viewModel,
+            onBackPress = onBackPress,
+            onOpenSheet = onOpenSheet,
+            onOpenPanel = onOpenPanel,
+            activity = activity,
+            controlsShown = controlsShown,
+            areControlsLocked = areControlsLocked,
+            isSeeking = isSeeking,
+            onSeekingChanged = { isSeeking = it },
+            resetControlsTimestamp = { resetControlsTimestamp = System.currentTimeMillis() },
+            paused = paused == true,
+            position = seekbarPosition,
+            duration = if (preciseDuration > 0) preciseDuration else duration?.toFloat() ?: 0f,
+            chapters = chapters,
+            currentChapter = currentChapter,
+            cacheRanges = cacheRanges.toImmutableList(),
+            invertDuration = invertDuration,
+            onToggleInvertDuration = {
+              resetControlsTimestamp = System.currentTimeMillis()
+              playerPreferences.invertDuration.set(!invertDuration)
+            },
+            mediaTitle = lookupRaw,
+            tmdbEpisodeTitle = tmdbEpisodeTitle,
+            showEpisodeHeader = showEpisodeHeader,
+            actionButtons = zenActionButtons,
+            amoledMode = amoledMode,
+            playerFullColors = playerFullColors,
+            showUiBackground = showUiBackground,
+            showSystemStatusBar = showSystemStatusBar,
+            tabletBottomOffset = tabletBottomOffset,
+            isSpeedNonOne = isSpeedNonOne,
+            playbackSpeed = playbackSpeed ?: 1f,
+            currentZoom = currentZoom,
+            aspect = aspect,
+            decoder = decoder,
+            customButtons = customButtons,
+            modifier = Modifier.fillMaxSize(),
+          )
         }
 
         val showLoadingCircle by playerPreferences.showLoadingCircle.collectAsState()
 
         AnimatedVisibility(
-          visible = (pausedForCache == true && showLoadingCircle) || (controlsShown && !areControlsLocked && !isModern),
+          visible = (pausedForCache == true && showLoadingCircle) || (controlsShown && !areControlsLocked && !isOverlayLayout),
           enter = fadeIn(playerControlsEnterAnimationSpec()),
           exit = fadeOut(playerControlsExitAnimationSpec()),
           modifier =
@@ -1132,7 +1192,7 @@ fun PlayerControls(
         val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
 
         AnimatedVisibility(
-          visible = controlsShown && !areControlsLocked && !isModern,
+          visible = controlsShown && !areControlsLocked && !isOverlayLayout,
           enter =
             if (!reduceMotion) {
               slideInVertically(playerControlsEnterAnimationSpec()) { it } +
@@ -1177,8 +1237,9 @@ fun PlayerControls(
           val seekbarStyle by appearancePreferences.seekbarStyle.collectAsState()
           var wasPlayerAlreadyPaused by remember { mutableStateOf(false) }
 
+          WithLivePosition(seekbarPosition) { livePosition ->
           SeekbarWithTimers(
-            position = seekbarPosition,
+            position = livePosition,
             isExternalSeeking = isSwipeSeeking,
             duration = if (preciseDuration > 0) preciseDuration else duration?.toFloat() ?: 0f,
             onValueChange = {
@@ -1227,7 +1288,7 @@ fun PlayerControls(
             playbackSpeed = playbackSpeed ?: 1f,
             durationTimerOnCLick = cycleDurationTimerMode,
             positionTimerOnClick = {},
-            chapters = chapters.toImmutableList(),
+            chapters = chapters,
             paused = paused ?: false,
             seekbarStyle = seekbarStyle,
             loopStart = abLoopA?.toFloat(),
@@ -1236,10 +1297,11 @@ fun PlayerControls(
             forwardCacheDuration = forwardCacheDuration,
             isLeanSeekCacheEnabled = leanSeekCache,
           )
+          }
         }
 
         AnimatedVisibility(
-          visible = controlsShown && !areControlsLocked && !isModern,
+          visible = controlsShown && !areControlsLocked && !isOverlayLayout,
           enter =
             if (!reduceMotion) {
               slideInHorizontally(playerControlsEnterAnimationSpec()) { -it } +
@@ -1310,7 +1372,7 @@ fun PlayerControls(
         }
 
         AnimatedVisibility(
-          visible = controlsShown && !areControlsLocked && !isPortrait && !isModern,
+          visible = controlsShown && !areControlsLocked && !isPortrait && !isOverlayLayout,
           enter =
             if (!reduceMotion) {
               slideInHorizontally(playerControlsEnterAnimationSpec()) { it } +
@@ -1598,7 +1660,7 @@ fun PlayerControls(
           modifier =
             Modifier
               .then(
-                if (showSystemStatusBar && (isPortrait || isModern)) {
+                if (showSystemStatusBar && (isPortrait || isOverlayLayout)) {
                   Modifier.windowInsetsPadding(WindowInsets.statusBars)
                 } else {
                   Modifier
@@ -1609,7 +1671,7 @@ fun PlayerControls(
                 // so the chips never sit on the title pill or buttons.
                 if (isPortrait) {
                   top.linkTo(parent.top, 96.dp)
-                } else if (isModern) {
+                } else if (isOverlayLayout) {
                   top.linkTo(parent.top, if (showSystemStatusBar) 76.dp else 68.dp)
                 } else {
                   top.linkTo(topRightControls.bottom, 12.dp)
@@ -1658,7 +1720,7 @@ fun PlayerControls(
           modifier =
             Modifier
               .then(
-                if (showSystemStatusBar && smartSkip == null && (isPortrait || isModern)) {
+                if (showSystemStatusBar && smartSkip == null && (isPortrait || isOverlayLayout)) {
                   Modifier.windowInsetsPadding(WindowInsets.statusBars)
                 } else {
                   Modifier
@@ -1669,7 +1731,7 @@ fun PlayerControls(
                   top.linkTo(introSkipButton.bottom, 8.dp)
                 } else if (isPortrait) {
                   top.linkTo(parent.top, 96.dp)
-                } else if (isModern) {
+                } else if (isOverlayLayout) {
                   top.linkTo(parent.top, if (showSystemStatusBar) 76.dp else 68.dp)
                 } else {
                   top.linkTo(topRightControls.bottom, 12.dp)
@@ -1703,7 +1765,7 @@ fun PlayerControls(
         }
 
         AnimatedVisibility(
-          visible = !isModern && !areControlsLocked && !areSlidersShown && (controlsShown || nextEpisodePrompt != null),
+          visible = !isOverlayLayout && !areControlsLocked && !areSlidersShown && (controlsShown || nextEpisodePrompt != null),
           enter =
             if (!reduceMotion) {
               slideInHorizontally(playerControlsEnterAnimationSpec()) { it } +
@@ -1801,7 +1863,7 @@ fun PlayerControls(
         }
 
         AnimatedVisibility(
-          visible = controlsShown && !areControlsLocked && !isPortrait && !areSlidersShown && !isModern,
+          visible = controlsShown && !areControlsLocked && !isPortrait && !areSlidersShown && !isOverlayLayout,
           enter =
             if (!reduceMotion) {
               slideInHorizontally(playerControlsEnterAnimationSpec()) { -it } +
@@ -1857,7 +1919,7 @@ fun PlayerControls(
 
         if (customButtons.isNotEmpty()) {
           AnimatedVisibility(
-            visible = controlsShown && !areControlsLocked && !areSlidersShown && !isModern,
+            visible = controlsShown && !areControlsLocked && !areSlidersShown && !isOverlayLayout,
             enter = fadeIn(playerControlsEnterAnimationSpec()),
             exit = fadeOut(playerControlsExitAnimationSpec()),
             modifier =
@@ -1905,7 +1967,7 @@ fun PlayerControls(
         ) {
           val selectedChapterIdx = tvChapterStripIndex ?: 0
           TvChapterPreviewStrip(
-            chapters = chapters.toImmutableList(),
+            chapters = chapters,
             selectedIndex = selectedChapterIdx,
             currentChapterIndex = currentChapter,
             onSelectChapter = { idx ->
@@ -1920,8 +1982,8 @@ fun PlayerControls(
       if (!isTv && thumbArcEnabled && !areControlsLocked && currentSheet == Sheets.None && currentPanel == Panels.None) {
         val thumbArcActions = remember(thumbArcActionsRaw) { gesturePreferences.parsedThumbArcActions() }
         val density = LocalDensity.current
-        val arcBottomClearance = remember(isModern, modernSeekbarOccupiedPx, classicSeekbarHeightPx, classicBottomRightHeightPx, tabletBottomOffset) {
-          if (isModern) {
+        val arcBottomClearance = remember(isOverlayLayout, modernSeekbarOccupiedPx, classicSeekbarHeightPx, classicBottomRightHeightPx, tabletBottomOffset) {
+          if (isOverlayLayout) {
             val occupiedDp = with(density) { modernSeekbarOccupiedPx.toDp() }
             (occupiedDp + 52.dp).coerceAtLeast(108.dp)
           } else {
@@ -1977,7 +2039,7 @@ fun PlayerControls(
       onAddAudio = viewModel::addAudio,
       onSelectAudio = { viewModel.selectAudioTrack(it.id) },
       chapter = chapters.getOrNull(currentChapter ?: 0),
-      chapters = chapters.toImmutableList(),
+      chapters = chapters,
       onSeekToChapter = {
         viewModel.selectChapter(it)
         viewModel.unpause()

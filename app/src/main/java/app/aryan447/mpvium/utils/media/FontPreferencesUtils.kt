@@ -11,6 +11,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
+private val FONT_FILE_REGEX = ".*\\.[ot]tf$".toRegex()
+
 /** Copies font files from the selected directory to the app's internal storage. */
 @SuppressLint("UseKtx")
 fun copyFontsFromDirectory(
@@ -31,7 +33,7 @@ fun copyFontsFromDirectory(
       fileManager.listFiles(sourceDir).forEach { file ->
         if (fileManager.isFile(file)) {
           val fileName = fileManager.getName(file)
-          if (fileName.lowercase().matches(".*\\.[ot]tf$".toRegex())) {
+          if (fileName.lowercase().matches(FONT_FILE_REGEX)) {
             val inputStream = fileManager.getInputStream(file) ?: return@forEach
             val outputFile = File(destinationPath, fileName)
             outputFile.outputStream().use { outputStream ->
