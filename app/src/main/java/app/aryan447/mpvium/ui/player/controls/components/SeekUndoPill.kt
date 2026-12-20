@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
+import app.aryan447.mpvium.ui.theme.playerGlass
 import app.aryan447.mpvium.ui.theme.spacing
 import java.util.Locale
 import kotlin.math.abs
@@ -50,6 +52,7 @@ fun SeekUndoPill(
   containerColor: Color = Color.Unspecified,
   contentColor: Color = Color.Unspecified,
   borderStroke: BorderStroke? = null,
+  glass: Boolean = false,
 ) {
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
@@ -59,8 +62,10 @@ fun SeekUndoPill(
   val resolvedContainerColor = containerColor.takeOrElse { colors.chipFill }
   val resolvedContentColor = contentColor.takeOrElse { colors.chipContent }
   val resolvedIconColor = contentColor.takeOrElse { colors.chipIconContent }
+  val glassShape = (shape as? CornerBasedShape)?.takeIf { glass }
   val resolvedBorder = when {
     isFocused -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+    glassShape != null -> null
     borderStroke != null -> borderStroke
     else -> BorderStroke(1.dp, colors.controlBorder)
   }
@@ -73,12 +78,23 @@ fun SeekUndoPill(
     interactionSource = interactionSource,
     modifier = modifier
       .then(if (height != Dp.Unspecified) Modifier.height(height) else Modifier)
+      .then(
+        if (glassShape != null) {
+          Modifier.playerGlass(glassShape, enabled = true, tint = resolvedContainerColor)
+        } else {
+          Modifier
+        },
+      )
       .clip(shape),
     shape = shape,
-    color = resolvedContainerColor,
+    color = if (glassShape != null) Color.Transparent else resolvedContainerColor,
     contentColor = resolvedContentColor,
-    tonalElevation = 4.dp,
-    shadowElevation = if (isFocused) 6.dp else 2.dp,
+    tonalElevation = if (glassShape != null) 0.dp else 4.dp,
+    shadowElevation = when {
+      glassShape != null -> 0.dp
+      isFocused -> 6.dp
+      else -> 2.dp
+    },
     border = resolvedBorder,
   ) {
     Row(
