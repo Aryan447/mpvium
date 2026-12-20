@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import app.aryan447.mpvium.domain.media.model.Video
 import app.aryan447.mpvium.utils.media.MediaInfoOps
+import app.aryan447.mpvium.utils.toLowerHex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -252,7 +253,7 @@ class ThumbnailRepository(
   private fun keyToFileName(key: String): String {
     val md = MessageDigest.getInstance("MD5")
     val digest = md.digest(key.toByteArray())
-    val hex = digest.joinToString("") { b -> "%02x".format(b) }
+    val hex = digest.toLowerHex()
     return "$hex.jpg"
   }
 
@@ -571,6 +572,6 @@ class ThumbnailRepository(
       md.update(v.dateModified.toString().toByteArray())
       md.update(";".toByteArray())
     }
-    return md.digest().joinToString("") { b -> "%02x".format(b) }
+    return md.digest().toLowerHex()
   }
 }

@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import android.util.LruCache
+import app.aryan447.mpvium.utils.toLowerHex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -70,7 +71,7 @@ class StreamingArtworkStore(
 
   private fun hash(value: String): String {
     val digest = MessageDigest.getInstance("MD5").digest(value.toByteArray())
-    return digest.joinToString("") { "%02x".format(it) }
+    return digest.toLowerHex()
   }
 
   private fun diskFile(url: String) = File(diskDir, diskFileName(url))

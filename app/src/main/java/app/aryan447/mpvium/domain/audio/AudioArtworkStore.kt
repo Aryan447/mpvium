@@ -9,6 +9,7 @@ import android.util.Log
 import android.util.LruCache
 import app.aryan447.mpvium.domain.media.model.LocalAlbum
 import app.aryan447.mpvium.domain.media.model.LocalAudioTrack
+import app.aryan447.mpvium.utils.toLowerHex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -88,7 +89,7 @@ class AudioArtworkStore(
 
   private fun hash(value: String): String {
     val digest = MessageDigest.getInstance("MD5").digest(value.toByteArray())
-    return digest.joinToString("") { "%02x".format(it) }
+    return digest.toLowerHex()
   }
 
   private fun diskFile(albumKey: String): File = File(diskDir, diskFileName(albumKey))
