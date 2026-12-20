@@ -782,6 +782,17 @@ private fun GridContent(
   onFolderClick: (VideoFolder) -> Unit,
   onFolderLongClick: (VideoFolder) -> Unit,
 ) {
+  // Resolved once per data change instead of per item: a linear search per
+  // row made composing the whole list O(folders²).
+  val recentlyPlayedParent = remember(recentlyPlayedFilePath) {
+    recentlyPlayedFilePath?.let { File(it).parent }
+  }
+  val newCountByBucket = remember(foldersWithNewCount) {
+    // First entry wins, matching the old find {} lookup.
+    HashMap<String, Int>(foldersWithNewCount.size).apply {
+      for (entry in foldersWithNewCount) putIfAbsent(entry.folder.bucketId, entry.newVideoCount)
+    }
+  }
   Box(modifier = Modifier.fillMaxSize()) {
     LazyVerticalGrid(
       columns = GridCells.Fixed(folderGridColumns),
@@ -797,14 +808,8 @@ private fun GridContent(
     ) {
       items(folders.size) { index ->
         val folder = folders[index]
-        val isRecentlyPlayed = recentlyPlayedFilePath?.let { filePath ->
-          val file = File(filePath)
-          file.parent == folder.path
-        } ?: false
-
-        val newCount = foldersWithNewCount
-          .find { it.folder.bucketId == folder.bucketId }
-          ?.newVideoCount ?: 0
+        val isRecentlyPlayed = recentlyPlayedParent != null && recentlyPlayedParent == folder.path
+        val newCount = newCountByBucket[folder.bucketId] ?: 0
 
         FolderCard(
           folder = folder,
@@ -858,6 +863,17 @@ private fun ListContent(
 ) {
   val browserPreferences = koinInject<BrowserPreferences>()
   val compactFolders by browserPreferences.compactFolders.collectAsState()
+  // Resolved once per data change instead of per item: a linear search per
+  // row made composing the whole list O(folders²).
+  val recentlyPlayedParent = remember(recentlyPlayedFilePath) {
+    recentlyPlayedFilePath?.let { File(it).parent }
+  }
+  val newCountByBucket = remember(foldersWithNewCount) {
+    // First entry wins, matching the old find {} lookup.
+    HashMap<String, Int>(foldersWithNewCount.size).apply {
+      for (entry in foldersWithNewCount) putIfAbsent(entry.folder.bucketId, entry.newVideoCount)
+    }
+  }
   Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
       state = listState,
@@ -870,14 +886,8 @@ private fun ListContent(
       verticalArrangement = Arrangement.spacedBy(if (compactFolders) 2.dp else 6.dp),
     ) {
       items(folders) { folder ->
-        val isRecentlyPlayed = recentlyPlayedFilePath?.let { filePath ->
-          val file = File(filePath)
-          file.parent == folder.path
-        } ?: false
-
-        val newCount = foldersWithNewCount
-          .find { it.folder.bucketId == folder.bucketId }
-          ?.newVideoCount ?: 0
+        val isRecentlyPlayed = recentlyPlayedParent != null && recentlyPlayedParent == folder.path
+        val newCount = newCountByBucket[folder.bucketId] ?: 0
 
         FolderCard(
           folder = folder,
