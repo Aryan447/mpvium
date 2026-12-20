@@ -18,6 +18,7 @@ import app.aryan447.mpvium.ui.player.MpvPlayer
  */
 object SubtitleOps : KoinComponent {
   private const val TAG = "SubtitleOps"
+  private val URL_UNSAFE_FILENAME_CHARS = Regex("[^a-zA-Z0-9._-]")
   private val networkRepository: NetworkRepository by inject()
 
   private fun shouldSkipNetworkSubtitleAutoload(videoFilePath: String, videoFileName: String): Boolean {
@@ -144,7 +145,7 @@ object SubtitleOps : KoinComponent {
           // Create a URL-safe filename for the streamId
           val urlSafeFilename = displayName
             .replace(" ", ".")
-            .replace(Regex("[^a-zA-Z0-9._-]"), "")
+            .replace(URL_UNSAFE_FILENAME_CHARS, "")
 
           // Register subtitle stream with proxy using the filename in streamId
           val streamId = urlSafeFilename
