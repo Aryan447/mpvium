@@ -26,13 +26,15 @@ const { Content } = await render(entry);
   title={t.meta.doctrineTitle}
   description={t.meta.doctrineDescription}
 >
-  <article class="doctrine mx-auto max-w-3xl px-5 pb-2 pt-14">
-    <Content />
-  </article>
+  <div class="stage">
+    <article class="doctrine container-x max-w-3xl pb-4 pt-16 sm:pt-20">
+      <Content />
+    </article>
+  </div>
 
-  <p class="mx-auto max-w-3xl px-5 pb-12 pt-8 text-sm text-[var(--muted)]">
+  <p class="container-x max-w-3xl pb-24 pt-10 text-sm text-[var(--muted)]">
     {t.doctrinePage.generatedFrom} <code class="font-mono text-[13px]">DOCTRINE.md</code>.{" "}
-    <a class="font-semibold text-[var(--primary)] hover:underline" href={links.doctrineFile}>
+    <a class="link" href={links.doctrineFile}>
       {t.doctrinePage.readFile}
     </a>
   </p>
@@ -57,10 +59,10 @@ const { Content } = await render(entry);
 
 <style>
   .doctrine :global(h1) {
-    font-size: 2.25rem;
+    font-size: clamp(2.5rem, 6vw, 4rem);
     font-weight: 800;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
     text-wrap: balance;
   }
 
@@ -70,18 +72,19 @@ const { Content } = await render(entry);
   }
 
   .doctrine :global(h1 + p) {
-    margin-top: 0.75rem;
+    margin-top: 1rem;
+    margin-bottom: 1rem;
     color: var(--muted);
-    font-size: 1.0625rem;
+    font-size: 1.125rem;
   }
 
   .doctrine :global(h2) {
     margin-top: 2.75rem;
-    border-top: 1px solid var(--border);
-    padding-top: 1.75rem;
-    font-size: 1.5rem;
+    border-top: 1px solid var(--hairline);
+    padding-top: 2rem;
+    font-size: 1.625rem;
     font-weight: 800;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     line-height: 1.25;
     text-wrap: balance;
     scroll-margin-top: 5rem;
@@ -147,8 +150,33 @@ const { Content } = await render(entry);
 
   .doctrine :global(blockquote) {
     border-inline-start: 2px solid var(--primary);
-    padding-inline-start: 1rem;
+    border-start-end-radius: var(--radius-inner);
+    border-end-end-radius: var(--radius-inner);
+    background: var(--glow-soft);
+    padding: 0.875rem 1.125rem;
     color: var(--text);
+  }
+
+  .doctrine :global(ul) {
+    list-style: none;
+    padding-inline-start: 0;
+  }
+
+  .doctrine :global(ul > li) {
+    position: relative;
+    padding-inline-start: 1.25rem;
+  }
+
+  .doctrine :global(ul > li)::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0.125rem;
+    top: 0.72em;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 999px;
+    background: var(--primary);
+    opacity: 0.7;
   }
 
   .doctrine :global(a) {

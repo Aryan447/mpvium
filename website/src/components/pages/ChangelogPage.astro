@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHeader from "../PageHeader.astro";
 import InlineText from "../InlineText.astro";
 import { changelog } from "../../data/changelog";
 import { links } from "../../data/site";
@@ -21,71 +22,72 @@ const t = getTranslations(locale);
   title={t.meta.changelogTitle}
   description={t.meta.changelogDescription}
 >
-  <div class="mx-auto max-w-3xl px-5 pb-2 pt-14">
-    <h1 class="text-4xl font-extrabold tracking-tight">
-      {t.changelogPage.heading}<span class="text-[var(--primary)]">.</span>
-    </h1>
-    <p class="mb-8 mt-2 text-[var(--muted)]">
+  <PageHeader title={t.changelogPage.heading} width="narrow">
+    <p class="lede mt-4">
       {t.changelogPage.subtitlePrefix}{" "}
-      <a class="text-[var(--primary)] hover:underline" href={links.releases}>
-        {t.changelogPage.subtitleLink}
-      </a>
+      <a class="link" href={links.releases}>{t.changelogPage.subtitleLink}</a>
       {t.changelogPage.subtitleSuffix}
     </p>
+  </PageHeader>
 
+  <div class="container-x max-w-3xl pb-24">
     {
       changelog.length === 0 ? (
-        <p class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-[var(--muted)] sm:p-6">
-          {t.changelogPage.empty}
-        </p>
+        <p class="card p-6 text-[var(--muted)]">{t.changelogPage.empty}</p>
       ) : (
-        changelog.map((entry) => (
-          <section class="mb-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6">
-            <h2 class="text-xl font-extrabold text-[var(--primary)]">{entry.version}</h2>
-            {entry.groups.map((group) => (
-              <div class="mt-5 first:mt-3">
-                {group.heading && (
-                  <h3 class="text-sm font-bold uppercase tracking-wider text-[var(--muted)]">
-                    {group.heading}
-                  </h3>
-                )}
-                {group.paragraphs.map((parts) => (
-                  <p class="mt-3 break-words text-[15px] leading-relaxed text-[var(--text)]">
-                    <InlineText parts={parts} />
-                  </p>
-                ))}
-                {group.items.length > 0 && (
-                  <ul class="mt-3 list-disc space-y-1.5 break-words ps-5 text-[15px]">
-                    {group.items.map((parts) => (
-                      <li>
-                        <InlineText parts={parts} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {group.images.length > 0 && (
-                  <div class="mt-4 flex flex-wrap gap-3">
-                    {group.images.map((image) => (
-                      <img
-                        src={image.src}
-                        alt={image.alt}
-                        width={image.width}
-                        loading="lazy"
-                        class={
-                          image.width
-                            ? "h-auto max-w-full rounded-xl border border-[var(--border)]"
-                            : "h-auto w-full rounded-xl border border-[var(--border)]"
-                        }
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </section>
-        ))
+        <ol class="relative border-s border-[var(--hairline)] ms-2">
+          {changelog.map((entry, idx) => (
+            <li class="relative pb-14 ps-8 last:pb-0 sm:ps-10">
+              <span
+                class:list={[
+                  "absolute -start-[7px] top-2 h-3.5 w-3.5 rounded-full border-2 border-[var(--bg)]",
+                  idx === 0 ? "bg-[var(--primary)] shadow-[0_0_0_4px_var(--glow)]" : "bg-[var(--border)]",
+                ]}
+                aria-hidden="true"
+              />
+              <h2 class="text-2xl font-extrabold tracking-[-0.02em] text-[var(--primary)]">{entry.version}</h2>
+              {entry.groups.map((group) => (
+                <div class="mt-7 first:mt-4">
+                  {group.heading && (
+                    <h3 class="text-lg font-extrabold tracking-[-0.01em] text-[var(--text)]">{group.heading}</h3>
+                  )}
+                  {group.paragraphs.map((parts) => (
+                    <p class="mt-3 break-words text-[15px] leading-relaxed text-[var(--muted)]">
+                      <InlineText parts={parts} />
+                    </p>
+                  ))}
+                  {group.items.length > 0 && (
+                    <ul class="mt-3 space-y-2 break-words text-[15px] text-[var(--muted)]">
+                      {group.items.map((parts) => (
+                        <li class="flex gap-3">
+                          <span class="mt-[0.65em] h-1.5 w-1.5 flex-none rounded-full bg-[var(--primary)] opacity-70" aria-hidden="true" />
+                          <span><InlineText parts={parts} /></span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {group.images.length > 0 && (
+                    <div class="mt-5 flex flex-wrap gap-3">
+                      {group.images.map((image) => (
+                        <img
+                          src={image.src}
+                          alt={image.alt}
+                          width={image.width}
+                          loading="lazy"
+                          class:list={[
+                            "h-auto rounded-[var(--radius-inner)] border border-[var(--hairline)]",
+                            image.width ? "max-w-full" : "w-full",
+                          ]}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </li>
+          ))}
+        </ol>
       )
     }
   </div>
-  <div class="h-10"></div>
 </BaseLayout>

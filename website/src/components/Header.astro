@@ -14,33 +14,42 @@ const t = getTranslations(locale);
 
 const nav = [
   { href: localePath(locale, "/features"), label: t.nav.features, key: "features" },
-  { href: localePath(locale, "/doctrine"), label: t.nav.doctrine, key: "doctrine" },
   { href: localePath(locale, "/screenshots"), label: t.nav.screenshots, key: "screenshots" },
+  { href: localePath(locale, "/doctrine"), label: t.nav.doctrine, key: "doctrine" },
   { href: localePath(locale, "/changelog"), label: t.nav.changelog, key: "changelog" },
-  { href: localePath(locale, "/download"), label: t.nav.download, key: "download" },
   { href: localePath(locale, "/support"), label: t.nav.support, key: "support" },
 ];
+const downloadHref = localePath(locale, "/download");
+
+const globe =
+  '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>';
+const github =
+  '<path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/>';
 ---
 
 <header
-  class="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur"
+  class="sticky top-0 z-50 border-b border-[var(--hairline)] bg-[color-mix(in_oklab,var(--bg)_78%,transparent)] backdrop-blur-xl backdrop-saturate-150"
 >
-  <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
-    <a href={localePath(locale, "/")} class="flex min-w-0 items-center gap-2.5 font-extrabold tracking-tight">
-      <img src="/icon.png" alt="" aria-hidden="true" class="h-8 w-8 flex-none rounded-lg" />
+  <div class="container-x flex h-16 items-center justify-between gap-4">
+    <a
+      href={localePath(locale, "/")}
+      class="flex min-w-0 flex-none items-center gap-2.5 font-extrabold tracking-[-0.02em]"
+      aria-current={active === "home" ? "page" : undefined}
+    >
+      <img src="/icon.png" alt="" aria-hidden="true" width="32" height="32" class="h-8 w-8 flex-none rounded-[9px]" />
       <span class="text-lg">mpv<span class="text-[var(--primary)]">ium</span></span>
     </a>
 
-    <nav class="hidden items-center gap-1 text-sm font-semibold md:flex" aria-label="Primary">
+    <nav class="hidden items-center gap-0.5 text-sm font-semibold lg:flex" aria-label="Primary">
       {
         nav.map((item) => (
           <a
             href={item.href}
             aria-current={active === item.key ? "page" : undefined}
             class:list={[
-              "rounded-full px-3.5 py-1.5 transition-colors",
+              "relative rounded-full px-3.5 py-2 transition-colors",
               active === item.key
-                ? "bg-[var(--primary)] text-[#1A1206]"
+                ? "bg-[var(--surface2)] text-[var(--text)]"
                 : "text-[var(--muted)] hover:text-[var(--text)]",
             ]}
           >
@@ -48,97 +57,26 @@ const nav = [
           </a>
         ))
       }
-      <label class="sr-only" for="lang-select-desktop">{t.nav.languageLabel}</label>
-      <select
-        id="lang-select-desktop"
-        data-lang-select
-        aria-label={t.nav.languageLabel}
-        class="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-semibold text-[var(--text)] hover:border-[var(--primary)] focus:border-[var(--primary)] focus:outline-none"
-      >
-        {
-          LOCALES.map((l) => (
-            <option value={localePath(l.code, subPath)} selected={l.code === locale}>
-              {l.nativeName}
-            </option>
-          ))
-        }
-      </select>
-      <a
-        href={links.github}
-        class="rounded-full border border-[var(--border)] px-3.5 py-1.5 text-[var(--text)] hover:border-[var(--primary)]"
-      >
-        GitHub
-      </a>
     </nav>
 
-    <button
-      id="menu-toggle"
-      type="button"
-      class="inline-flex h-10 w-10 flex-none items-center justify-center rounded-full border border-[var(--border)] text-[var(--text)] transition-colors hover:border-[var(--primary)] md:hidden"
-      aria-label={t.nav.openMenu}
-      aria-expanded="false"
-      aria-controls="mobile-nav"
-    >
-      <svg
-        id="menu-open-icon"
-        class="h-5 w-5"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <path d="M4 7h16M4 12h16M4 17h16" />
-      </svg>
-      <svg
-        id="menu-close-icon"
-        class="hidden h-5 w-5"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <path d="M6 6l12 12M18 6L6 18" />
-      </svg>
-    </button>
-  </div>
-
-  <div
-    id="mobile-nav"
-    class="absolute inset-x-0 top-full hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-[var(--border)] bg-[var(--bg)] shadow-[0_20px_40px_-20px_rgba(0,0,0,0.8)] md:hidden"
-  >
-    <nav class="mx-auto flex max-w-5xl flex-col gap-1 px-5 py-3" aria-label="Mobile">
-      {
-        nav.map((item) => (
-          <a
-            href={item.href}
-            aria-current={active === item.key ? "page" : undefined}
-            class:list={[
-              "rounded-xl px-4 py-3 text-[15px] font-semibold transition-colors",
-              active === item.key
-                ? "bg-[var(--primary)] text-[#1A1206]"
-                : "text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]",
-            ]}
-          >
-            {item.label}
-          </a>
-        ))
-      }
-      <div class="mt-1 flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
-        <label for="lang-select-mobile" class="text-[15px] font-semibold text-[var(--muted)]">
-          {t.nav.languageLabel}
-        </label>
+    <div class="hidden items-center gap-2 lg:flex">
+      <div class="relative">
+        <svg
+          viewBox="0 0 24 24"
+          class="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 fill-none stroke-[var(--muted)]"
+          stroke-width="1.8"
+          aria-hidden="true"
+          set:html={globe}
+        />
         <select
-          id="lang-select-mobile"
+          id="lang-select-desktop"
           data-lang-select
-          class="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-sm font-semibold text-[var(--text)] focus:border-[var(--primary)] focus:outline-none"
+          aria-label={t.nav.languageLabel}
+          class="h-10 max-w-[10.5rem] cursor-pointer appearance-none rounded-full border border-[var(--hairline)] bg-transparent pe-4 ps-9 text-sm font-semibold text-[var(--text)] transition-colors hover:border-[var(--primary)] focus:border-[var(--primary)] focus:outline-none"
         >
           {
             LOCALES.map((l) => (
-              <option value={localePath(l.code, subPath)} selected={l.code === locale}>
+              <option value={localePath(l.code, subPath)} selected={l.code === locale} class="bg-[var(--surface)]">
                 {l.nativeName}
               </option>
             ))
@@ -147,10 +85,88 @@ const nav = [
       </div>
       <a
         href={links.github}
-        class="mt-1 rounded-xl border border-[var(--border)] px-4 py-3 text-center text-[15px] font-semibold text-[var(--text)] hover:border-[var(--primary)]"
+        aria-label="GitHub"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--hairline)] text-[var(--text)] transition-colors hover:border-[var(--primary)]"
       >
-        GitHub
+        <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-current" aria-hidden="true" set:html={github} />
       </a>
+      <a
+        href={downloadHref}
+        aria-current={active === "download" ? "page" : undefined}
+        class="btn btn-primary btn-sm"
+      >
+        {t.nav.download}
+      </a>
+    </div>
+
+    <div class="flex items-center gap-2 lg:hidden">
+      <a href={downloadHref} class="btn btn-primary btn-sm">{t.nav.download}</a>
+      <button
+        id="menu-toggle"
+        type="button"
+        class="inline-flex h-10 w-10 flex-none items-center justify-center rounded-full border border-[var(--hairline)] text-[var(--text)] transition-colors hover:border-[var(--primary)]"
+        aria-label={t.nav.openMenu}
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+      >
+        <svg id="menu-open-icon" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 8h16M4 16h16" />
+        </svg>
+        <svg id="menu-close-icon" class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div
+    id="mobile-nav"
+    class="absolute inset-x-0 top-full hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-[var(--hairline)] bg-[var(--bg)] shadow-[0_24px_48px_-24px_rgba(0,0,0,0.9)] lg:hidden"
+  >
+    <nav class="container-x flex flex-col gap-1 py-4" aria-label="Mobile">
+      {
+        [...nav, { href: downloadHref, label: t.nav.download, key: "download" }].map((item) => (
+          <a
+            href={item.href}
+            aria-current={active === item.key ? "page" : undefined}
+            class:list={[
+              "rounded-xl px-4 py-3 text-[15px] font-semibold transition-colors",
+              active === item.key
+                ? "bg-[var(--surface2)] text-[var(--text)]"
+                : "text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]",
+            ]}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+      <div class="mt-2 grid grid-cols-[1fr_auto] gap-2">
+        <div class="flex items-center justify-between gap-3 rounded-xl border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2">
+          <label for="lang-select-mobile" class="text-[15px] font-semibold text-[var(--muted)]">
+            {t.nav.languageLabel}
+          </label>
+          <select
+            id="lang-select-mobile"
+            data-lang-select
+            class="min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--bg)] px-3 py-1.5 text-sm font-semibold text-[var(--text)] focus:border-[var(--primary)] focus:outline-none"
+          >
+            {
+              LOCALES.map((l) => (
+                <option value={localePath(l.code, subPath)} selected={l.code === locale}>
+                  {l.nativeName}
+                </option>
+              ))
+            }
+          </select>
+        </div>
+        <a
+          href={links.github}
+          aria-label="GitHub"
+          class="inline-flex w-12 items-center justify-center rounded-xl border border-[var(--hairline)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--primary)]"
+        >
+          <svg viewBox="0 0 24 24" class="h-5 w-5 fill-current" aria-hidden="true" set:html={github} />
+        </a>
+      </div>
     </nav>
   </div>
 </header>
@@ -196,7 +212,7 @@ const nav = [
     });
 
     window.addEventListener("resize", function () {
-      if (window.matchMedia("(min-width: 768px)").matches) setOpen(false);
+      if (window.matchMedia("(min-width: 1024px)").matches) setOpen(false);
     });
   })();
 </script>
