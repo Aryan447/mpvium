@@ -1,4 +1,5 @@
 ### Added
+- Added built-in **Dynamic Crop** as an optional aspect-ratio mode alongside Fit Screen, Stretch, and Crop to automatically detect and crop black bars without external Lua scripts (automatically falling back from `HW+` to `HW` while active).
 - Added a **Next episode** prompt chip with remaining seconds and swipe-to-dismiss in place of the bottom-right action pill during ending credits (with a **Next episode prompt** toggle in Settings → Player → Seeking).
 - Added a separate **mpvium GitHub** coexist APK (`mpvium-github-universal`) to GitHub releases with its own package ID (`app.aryan447.mpvium.github`) so stable GitHub and Play Store builds can be installed side-by-side.
 - Added optional two-finger trackpad swipe gestures (off by default in Settings → Player → Gestures) for seeking, volume, and brightness.
@@ -54,6 +55,9 @@
 - Added an optional Precise volume setting (on by default) under Player → Gestures so touch gestures can adjust volume in 1% steps while hardware volume buttons keep using system volume steps.
 - A unified slider to configure the player controls auto-hide delay, including a "Never" option to keep controls visible until manually toggled.
 - Added **Glow** style option for the player seekbar, volume slider, and brightness slider with a luminous gradient fill, soft bloom, and glowing tip.
+- Added local `.m3u` and `.m3u8` playlist file visibility and search in the built-in file manager.
+- Added Media3 pipe (`|`) URL parameter parsing for HTTP headers (`Cookie`, `Referer`, `Origin`, `User-Agent`) and ClearKey DRM (`drmScheme=clearkey&drmLicense=<KID>:<KEY>`), automatically routing pipe-parameter streams to Media3.
+- Added an in-player video quality selector button and resolution picker (Auto, 1080p, 720p, 540p, etc.) in Media3 controls for multi-quality `.m3u8` and `.mpd` streams.
 - Added **Show title logo in player** setting under Settings → Player (off by default) to replace the player title text with the show or movie's official logo.
 
 ### Changed
@@ -66,6 +70,7 @@
 - Hid the external Support / Buy Me a Coffee link in About on Play Store builds.
 - Online subtitle results now show the season and episode (or season, for a pack) instead of video tags like 1080p, NF, and x264, which do not describe a subtitle.
 - Enabled AMOLED Black Mode by default for dark themes.
+- The A-B loop close button now clears active points first and collapses only when none are set.
 - Changed the default app theme on new installs to Aura, and renamed the classic purple theme to Orchid.
 - Positioned the Modern player's Seek Undo pill beside the top-left pill (matching the top-right 8dp gap) when no top custom buttons are present, or just above the bottom-right action shortcuts pill matching its height and shape.
 - Updated the "What Did They Say?" Clarify Rewind icon to an ear icon so it is distinct from Captions and Rewind 10s.
@@ -92,8 +97,10 @@
 - Opening the on-screen keyboard when the Settings search field is clicked.
 - Modern and TV layouts now respect the configured controls auto-hide delay setting instead of using hardcoded values.
 - Fixed incorrect settings search navigation in TV layout, where results could lead to the wrong settings (Player Layout screen only).
+- A-B loop buttons keep a stable width when timestamps are set.
 - Fixed the Movie and Series Detail hero gradient turning into a washed-out light-grey fog, tightened its height to keep artwork clear, and fixed the MORE/LESS synopsis pill overlapping text.
 - Fixed a crash when tapping or using gestures on the video while playing with the Media3 decoder.
 - Fixed hero ratings showing when **Show poster ratings** is disabled, fixed official title logo fetching, and fixed the MediaInfo preview sheet requiring two swipes to dismiss.
+- Fixed local `.m3u` playlist playback by parsing playlist entries, `#EXTINF` titles, and UTF-8 BOMs directly into the player queue instead of passing raw playlist files to the decoder.
 - Fixed Media3 seekbar scrubbing flashing a loading indicator on every drag frame and triggering transient Source errors.
 - Fixed stutter right after app launch and when switching between Home and Titles tabs by eliminating duplicate startup library scans, batching metadata updates, and preserving tab state.

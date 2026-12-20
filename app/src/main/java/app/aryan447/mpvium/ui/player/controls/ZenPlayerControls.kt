@@ -1070,7 +1070,8 @@ private fun triggerZenButtonAction(
     PlayerButton.ASPECT_RATIO -> when (aspect) {
       VideoAspect.Fit -> viewModel.changeVideoAspect(VideoAspect.Stretch)
       VideoAspect.Stretch -> viewModel.changeVideoAspect(VideoAspect.Crop)
-      VideoAspect.Crop -> viewModel.changeVideoAspect(VideoAspect.Fit)
+      VideoAspect.Crop -> viewModel.changeVideoAspect(VideoAspect.DynamicCrop)
+      VideoAspect.DynamicCrop -> viewModel.changeVideoAspect(VideoAspect.Fit)
     }
     PlayerButton.LOCK_CONTROLS -> viewModel.lockControls()
     PlayerButton.REPEAT_MODE -> viewModel.cycleRepeatMode()

@@ -397,7 +397,20 @@ class PlayerViewModel(
     _isMedia3Active.value = false
     _isDolbyVision.value = false
     backendObserverJob = viewModelScope.launch {
-      launch { MpvPlayer.mpv.propFlow<Boolean>("pause").collect { _pausedState.value = it } }
+      launch {
+        MpvPlayer.mpv.propFlow<Boolean>("pause").collect { isPaused ->
+          _pausedState.value = isPaused
+          dynamicCropController.onPauseChanged(isPaused == true)
+        }
+      }
+      launch {
+        MpvPlayer.mpv.eventFlow.collect { (eventId, _) ->
+          when (eventId) {
+            MPV.mpvEvent.MPV_EVENT_SEEK -> dynamicCropController.onSeek()
+            MPV.mpvEvent.MPV_EVENT_PLAYBACK_RESTART -> dynamicCropController.onPlaybackRestart()
+          }
+        }
+      }
       launch { MpvPlayer.mpv.propFlow<Int>("time-pos").collect { _posState.value = it } }
       launch {
         MpvPlayer.mpv.propFlow<Int>("duration").collect { durInt ->
@@ -539,6 +552,7 @@ class PlayerViewModel(
   // Video aspect ratio (now persisted via preferences)
   private val _videoAspect = MutableStateFlow(playerPreferences.defaultVideoAspect.get())
   val videoAspect: StateFlow<VideoAspect> = _videoAspect.asStateFlow()
+  private val dynamicCropController = DynamicCropController(viewModelScope)
 
   // Current aspect ratio value (for custom ratios and tracking)
   private val _currentAspectRatio = MutableStateFlow(playerPreferences.defaultCustomAspectRatio.get())
@@ -562,6 +576,9 @@ class PlayerViewModel(
 
   private val _youtubeQualitySwitchRequest = MutableSharedFlow<StreamQuality>(extraBufferCapacity = 1)
   val youtubeQualitySwitchRequest: SharedFlow<StreamQuality> = _youtubeQualitySwitchRequest.asSharedFlow()
+
+  private val _isMedia3AutoQuality = MutableStateFlow(true)
+  val isMedia3AutoQuality: StateFlow<Boolean> = _isMedia3AutoQuality.asStateFlow()
 
   fun updateStreamSourceState(
     isYouTube: Boolean,
@@ -591,9 +608,69 @@ class PlayerViewModel(
     }
   }
 
+  fun selectMedia3VideoTrack(trackId: Int?) {
+    val media3 = Media3PlayerHolder.current ?: return
+    if (trackId == null) {
+      media3.clearVideoQualityOverride()
+      _isMedia3AutoQuality.value = true
+      _currentStreamQuality.value = StreamQuality.Auto
+      val qualityLabel = host.context.getString(StreamQuality.Auto.titleRes)
+      playerUpdate.update {
+        PlayerUpdates.ShowText(host.context.getString(R.string.player_quality_changed, qualityLabel))
+      }
+      return
+    }
+
+    val track = videoTracks.value.firstOrNull { it.id == trackId } ?: return
+    media3.selectTrack(trackId)
+    _isMedia3AutoQuality.value = false
+    val heightLabel = track.demuxH?.takeIf { it > 0 }?.let { "${it}p" }
+      ?: track.title?.takeIf { it.isNotBlank() }
+      ?: "Track ${track.id}"
+    playerUpdate.update {
+      PlayerUpdates.ShowText(host.context.getString(R.string.player_quality_changed, heightLabel))
+    }
+  }
+
   fun applyVideoTrackQuality(quality: StreamQuality) {
     val tracks = videoTracks.value
     if (tracks.size <= 1) return
+
+    val media3 = Media3PlayerHolder.current
+    if (media3 != null && isMedia3Active.value) {
+      if (quality == StreamQuality.Auto) {
+        media3.clearVideoQualityOverride()
+        _isMedia3AutoQuality.value = true
+        return
+      }
+      _isMedia3AutoQuality.value = false
+      val tracksWithHeight = tracks.filter { (it.demuxH ?: 0L) > 0L }
+      val chosen = when {
+        quality == StreamQuality.Highest && tracksWithHeight.isNotEmpty() ->
+          tracksWithHeight.maxWithOrNull(compareBy<TrackNode> { it.demuxH ?: 0L }.thenBy { it.demuxBitrate ?: it.hlsBitrate ?: 0L })
+        quality == StreamQuality.Highest ->
+          tracks.maxByOrNull { it.demuxBitrate ?: it.hlsBitrate ?: 0L }
+        tracksWithHeight.isNotEmpty() -> {
+          val maxHeight = quality.maxHeight ?: return
+          val withinCap = tracksWithHeight.filter { (it.demuxH ?: 0L) <= maxHeight }
+          if (withinCap.isNotEmpty()) {
+            if (quality == StreamQuality.DataSaver) {
+              withinCap.maxWithOrNull(compareBy<TrackNode> { it.demuxH ?: 0L }.thenBy { -(it.demuxBitrate ?: it.hlsBitrate ?: 0L) })
+            } else {
+              withinCap.maxWithOrNull(compareBy<TrackNode> { it.demuxH ?: 0L }.thenBy { it.demuxBitrate ?: it.hlsBitrate ?: 0L })
+            }
+          } else {
+            tracksWithHeight.minWithOrNull(compareBy<TrackNode> { it.demuxH ?: Long.MAX_VALUE }.thenBy { it.demuxBitrate ?: it.hlsBitrate ?: 0L })
+          }
+        }
+        quality == StreamQuality.DataSaver ->
+          tracks.minByOrNull { it.demuxBitrate ?: it.hlsBitrate ?: Long.MAX_VALUE }
+        else ->
+          tracks.maxByOrNull { it.demuxBitrate ?: it.hlsBitrate ?: 0L }
+      }
+      chosen?.let { media3.selectTrack(it.id) }
+      return
+    }
 
     if (quality == StreamQuality.Auto) {
       MpvPlayer.mpv.setPropertyString("vid", "auto")
@@ -1145,26 +1222,30 @@ class PlayerViewModel(
 
       if (savedCustomRatio > 0) {
         // Apply saved custom aspect ratio
+        dynamicCropController.stop(restoreDecoder = false)
         _currentAspectRatio.value = savedCustomRatio
         runCatching {
           MpvConfigWriter.setPropertyDouble("panscan", 0.0)
           MpvConfigWriter.setPropertyDouble("video-aspect-override", savedCustomRatio)
         }
       } else {
-        // Apply saved standard aspect mode (Fit, Crop, or Stretch)
+        // Apply saved standard aspect mode (Fit, Crop, Stretch, or DynamicCrop)
         _videoAspect.value = savedAspect
         _currentAspectRatio.value = -1.0
         runCatching {
           when (savedAspect) {
             VideoAspect.Fit -> {
+              dynamicCropController.stop(restoreDecoder = false)
               MpvConfigWriter.setPropertyDouble("panscan", 0.0)
               MpvConfigWriter.setPropertyDouble("video-aspect-override", -1.0)
             }
             VideoAspect.Crop -> {
+              dynamicCropController.stop(restoreDecoder = false)
               MpvConfigWriter.setPropertyDouble("video-aspect-override", -1.0)
               MpvConfigWriter.setPropertyDouble("panscan", 1.0)
             }
             VideoAspect.Stretch -> {
+              dynamicCropController.stop(restoreDecoder = false)
               @Suppress("DEPRECATION")
               val dm = DisplayMetrics()
               @Suppress("DEPRECATION")
@@ -1178,6 +1259,10 @@ class PlayerViewModel(
               }
               MpvConfigWriter.setPropertyDouble("video-aspect-override", screenRatio)
               MpvConfigWriter.setPropertyDouble("panscan", 0.0)
+            }
+            VideoAspect.DynamicCrop -> {
+              dynamicCropController.stop(restoreDecoder = false)
+              startDynamicCrop(showUpdate = false)
             }
           }
         }
@@ -2839,6 +2924,9 @@ class PlayerViewModel(
       }
       return
     }
+    if (aspect != VideoAspect.DynamicCrop) {
+      dynamicCropController.stop(restoreDecoder = true)?.let { updateDecoder(it) }
+    }
     when (aspect) {
       VideoAspect.Fit -> {
         // To FIT: Reset both properties to their defaults.
@@ -2875,6 +2963,9 @@ class PlayerViewModel(
         MpvPlayer.mpv.setPropertyDouble("video-aspect-override", screenRatio)
         MpvPlayer.mpv.setPropertyDouble("panscan", 0.0)
       }
+      VideoAspect.DynamicCrop -> {
+        startDynamicCrop(showUpdate = showUpdate)
+      }
     }
 
     // Update the state and persist to preferences
@@ -2889,7 +2980,31 @@ class PlayerViewModel(
     }
   }
 
+  private fun startDynamicCrop(showUpdate: Boolean) {
+    val currentHwdec = runCatching {
+      MpvPlayer.mpv.getPropertyString("hwdec-current") ?: MpvPlayer.mpv.getPropertyString("hwdec")
+    }.getOrNull()
+    dynamicCropController.start(currentHwdec = currentHwdec) {
+      updateDecoder(Decoder.HW)
+      if (showUpdate) {
+        showToast(host.context.getString(R.string.player_dynamic_crop_hw_fallback))
+      }
+    }
+  }
+
+  fun onVideoDimensionsChanged() {
+    if (!dynamicCropController.isRunning()) return
+    val width = runCatching {
+      MpvPlayer.mpv.getPropertyInt("width") ?: MpvPlayer.mpv.getPropertyInt("video-params/w")
+    }.getOrNull() ?: 0
+    val height = runCatching {
+      MpvPlayer.mpv.getPropertyInt("height") ?: MpvPlayer.mpv.getPropertyInt("video-params/h")
+    }.getOrNull() ?: 0
+    dynamicCropController.onVideoDimensionsReady(width, height)
+  }
+
   fun setCustomAspectRatio(ratio: Double) {
+    dynamicCropController.stop(restoreDecoder = true)?.let { updateDecoder(it) }
     MpvPlayer.mpv.setPropertyDouble("panscan", 0.0)
     MpvPlayer.mpv.setPropertyDouble("video-aspect-override", ratio)
     _currentAspectRatio.value = ratio
@@ -3256,9 +3371,11 @@ class PlayerViewModel(
   fun hasPlaylistSupport(): Boolean {
     val activity = host as? PlayerActivity ?: return false
     if (activity.playlist.isEmpty()) return false
-    // A YouTube playlist always gets transport controls; folder playlists
+    // YouTube and M3U playlists always get transport controls; folder playlists
     // still depend on the playlist mode setting.
-    return playerPreferences.playlistMode.get() || activity.isCurrentPlaylistYouTube()
+    return playerPreferences.playlistMode.get() ||
+      activity.isCurrentPlaylistYouTube() ||
+      activity.isCurrentPlaylistM3U()
   }
 
   fun getPlaylistInfo(): String? {
@@ -3723,7 +3840,6 @@ class PlayerViewModel(
   }
 
   fun clearABLoop() {
-    val hadLoop = _abLoopA.value != null || _abLoopB.value != null
     _abLoopA.value = null
     _abLoopB.value = null
     if (!_isMedia3Active.value && MpvPlayer.isReady) {
@@ -3732,12 +3848,15 @@ class PlayerViewModel(
     }
   }
 
-  fun formatTimestamp(seconds: Double): String {
-    val totalSec = seconds.toInt()
-    val h = totalSec / 3600
-    val m = (totalSec % 3600) / 60
-    val s = totalSec % 60
-    return if (h > 0) String.format("%d:%02d:%02d", h, m, s) else String.format("%02d:%02d", m, s)
+  /**
+   * Clears A-B loop points and collapses the panel if none were set.
+   * Reads the live state directly to avoid stale-capture races on rapid taps, and calls
+   * [clearABLoop] unconditionally so loops created via custom-button presets are also cleared.
+   */
+  fun clearABLoopOrCollapsePanel() {
+    val hasPoints = _abLoopA.value != null || _abLoopB.value != null
+    clearABLoop()
+    if (!hasPoints) _isABLoopExpanded.value = false
   }
 
   // ==================== Mirroring ====================
@@ -3860,6 +3979,7 @@ class PlayerViewModel(
   }
 
   override fun onCleared() {
+    dynamicCropController.stop(restoreDecoder = false)
     cachePollJob?.cancel()
     cachePollJob = null
     decoderSwitchJob?.cancel()

@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.PlayArrow
+import app.aryan447.mpvium.utils.storage.FileTypeUtils
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -183,9 +185,11 @@ fun VideoCard(
             }
         }
 
+        val isPlaylistFile = remember(video.displayName) { FileTypeUtils.isPlaylistFileName(video.displayName) }
+
         // Optional immediate generation (used on screens that don't run folder-wide sequential generation).
-        LaunchedEffect(thumbnailKey, allowThumbnailGeneration, showThumbnails) {
-          if (thumbnail == null && showThumbnails) {
+        LaunchedEffect(thumbnailKey, allowThumbnailGeneration, showThumbnails, isPlaylistFile) {
+          if (thumbnail == null && showThumbnails && !isPlaylistFile) {
             thumbnail =
               withContext(Dispatchers.IO) {
                 if (allowThumbnailGeneration) {
@@ -213,7 +217,14 @@ fun VideoCard(
             ),
           contentAlignment = Alignment.Center,
         ) {
-          if (showThumbnails) {
+          if (isPlaylistFile) {
+            Icon(
+              Icons.AutoMirrored.Filled.PlaylistPlay,
+              contentDescription = "Playlist",
+              modifier = Modifier.size(48.dp),
+              tint = MaterialTheme.colorScheme.primary,
+            )
+          } else if (showThumbnails) {
             thumbnail?.let {
               Image(
                 bitmap = it.asImageBitmap(),
@@ -462,9 +473,11 @@ fun VideoCard(
             }
         }
 
+        val isPlaylistFile = remember(video.displayName) { FileTypeUtils.isPlaylistFileName(video.displayName) }
+
         // Optional immediate generation (used on screens that don't run folder-wide sequential generation).
-        LaunchedEffect(thumbnailKey, allowThumbnailGeneration, showThumbnails) {
-          if (thumbnail == null && showThumbnails) {
+        LaunchedEffect(thumbnailKey, allowThumbnailGeneration, showThumbnails, isPlaylistFile) {
+          if (thumbnail == null && showThumbnails && !isPlaylistFile) {
             thumbnail =
               withContext(Dispatchers.IO) {
                 if (allowThumbnailGeneration) {
@@ -492,7 +505,14 @@ fun VideoCard(
               ),
           contentAlignment = Alignment.Center,
         ) {
-          if (showThumbnails) {
+          if (isPlaylistFile) {
+            Icon(
+              Icons.AutoMirrored.Filled.PlaylistPlay,
+              contentDescription = "Playlist",
+              modifier = Modifier.size(48.dp),
+              tint = MaterialTheme.colorScheme.primary,
+            )
+          } else if (showThumbnails) {
             thumbnail?.let {
               Image(
                 bitmap = it.asImageBitmap(),

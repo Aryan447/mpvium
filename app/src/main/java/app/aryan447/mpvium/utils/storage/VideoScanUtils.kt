@@ -347,6 +347,26 @@ object FileTypeUtils {
         return VIDEO_EXTENSIONS.contains(extension)
     }
 
+    // Playlist file extensions (shown in file browser, not in video-only tabs)
+    val PLAYLIST_EXTENSIONS = setOf("m3u", "m3u8")
+
+    /**
+     * Checks if a file is a playlist file based on extension
+     */
+    fun isPlaylistFile(file: File): Boolean {
+        val extension = file.extension.lowercase(Locale.getDefault())
+        return PLAYLIST_EXTENSIONS.contains(extension)
+    }
+
+    /**
+     * Checks if a filename has a playlist extension
+     */
+    fun isPlaylistFileName(name: String): Boolean {
+        val cleanName = name.substringBefore('|').substringBefore('?')
+        val extension = cleanName.substringAfterLast('.', "").lowercase(Locale.getDefault())
+        return PLAYLIST_EXTENSIONS.contains(extension)
+    }
+
     // Audio file extensions (separate from VIDEO_EXTENSIONS to prevent polluting video tabs/folders)
     val AUDIO_EXTENSIONS = setOf(
         "mp3", "flac", "wav", "m4a", "aac", "ogg", "oga", "opus", "wma", "alac", "aiff", "ape"

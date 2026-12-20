@@ -34,6 +34,10 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
+import androidx.media3.exoplayer.drm.DefaultDrmSessionManager
+import androidx.media3.exoplayer.drm.DefaultDrmSessionManagerProvider
+import androidx.media3.exoplayer.drm.FrameworkMediaDrm
+import androidx.media3.exoplayer.drm.LocalMediaDrmCallback
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -41,6 +45,7 @@ import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
 import app.aryan447.mpvium.preferences.AudioPreferences
 import app.aryan447.mpvium.preferences.SubtitlesPreferences
+import app.aryan447.mpvium.utils.media.PipeUrlParser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -107,8 +112,11 @@ class Media3PlayerView @JvmOverloads constructor(
     private set
 
   private var httpDataSourceFactory: OkHttpDataSource.Factory? = null
+  private var baseHttpHeaders: Map<String, String> = emptyMap()
   private var currentMediaUri: Uri? = null
   private var currentTitle: String? = null
+  private var pendingClearKeyJwk: String? = null
+  private var pendingDrmConfig: MediaItem.DrmConfiguration? = null
   private val externalSubtitles = mutableListOf<MediaItem.SubtitleConfiguration>()
   private var positionPollJob: Job? = null
   private var bufferingDebounceJob: Job? = null
@@ -192,6 +200,7 @@ class Media3PlayerView @JvmOverloads constructor(
       .followSslRedirects(true)
       .build()
 
+    baseHttpHeaders = httpHeaders
     val okHttpFactory = OkHttpDataSource.Factory(okHttpClient).apply {
       if (httpHeaders.isNotEmpty()) {
         setDefaultRequestProperties(httpHeaders)
@@ -200,7 +209,19 @@ class Media3PlayerView @JvmOverloads constructor(
     httpDataSourceFactory = okHttpFactory
 
     val dataSourceFactory = DefaultDataSource.Factory(context, okHttpFactory)
-    val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
+    val defaultDrmProvider = DefaultDrmSessionManagerProvider()
+    val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory).apply {
+      setDrmSessionManagerProvider { mediaItem ->
+        val jwk = pendingClearKeyJwk
+        if (jwk != null && mediaItem.localConfiguration?.drmConfiguration?.scheme == C.CLEARKEY_UUID) {
+          DefaultDrmSessionManager.Builder()
+            .setUuidAndExoMediaDrmProvider(C.CLEARKEY_UUID, FrameworkMediaDrm.DEFAULT_PROVIDER)
+            .build(LocalMediaDrmCallback(jwk.toByteArray(Charsets.UTF_8)))
+        } else {
+          defaultDrmProvider.get(mediaItem)
+        }
+      }
+    }
 
     val selector = DefaultTrackSelector(context).apply {
       val preferredAudio = audioPreferences.preferredLanguages.get()
@@ -260,6 +281,7 @@ class Media3PlayerView @JvmOverloads constructor(
   }
 
   fun setHttpHeaders(headers: Map<String, String>) {
+    baseHttpHeaders = headers
     httpDataSourceFactory?.setDefaultRequestProperties(headers)
   }
 
@@ -270,14 +292,34 @@ class Media3PlayerView @JvmOverloads constructor(
     startPaused: Boolean = false,
   ) {
     val player = exoPlayer ?: return
-    currentMediaUri = uri
+    val parsed = PipeUrlParser.parse(uri.toString())
+    val cleanUri = Uri.parse(parsed.baseUrl)
+    currentMediaUri = cleanUri
     currentTitle = title
     externalSubtitles.clear()
     lastSeekTargetMs = startPositionMs.coerceAtLeast(0L)
     ioRecoveryAttempts = 0
     title?.let { _mediaTitle.value = it }
 
-    val mediaItem = buildMediaItem(uri, title)
+    val mergedHeaders = LinkedHashMap<String, String>(baseHttpHeaders).apply {
+      putAll(parsed.headers)
+    }
+    httpDataSourceFactory?.apply {
+      setUserAgent(mergedHeaders["User-Agent"])
+      setDefaultRequestProperties(mergedHeaders)
+    }
+
+    if (parsed.isClearKey) {
+      pendingClearKeyJwk = parsed.buildClearKeyJwkJson()
+      val drmBuilder = MediaItem.DrmConfiguration.Builder(C.CLEARKEY_UUID)
+      parsed.drmLicenseUrl?.let { drmBuilder.setLicenseUri(it) }
+      pendingDrmConfig = drmBuilder.build()
+    } else {
+      pendingClearKeyJwk = null
+      pendingDrmConfig = null
+    }
+
+    val mediaItem = buildMediaItem(cleanUri, title)
     player.setMediaItem(mediaItem, startPositionMs.coerceAtLeast(0L))
     player.playWhenReady = !startPaused
     player.prepare()
@@ -304,6 +346,12 @@ class Media3PlayerView @JvmOverloads constructor(
 
   private fun buildMediaItem(uri: Uri, title: String?): MediaItem {
     val builder = MediaItem.Builder().setUri(uri)
+    val lowerPath = uri.path?.lowercase() ?: uri.toString().lowercase()
+    when {
+      lowerPath.endsWith(".m3u8") || lowerPath.contains(".m3u8?") -> builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+      lowerPath.endsWith(".mpd") || lowerPath.contains(".mpd?") -> builder.setMimeType(MimeTypes.APPLICATION_MPD)
+    }
+    pendingDrmConfig?.let { builder.setDrmConfiguration(it) }
     if (!title.isNullOrBlank()) {
       builder.setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
     }
@@ -363,6 +411,7 @@ class Media3PlayerView @JvmOverloads constructor(
       VideoAspect.Fit -> AspectRatioFrameLayout.RESIZE_MODE_FIT
       VideoAspect.Crop -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
       VideoAspect.Stretch -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+      VideoAspect.DynamicCrop -> AspectRatioFrameLayout.RESIZE_MODE_FIT
     }
   }
 
@@ -384,6 +433,16 @@ class Media3PlayerView @JvmOverloads constructor(
     val params = selector.buildUponParameters()
       .setTrackTypeDisabled(group.type, false)
       .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, trackIndex))
+      .build()
+    selector.setParameters(params)
+  }
+
+  fun clearVideoQualityOverride() {
+    val selector = trackSelector ?: return
+    val params = selector.buildUponParameters()
+      .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
+      .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+      .setMaxVideoSize(Int.MAX_VALUE, Int.MAX_VALUE)
       .build()
     selector.setParameters(params)
   }
