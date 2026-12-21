@@ -400,10 +400,13 @@ fun PlayerControls(
         derivedStateOf { configuration.orientation == ORIENTATION_PORTRAIT }
       }
       val isTablet = remember(configuration) {
-        !isTv && configuration.smallestScreenWidthDp >= 600
+        configuration.smallestScreenWidthDp >= 600
       }
-      val tabletBottomOffset = remember(configuration, isTablet) {
-        if (isTablet) {
+      val reduceBottomPadding by remember(isTv) {
+        appearancePreferences.reduceBottomPaddingFlow(isTv)
+      }.collectAsState(initial = appearancePreferences.isReduceBottomPaddingEnabled(isTv))
+      val tabletBottomOffset = remember(configuration, isTablet, isTv, reduceBottomPadding) {
+        if (isTablet && !isTv && !reduceBottomPadding) {
           val scale = (configuration.smallestScreenWidthDp / 720f).coerceIn(0.6f, 1.0f)
           // (160 * scale).dp
           (28 * scale).dp // or 32.dp — lowers it by ~130–140 dp (~0.8 to 1 inch)
@@ -1031,6 +1034,7 @@ fun PlayerControls(
             showButtonsBackground = showButtonsBackground,
             showSystemStatusBar = showSystemStatusBar,
             showSystemNavigationBar = showSystemNavigationBar,
+            reduceBottomPadding = reduceBottomPadding,
             tabletBottomOffset = tabletBottomOffset,
             isSpeedNonOne = isSpeedNonOne,
             playbackSpeed = playbackSpeed ?: 1f,

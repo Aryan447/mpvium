@@ -215,6 +215,7 @@ fun ModernPlayerControls(
   showButtonsBackground: Boolean = false,
   showSystemStatusBar: Boolean = false,
   showSystemNavigationBar: Boolean = false,
+  reduceBottomPadding: Boolean = false,
   tabletBottomOffset: Dp = 0.dp,
   isSpeedNonOne: Boolean = false,
   playbackSpeed: Float = 1f,
@@ -237,14 +238,16 @@ fun ModernPlayerControls(
   val systemGestureBottom = systemGesturesPadding.calculateBottomPadding()
 
   // Ensure bottom clearance exceeds both system gesture bars and nav bars
-  val gestureSafeBottom = if (true) {
+  val bottomSafePadding = if (reduceBottomPadding) {
     maxOf(navBarBottom, 16.dp)
   } else {
-    maxOf(
+    val systemGestureBottom = WindowInsets.systemGestures.asPaddingValues().calculateBottomPadding()
+    val gestureSafeBottom = maxOf(
       systemGestureBottom,
       navBarBottom,
       if (isPortrait) 20.dp else 24.dp,
     )
+    gestureSafeBottom + tabletBottomOffset
   }
 
   val statusBarPadding = WindowInsets.statusBars.asPaddingValues()
@@ -499,11 +502,11 @@ fun ModernPlayerControls(
         .padding(
           start = startSafeInset,
           end = endSafeInset,
-          bottom = gestureSafeBottom + tabletBottomOffset,
+          bottom = bottomSafePadding,
         ),
     ) {
       val density = LocalDensity.current
-      val bottomSafePaddingPx = with(density) { (gestureSafeBottom + tabletBottomOffset).toPx() }
+      val bottomSafePaddingPx = with(density) { bottomSafePadding.toPx() }
       var seekbarSectionHeightPx by remember { mutableIntStateOf(0) }
       LaunchedEffect(seekbarSectionHeightPx, bottomSafePaddingPx) {
         if (seekbarSectionHeightPx > 0) {
@@ -797,7 +800,7 @@ fun ModernPlayerControls(
         .align(Alignment.BottomEnd)
         .padding(
           end = endSafeInset,
-          bottom = gestureSafeBottom + tabletBottomOffset + 96.dp,
+          bottom = bottomSafePadding + 96.dp,
         ),
     ) {
         accidentalSeekUndo?.let { undo ->
