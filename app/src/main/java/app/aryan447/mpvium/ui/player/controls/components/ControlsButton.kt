@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -136,7 +135,6 @@ fun ControlsButton(
   ) {
     Box(
       contentAlignment = Alignment.Center,
-      modifier = Modifier.fillMaxSize(),
     ) {
       Icon(
         imageVector = icon,
