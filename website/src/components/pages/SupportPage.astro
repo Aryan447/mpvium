@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHeader from "../PageHeader.astro";
 import { links } from "../../data/site";
 import { DEFAULT_LOCALE, type LocaleCode } from "../../i18n/locales";
 import { getTranslations } from "../../i18n";
@@ -19,89 +20,51 @@ const t = getTranslations(locale);
   title={t.meta.supportTitle}
   description={t.meta.supportDescription}
 >
-  <div class="mx-auto max-w-3xl px-5 pb-2 pt-14 text-center">
-    <h1 class="text-4xl font-extrabold tracking-tight">
-      {t.supportPage.heading}<span class="text-[var(--primary)]">.</span>
-    </h1>
-    <p class="mx-auto mb-10 mt-4 max-w-xl text-base leading-relaxed text-[var(--muted)]">
-      {t.supportPage.body}
-    </p>
+  <PageHeader title={t.supportPage.heading} subtitle={t.supportPage.body} align="center" width="narrow" />
 
-    <div class="grid gap-4 text-start sm:grid-cols-2">
-      <div class="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
-        <div>
-          <div class="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--surface2)] text-[var(--primary)]">
-            <svg
-              class="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+  <div class="container-x max-w-4xl pb-24">
+    <div class="grid gap-4 sm:grid-cols-2">
+      {
+        [
+          {
+            title: t.supportPage.coffeeTitle,
+            body: t.supportPage.coffeeDescription,
+            button: t.supportPage.coffeeButton,
+            href: links.buyMeACoffee,
+            primary: true,
+            icon: '<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/>',
+          },
+          {
+            title: t.supportPage.starTitle,
+            body: t.supportPage.starDescription,
+            button: t.supportPage.starButton,
+            href: links.github,
+            primary: false,
+            icon: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+          },
+        ].map((c) => (
+          <div class="card card-hover flex flex-col justify-between p-7">
+            <div>
+              <span class="icon-tile">
+                <svg viewBox="0 0 24 24" aria-hidden="true" set:html={c.icon} />
+              </span>
+              <h2 class="mt-5 text-xl font-extrabold tracking-[-0.01em]">{c.title}</h2>
+              <p class="mt-2 text-[15px] text-[var(--muted)]">{c.body}</p>
+            </div>
+            <a
+              href={c.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class:list={["btn mt-8 w-full", c.primary ? "btn-primary" : "btn-ghost"]}
             >
-              <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
-              <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
-              <line x1="6" x2="6" y1="2" y2="4" />
-              <line x1="10" x2="10" y1="2" y2="4" />
-              <line x1="14" x2="14" y1="2" y2="4" />
-            </svg>
+              <span>{c.button}</span>
+              <span aria-hidden="true" class="rtl:-scale-x-100">↗</span>
+            </a>
           </div>
-          <h2 class="text-lg font-bold text-[var(--text)]">{t.supportPage.coffeeTitle}</h2>
-          <p class="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">
-            {t.supportPage.coffeeDescription}
-          </p>
-        </div>
-        <div class="mt-6">
-          <a
-            href={links.buyMeACoffee}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--primary)] px-5 py-3 text-sm font-bold text-[#1A1206] transition hover:brightness-110"
-          >
-            <span>{t.supportPage.coffeeButton}</span>
-            <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-      </div>
-
-      <div class="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
-        <div>
-          <div class="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--surface2)] text-[var(--primary)]">
-            <svg
-              class="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-          </div>
-          <h2 class="text-lg font-bold text-[var(--text)]">{t.supportPage.starTitle}</h2>
-          <p class="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">
-            {t.supportPage.starDescription}
-          </p>
-        </div>
-        <div class="mt-6">
-          <a
-            href={links.github}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface2)] px-5 py-3 text-sm font-bold text-[var(--text)] transition hover:border-[var(--primary)]"
-          >
-            <span>{t.supportPage.starButton}</span>
-            <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-      </div>
+        ))
+      }
     </div>
 
-    <p class="mt-8 text-sm text-[var(--muted)]">{t.supportPage.note}</p>
+    <p class="mt-10 text-center text-sm text-[var(--muted)]">{t.supportPage.note}</p>
   </div>
-  <div class="h-10"></div>
 </BaseLayout>

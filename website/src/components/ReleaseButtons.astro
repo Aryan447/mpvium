@@ -1,0 +1,153 @@
+---
+/**
+ * Stable / Play Store / Preview download buttons. The stable and preview
+ * buttons resolve to the latest arm64-v8a APKs from GitHub Releases at
+ * runtime. Render at most once per page: the script looks elements up by id.
+ */
+import { links, REPO } from "../data/site";
+import { DEFAULT_LOCALE, localePath, type LocaleCode } from "../i18n/locales";
+import { getTranslations } from "../i18n";
+import { en } from "../i18n/locales/en";
+
+interface Props {
+  locale?: LocaleCode;
+  align?: "start" | "center";
+  /** Where the Play Store button points; defaults to the download page guide. */
+  playHref?: string;
+}
+
+const { locale = DEFAULT_LOCALE, align = "center", playHref } = Astro.props;
+const t = getTranslations(locale);
+const playStoreLabel = t.hero.getViaPlayStore ?? en.hero.getViaPlayStore!;
+const playTarget = playHref ?? `${localePath(locale, "/download")}#play-testing-h`;
+---
+
+<div
+  class:list={[
+    "flex flex-col gap-3 sm:flex-row sm:flex-wrap",
+    align === "center" ? "sm:justify-center" : "sm:justify-start",
+  ]}
+>
+  <a id="dl-stable" href={links.latestRelease} class="btn btn-primary">
+    <svg class="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+    </svg>
+    <span data-label>{t.hero.downloadStable}</span>
+  </a>
+  <a href={playTarget} class="btn btn-ghost">
+    <svg class="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">
+      <path d="M7 4.5v15l12-7.5z" />
+    </svg>
+    <span>{playStoreLabel}</span>
+  </a>
+  <a id="dl-preview" aria-disabled="true" class="btn btn-ghost">
+    <span data-label>{t.hero.checkingPreview}</span>
+  </a>
+</div>
+<p
+  id="dl-meta"
+  class:list={[
+    "mt-3 font-mono text-xs text-[var(--muted)]",
+    align === "center" ? "text-center" : "text-start",
+  ]}
+>
+  {t.hero.resolvingVersions}
+</p>
+
+<script
+  is:inline
+  data-repo={REPO}
+  data-stable-tpl={t.hero.downloadStableTag}
+  data-preview-tpl={t.hero.downloadPreviewTag}
+  data-no-preview={t.hero.noPreview}
+  data-latest-meta={t.hero.latestMeta}
+  data-unavailable={t.hero.releasesUnavailable}
+>
+  (function () {
+    var script = document.currentScript;
+    var repo = script.getAttribute("data-repo");
+    var stableTpl = script.getAttribute("data-stable-tpl") || "Download Stable {tag} (arm64-v8a)";
+    var previewTpl = script.getAttribute("data-preview-tpl") || "Download Preview {tag} (arm64-v8a)";
+    var noPreviewLabel = script.getAttribute("data-no-preview") || "No preview build";
+    var latestMetaTpl = script.getAttribute("data-latest-meta") || "Latest: {parts}";
+    var unavailableLabel = script.getAttribute("data-unavailable") || "Releases available on GitHub.";
+
+    var stableBtn = document.getElementById("dl-stable");
+    var previewBtn = document.getElementById("dl-preview");
+    var meta = document.getElementById("dl-meta");
+    if (!stableBtn || !previewBtn || !meta) return;
+
+    function label(btn, text) {
+      var el = btn.querySelector("[data-label]");
+      (el || btn).textContent = text;
+    }
+
+    function arm64Apk(assets) {
+      if (!assets) return null;
+      for (var i = 0; i < assets.length; i++) {
+        var n = assets[i].name || "";
+        if (n.indexOf("arm64-v8a") !== -1 && n.slice(-4) === ".apk") return assets[i];
+      }
+      return null;
+    }
+
+    function setPreviewDisabled(text) {
+      previewBtn.removeAttribute("href");
+      previewBtn.removeAttribute("download");
+      previewBtn.setAttribute("aria-disabled", "true");
+      label(previewBtn, text);
+    }
+
+    function setPreviewEnabled(asset, tag) {
+      previewBtn.href = asset.browser_download_url;
+      previewBtn.setAttribute("download", asset.name);
+      previewBtn.removeAttribute("aria-disabled");
+      label(previewBtn, previewTpl.replace("{tag}", tag));
+    }
+
+    function getJson(url) {
+      return fetch(url)
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+
+    Promise.all([
+      getJson("https://api.github.com/repos/" + repo + "/releases/latest"),
+      getJson("https://api.github.com/repos/" + repo + "/releases?per_page=20"),
+    ])
+      .then(function (res) {
+        var stable = res[0], list = res[1], sName = null, pName = null;
+        if (stable) {
+          var a = arm64Apk(stable.assets);
+          if (a) {
+            stableBtn.href = a.browser_download_url;
+            stableBtn.setAttribute("download", a.name);
+            label(stableBtn, stableTpl.replace("{tag}", stable.tag_name));
+            sName = a.name;
+          }
+        }
+        if (list) {
+          for (var i = 0; i < list.length; i++) {
+            if (!list[i].prerelease) continue;
+            var pa = arm64Apk(list[i].assets);
+            if (pa) {
+              setPreviewEnabled(pa, list[i].tag_name);
+              pName = pa.name;
+              break;
+            }
+          }
+        }
+        if (!pName) setPreviewDisabled(noPreviewLabel);
+        var parts = [];
+        if (sName) parts.push(sName);
+        if (pName) parts.push(pName);
+        meta.textContent = parts.length
+          ? latestMetaTpl.replace("{parts}", parts.join(" · "))
+          : unavailableLabel;
+      })
+      .catch(function () {
+        setPreviewDisabled(noPreviewLabel);
+        meta.textContent = unavailableLabel;
+      });
+  })();
+</script>

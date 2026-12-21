@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import FeatureGrid from "../FeatureGrid.astro";
+import PageHeader from "../PageHeader.astro";
 import { features } from "../../data/features";
 import { DEFAULT_LOCALE, type LocaleCode } from "../../i18n/locales";
 import { getTranslations } from "../../i18n";
@@ -26,29 +27,25 @@ const localizedFeatures = features.map((f, i) => ({
   title={t.meta.featuresTitle}
   description={t.meta.featuresDescription}
 >
-  <div class="mx-auto max-w-5xl px-5 pb-2 pt-14">
-    <h1 class="text-4xl font-extrabold tracking-tight">
-      {t.featuresPage.heading}<span class="text-[var(--primary)]">.</span>
-    </h1>
-    <p class="mb-8 mt-2 text-[var(--muted)]">
-      {t.featuresPage.subtitle}
-    </p>
+  <PageHeader title={t.featuresPage.heading} subtitle={t.featuresPage.subtitle} />
 
+  <div class="container-x pb-24">
     <FeatureGrid features={localizedFeatures} />
 
-    <h2 class="mb-3 mt-12 text-2xl font-extrabold">
+    <h2 class="h-section mb-8 mt-24">
       {t.featuresPage.andMore}<span class="text-[var(--primary)]">.</span>
     </h2>
-    <ul class="grid gap-3 sm:grid-cols-2">
+    <ul class="card grid overflow-hidden sm:grid-cols-2">
       {
         t.featuresPage.moreItems.map((f) => (
-          <li class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 text-[15px]">
-            <span class="me-2 text-[var(--primary)]" aria-hidden="true">✓</span>
+          <li class="flex gap-3 border-b border-[var(--hairline)] px-6 py-4 text-[15px] last:border-b-0 sm:odd:border-e">
+            <svg viewBox="0 0 24 24" class="mt-1 h-4 w-4 flex-none text-[var(--primary)]" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
             {f}
           </li>
         ))
       }
     </ul>
   </div>
-  <div class="h-10"></div>
 </BaseLayout>
