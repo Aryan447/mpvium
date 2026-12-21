@@ -13,6 +13,9 @@ import java.io.IOException
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 
+private val HTML_TAG_REGEX = Regex("<[^>]*>")
+private val WHITESPACE_RUN_REGEX = Regex("\\s+")
+
 /**
  * A word meaning from the keyless Wiktionary API.
  */
@@ -187,14 +190,14 @@ class ExplainRepository(
   }
 
   private fun stripHtml(raw: String): String =
-    raw.replace(Regex("<[^>]*>"), " ")
+    raw.replace(HTML_TAG_REGEX, " ")
       .replace("&nbsp;", " ")
       .replace("&amp;", "&")
       .replace("&lt;", "<")
       .replace("&gt;", ">")
       .replace("&quot;", "\"")
       .replace("&#39;", "'")
-      .replace(Regex("\\s+"), " ")
+      .replace(WHITESPACE_RUN_REGEX, " ")
       .trim()
 
   /**

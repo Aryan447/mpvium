@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import app.aryan447.mpvium.domain.media.model.Video
 import app.aryan447.mpvium.utils.media.MediaInfoOps
+import app.aryan447.mpvium.utils.toLowerHex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,10 @@ class ThumbnailRepository(
   private val diskJpegQuality = 90
   // Bound for the on-disk thumbnail cache; oldest files evict first.
   private val maxDiskCacheBytes = 200L * 1024L * 1024L
+  // Running estimate of the disk cache size so a write doesn't have to list
+  // and stat every cached file. -1 = not measured yet. Guarded by the lock.
+  private val diskCacheLock = Any()
+  private var diskCacheBytes = -1L
   private val memoryCache: LruCache<String, Bitmap>
   private val diskDir: File = File(context.filesDir, "thumbnails").apply { mkdirs() }
   private val ongoingOperations = ConcurrentHashMap<String, Deferred<Bitmap?>>()
@@ -95,7 +100,7 @@ class ThumbnailRepository(
       val deferred =
         async {
           try {
-            loadFromDisk(video)?.let { thumbnail ->
+            loadFromDisk(video, widthPx, heightPx)?.let { thumbnail ->
               memoryCache.put(key, thumbnail)
               _thumbnailReadyKeys.tryEmit(key)
               return@async thumbnail
@@ -107,15 +112,18 @@ class ThumbnailRepository(
 
             // Thumbnails come from MediaStore, which is the only thumbnail
             // source the library exposes now that FastThumbnails is gone.
-            val thumbnail = generateWithMediaStore(video, diskCacheDimension)
+            val generated = generateWithMediaStore(video, diskCacheDimension)
 
-            if (thumbnail == null) {
+            if (generated == null) {
               return@async null
             }
 
+            // Disk keeps the full 1024 px frame; memory keeps a copy sized
+            // for the requested card, the same size a disk hit decodes to.
+            val thumbnail = downscaleForMemory(generated, widthPx, heightPx)
             memoryCache.put(key, thumbnail)
             _thumbnailReadyKeys.tryEmit(key)
-            writeToDisk(video, thumbnail)
+            writeToDisk(video, generated)
 
             thumbnail
           } finally {
@@ -139,7 +147,7 @@ class ThumbnailRepository(
 
       val key = thumbnailKey(video, widthPx, heightPx)
       synchronized(memoryCache) { memoryCache.get(key) }?.let { return@withContext it }
-      loadFromDisk(video)?.let { thumbnail ->
+      loadFromDisk(video, widthPx, heightPx)?.let { thumbnail ->
         synchronized(memoryCache) { memoryCache.put(key, thumbnail) }
         return@withContext thumbnail
       }
@@ -174,6 +182,7 @@ class ThumbnailRepository(
         diskDir.listFiles()?.forEach { it.delete() }
       }
     }
+    synchronized(diskCacheLock) { diskCacheBytes = -1L }
   }
 
   fun startFolderThumbnailGeneration(
@@ -244,7 +253,7 @@ class ThumbnailRepository(
   private fun keyToFileName(key: String): String {
     val md = MessageDigest.getInstance("MD5")
     val digest = md.digest(key.toByteArray())
-    val hex = digest.joinToString("") { b -> "%02x".format(b) }
+    val hex = digest.toLowerHex()
     return "$hex.jpg"
   }
 
@@ -302,11 +311,12 @@ class ThumbnailRepository(
     }
 
     runCatching {
+      val previousBytes = snapFile.length()
       FileOutputStream(snapFile).use { out ->
         scaled.compress(Bitmap.CompressFormat.JPEG, diskJpegQuality, out)
         out.flush()
       }
-      trimDiskCache()
+      onDiskCacheWrite(snapFile, previousBytes)
     }
     evictMemoryKeysForPath(path)
   }
@@ -319,15 +329,12 @@ class ThumbnailRepository(
     keys.forEach { _thumbnailReadyKeys.tryEmit(it) }
   }
 
-  private fun loadFromDisk(video: Video): Bitmap? {
+  private fun loadFromDisk(video: Video, widthPx: Int, heightPx: Int): Bitmap? {
     if (video.path.isNotBlank()) {
       val snapFile = resumeSnapshotFile(video.path)
       if (snapFile.exists()) {
         runCatching {
-          val options = BitmapFactory.Options().apply {
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-          }
-          BitmapFactory.decodeFile(snapFile.absolutePath, options)?.also {
+          decodeSampled(snapFile, widthPx, heightPx)?.also {
             snapFile.setLastModified(System.currentTimeMillis())
             return it
           }
@@ -337,36 +344,86 @@ class ThumbnailRepository(
     val diskFile = File(diskDir, keyToFileName(diskKey(video)))
     if (!diskFile.exists()) return null
     return runCatching {
-      val options =
-        BitmapFactory.Options().apply {
-          inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-      BitmapFactory.decodeFile(diskFile.absolutePath, options)?.also {
+      decodeSampled(diskFile, widthPx, heightPx)?.also {
         diskFile.setLastModified(System.currentTimeMillis())
       }
     }.getOrNull()
   }
 
+  /**
+   * Decodes [file] at the largest power-of-two reduction that still covers
+   * [reqWidth] x [reqHeight]. Disk thumbnails are 1024 px wide, while a
+   * library card asks for ~480 px: decoding at full size held 4x the pixels
+   * in the memory cache for no visible gain.
+   */
+  private fun decodeSampled(file: File, reqWidth: Int, reqHeight: Int): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.absolutePath, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val options = BitmapFactory.Options().apply {
+      inPreferredConfig = Bitmap.Config.ARGB_8888
+      inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight, reqWidth, reqHeight)
+    }
+    return BitmapFactory.decodeFile(file.absolutePath, options)
+  }
+
+  private fun downscaleForMemory(bitmap: Bitmap, reqWidth: Int, reqHeight: Int): Bitmap {
+    val sample = sampleSizeFor(bitmap.width, bitmap.height, reqWidth, reqHeight)
+    if (sample <= 1) return bitmap
+    return Bitmap.createScaledBitmap(bitmap, bitmap.width / sample, bitmap.height / sample, true)
+  }
+
+  private fun sampleSizeFor(width: Int, height: Int, reqWidth: Int, reqHeight: Int): Int {
+    if (reqWidth <= 0 || reqHeight <= 0) return 1
+    var sample = 1
+    while (width / (sample * 2) >= reqWidth && height / (sample * 2) >= reqHeight) {
+      sample *= 2
+    }
+    return sample
+  }
+
   private fun writeToDisk(video: Video, bitmap: Bitmap) {
     val diskFile = File(diskDir, keyToFileName(diskKey(video)))
     runCatching {
+      val previousBytes = diskFile.length()
       FileOutputStream(diskFile).use { out ->
         bitmap.compress(Bitmap.CompressFormat.JPEG, diskJpegQuality, out)
         out.flush()
       }
-      trimDiskCache()
+      onDiskCacheWrite(diskFile, previousBytes)
     }
   }
 
-  private fun trimDiskCache() {
-    val files = diskDir.listFiles() ?: return
-    var totalBytes = files.sumOf { it.length() }
-    if (totalBytes <= maxDiskCacheBytes) return
-    files.sortedBy { it.lastModified() }.forEach { file ->
-      if (totalBytes <= maxDiskCacheBytes) return
-      val size = file.length()
-      if (file.delete()) totalBytes -= size
+  /**
+   * Updates the running size after [file] was (re)written and trims only
+   * when the estimate crosses the cap. Previously every write listed and
+   * stat'ed the whole directory, so generating thumbnails for a folder of
+   * N videos cost O(N²) filesystem calls.
+   */
+  private fun onDiskCacheWrite(file: File, previousBytes: Long) {
+    synchronized(diskCacheLock) {
+      if (diskCacheBytes < 0) {
+        diskCacheBytes = diskDir.listFiles()?.sumOf { it.length() } ?: 0L
+      } else {
+        diskCacheBytes += file.length() - previousBytes
+      }
+      if (diskCacheBytes > maxDiskCacheBytes) trimDiskCacheLocked()
     }
+  }
+
+  private fun trimDiskCacheLocked() {
+    val files = diskDir.listFiles() ?: return
+    // Re-measure: deletions elsewhere (resume snapshots) only ever make the
+    // estimate high, never low, so this is the only place it needs fixing.
+    var totalBytes = files.sumOf { it.length() }
+    if (totalBytes > maxDiskCacheBytes) {
+      for (file in files.sortedBy { it.lastModified() }) {
+        if (totalBytes <= maxDiskCacheBytes) break
+        val size = file.length()
+        if (file.delete()) totalBytes -= size
+      }
+    }
+    diskCacheBytes = totalBytes
   }
 
   private suspend fun rotateIfNeeded(
@@ -515,6 +572,6 @@ class ThumbnailRepository(
       md.update(v.dateModified.toString().toByteArray())
       md.update(";".toByteArray())
     }
-    return md.digest().joinToString("") { b -> "%02x".format(b) }
+    return md.digest().toLowerHex()
   }
 }

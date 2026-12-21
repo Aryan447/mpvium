@@ -10,6 +10,9 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 
+// Split once per #EXTINF line; playlists can hold thousands of entries.
+private val WHITESPACE_RUN_REGEX = Regex("\\s+")
+
 /**
  * Data class representing a parsed M3U playlist entry
  */
@@ -153,7 +156,7 @@ object M3UParser {
             val titlePart = if (commaIndex >= 0) info.substring(commaIndex + 1).trim() else null
 
             // Parse duration
-            currentDuration = attributesPart.trim().split(Regex("\\s+")).firstOrNull()?.toIntOrNull() ?: -1
+            currentDuration = attributesPart.trim().split(WHITESPACE_RUN_REGEX).firstOrNull()?.toIntOrNull() ?: -1
 
             // Parse title (second part after comma)
             currentTitle = titlePart?.takeIf { it.isNotEmpty() }

@@ -6,6 +6,9 @@ import app.aryan447.mpvium.preferences.SubtitlesPreferences
 import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.delay
 
+private val BRACKET_SYNTAX_REGEX = Regex("\\[.*\\]")
+private val BRACKET_CRC_REGEX = Regex("\\[[0-9a-fA-F]{8}\\]")
+
 /**
  * Handles automatic track selection based on user preferences.
  * Combines an intelligent multi-pass Context Engine with optimized data structures.
@@ -140,11 +143,9 @@ class TrackSelector(
     val signalFolder = isAnimeFolder(path)
     val signalLiveAction = isLiveAction(path, title)
 
-    val syntaxRegex = Regex("\\[.*\\]")
-    val signalSyntax = syntaxRegex.containsMatchIn(title)
+    val signalSyntax = BRACKET_SYNTAX_REGEX.containsMatchIn(title)
 
-    val crcRegex = Regex("\\[[0-9a-fA-F]{8}\\]")
-    val signalCrc = crcRegex.containsMatchIn(filename) || crcRegex.containsMatchIn(title)
+    val signalCrc = BRACKET_CRC_REGEX.containsMatchIn(filename) || BRACKET_CRC_REGEX.containsMatchIn(title)
 
     val signalAudio = tracks.any { it.type == "audio" && (it.lang == "jpn" || it.lang == "ja") }
 

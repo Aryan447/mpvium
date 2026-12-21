@@ -9,6 +9,7 @@ import android.util.Log
 import android.util.LruCache
 import app.aryan447.mpvium.domain.media.model.LocalAlbum
 import app.aryan447.mpvium.domain.media.model.LocalAudioTrack
+import app.aryan447.mpvium.utils.toLowerHex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -24,6 +25,8 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+
+private val ALBUM_EDITION_SUFFIX_REGEX = Regex("""\s*[\(\[][^\)\]]*(?:remaster|edition|deluxe|bonus|version|anniversary|expanded|reissue)[^\)\]]*[\)\]]""", RegexOption.IGNORE_CASE)
 
 /**
  * Rate limiter ensuring no more than 1 request per second to MusicBrainz API,
@@ -88,7 +91,7 @@ class AudioArtworkStore(
 
   private fun hash(value: String): String {
     val digest = MessageDigest.getInstance("MD5").digest(value.toByteArray())
-    return digest.joinToString("") { "%02x".format(it) }
+    return digest.toLowerHex()
   }
 
   private fun diskFile(albumKey: String): File = File(diskDir, diskFileName(albumKey))
@@ -428,7 +431,7 @@ class AudioArtworkStore(
 
   private fun cleanAlbumTitle(title: String): String {
     return title
-      .replace(Regex("""\s*[\(\[][^\)\]]*(?:remaster|edition|deluxe|bonus|version|anniversary|expanded|reissue)[^\)\]]*[\)\]]""", RegexOption.IGNORE_CASE), "")
+      .replace(ALBUM_EDITION_SUFFIX_REGEX, "")
       .trim()
   }
 

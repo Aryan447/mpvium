@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.palette.graphics.Palette
+import app.aryan447.mpvium.utils.toLowerHex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -199,7 +200,7 @@ object AuraThemeManager {
 
   private fun hash(value: String): String {
     val digest = MessageDigest.getInstance("MD5").digest(value.toByteArray())
-    return digest.joinToString("") { "%02x".format(it) }
+    return digest.toLowerHex()
   }
 
   fun getCachedPalette(artworkPath: String): AuraPalette? = paletteCache[artworkPath]

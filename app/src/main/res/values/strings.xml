@@ -639,6 +639,7 @@
   <string name="player_sheets_decoder_formatted" formatted="false">%s (%s)</string>
   <string name="player_decoder_hw_copy_10bit_unsupported">HW (copy) unsupported for 10-bit on this device — use HW+</string>
   <string name="player_decoder_hw_copy_unsupported">HW (copy) unsupported on this device — use HW+</string>
+  <string name="player_hevc_hardware_handoff">Switched to the Android engine to play this HEVC video in hardware</string>
   <string name="numeric_chooser_value_too_big">Value too big</string>
   <string name="numeric_chooser_value_too_small">Value too small</string>
   <string name="player_sheets_more_title">More</string>
@@ -1169,7 +1170,7 @@
   <string name="pref_playback_engine">Playback Engine</string>
   <string name="pref_playback_engine_summary">Choose between libmpv and native Android Media3 for Dolby Vision</string>
   <string name="pref_playback_engine_auto">Auto (Dolby Vision → Media3)</string>
-  <string name="pref_playback_engine_auto_summary">Uses Media3 for Dolby Vision files and libmpv for everything else</string>
+  <string name="pref_playback_engine_auto_summary">Uses Media3 for Dolby Vision files and for HEVC files libmpv can\'t decode in hardware, and libmpv for everything else</string>
   <string name="pref_playback_engine_mpv">libmpv</string>
   <string name="pref_playback_engine_mpv_summary">Always use libmpv (mpv.conf, Lua scripts, shaders, ASS/SSA)</string>
   <string name="pref_playback_engine_media3">Media3 (Native)</string>

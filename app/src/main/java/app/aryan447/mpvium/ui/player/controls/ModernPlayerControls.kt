@@ -190,7 +190,8 @@ fun ModernPlayerControls(
   onSeekingChanged: (Boolean) -> Unit,
   resetControlsTimestamp: () -> Unit,
   paused: Boolean,
-  position: Float,
+  /** Read only inside the seekbar so position ticks don't recompose the whole layout. */
+  position: () -> Float,
   duration: Float,
   isSwipeSeeking: Boolean,
   chapters: ImmutableList<Segment>,
@@ -710,8 +711,9 @@ fun ModernPlayerControls(
         androidx.compose.foundation.layout.Box(
           modifier = Modifier.onSizeChanged { seekbarSectionHeightPx = it.height },
         ) {
+          WithLivePosition(position) { livePosition ->
           ModernSeekbarSection(
-          position = position,
+          position = livePosition,
           duration = duration,
           chapters = chapters,
           cacheRanges = cacheRanges,
@@ -737,6 +739,7 @@ fun ModernPlayerControls(
             playbackSpeed = playbackSpeed,
             onToggleInvertDuration = onToggleInvertDuration,
           )
+          }
         }
       }
     }

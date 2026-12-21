@@ -13,6 +13,9 @@ import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
+private val PARENTHESIZED_REGEX = Regex("""\([^)]*\)""")
+private val NON_LOWER_ALNUM_RUN_REGEX = Regex("""[^a-z0-9]+""")
+
 /**
  * A subtitle website that is read directly over HTTP instead of through an
  * API, so it needs no key and no account.
@@ -234,8 +237,8 @@ internal object SubtitleSiteText {
   /** Removes technical noise so two titles can be compared. */
   fun normalizedTitle(value: String): String =
     value.lowercase()
-      .replace(Regex("""\([^)]*\)"""), " ")
-      .replace(Regex("""[^a-z0-9]+"""), " ")
+      .replace(PARENTHESIZED_REGEX, " ")
+      .replace(NON_LOWER_ALNUM_RUN_REGEX, " ")
       .trim()
 }
 

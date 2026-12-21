@@ -21,6 +21,10 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.net.URLEncoder
 
+private val FILE_NAME_ILLEGAL_CHARS_REGEX = Regex("""[\\/:*?"<>|\u0000-\u001F]""")
+private val WHITESPACE_RUN_REGEX = Regex("""\s+""")
+private val NON_ALNUM_RUN_REGEX = Regex("""[^A-Za-z0-9]+""")
+
 @Serializable
 data class WyzieSubtitle(
     val id: String? = null,
@@ -357,8 +361,8 @@ class WyzieSearchRepository(
         )
 
         internal fun sanitizeFileSegment(value: String): String =
-            value.replace(Regex("""[\\/:*?"<>|\u0000-\u001F]"""), "")
-                .replace(Regex("""\s+"""), " ")
+            value.replace(FILE_NAME_ILLEGAL_CHARS_REGEX, "")
+                .replace(WHITESPACE_RUN_REGEX, " ")
                 .trim()
                 .trimEnd('.', ' ')
 
@@ -372,7 +376,7 @@ class WyzieSearchRepository(
             val parsed = SubtitleReleaseParser.parse(subtitle.displayName)
             val descriptor = parsed.releaseGroup ?: subtitle.origin ?: parsed.quality ?: parsed.source
             val slug = descriptor.orEmpty()
-                .replace(Regex("""[^A-Za-z0-9]+"""), "")
+                .replace(NON_ALNUM_RUN_REGEX, "")
                 .take(12)
             val hash = ChecksumUtils.getCRC32(subtitle.url).take(8)
             return if (slug.isBlank()) hash else "$slug-$hash"
