@@ -779,7 +779,7 @@ fun ModernPlayerControls(
         .align(Alignment.BottomEnd)
         .padding(
           end = endSafeInset,
-          bottom = gestureSafeBottom + tabletBottomOffset + 16.dp,
+          bottom = bottomSafePadding + 16.dp,
         ),
     ) {
       IntroSkipChip(
@@ -824,7 +824,7 @@ fun ModernPlayerControls(
         .align(Alignment.BottomEnd)
         .padding(
           end = endSafeInset,
-          bottom = gestureSafeBottom + tabletBottomOffset + 16.dp,
+          bottom = bottomSafePadding + 16.dp,
         ),
     ) {
       IntroSkipChip(
