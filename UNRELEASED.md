@@ -82,6 +82,7 @@
 
 ### Fixed
 
+- Fixed the Delete button being cut off the edge of the selection bar on narrow phones when Add to series is shown.
 - Fixed the Delete button not removing videos added through Network → Add to Library.
 - Fixed the Back button in the Classic layout's portrait top bar expanding over the video and blocking taps on the seekbar, pause, and skip buttons.
 - Fixed playback position reverting to an older checkpoint when returning from background playback and immediately closing the player with the X button.
