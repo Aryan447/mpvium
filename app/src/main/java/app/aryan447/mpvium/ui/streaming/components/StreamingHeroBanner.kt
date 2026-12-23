@@ -49,6 +49,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +92,8 @@ import app.aryan447.mpvium.ui.theme.glassButtonContentColor
 import app.aryan447.mpvium.ui.theme.glassFrostColor
 import app.aryan447.mpvium.ui.theme.glassRimColor
 import app.aryan447.mpvium.ui.theme.glassSheen
+import app.aryan447.mpvium.ui.utils.SharedHeroKeys
+import app.aryan447.mpvium.ui.utils.sharedHeroBounds
 
 @Composable
 fun StreamingHeroBanner(
@@ -474,9 +479,23 @@ fun StreamingHeroCarousel(
   }
   val haptic = LocalHapticFeedback.current
   val pagerState = rememberPagerState(pageCount = { items.size })
-  LaunchedEffect(items.firstOrNull()?.key) {
-    if (pagerState.currentPage != 0) {
-      pagerState.scrollToPage(0)
+  // Remember which item is showing, not just its page index, so coming back from a
+  // detail screen lands on the same banner. Effects restart whenever Home re-enters
+  // composition, so an unconditional reset here would always jump to the first one.
+  var shownItemKey by rememberSaveable { mutableStateOf<String?>(null) }
+  val currentItems by rememberUpdatedState(items)
+  LaunchedEffect(pagerState) {
+    snapshotFlow { pagerState.settledPage }.collect { page ->
+      currentItems.getOrNull(page)?.key?.let { shownItemKey = it }
+    }
+  }
+  val itemKeys = remember(items) { items.map { it.key } }
+  LaunchedEffect(itemKeys) {
+    // Follow the shown item if the list was rebuilt (e.g. a newly played title moved
+    // to the front); fall back to the first banner only when it is gone.
+    val target = shownItemKey?.let(itemKeys::indexOf)?.takeIf { it >= 0 } ?: 0
+    if (pagerState.currentPage != target) {
+      pagerState.scrollToPage(target)
     }
   }
   var autoAdvanceEnabled by remember { mutableStateOf(!heroAutoAdvanceStoppedByUser) }
@@ -578,6 +597,7 @@ fun StreamingHeroCarousel(
             ),
             onBitmapLoaded = { loadedBitmap = it },
             modifier = Modifier
+              .sharedHeroBounds(SharedHeroKeys.artwork(item.key))
               .fillMaxSize()
               .graphicsLayer {
                 translationX = pageOffset * size.width * 0.25f
@@ -634,6 +654,7 @@ fun StreamingHeroCarousel(
               letterSpacing = (-0.5).sp,
             ),
             textColor = heroTextColor,
+            modifier = Modifier.sharedHeroBounds(SharedHeroKeys.title(item.key)),
           )
 
           val metadataParts = buildList {

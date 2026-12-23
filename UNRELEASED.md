@@ -59,6 +59,7 @@
 - Added **Show title logo in player** setting under Settings → Player (off by default) to replace the player title text with the show or movie's official logo.
 - Added **Copy link** to the Movie Detail menu for videos added through Network → Add to Library.
 - Network → Add to Library now names the video from its link or server filename and adds it in one tap, asking for a title only when the link has no readable name.
+- Opening a Home featured banner now morphs its artwork and title into the detail screen, and back again when you return.
 
 ### Changed
 
@@ -82,6 +83,7 @@
 
 ### Fixed
 
+- Fixed going back from a featured banner's detail screen jumping the Home carousel to the first banner.
 - Fixed the Delete button being cut off the edge of the selection bar on narrow phones when Add to series is shown.
 - Fixed the Delete button not removing videos added through Network → Add to Library.
 - Fixed the Back button in the Classic layout's portrait top bar expanding over the video and blocking taps on the seekbar, pause, and skip buttons.

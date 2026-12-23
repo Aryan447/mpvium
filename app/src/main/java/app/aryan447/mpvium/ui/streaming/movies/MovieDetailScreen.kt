@@ -132,6 +132,8 @@ import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalDetailPaneBack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
+import app.aryan447.mpvium.ui.utils.SharedHeroKeys
+import app.aryan447.mpvium.ui.utils.sharedHeroBounds
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
 import app.aryan447.mpvium.utils.media.MediaUtils
 import app.aryan447.mpvium.utils.media.StreamLinkOps
@@ -148,6 +150,8 @@ data class MovieDetailScreen(
   val videoId: Long,
   val movieTitle: String,
   val initialPosterUrl: String? = null,
+  // Set when opened from a Home featured banner so its artwork and title morph into this hero.
+  val sharedHeroKey: String? = null,
 ) : Screen {
 
   @OptIn(ExperimentalLayoutApi::class)
@@ -572,6 +576,8 @@ data class MovieDetailScreen(
                 topBar = detailTopBar,
                 onAmbientColorResolved = { heroAmbientColor = it },
                 logoUrl = titleLogoUrl,
+                sharedPosterModifier = Modifier.sharedHeroBounds(sharedHeroKey?.let(SharedHeroKeys::artwork)),
+                sharedTitleModifier = Modifier.sharedHeroBounds(sharedHeroKey?.let(SharedHeroKeys::title)),
               )
             }
           } else {

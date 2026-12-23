@@ -105,6 +105,7 @@ fun ImmersiveDetailHero(
   onPlayClick: () -> Unit,
   heroHeight: Dp,
   sharedPosterModifier: Modifier = Modifier,
+  sharedTitleModifier: Modifier = Modifier,
   leadingActionIcon: ImageVector? = null,
   leadingActionContentDescription: String? = null,
   onLeadingActionClick: (() -> Unit)? = null,
@@ -221,6 +222,7 @@ fun ImmersiveDetailHero(
             letterSpacing = (-0.5).sp,
           ),
           textColor = heroTextColor,
+          modifier = sharedTitleModifier,
         )
 
         if (metadataLine.isNotBlank()) {
