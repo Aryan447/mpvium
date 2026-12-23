@@ -8,6 +8,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -59,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -458,6 +460,8 @@ fun StreamingHeroCarousel(
   onDetailsClick: (FeaturedHeroItem) -> Unit,
   modifier: Modifier = Modifier,
   heroHeight: Dp = Dp.Unspecified,
+  previewArtwork: ImageBitmap? = null,
+  previewLogo: ImageBitmap? = null,
   previewArtworkBrush: Brush? = null,
   showRating: Boolean = false,
 ) {
@@ -576,7 +580,18 @@ fun StreamingHeroCarousel(
           .clipToBounds()
           .clickable { onDetailsClick(item) },
       ) {
-        if (previewArtworkBrush != null) {
+        if (previewArtwork != null) {
+          Image(
+            bitmap = previewArtwork,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+              .fillMaxSize()
+              .graphicsLayer {
+                translationX = pageOffset * size.width * 0.25f
+              },
+          )
+        } else if (previewArtworkBrush != null) {
           Box(
             modifier = Modifier
               .fillMaxSize()
@@ -649,6 +664,7 @@ fun StreamingHeroCarousel(
           HeroTitleOrLogo(
             title = item.title,
             logoUrl = titleLogoUrl.value,
+            previewLogo = previewLogo,
             textStyle = MaterialTheme.typography.headlineLarge.copy(
               fontWeight = FontWeight.ExtraBold,
               letterSpacing = (-0.5).sp,

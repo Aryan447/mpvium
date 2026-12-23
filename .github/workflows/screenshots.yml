@@ -1,4 +1,4 @@
-name: Showcase Screenshots
+name: Showcase Screenshots (Real Emulator)
 
 on:
   workflow_dispatch:
@@ -11,8 +11,9 @@ permissions:
   contents: read
 
 jobs:
-  screenshots:
+  phone-screenshots:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repo
@@ -25,15 +26,76 @@ jobs:
           java-version: 17
           cache: 'gradle'
 
+      - name: Enable KVM group perms
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Record Phone, Tablet, and TV showcase screenshots
-        run: ./gradlew recordRoborazziStandardDebug --tests "app.aryan447.mpvium.screenshots.*"
+      - name: Build standardDebug APK (x86_64)
+        run: ./gradlew assembleStandardDebug && ./gradlew --stop
 
-      - name: Upload showcase screenshots
+      - name: Generate short CC BY sample MP4s from committed Blender stills
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p /tmp/sample-media
+          make_clip() {
+            local img="$1"
+            local out="$2"
+            ffmpeg -y -loop 1 -i "$img" -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=48000 \
+              -t 120 -r 5 -c:v libx264 -tune stillimage -pix_fmt yuv420p -vf "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2" \
+              -c:a aac -shortest "/tmp/sample-media/$out" >/dev/null 2>&1
+          }
+          make_clip "app/src/test/resources/screenshots/big-buck-bunny-backdrop.jpg" "Big.Buck.Bunny.2008.mp4"
+          make_clip "app/src/test/resources/screenshots/wing-it-backdrop.jpg" "Wing.It.2023.mp4"
+          make_clip "app/src/test/resources/screenshots/sprite-fright-backdrop.jpg" "Sprite.Fright.2021.mp4"
+          make_clip "app/src/test/resources/screenshots/sintel-backdrop.jpg" "Sintel.2010.mp4"
+          make_clip "app/src/test/resources/screenshots/elephants-dream-backdrop.jpg" "Elephants.Dream.2006.mp4"
+          ls -lh /tmp/sample-media
+
+      - name: Disable Vulkan and verify host resources for Emulator
+        run: |
+          mkdir -p ~/.android
+          {
+            echo "Vulkan = off"
+            echo "GLDirectMem = on"
+          } >> ~/.android/advancedFeatures.ini
+          cat ~/.android/advancedFeatures.ini
+          df -h
+          free -h
+          ls -l /dev/kvm
+
+      - name: Boot Android Emulator and capture real app screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_7
+          cores: 2
+          ram-size: 3072M
+          heap-size: 512M
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -feature -Vulkan -noaudio -no-boot-anim
+          script: bash .github/scripts/capture-emulator.sh
+
+      - name: Print emulator diagnostics on failure
+        if: failure()
+        run: |
+          echo "=== Disk & Memory ==="
+          df -h || true
+          free -h || true
+          echo "=== Emulator crash directory ==="
+          ls -laR /tmp/android-runner/ 2>/dev/null | head -n 40 || true
+          echo "=== Kernel OOM / segfault messages ==="
+          sudo dmesg | tail -n 30 || true
+
+      - name: Upload real emulator screenshots
         uses: actions/upload-artifact@v7
         with:
-          name: showcase-screenshots
-          path: app/build/outputs/roborazzi/*.png
+          name: showcase-screenshots-emulator
+          path: captured-screenshots/*.png
           if-no-files-found: error

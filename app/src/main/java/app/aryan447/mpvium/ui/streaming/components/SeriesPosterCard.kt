@@ -27,7 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -60,19 +62,29 @@ fun SeriesPosterCard(
   cardWidth: Dp = 140.dp,
   showRating: Boolean = false,
   enableSharedTransition: Boolean = false,
+  previewArtwork: ImageBitmap? = null,
 ) {
   val fallbackVideo = series.seasons.values.firstOrNull()?.firstOrNull()?.video
 
   SeriesPosterCard(
     series = series,
     image = {
-      StreamingImage(
-        url = series.posterUrl,
-        fallbackVideo = fallbackVideo,
-        isSeries = true,
-        contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxSize(),
-      )
+      if (previewArtwork != null) {
+        Image(
+          bitmap = previewArtwork,
+          contentDescription = null,
+          contentScale = ContentScale.Crop,
+          modifier = Modifier.fillMaxSize(),
+        )
+      } else {
+        StreamingImage(
+          url = series.posterUrl,
+          fallbackVideo = fallbackVideo,
+          isSeries = true,
+          contentScale = ContentScale.Crop,
+          modifier = Modifier.fillMaxSize(),
+        )
+      }
     },
     onClick = onClick,
     modifier = modifier,

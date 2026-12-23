@@ -114,6 +114,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
@@ -2430,7 +2431,27 @@ internal fun PlayerTitleTextOrLogo(
   logoUrl: String?,
   textStyle: TextStyle,
   modifier: Modifier = Modifier,
+  previewLogo: ImageBitmap? = null,
 ) {
+  if (previewLogo != null) {
+    Box(
+      modifier = modifier,
+      contentAlignment = Alignment.CenterStart,
+    ) {
+      val ratio = (previewLogo.width.toFloat() / previewLogo.height.coerceAtLeast(1)).coerceIn(0.6f, 8f)
+      Image(
+        bitmap = previewLogo,
+        contentDescription = title,
+        contentScale = ContentScale.Fit,
+        alignment = Alignment.CenterStart,
+        modifier = Modifier
+          .heightIn(max = 42.dp)
+          .widthIn(max = 220.dp)
+          .aspectRatio(ratio),
+      )
+    }
+    return
+  }
   var rawBitmap by remember(logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
   var trimmedBitmap by remember(logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
 
