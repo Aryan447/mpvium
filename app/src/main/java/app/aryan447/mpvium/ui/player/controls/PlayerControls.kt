@@ -403,7 +403,8 @@ fun PlayerControls(
         configuration.smallestScreenWidthDp >= 600
       }
       val reduceBottomPaddingRaw by appearancePreferences.reduceBottomPadding.collectAsState()
-      val reduceBottomPadding = reduceBottomPaddingRaw.toBooleanStrictOrNull() ?: isTv
+      // Reduce bottom padding only affects Modern Layout
+      val reduceBottomPadding = isModern && (reduceBottomPaddingRaw.toBooleanStrictOrNull() ?: isTv)
       val tabletBottomOffset = remember(configuration, isTablet, isTv, reduceBottomPadding) {
         if (isTablet && !isTv && !reduceBottomPadding) {
           val scale = (configuration.smallestScreenWidthDp / 720f).coerceIn(0.6f, 1.0f)
