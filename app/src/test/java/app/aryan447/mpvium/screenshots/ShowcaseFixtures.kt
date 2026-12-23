@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.aryan447.mpvium.domain.streaming.LocalSeries
+import app.aryan447.mpvium.domain.streaming.model.LocalSeries
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
 import app.aryan447.mpvium.ui.player.controls.playerColorsFor
 import app.aryan447.mpvium.ui.streaming.components.FeaturedHeroItem
