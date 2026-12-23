@@ -130,7 +130,7 @@ fun rememberSettingsHighlightState(
   keyToIndex: Map<String, Int>,
 ): SettingsHighlightState {
   val targetKey = remember { SettingsHighlight.consume(screen) }
-  val state = remember(screen, listState) {
+  val state = remember(screen, listState, keyToIndex) {
     SettingsHighlightState(
       screen = screen,
       listState = listState,
