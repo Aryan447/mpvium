@@ -1,15 +1,16 @@
 package app.aryan447.mpvium.screenshots
 
 import android.content.res.Configuration
-import androidx.compose.foundation.layout.fillMaxSize
+import android.graphics.BitmapFactory
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
@@ -25,101 +26,127 @@ import java.io.File
 
 /**
  * Sample fixtures using Blender Foundation open movies (CC BY):
- * Big Buck Bunny, Wing It!, Sintel, and Elephants Dream.
- *
- * Optional artwork files can be placed in `app/src/test/resources/screenshots/`
- * (see the README there) to swap gradient fallbacks for real film stills and
- * transparent title logos without changing any test code.
+ * Big Buck Bunny, Wing It!, Sprite Fright, Cosmos Laundromat,
+ * Tears of Steel, Glass Half, Sintel, and Elephants Dream.
  */
 object ShowcaseFixtures {
   private const val RESOURCE_DIR = "src/test/resources/screenshots"
+
+  private fun loadImageBitmap(fileName: String): ImageBitmap? {
+    val file = File(RESOURCE_DIR, fileName)
+    if (!file.exists()) return null
+    val bmp = BitmapFactory.decodeFile(file.absolutePath) ?: return null
+    return bmp.asImageBitmap()
+  }
 
   private fun optionalAssetUrl(fileName: String): String? {
     val file = File(RESOURCE_DIR, fileName)
     return if (file.exists()) file.toURI().toString() else null
   }
 
-  val bigBuckBunnyBackdrop: String? get() = optionalAssetUrl("big-buck-bunny-backdrop.jpg")
-  val bigBuckBunnyPoster: String? get() = optionalAssetUrl("big-buck-bunny-poster.jpg")
-  val bigBuckBunnyLogo: String? get() = optionalAssetUrl("big-buck-bunny-logo.png")
+  val bigBuckBunnyBackdrop: ImageBitmap? by lazy { loadImageBitmap("big-buck-bunny-backdrop.jpg") }
+  val bigBuckBunnyPlayer: ImageBitmap? by lazy { loadImageBitmap("big-buck-bunny-player.jpg") }
+  val bigBuckBunnyPoster: ImageBitmap? by lazy { loadImageBitmap("big-buck-bunny-poster.jpg") }
+  val bigBuckBunnyLogo: ImageBitmap? by lazy { loadImageBitmap("big-buck-bunny-logo.png") }
+  val bigBuckBunnyLogoUrl: String? get() = optionalAssetUrl("big-buck-bunny-logo.png")
 
-  val wingItBackdrop: String? get() = optionalAssetUrl("wing-it-backdrop.jpg")
-  val wingItPoster: String? get() = optionalAssetUrl("wing-it-poster.jpg")
-  val wingItLogo: String? get() = optionalAssetUrl("wing-it-logo.png")
+  val wingItBackdrop: ImageBitmap? by lazy { loadImageBitmap("wing-it-backdrop.jpg") }
+  val wingItPoster: ImageBitmap? by lazy { loadImageBitmap("wing-it-poster.jpg") }
+  val wingItLogo: ImageBitmap? = null
+  val wingItLogoUrl: String? = null
 
-  val sintelBackdrop: String? get() = optionalAssetUrl("sintel-backdrop.jpg")
-  val sintelPoster: String? get() = optionalAssetUrl("sintel-poster.jpg")
-  val sintelLogo: String? get() = optionalAssetUrl("sintel-logo.png")
+  val spriteFrightBackdrop: ImageBitmap? by lazy { loadImageBitmap("sprite-fright-backdrop.jpg") }
+  val spriteFrightPoster: ImageBitmap? by lazy { loadImageBitmap("sprite-fright-poster.jpg") }
+  val spriteFrightLogo: ImageBitmap? by lazy { loadImageBitmap("sprite-fright-logo.png") }
+  val spriteFrightLogoUrl: String? get() = optionalAssetUrl("sprite-fright-logo.png")
 
-  val elephantsDreamBackdrop: String? get() = optionalAssetUrl("elephants-dream-backdrop.jpg")
-  val elephantsDreamPoster: String? get() = optionalAssetUrl("elephants-dream-poster.jpg")
-  val elephantsDreamLogo: String? get() = optionalAssetUrl("elephants-dream-logo.png")
+  val cosmosLaundromatBackdrop: ImageBitmap? by lazy { loadImageBitmap("cosmos-laundromat-backdrop.jpg") }
+  val cosmosLaundromatPoster: ImageBitmap? by lazy { loadImageBitmap("cosmos-laundromat-poster.jpg") }
 
-  val sampleLibrary: List<LocalSeries>
-    get() = listOf(
-      LocalSeries(
-        id = "big-buck-bunny",
-        title = "Big Buck Bunny",
-        year = "2008",
-        rating = 6.5f,
-        posterUrl = bigBuckBunnyPoster,
-        backdropUrl = bigBuckBunnyBackdrop,
-        logoUrl = bigBuckBunnyLogo,
-        totalEpisodes = 1,
-        watchedEpisodesCount = 0,
-        seasons = mapOf(1 to emptyList()),
+  val tearsOfSteelBackdrop: ImageBitmap? by lazy { loadImageBitmap("tears-of-steel-backdrop.jpg") }
+  val tearsOfSteelPoster: ImageBitmap? by lazy { loadImageBitmap("tears-of-steel-poster.jpg") }
+
+  val glassHalfBackdrop: ImageBitmap? by lazy { loadImageBitmap("glass-half-backdrop.jpg") }
+  val glassHalfPoster: ImageBitmap? by lazy { loadImageBitmap("glass-half-poster.jpg") }
+
+  val sintelBackdrop: ImageBitmap? by lazy { loadImageBitmap("sintel-backdrop.jpg") }
+  val sintelPoster: ImageBitmap? by lazy { loadImageBitmap("sintel-poster.jpg") }
+  val sintelLogo: ImageBitmap? by lazy { loadImageBitmap("sintel-logo.png") }
+  val sintelLogoUrl: String? get() = optionalAssetUrl("sintel-logo.png")
+
+  val elephantsDreamBackdrop: ImageBitmap? by lazy { loadImageBitmap("elephants-dream-backdrop.jpg") }
+  val elephantsDreamPoster: ImageBitmap? by lazy { loadImageBitmap("elephants-dream-poster.jpg") }
+  val elephantsDreamLogo: ImageBitmap? by lazy { loadImageBitmap("elephants-dream-logo.png") }
+  val elephantsDreamLogoUrl: String? get() = optionalAssetUrl("elephants-dream-logo.png")
+
+  data class FilmEntry(
+    val series: LocalSeries,
+    val poster: ImageBitmap?,
+    val backdrop: ImageBitmap?,
+  )
+
+  val libraryFilms: List<FilmEntry> by lazy {
+    listOf(
+      FilmEntry(
+        series = LocalSeries("big-buck-bunny", "Big Buck Bunny", year = "2008", rating = 6.8f, totalEpisodes = 1, watchedEpisodesCount = 0, seasons = mapOf(1 to emptyList())),
+        poster = bigBuckBunnyPoster,
+        backdrop = bigBuckBunnyBackdrop,
       ),
-      LocalSeries(
-        id = "wing-it",
-        title = "Wing It!",
-        year = "2023",
-        rating = 7.4f,
-        posterUrl = wingItPoster,
-        backdropUrl = wingItBackdrop,
-        logoUrl = wingItLogo,
-        totalEpisodes = 1,
-        watchedEpisodesCount = 0,
-        seasons = mapOf(1 to emptyList()),
+      FilmEntry(
+        series = LocalSeries("wing-it", "Wing It!", year = "2023", totalEpisodes = 1, watchedEpisodesCount = 0, seasons = mapOf(1 to emptyList())),
+        poster = wingItPoster,
+        backdrop = wingItBackdrop,
       ),
-      LocalSeries(
-        id = "sintel",
-        title = "Sintel",
-        year = "2010",
-        rating = 7.4f,
-        posterUrl = sintelPoster,
-        backdropUrl = sintelBackdrop,
-        logoUrl = sintelLogo,
-        totalEpisodes = 1,
-        watchedEpisodesCount = 1,
-        seasons = mapOf(1 to emptyList()),
+      FilmEntry(
+        series = LocalSeries("sprite-fright", "Sprite Fright", year = "2021", rating = 7.5f, totalEpisodes = 1, watchedEpisodesCount = 0, seasons = mapOf(1 to emptyList())),
+        poster = spriteFrightPoster,
+        backdrop = spriteFrightBackdrop,
       ),
-      LocalSeries(
-        id = "elephants-dream",
-        title = "Elephants Dream",
-        year = "2006",
-        rating = 6.0f,
-        posterUrl = elephantsDreamPoster,
-        backdropUrl = elephantsDreamBackdrop,
-        logoUrl = elephantsDreamLogo,
-        totalEpisodes = 1,
-        watchedEpisodesCount = 0,
-        seasons = mapOf(1 to emptyList()),
+      FilmEntry(
+        series = LocalSeries("cosmos-laundromat", "Cosmos Laundromat", year = "2015", rating = 6.8f, totalEpisodes = 1, watchedEpisodesCount = 0, seasons = mapOf(1 to emptyList())),
+        poster = cosmosLaundromatPoster,
+        backdrop = cosmosLaundromatBackdrop,
+      ),
+      FilmEntry(
+        series = LocalSeries("tears-of-steel", "Tears of Steel", year = "2012", rating = 5.6f, totalEpisodes = 1, watchedEpisodesCount = 0, seasons = mapOf(1 to emptyList())),
+        poster = tearsOfSteelPoster,
+        backdrop = tearsOfSteelBackdrop,
+      ),
+      FilmEntry(
+        series = LocalSeries("sintel", "Sintel", year = "2010", rating = 7.6f, totalEpisodes = 1, watchedEpisodesCount = 1, seasons = mapOf(1 to emptyList())),
+        poster = sintelPoster,
+        backdrop = sintelBackdrop,
+      ),
+      FilmEntry(
+        series = LocalSeries("glass-half", "Glass Half", year = "2015", totalEpisodes = 1, watchedEpisodesCount = 0, seasons = mapOf(1 to emptyList())),
+        poster = glassHalfPoster,
+        backdrop = glassHalfBackdrop,
+      ),
+      FilmEntry(
+        series = LocalSeries("elephants-dream", "Elephants Dream", year = "2006", rating = 5.6f, totalEpisodes = 1, watchedEpisodesCount = 0, seasons = mapOf(1 to emptyList())),
+        poster = elephantsDreamPoster,
+        backdrop = elephantsDreamBackdrop,
       ),
     )
+  }
 
   val heroItems: List<FeaturedHeroItem>
-    get() = sampleLibrary.map { FeaturedHeroItem.Series(it) }
+    get() = libraryFilms.take(4).map { FeaturedHeroItem.Series(it.series) }
 
   val bigBuckBunnyBrush: Brush = Brush.verticalGradient(
     colors = listOf(Color(0xFF4A7C59), Color(0xFF233D2C), Color(0xFF0A140E)),
   )
 
-  val sintelBrush: Brush = Brush.verticalGradient(
-    colors = listOf(Color(0xFF7B4B2A), Color(0xFF3E2212), Color(0xFF140A05)),
+  val spriteFrightBrush: Brush = Brush.verticalGradient(
+    colors = listOf(Color(0xFF3A5A40), Color(0xFF1F3323), Color(0xFF0D140E)),
   )
 
   val wingItBrush: Brush = Brush.verticalGradient(
-    colors = listOf(Color(0xFF2C5364), Color(0xFF1B303B), Color(0xFF0B1318)),
+    colors = listOf(Color(0xFF5D4632), Color(0xFF33251A), Color(0xFF140E0A)),
+  )
+
+  val sintelBrush: Brush = Brush.verticalGradient(
+    colors = listOf(Color(0xFF7B4B2A), Color(0xFF3E2212), Color(0xFF140A05)),
   )
 
   val auraDarkColorScheme = darkColorScheme(
@@ -171,6 +198,4 @@ object ShowcaseFixtures {
       else -> 420.dp
     }
   }
-
-  fun Modifier.fillShowcaseRoot(): Modifier = this.fillMaxSize()
 }

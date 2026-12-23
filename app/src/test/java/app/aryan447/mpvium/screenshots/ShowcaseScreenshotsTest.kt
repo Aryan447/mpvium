@@ -1,5 +1,6 @@
 package app.aryan447.mpvium.screenshots
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,25 +12,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.font.FontWeight
@@ -51,7 +49,13 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Automated Roborazzi showcase screenshot generator for Phone, 10" Tablet, and Android TV.
+ * Headless Roborazzi screenshot suite rendering REAL mpvium production composables:
+ * - [StreamingHeroCarousel]
+ * - [SeriesPosterCard]
+ * - [ImmersiveDetailHero]
+ * - [PlayerTitleTextOrLogo]
+ * - [IntroSkipChip]
+ * - [SeekUndoPill]
  *
  * Run via GitHub Actions (`.github/workflows/screenshots.yml`) or:
  * `./gradlew recordRoborazziStandardDebug --tests "app.aryan447.mpvium.screenshots.*"`
@@ -68,7 +72,7 @@ class ShowcaseScreenshotsTest {
   fun phone_homeHero() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        HomeShowcaseContent()
+        RealHomeShowcase(cardCount = 3, cardWidthDp = 122)
       }
     }
     composeTestRule.waitForIdle()
@@ -80,7 +84,7 @@ class ShowcaseScreenshotsTest {
   fun phone_movieDetail() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        BigBuckBunnyDetailContent()
+        RealBigBuckBunnyDetail()
       }
     }
     composeTestRule.waitForIdle()
@@ -89,10 +93,10 @@ class ShowcaseScreenshotsTest {
 
   @Test
   @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
-  fun phone_seriesDetail() {
+  fun phone_spriteFrightDetail() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        BlenderSeriesDetailContent()
+        RealSpriteFrightDetail()
       }
     }
     composeTestRule.waitForIdle()
@@ -100,11 +104,17 @@ class ShowcaseScreenshotsTest {
   }
 
   @Test
-  @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
-  fun phone_playerChipsAndLogo() {
+  @Config(qualifiers = "w840dp-h390dp-land-xhdpi")
+  fun phone_playerChips() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        PlayerHudShowcaseContent(isTv = false)
+        RealPlayerChipsOverlay(
+          frame = ShowcaseFixtures.bigBuckBunnyPlayer ?: ShowcaseFixtures.bigBuckBunnyBackdrop,
+          fallbackBrush = ShowcaseFixtures.bigBuckBunnyBrush,
+          title = "Big Buck Bunny",
+          logoUrl = ShowcaseFixtures.bigBuckBunnyLogoUrl,
+          previewLogo = ShowcaseFixtures.bigBuckBunnyLogo,
+        )
       }
     }
     composeTestRule.waitForIdle()
@@ -116,7 +126,7 @@ class ShowcaseScreenshotsTest {
   fun tablet_homeHero() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        HomeShowcaseContent()
+        RealHomeShowcase(cardCount = 6, cardWidthDp = 180)
       }
     }
     composeTestRule.waitForIdle()
@@ -128,7 +138,7 @@ class ShowcaseScreenshotsTest {
   fun tablet_movieDetail() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        BigBuckBunnyDetailContent()
+        RealBigBuckBunnyDetail()
       }
     }
     composeTestRule.waitForIdle()
@@ -140,7 +150,7 @@ class ShowcaseScreenshotsTest {
   fun tv_homeHero() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = true) {
-        HomeShowcaseContent()
+        RealHomeShowcase(cardCount = 6, cardWidthDp = 138)
       }
     }
     composeTestRule.waitForIdle()
@@ -152,7 +162,7 @@ class ShowcaseScreenshotsTest {
   fun tv_movieDetail() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = true) {
-        BigBuckBunnyDetailContent()
+        RealBigBuckBunnyDetail()
       }
     }
     composeTestRule.waitForIdle()
@@ -161,10 +171,16 @@ class ShowcaseScreenshotsTest {
 
   @Test
   @Config(qualifiers = "w960dp-h540dp-land-television-xhdpi-notouch")
-  fun tv_playerHudWithLogoAndNextEpisode() {
+  fun tv_playerChips() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = true) {
-        PlayerHudShowcaseContent(isTv = true)
+        RealPlayerChipsOverlay(
+          frame = ShowcaseFixtures.wingItBackdrop,
+          fallbackBrush = ShowcaseFixtures.wingItBrush,
+          title = "Wing It!",
+          logoUrl = ShowcaseFixtures.wingItLogoUrl,
+          previewLogo = ShowcaseFixtures.wingItLogo,
+        )
       }
     }
     composeTestRule.waitForIdle()
@@ -172,8 +188,10 @@ class ShowcaseScreenshotsTest {
   }
 
   @Composable
-  private fun HomeShowcaseContent() {
-    val library = ShowcaseFixtures.sampleLibrary
+  private fun RealHomeShowcase(
+    cardCount: Int,
+    cardWidthDp: Int,
+  ) {
     Column(
       modifier = Modifier
         .fillMaxSize()
@@ -183,6 +201,8 @@ class ShowcaseScreenshotsTest {
         items = ShowcaseFixtures.heroItems,
         onPlayClick = {},
         onDetailsClick = {},
+        previewArtwork = ShowcaseFixtures.bigBuckBunnyBackdrop,
+        previewLogo = ShowcaseFixtures.bigBuckBunnyLogo,
         previewArtworkBrush = ShowcaseFixtures.bigBuckBunnyBrush,
       )
       Spacer(modifier = Modifier.height(14.dp))
@@ -197,10 +217,12 @@ class ShowcaseScreenshotsTest {
         modifier = Modifier.padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
       ) {
-        library.forEach { series ->
+        ShowcaseFixtures.libraryFilms.take(cardCount).forEach { film ->
           SeriesPosterCard(
-            series = series,
+            series = film.series,
             onClick = {},
+            cardWidth = cardWidthDp.dp,
+            previewArtwork = film.poster,
           )
         }
       }
@@ -208,18 +230,18 @@ class ShowcaseScreenshotsTest {
   }
 
   @Composable
-  private fun BigBuckBunnyDetailContent() {
+  private fun RealBigBuckBunnyDetail() {
     Column(
       modifier = Modifier
         .fillMaxSize()
         .background(Color.Black),
     ) {
       ImmersiveDetailHero(
-        imageUrl = ShowcaseFixtures.bigBuckBunnyBackdrop,
+        imageUrl = null,
         fallbackVideo = null,
         isSeries = false,
         title = "Big Buck Bunny",
-        metadataLine = "Movie · Animation · Comedy",
+        metadataLine = "Movie · Animation · Short · Comedy",
         playLabel = "Play Movie",
         onPlayClick = {},
         heroHeight = ShowcaseFixtures.detailHeroHeight(),
@@ -227,216 +249,130 @@ class ShowcaseScreenshotsTest {
         onLeadingActionClick = {},
         trailingActionIcon = Icons.Outlined.AutoAwesome,
         onTrailingActionClick = {},
-        overview = "A giant rabbit's peaceful day is interrupted by three bullying rodents. After they destroy his favorite butterflies, he plots an elaborate revenge.",
-        techSummaryLine = "2008 · 10:34 · ★ 6.5",
+        overview = "'Big' Buck wakes up in his rabbit hole, only to be pestered by three critters, Gimera, Frank and Rinky. When Gimera kills a butterfly, Buck decides on a payback Predator-style.",
+        techSummaryLine = "2008 · 10 min · ★ 6.8",
         techBadges = listOf("4K", "HDR", "EAC3"),
-        logoUrl = ShowcaseFixtures.bigBuckBunnyLogo,
+        logoUrl = ShowcaseFixtures.bigBuckBunnyLogoUrl,
         topBar = {},
+        previewArtwork = ShowcaseFixtures.bigBuckBunnyBackdrop,
+        previewLogo = ShowcaseFixtures.bigBuckBunnyLogo,
         previewAmbientColor = Color(0xFF0A140E),
-        previewArtworkBrush = if (ShowcaseFixtures.bigBuckBunnyBackdrop == null) {
-          ShowcaseFixtures.bigBuckBunnyBrush
-        } else {
-          null
-        },
+        previewArtworkBrush = ShowcaseFixtures.bigBuckBunnyBrush,
       )
     }
   }
 
   @Composable
-  private fun BlenderSeriesDetailContent() {
+  private fun RealSpriteFrightDetail() {
     Column(
       modifier = Modifier
         .fillMaxSize()
         .background(Color.Black),
     ) {
       ImmersiveDetailHero(
-        imageUrl = ShowcaseFixtures.sintelBackdrop,
+        imageUrl = null,
         fallbackVideo = null,
-        isSeries = true,
-        title = "Blender Open Movies",
-        metadataLine = "TV Show · Anthology · Animation",
-        playLabel = "Play S01E02",
+        isSeries = false,
+        title = "Sprite Fright",
+        metadataLine = "Movie · Animation · Horror · Comedy · Fantasy",
+        playLabel = "Play Movie",
         onPlayClick = {},
         heroHeight = ShowcaseFixtures.detailHeroHeight(),
         leadingActionIcon = Icons.Outlined.CheckCircle,
         onLeadingActionClick = {},
         trailingActionIcon = Icons.Outlined.AutoAwesome,
         onTrailingActionClick = {},
-        overview = "A curated anthology of Creative Commons open movies produced by the Blender Foundation, including Big Buck Bunny, Wing It!, Sintel, and Elephants Dream.",
-        techSummaryLine = "2006–2023 · 4 Episodes · ★ 7.4",
-        techBadges = listOf("4K", "10-BIT", "AAC"),
-        logoUrl = ShowcaseFixtures.sintelLogo,
+        overview = "Set in 80’s-Britain, when a group of rowdy teenagers trek into an isolated forest, they discover peaceful mushroom creatures that turn out to be an unexpected force of nature.",
+        techSummaryLine = "2021 · 11 min · ★ 7.5",
+        techBadges = listOf("4K", "HDR", "AAC"),
+        logoUrl = ShowcaseFixtures.spriteFrightLogoUrl,
         topBar = {},
-        previewAmbientColor = Color(0xFF140A05),
-        previewArtworkBrush = if (ShowcaseFixtures.sintelBackdrop == null) {
-          ShowcaseFixtures.sintelBrush
-        } else {
-          null
-        },
+        previewArtwork = ShowcaseFixtures.spriteFrightBackdrop,
+        previewLogo = ShowcaseFixtures.spriteFrightLogo,
+        previewAmbientColor = Color(0xFF0D140E),
+        previewArtworkBrush = ShowcaseFixtures.spriteFrightBrush,
       )
     }
   }
 
   @Composable
-  private fun PlayerHudShowcaseContent(isTv: Boolean) {
-    Box(
-      modifier = Modifier
-        .fillMaxSize()
-        .background(
-          if (isTv) ShowcaseFixtures.wingItBrush else ShowcaseFixtures.bigBuckBunnyBrush,
-        ),
-    ) {
-      // Subtle top & bottom gradient scrims matching Modern player chrome
+  private fun RealPlayerChipsOverlay(
+    frame: ImageBitmap?,
+    fallbackBrush: Brush,
+    title: String,
+    logoUrl: String?,
+    previewLogo: ImageBitmap? = null,
+  ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+      if (frame != null) {
+        Image(
+          bitmap = frame,
+          contentDescription = null,
+          contentScale = ContentScale.Crop,
+          modifier = Modifier.fillMaxSize(),
+        )
+      } else {
+        Box(modifier = Modifier.fillMaxSize().background(fallbackBrush))
+      }
       Box(
         modifier = Modifier
           .fillMaxSize()
           .background(
             Brush.verticalGradient(
-              0.0f to Color.Black.copy(alpha = 0.55f),
-              0.25f to Color.Transparent,
-              0.68f to Color.Transparent,
-              1.0f to Color.Black.copy(alpha = 0.78f),
+              0.0f to Color.Black.copy(alpha = 0.45f),
+              0.3f to Color.Transparent,
+              0.7f to Color.Transparent,
+              1.0f to Color.Black.copy(alpha = 0.72f),
             ),
           ),
       )
 
-      // Top bar preview
-      Row(
+      SeekUndoPill(
+        deltaSeconds = 30,
+        onUndo = {},
         modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = if (isTv) 36.dp else 20.dp, vertical = if (isTv) 24.dp else 28.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Surface(
-          shape = RoundedCornerShape(50),
-          color = Color.Black.copy(alpha = 0.45f),
-        ) {
-          Icon(
-            imageVector = Icons.Filled.Close,
-            contentDescription = "Close",
-            tint = Color.White,
-            modifier = Modifier
-              .padding(10.dp)
-              .size(22.dp),
-          )
-        }
-        SeekUndoPill(
-          deltaSeconds = 30,
-          onUndo = {},
-        )
-      }
+          .align(Alignment.TopStart)
+          .padding(horizontal = 24.dp, vertical = 20.dp),
+      )
 
-      // Center play indicator
-      Surface(
-        shape = RoundedCornerShape(50),
-        color = Color.Black.copy(alpha = 0.45f),
-        modifier = Modifier.align(Alignment.Center),
-      ) {
-        Icon(
-          imageVector = Icons.Filled.PlayArrow,
-          contentDescription = "Play",
-          tint = Color.White,
-          modifier = Modifier
-            .padding(16.dp)
-            .size(if (isTv) 44.dp else 36.dp),
-        )
-      }
-
-      // Bottom HUD: In-player title logo + Next episode / Skip Intro chips
-      Column(
+      Row(
         modifier = Modifier
           .align(Alignment.BottomStart)
           .fillMaxWidth()
-          .padding(horizontal = if (isTv) 36.dp else 20.dp, vertical = if (isTv) 26.dp else 32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+          .padding(horizontal = 24.dp, vertical = 24.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom,
       ) {
         Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.Bottom,
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-          Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-              text = if (isTv) "S01E02 · Wing It!" else "S01E01 · Big Buck Bunny",
-              style = MaterialTheme.typography.labelLarge.copy(
-                color = Color.White.copy(alpha = 0.85f),
-                shadow = Shadow(color = Color.Black.copy(alpha = 0.6f), blurRadius = 6f),
-              ),
-            )
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-              PlayerTitleTextOrLogo(
-                title = if (isTv) "Wing It!" else "Big Buck Bunny",
-                logoUrl = if (isTv) ShowcaseFixtures.wingItLogo else ShowcaseFixtures.bigBuckBunnyLogo,
-                textStyle = MaterialTheme.typography.titleLarge.copy(
-                  color = Color.White,
-                  fontWeight = FontWeight.Bold,
-                  fontSize = if (isTv) 24.sp else 20.sp,
-                  shadow = Shadow(color = Color.Black.copy(alpha = 0.6f), blurRadius = 6f),
-                ),
-              )
-              Icon(
-                imageVector = Icons.Filled.ChevronRight,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.80f),
-                modifier = Modifier.size(22.dp),
-              )
-            }
-          }
-
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            if (!isTv) {
-              IntroSkipChip(
-                label = "Skip Intro",
-                icon = Icons.Default.FastForward,
-                onClick = {},
-              )
-            }
-            IntroSkipChip(
-              label = "Next episode",
-              icon = Icons.Default.SkipNext,
-              countdownSeconds = 3,
-              onCancelCountdown = {},
-              onClick = {},
-            )
-          }
+          PlayerTitleTextOrLogo(
+            title = title,
+            logoUrl = logoUrl,
+            previewLogo = previewLogo,
+            textStyle = MaterialTheme.typography.titleLarge.copy(
+              color = Color.White,
+              fontWeight = FontWeight.Bold,
+              fontSize = 22.sp,
+              shadow = Shadow(color = Color.Black.copy(alpha = 0.6f), blurRadius = 6f),
+            ),
+          )
+          Icon(
+            imageVector = Icons.Filled.ChevronRight,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.80f),
+            modifier = Modifier.size(22.dp),
+          )
         }
 
-        // Minimal Aura progress bar + end-time clock timer row
-        Box(
-          modifier = Modifier
-            .fillMaxWidth()
-            .height(5.dp)
-            .background(Color.White.copy(alpha = 0.25f), RoundedCornerShape(50)),
-        ) {
-          Box(
-            modifier = Modifier
-              .fillMaxWidth(0.38f)
-              .height(5.dp)
-              .background(ShowcaseFixtures.auraDarkColorScheme.primary, RoundedCornerShape(50)),
-          )
-        }
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-          Text(
-            text = "02:51",
-            style = MaterialTheme.typography.labelMedium,
-            color = Color.White.copy(alpha = 0.9f),
-          )
-          Text(
-            text = "Ends 20:14",
-            style = MaterialTheme.typography.labelMedium,
-            color = Color.White.copy(alpha = 0.9f),
-          )
-        }
+        IntroSkipChip(
+          label = "Next episode",
+          icon = Icons.Default.SkipNext,
+          countdownSeconds = 3,
+          onCancelCountdown = {},
+          onClick = {},
+        )
       }
     }
   }

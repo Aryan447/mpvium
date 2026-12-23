@@ -6,6 +6,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
@@ -119,6 +121,8 @@ fun ImmersiveDetailHero(
   topBar: @Composable (Modifier) -> Unit,
   onAmbientColorResolved: ((Color) -> Unit)? = null,
   logoUrl: String? = null,
+  previewArtwork: ImageBitmap? = null,
+  previewLogo: ImageBitmap? = null,
   previewAmbientColor: Color? = null,
   previewArtworkBrush: Brush? = null,
   initialOverviewExpanded: Boolean = false,
@@ -165,7 +169,16 @@ fun ImmersiveDetailHero(
         .fillMaxWidth()
         .height(heroHeight),
     ) {
-      if (previewArtworkBrush != null) {
+      if (previewArtwork != null) {
+        Image(
+          bitmap = previewArtwork,
+          contentDescription = null,
+          contentScale = ContentScale.Crop,
+          modifier = Modifier
+            .then(sharedPosterModifier)
+            .fillMaxSize(),
+        )
+      } else if (previewArtworkBrush != null) {
         Box(
           modifier = Modifier
             .then(sharedPosterModifier)
@@ -217,6 +230,7 @@ fun ImmersiveDetailHero(
         HeroTitleOrLogo(
           title = title,
           logoUrl = logoUrl,
+          previewLogo = previewLogo,
           textStyle = MaterialTheme.typography.headlineMedium.copy(
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.5).sp,
@@ -581,6 +595,7 @@ internal fun HeroTitleOrLogo(
   textStyle: TextStyle,
   textColor: Color,
   modifier: Modifier = Modifier,
+  previewLogo: ImageBitmap? = null,
 ) {
   var logoLoaded by remember(logoUrl) { mutableStateOf(false) }
 
@@ -588,6 +603,18 @@ internal fun HeroTitleOrLogo(
     modifier = modifier.fillMaxWidth(),
     contentAlignment = Alignment.Center,
   ) {
+    if (previewLogo != null) {
+      Image(
+        bitmap = previewLogo,
+        contentDescription = title,
+        contentScale = ContentScale.Fit,
+        modifier = Modifier
+          .widthIn(max = 280.dp)
+          .heightIn(max = 84.dp)
+          .fillMaxWidth(),
+      )
+      return@Box
+    }
     Text(
       text = title,
       style = textStyle,
