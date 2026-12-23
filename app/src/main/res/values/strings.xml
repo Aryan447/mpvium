@@ -144,6 +144,10 @@
   <string name="pref_appearance_compact_folders_summary">Use a borderless, tighter list layout to fit more folders on screen</string>
   <string name="pref_appearance_player_buttons_background_title">Player buttons background</string>
   <string name="pref_appearance_player_buttons_background_summary">Show a background behind player control buttons</string>
+  <string name="pref_appearance_reduce_bottom_padding_title">Reduce bottom padding</string>
+  <!-- Keep summary_on and summary_off roughly the same length to prevent UI layout shifts when toggling -->
+  <string name="pref_appearance_reduce_bottom_padding_summary_on">Place the seekbar closer to the bottom edge. Seeking may trigger system gestures on some devices.</string>
+  <string name="pref_appearance_reduce_bottom_padding_summary_off">Keep standard bottom spacing to add extra room and prevent seeking from triggering system gestures</string>
   <string name="pref_player_colors_title">Full player colors</string>
   <string name="pref_player_colors_summary_on">Player icons use the theme accent on neutral controls; the seekbar and sliders match too</string>
   <string name="pref_player_colors_summary_off">Icons stay neutral; only the seekbar, volume and brightness sliders use the theme accent</string>

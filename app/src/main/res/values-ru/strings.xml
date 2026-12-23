@@ -128,6 +128,9 @@
   <string name="pref_appearance_unlimited_name_lines_summary">Показывать полные названия папок и видео без обрезки</string>
   <string name="pref_appearance_player_buttons_background_title">Фон кнопок плеера</string>
   <string name="pref_appearance_player_buttons_background_summary">Показывать подложку за кнопками управления плеером</string>
+  <string name="pref_appearance_reduce_bottom_padding_title">Уменьшить нижний отступ</string>
+  <string name="pref_appearance_reduce_bottom_padding_summary_on">Полоса прокрутки прижата к нижнему краю. На некоторых устройствах перемотка может конфликтовать с системными жестами.</string>
+  <string name="pref_appearance_reduce_bottom_padding_summary_off">Стандартный отступ с дополнительным пространством снизу для исключения конфликтов перемотки с системными жестами</string>
   <string name="pref_player_colors_title">Полная раскраска плеера</string>
   <string name="pref_player_colors_summary_on">Значки плеера используют акцентный цвет темы на нейтральных элементах; полоса перемотки и ползунки тоже</string>
   <string name="pref_player_colors_summary_off">Значки остаются нейтральными; акцентный цвет темы используется только для полосы перемотки и ползунков громкости и яркости</string>
