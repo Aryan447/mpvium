@@ -1,0 +1,39 @@
+name: Showcase Screenshots
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: 17
+          cache: 'gradle'
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Record Phone, Tablet, and TV showcase screenshots
+        run: ./gradlew recordRoborazziStandardDebug --tests "app.aryan447.mpvium.screenshots.*"
+
+      - name: Upload showcase screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: showcase-screenshots
+          path: app/build/outputs/roborazzi/*.png
+          if-no-files-found: error
