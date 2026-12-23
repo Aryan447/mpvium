@@ -139,7 +139,7 @@ fun rememberSettingsHighlightState(
     )
   }
 
-  LaunchedEffect(targetKey) {
+  LaunchedEffect(targetKey, state) {
     state.runHighlight()
   }
 
