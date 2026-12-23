@@ -237,7 +237,8 @@ fun ModernPlayerControls(
   val systemGesturesPadding = WindowInsets.systemGestures.asPaddingValues()
   val systemGestureBottom = systemGesturesPadding.calculateBottomPadding()
 
-  // Ensure bottom clearance exceeds both system gesture bars and nav bars
+  // Keep the seekbar clear of system navigation and gesture areas,
+  // unless the user explicitly enables reduced bottom spacing
   val bottomSafePadding = if (reduceBottomPadding) {
     maxOf(navBarBottom, 16.dp)
   } else {
