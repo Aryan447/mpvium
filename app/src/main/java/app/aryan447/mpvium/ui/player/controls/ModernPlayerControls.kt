@@ -241,7 +241,6 @@ fun ModernPlayerControls(
   val bottomSafePadding = if (reduceBottomPadding) {
     maxOf(navBarBottom, 16.dp)
   } else {
-    val systemGestureBottom = WindowInsets.systemGestures.asPaddingValues().calculateBottomPadding()
     val gestureSafeBottom = maxOf(
       systemGestureBottom,
       navBarBottom,

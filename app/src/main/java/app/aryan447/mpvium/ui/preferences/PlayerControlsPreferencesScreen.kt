@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Timer
@@ -440,15 +439,14 @@ object PlayerControlsPreferencesScreen : Screen {
               )
 
               if (isModernLayout) {
-                val reduceBottomPadding by remember(isTv) {
-                  appearancePrefs.reduceBottomPaddingFlow(isTv)
-                }.collectAsState(initial = appearancePrefs.isReduceBottomPaddingEnabled(isTv)) // true on TV
+                val reduceBottomPaddingRaw by appearancePrefs.reduceBottomPadding.collectAsState()
+                val reduceBottomPadding = reduceBottomPaddingRaw.toBooleanStrictOrNull() ?: isTv
 
                 PreferenceDivider()
 
                 HapticSwitchPreference(
                   value = reduceBottomPadding,
-                  onValueChange = { appearancePrefs.setReduceBottomPadding(it) },
+                  onValueChange = { appearancePrefs.reduceBottomPadding.set(it.toString()) },
                   icon = { PreferenceRowIcon(icon = Icons.Outlined.VerticalAlignBottom) },
                   title = {
                     Text(

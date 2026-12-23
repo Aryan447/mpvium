@@ -9,8 +9,6 @@ import app.aryan447.mpvium.ui.theme.CustomTheme
 import app.aryan447.mpvium.ui.theme.DarkMode
 import app.aryan447.mpvium.ui.theme.decodeCustomThemes
 import app.aryan447.mpvium.ui.theme.encodeCustomThemes
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 
 enum class BottomNavLabels(@param:StringRes val titleRes: Int) {
   Always(R.string.pref_appearance_bottom_nav_labels_always),
@@ -66,22 +64,7 @@ class AppearancePreferences(
   val lastSeenChangelogVersion = preferenceStore.getString("last_seen_changelog_version", "")
   val unlimitedNameLines = preferenceStore.getBoolean("unlimited_name_lines", false)
   val playerButtonsBackground = preferenceStore.getBoolean("player_buttons_background", false)
-
-  private val reduceBottomPaddingRaw = preferenceStore.getInt("reduce_bottom_padding", -1)
-
-  fun reduceBottomPaddingFlow(defaultValue: Boolean): Flow<Boolean> =
-    reduceBottomPaddingRaw.changes().map { raw ->
-      if (raw == -1) defaultValue else raw == 1
-    }
-
-  fun isReduceBottomPaddingEnabled(defaultValue: Boolean): Boolean {
-    val raw = reduceBottomPaddingRaw.get()
-    return if (raw == -1) defaultValue else raw == 1
-  }
-
-  fun setReduceBottomPadding(enabled: Boolean) {
-    reduceBottomPaddingRaw.set(if (enabled) 1 else 0)
-  }
+  val reduceBottomPadding = preferenceStore.getString("reduce_bottom_padding", "")
 
   @Deprecated("Use playerButtonsBackground instead")
   val hidePlayerButtonsBackground = preferenceStore.getBoolean("hide_player_buttons_background", false)
