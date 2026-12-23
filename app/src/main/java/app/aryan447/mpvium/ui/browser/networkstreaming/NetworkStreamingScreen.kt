@@ -52,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,6 +79,7 @@ import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassFrostColor
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.utils.media.MediaUtils
+import app.aryan447.mpvium.utils.media.StreamLinkOps
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
@@ -210,7 +212,11 @@ object NetworkStreamingScreen : Screen {
               },
               onAddToLibrary = { url, title ->
                 foldersPreferences.addLibraryStreamLink(url, title)
-                android.widget.Toast.makeText(context, "Added to library", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(
+                  context,
+                  context.getString(R.string.added_to_library_named, title),
+                  android.widget.Toast.LENGTH_SHORT,
+                ).show()
               },
             )
           }
@@ -357,6 +363,8 @@ private fun StreamLinkSection(
   var linkUrl by rememberSaveable { mutableStateOf("") }
   var pendingLibraryUrl by rememberSaveable { mutableStateOf<String?>(null) }
   var pendingLibraryTitle by rememberSaveable { mutableStateOf("") }
+  var resolvingLibraryTitle by remember { mutableStateOf(false) }
+  val coroutineScope = rememberCoroutineScope()
 
   Column(
     modifier = Modifier.fillMaxWidth(),
@@ -439,21 +447,42 @@ private fun StreamLinkSection(
             onClick = {
               val trimmed = linkUrl.trim()
               if (trimmed.isNotBlank()) {
-                pendingLibraryUrl = trimmed
-                pendingLibraryTitle = app.aryan447.mpvium.preferences.FoldersPreferences.deriveStreamTitle(trimmed)
+                resolvingLibraryTitle = true
+                coroutineScope.launch {
+                  val title = StreamLinkOps.resolveTitle(trimmed)
+                  resolvingLibraryTitle = false
+                  if (title != null) {
+                    onAddToLibrary(trimmed, title)
+                    linkUrl = ""
+                  } else {
+                    // Nothing readable in the link or from the server: ask for a title.
+                    pendingLibraryUrl = trimmed
+                    pendingLibraryTitle = ""
+                  }
+                }
               }
             },
-            enabled = linkUrl.isNotBlank(),
+            enabled = linkUrl.isNotBlank() && !resolvingLibraryTitle,
             colors = ButtonDefaults.filledTonalButtonColors(
               containerColor = MaterialTheme.colorScheme.tertiaryContainer,
               contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
             ),
           ) {
-            Icon(
-              imageVector = Icons.Filled.LibraryAdd,
-              contentDescription = null,
-              modifier = Modifier.padding(end = 8.dp),
-            )
+            if (resolvingLibraryTitle) {
+              CircularProgressIndicator(
+                modifier = Modifier
+                  .padding(end = 8.dp)
+                  .size(18.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+              )
+            } else {
+              Icon(
+                imageVector = Icons.Filled.LibraryAdd,
+                contentDescription = null,
+                modifier = Modifier.padding(end = 8.dp),
+              )
+            }
             Text(
               text = "Add to Library",
               fontWeight = FontWeight.Bold,
@@ -496,7 +525,7 @@ private fun StreamLinkSection(
       text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           Text(
-            text = "Enter a title (e.g. Movie (2024) or Show S01E01) so it appears in Titles and Featured banners.",
+            text = "This link has no readable name. Enter a title (e.g. Movie (2024) or Show S01E01) so it appears in Titles and Featured banners.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )

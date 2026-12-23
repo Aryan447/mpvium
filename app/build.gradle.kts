@@ -7,6 +7,7 @@ plugins {
   alias(libs.plugins.kotlinx.serialization)
   alias(libs.plugins.ksp)
   alias(libs.plugins.room)
+  alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -230,6 +231,7 @@ dependencies {
   implementation(libs.androidx.compose.material)
   implementation(libs.androidx.ui.tooling.preview)
   debugImplementation(libs.androidx.ui.tooling)
+  debugImplementation(libs.androidx.compose.ui.test.manifest)
   implementation(libs.bundles.compose.navigation3)
   implementation(libs.androidx.appcompat)
   implementation(libs.androidx.compose.constraintlayout)
@@ -287,6 +289,14 @@ dependencies {
 
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)
+  testImplementation(libs.androidx.compose.ui.test.junit4)
+  testImplementation(libs.roborazzi)
+  testImplementation(libs.roborazzi.compose)
+  testImplementation(libs.roborazzi.junit.rule)
+}
+
+roborazzi {
+  outputDir.set(file("build/outputs/roborazzi"))
 }
 
 /* ---------------- Git helpers ---------------- */

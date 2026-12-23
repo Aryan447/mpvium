@@ -36,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
@@ -131,8 +132,11 @@ import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalDetailPaneBack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
+import app.aryan447.mpvium.ui.utils.SharedHeroKeys
+import app.aryan447.mpvium.ui.utils.sharedHeroBounds
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
 import app.aryan447.mpvium.utils.media.MediaUtils
+import app.aryan447.mpvium.utils.media.StreamLinkOps
 import app.aryan447.mpvium.utils.media.VideoWatchStatusOps
 import app.aryan447.mpvium.utils.permission.PermissionUtils
 import kotlinx.coroutines.Dispatchers
@@ -146,6 +150,8 @@ data class MovieDetailScreen(
   val videoId: Long,
   val movieTitle: String,
   val initialPosterUrl: String? = null,
+  // Set when opened from a Home featured banner so its artwork and title morph into this hero.
+  val sharedHeroKey: String? = null,
 ) : Screen {
 
   @OptIn(ExperimentalLayoutApi::class)
@@ -394,6 +400,18 @@ data class MovieDetailScreen(
                     markAsOpen = true
                   },
                 )
+                if (StreamLinkOps.isSavedLink(currentMovie.video.path)) {
+                  DropdownMenuItem(
+                    text = { Text(stringResource(R.string.copy_link)) },
+                    trailingIcon = {
+                      Icon(Icons.Filled.ContentCopy, contentDescription = null)
+                    },
+                    onClick = {
+                      menuExpanded = false
+                      StreamLinkOps.copyLink(context, currentMovie.video.path)
+                    },
+                  )
+                }
                 DropdownMenuItem(
                   text = {
                     Text(
@@ -558,6 +576,8 @@ data class MovieDetailScreen(
                 topBar = detailTopBar,
                 onAmbientColorResolved = { heroAmbientColor = it },
                 logoUrl = titleLogoUrl,
+                sharedPosterModifier = Modifier.sharedHeroBounds(sharedHeroKey?.let(SharedHeroKeys::artwork)),
+                sharedTitleModifier = Modifier.sharedHeroBounds(sharedHeroKey?.let(SharedHeroKeys::title)),
               )
             }
           } else {

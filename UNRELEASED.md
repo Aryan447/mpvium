@@ -57,6 +57,9 @@
 - Added Media3 pipe (`|`) URL parameter parsing for HTTP headers (`Cookie`, `Referer`, `Origin`, `User-Agent`) and ClearKey DRM (`drmScheme=clearkey&drmLicense=<KID>:<KEY>`), automatically routing pipe-parameter streams to Media3.
 - Added an in-player video quality selector button and resolution picker (Auto, 1080p, 720p, 540p, etc.) in Media3 controls for multi-quality `.m3u8` and `.mpd` streams.
 - Added **Show title logo in player** setting under Settings → Player (off by default) to replace the player title text with the show or movie's official logo.
+- Added **Copy link** to the Movie Detail menu for videos added through Network → Add to Library.
+- Network → Add to Library now names the video from its link or server filename and adds it in one tap, asking for a title only when the link has no readable name.
+- Opening a Home featured banner now morphs its artwork and title into the detail screen, and back again when you return.
 
 ### Changed
 
@@ -80,6 +83,9 @@
 
 ### Fixed
 
+- Fixed going back from a featured banner's detail screen jumping the Home carousel to the first banner.
+- Fixed the Delete button being cut off the edge of the selection bar on narrow phones when Add to series is shown.
+- Fixed the Delete button not removing videos added through Network → Add to Library.
 - Fixed the Back button in the Classic layout's portrait top bar expanding over the video and blocking taps on the seekbar, pause, and skip buttons.
 - Fixed playback position reverting to an older checkpoint when returning from background playback and immediately closing the player with the X button.
 - Fixed a ~1-second delay before subtitle track checkboxes ticked when toggling subtitles in the Subtitles sheet.

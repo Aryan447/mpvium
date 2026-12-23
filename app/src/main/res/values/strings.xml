@@ -837,6 +837,9 @@
   <string name="close">Close</string>
   <string name="cancel">Cancel</string>
   <string name="copy">Copy</string>
+  <string name="copy_link">Copy link</string>
+  <string name="link_copied">Link copied</string>
+  <string name="added_to_library_named">Added “%1$s” to library</string>
   <string name="done">Done</string>
   <string name="create">Create</string>
   <string name="select">Select</string>

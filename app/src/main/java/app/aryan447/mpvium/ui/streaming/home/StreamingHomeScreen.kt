@@ -716,9 +716,16 @@ object StreamingHomeScreen : Screen {
                             },
                             onDetailsClick = { hero ->
                               when (hero) {
-                                is FeaturedHeroItem.Series -> backstack.add(SeriesDetailScreen(hero.series.id))
+                                is FeaturedHeroItem.Series -> backstack.add(
+                                  SeriesDetailScreen(hero.series.id, sharedHeroKey = hero.key),
+                                )
                                 is FeaturedHeroItem.Movie -> backstack.add(
-                                  MovieDetailScreen(hero.movie.video.id, hero.movie.title, hero.movie.posterUrl),
+                                  MovieDetailScreen(
+                                    hero.movie.video.id,
+                                    hero.movie.title,
+                                    hero.movie.posterUrl,
+                                    sharedHeroKey = hero.key,
+                                  ),
                                 )
                               }
                             },
