@@ -60,6 +60,7 @@
 - Added **Copy link** to the Movie Detail menu for videos added through Network → Add to Library.
 - Network → Add to Library now names the video from its link or server filename and adds it in one tap, asking for a title only when the link has no readable name.
 - Opening a Home featured banner now morphs its artwork and title into the detail screen, and back again when you return.
+- Added **Reduce bottom padding** setting under Settings → Player Layout → Appearance (enabled by default on TV) to remove extra spacing below the seekbar.
 
 ### Changed
 
