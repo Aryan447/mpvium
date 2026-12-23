@@ -53,13 +53,9 @@ class FoldersPreferences(
   }
 
   companion object {
-    fun deriveStreamTitle(url: String): String {
-      val clean = url.substringBefore('?').substringBefore('#').trimEnd('/')
-      val segment = clean.substringAfterLast('/', "").trim()
-      val decoded = runCatching { java.net.URLDecoder.decode(segment, "UTF-8") }.getOrDefault(segment)
-      return decoded.takeIf { it.isNotBlank() }
+    fun deriveStreamTitle(url: String): String =
+      app.aryan447.mpvium.utils.media.StreamLinkOps.titleFromUrl(url)
         ?: runCatching { android.net.Uri.parse(url).host }.getOrNull()?.takeIf { it.isNotBlank() }
         ?: "Stream Video"
-    }
   }
 }

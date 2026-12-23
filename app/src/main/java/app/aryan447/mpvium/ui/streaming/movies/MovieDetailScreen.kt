@@ -36,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
@@ -133,6 +134,7 @@ import app.aryan447.mpvium.ui.utils.LocalDetailPaneBack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
 import app.aryan447.mpvium.utils.media.MediaUtils
+import app.aryan447.mpvium.utils.media.StreamLinkOps
 import app.aryan447.mpvium.utils.media.VideoWatchStatusOps
 import app.aryan447.mpvium.utils.permission.PermissionUtils
 import kotlinx.coroutines.Dispatchers
@@ -394,6 +396,18 @@ data class MovieDetailScreen(
                     markAsOpen = true
                   },
                 )
+                if (StreamLinkOps.isSavedLink(currentMovie.video.path)) {
+                  DropdownMenuItem(
+                    text = { Text(stringResource(R.string.copy_link)) },
+                    trailingIcon = {
+                      Icon(Icons.Filled.ContentCopy, contentDescription = null)
+                    },
+                    onClick = {
+                      menuExpanded = false
+                      StreamLinkOps.copyLink(context, currentMovie.video.path)
+                    },
+                  )
+                }
                 DropdownMenuItem(
                   text = {
                     Text(
