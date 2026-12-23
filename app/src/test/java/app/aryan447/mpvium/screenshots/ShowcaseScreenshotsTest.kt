@@ -136,7 +136,7 @@ class ShowcaseScreenshotsTest {
   }
 
   @Test
-  @Config(qualifiers = "w960dp-h540dp-land-television-notouch-xhdpi")
+  @Config(qualifiers = "w960dp-h540dp-land-television-xhdpi-notouch")
   fun tv_homeHero() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = true) {
@@ -148,7 +148,7 @@ class ShowcaseScreenshotsTest {
   }
 
   @Test
-  @Config(qualifiers = "w960dp-h540dp-land-television-notouch-xhdpi")
+  @Config(qualifiers = "w960dp-h540dp-land-television-xhdpi-notouch")
   fun tv_movieDetail() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = true) {
@@ -160,7 +160,7 @@ class ShowcaseScreenshotsTest {
   }
 
   @Test
-  @Config(qualifiers = "w960dp-h540dp-land-television-notouch-xhdpi")
+  @Config(qualifiers = "w960dp-h540dp-land-television-xhdpi-notouch")
   fun tv_playerHudWithLogoAndNextEpisode() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = true) {
