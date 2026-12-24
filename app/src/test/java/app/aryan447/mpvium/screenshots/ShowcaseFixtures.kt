@@ -15,7 +15,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.aryan447.mpvium.domain.streaming.model.LocalSeries
+import app.aryan447.mpvium.domain.media.model.Video
+import app.aryan447.mpvium.domain.streaming.model.LocalMovie
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
 import app.aryan447.mpvium.ui.player.controls.playerColorsFor
 import app.aryan447.mpvium.ui.streaming.components.FeaturedHeroItem
@@ -43,6 +44,16 @@ object ShowcaseFixtures {
     val file = File(RESOURCE_DIR, fileName)
     return if (file.exists()) file.toURI().toString() else null
   }
+
+  private fun sampleVideo(id: Long, title: String, fileName: String): Video =
+    Video(
+      id = id,
+      title = title,
+      path = "/sdcard/Movies/BlenderOpenMovies/$fileName",
+      resolution = "1920x1080",
+      width = 1920,
+      height = 1080,
+    )
 
   val bigBuckBunnyBackdrop: ImageBitmap? by lazy { loadImageBitmap("big-buck-bunny-backdrop.jpg") }
   val bigBuckBunnyPlayer: ImageBitmap? by lazy { loadImageBitmap("big-buck-bunny-player.jpg") }
@@ -80,7 +91,7 @@ object ShowcaseFixtures {
   val elephantsDreamLogoUrl: String? get() = optionalAssetUrl("elephants-dream-logo.png")
 
   data class FilmEntry(
-    val series: LocalSeries,
+    val movie: LocalMovie,
     val poster: ImageBitmap?,
     val backdrop: ImageBitmap?,
   )
@@ -88,42 +99,81 @@ object ShowcaseFixtures {
   val libraryFilms: List<FilmEntry> by lazy {
     listOf(
       FilmEntry(
-        series = LocalSeries("big-buck-bunny", "Big Buck Bunny", year = "2008", rating = 6.8f, totalEpisodes = 1, watchedEpisodesCount = 0, seasons = mapOf(1 to emptyList())),
+        movie = LocalMovie(
+          video = sampleVideo(1L, "Big Buck Bunny", "Big.Buck.Bunny.2008.mp4"),
+          title = "Big Buck Bunny",
+          year = "2008",
+          rating = 6.8f,
+        ),
         poster = bigBuckBunnyPoster,
         backdrop = bigBuckBunnyBackdrop,
       ),
       FilmEntry(
-        series = LocalSeries("wing-it", "Wing It!", year = "2023", totalEpisodes = 1, watchedEpisodesCount = 0, seasons = mapOf(1 to emptyList())),
+        movie = LocalMovie(
+          video = sampleVideo(2L, "Wing It!", "Wing.It.2023.mp4"),
+          title = "Wing It!",
+          year = "2023",
+        ),
         poster = wingItPoster,
         backdrop = wingItBackdrop,
       ),
       FilmEntry(
-        series = LocalSeries("sprite-fright", "Sprite Fright", year = "2021", rating = 7.5f, totalEpisodes = 1, watchedEpisodesCount = 0, seasons = mapOf(1 to emptyList())),
+        movie = LocalMovie(
+          video = sampleVideo(3L, "Sprite Fright", "Sprite.Fright.2021.mp4"),
+          title = "Sprite Fright",
+          year = "2021",
+          rating = 7.5f,
+        ),
         poster = spriteFrightPoster,
         backdrop = spriteFrightBackdrop,
       ),
       FilmEntry(
-        series = LocalSeries("cosmos-laundromat", "Cosmos Laundromat", year = "2015", rating = 6.8f, totalEpisodes = 1, watchedEpisodesCount = 0, seasons = mapOf(1 to emptyList())),
+        movie = LocalMovie(
+          video = sampleVideo(4L, "Cosmos Laundromat", "Cosmos.Laundromat.2015.mp4"),
+          title = "Cosmos Laundromat",
+          year = "2015",
+          rating = 6.8f,
+        ),
         poster = cosmosLaundromatPoster,
         backdrop = cosmosLaundromatBackdrop,
       ),
       FilmEntry(
-        series = LocalSeries("tears-of-steel", "Tears of Steel", year = "2012", rating = 5.6f, totalEpisodes = 1, watchedEpisodesCount = 0, seasons = mapOf(1 to emptyList())),
+        movie = LocalMovie(
+          video = sampleVideo(5L, "Tears of Steel", "Tears.of.Steel.2012.mp4"),
+          title = "Tears of Steel",
+          year = "2012",
+          rating = 5.6f,
+        ),
         poster = tearsOfSteelPoster,
         backdrop = tearsOfSteelBackdrop,
       ),
       FilmEntry(
-        series = LocalSeries("sintel", "Sintel", year = "2010", rating = 7.6f, totalEpisodes = 1, watchedEpisodesCount = 1, seasons = mapOf(1 to emptyList())),
+        movie = LocalMovie(
+          video = sampleVideo(6L, "Sintel", "Sintel.2010.mp4"),
+          title = "Sintel",
+          year = "2010",
+          rating = 7.6f,
+          isWatched = true,
+        ),
         poster = sintelPoster,
         backdrop = sintelBackdrop,
       ),
       FilmEntry(
-        series = LocalSeries("glass-half", "Glass Half", year = "2015", totalEpisodes = 1, watchedEpisodesCount = 0, seasons = mapOf(1 to emptyList())),
+        movie = LocalMovie(
+          video = sampleVideo(7L, "Glass Half", "Glass.Half.2015.mp4"),
+          title = "Glass Half",
+          year = "2015",
+        ),
         poster = glassHalfPoster,
         backdrop = glassHalfBackdrop,
       ),
       FilmEntry(
-        series = LocalSeries("elephants-dream", "Elephants Dream", year = "2006", rating = 5.6f, totalEpisodes = 1, watchedEpisodesCount = 0, seasons = mapOf(1 to emptyList())),
+        movie = LocalMovie(
+          video = sampleVideo(8L, "Elephants Dream", "Elephants.Dream.2006.mp4"),
+          title = "Elephants Dream",
+          year = "2006",
+          rating = 5.6f,
+        ),
         poster = elephantsDreamPoster,
         backdrop = elephantsDreamBackdrop,
       ),
@@ -131,7 +181,7 @@ object ShowcaseFixtures {
   }
 
   val heroItems: List<FeaturedHeroItem>
-    get() = libraryFilms.take(4).map { FeaturedHeroItem.Series(it.series) }
+    get() = libraryFilms.take(4).map { FeaturedHeroItem.Movie(it.movie) }
 
   val bigBuckBunnyBrush: Brush = Brush.verticalGradient(
     colors = listOf(Color(0xFF4A7C59), Color(0xFF233D2C), Color(0xFF0A140E)),
@@ -145,10 +195,6 @@ object ShowcaseFixtures {
     colors = listOf(Color(0xFF5D4632), Color(0xFF33251A), Color(0xFF140E0A)),
   )
 
-  val sintelBrush: Brush = Brush.verticalGradient(
-    colors = listOf(Color(0xFF7B4B2A), Color(0xFF3E2212), Color(0xFF140A05)),
-  )
-
   val auraDarkColorScheme = darkColorScheme(
     primary = Color(0xFF8BD3FF),
     onPrimary = Color(0xFF00344A),
@@ -158,6 +204,7 @@ object ShowcaseFixtures {
     background = Color(0xFF000000),
     surface = Color(0xFF000000),
     surfaceContainer = Color(0xFF14171A),
+    surfaceContainerHigh = Color(0xFF1C2024),
     onBackground = Color(0xFFF2F4F7),
     onSurface = Color(0xFFF2F4F7),
   )

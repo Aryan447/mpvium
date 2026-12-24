@@ -7,37 +7,52 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.aryan447.mpvium.preferences.BottomNavLabels
+import app.aryan447.mpvium.ui.browser.MainBottomBarPreviewLayout
+import app.aryan447.mpvium.ui.browser.MainTab
 import app.aryan447.mpvium.ui.player.controls.PlayerTitleTextOrLogo
 import app.aryan447.mpvium.ui.player.controls.components.IntroSkipChip
 import app.aryan447.mpvium.ui.player.controls.components.SeekUndoPill
 import app.aryan447.mpvium.ui.streaming.components.ImmersiveDetailHero
-import app.aryan447.mpvium.ui.streaming.components.SeriesPosterCard
+import app.aryan447.mpvium.ui.streaming.components.MoviePosterCard
 import app.aryan447.mpvium.ui.streaming.components.StreamingHeroCarousel
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -49,13 +64,14 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Headless Roborazzi screenshot suite rendering REAL mpvium production composables:
- * - [StreamingHeroCarousel]
- * - [SeriesPosterCard]
- * - [ImmersiveDetailHero]
- * - [PlayerTitleTextOrLogo]
- * - [IntroSkipChip]
- * - [SeekUndoPill]
+ * Headless JVM Roborazzi showcase suite rendering REAL mpvium production composables:
+ * - [StreamingHeroCarousel] (with FeaturedHeroItem.Movie + official transparent Metahub logos)
+ * - [MoviePosterCard]
+ * - [MainBottomBarPreviewLayout] (exact MainScreen bottom navigation pill)
+ * - [NavigationRail] / [NavigationRailItem] (exact MainScreen TV navigation rail)
+ * - [ImmersiveDetailHero] (with MovieDetailScreen floating Back/Overflow topBar)
+ * - [PlayerTitleTextOrLogo] (official transparent logo in player HUD)
+ * - [IntroSkipChip] & [SeekUndoPill]
  *
  * Run via GitHub Actions (`.github/workflows/screenshots.yml`) or:
  * `./gradlew recordRoborazziStandardDebug --tests "app.aryan447.mpvium.screenshots.*"`
@@ -72,7 +88,7 @@ class ShowcaseScreenshotsTest {
   fun phone_homeHero() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        RealHomeShowcase(cardCount = 3, cardWidthDp = 122)
+        RealPhoneHomeShowcase()
       }
     }
     composeTestRule.waitForIdle()
@@ -126,7 +142,7 @@ class ShowcaseScreenshotsTest {
   fun tablet_homeHero() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        RealHomeShowcase(cardCount = 6, cardWidthDp = 180)
+        RealWideHomeShowcase(showTvRail = false, cardCount = 6, cardWidthDp = 180)
       }
     }
     composeTestRule.waitForIdle()
@@ -150,7 +166,7 @@ class ShowcaseScreenshotsTest {
   fun tv_homeHero() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = true) {
-        RealHomeShowcase(cardCount = 6, cardWidthDp = 138)
+        RealWideHomeShowcase(showTvRail = true, cardCount = 6, cardWidthDp = 128)
       }
     }
     composeTestRule.waitForIdle()
@@ -188,42 +204,207 @@ class ShowcaseScreenshotsTest {
   }
 
   @Composable
-  private fun RealHomeShowcase(
-    cardCount: Int,
-    cardWidthDp: Int,
-  ) {
-    Column(
+  private fun HomeTopOverlayBar() {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 20.dp, vertical = 18.dp),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        Text(
+          text = "mpvium",
+          style = MaterialTheme.typography.titleLarge.copy(
+            fontWeight = FontWeight.ExtraBold,
+            color = Color.White,
+            shadow = Shadow(color = Color.Black.copy(alpha = 0.6f), blurRadius = 8f),
+          ),
+        )
+        Box(
+          modifier = Modifier
+            .size(7.dp)
+            .clip(CircleShape)
+            .background(ShowcaseFixtures.auraDarkColorScheme.primary),
+        )
+      }
+      FilledTonalIconButton(
+        onClick = {},
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+          containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.65f),
+          contentColor = Color.White,
+        ),
+        modifier = Modifier.size(40.dp),
+      ) {
+        Icon(Icons.Filled.MoreVert, contentDescription = "More")
+      }
+    }
+  }
+
+  @Composable
+  private fun RealDetailTopBar(modifier: Modifier = Modifier) {
+    Row(
+      modifier = modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp, vertical = 14.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      FilledTonalIconButton(
+        onClick = {},
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+          containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f),
+          contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        modifier = Modifier.size(42.dp),
+      ) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+      }
+      FilledTonalIconButton(
+        onClick = {},
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+          containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f),
+          contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        modifier = Modifier.size(42.dp),
+      ) {
+        Icon(Icons.Filled.MoreVert, contentDescription = "More")
+      }
+    }
+  }
+
+  @Composable
+  private fun RealPhoneHomeShowcase() {
+    Box(
       modifier = Modifier
         .fillMaxSize()
         .background(Color.Black),
     ) {
-      StreamingHeroCarousel(
-        items = ShowcaseFixtures.heroItems,
-        onPlayClick = {},
-        onDetailsClick = {},
-        previewArtwork = ShowcaseFixtures.bigBuckBunnyBackdrop,
-        previewLogo = ShowcaseFixtures.bigBuckBunnyLogo,
-        previewArtworkBrush = ShowcaseFixtures.bigBuckBunnyBrush,
-      )
-      Spacer(modifier = Modifier.height(14.dp))
-      Text(
-        text = "Open Movies  ›",
-        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-        color = Color.White,
-        modifier = Modifier.padding(horizontal = 20.dp),
-      )
-      Spacer(modifier = Modifier.height(12.dp))
-      Row(
-        modifier = Modifier.padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-      ) {
-        ShowcaseFixtures.libraryFilms.take(cardCount).forEach { film ->
-          SeriesPosterCard(
-            series = film.series,
-            onClick = {},
-            cardWidth = cardWidthDp.dp,
-            previewArtwork = film.poster,
+      Column(modifier = Modifier.fillMaxSize()) {
+        Box {
+          StreamingHeroCarousel(
+            items = ShowcaseFixtures.heroItems,
+            onPlayClick = {},
+            onDetailsClick = {},
+            previewArtwork = ShowcaseFixtures.bigBuckBunnyBackdrop,
+            previewLogo = ShowcaseFixtures.bigBuckBunnyLogo,
+            previewArtworkBrush = ShowcaseFixtures.bigBuckBunnyBrush,
           )
+          HomeTopOverlayBar()
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+          text = "Open Movies  ›",
+          style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+          color = Color.White,
+          modifier = Modifier.padding(horizontal = 20.dp),
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+          modifier = Modifier.padding(horizontal = 20.dp),
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          ShowcaseFixtures.libraryFilms.take(3).forEach { film ->
+            MoviePosterCard(
+              movie = film.movie,
+              onClick = {},
+              cardWidth = 122.dp,
+              previewArtwork = film.poster,
+            )
+          }
+        }
+      }
+
+      Box(
+        modifier = Modifier
+          .align(Alignment.BottomCenter)
+          .padding(bottom = 12.dp),
+      ) {
+        MainBottomBarPreviewLayout(
+          navItems = MainTab.visibleTabs(MainTab.defaultKeys),
+          selectedCanonicalIndex = MainTab.HOME.canonicalIndex,
+          labelMode = BottomNavLabels.Selected,
+          pillNavigationBar = true,
+          compactNavigationBar = true,
+          isDark = true,
+        )
+      }
+    }
+  }
+
+  @Composable
+  private fun RealWideHomeShowcase(
+    showTvRail: Boolean,
+    cardCount: Int,
+    cardWidthDp: Int,
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxSize()
+        .background(Color.Black),
+    ) {
+      if (showTvRail) {
+        NavigationRail(
+          containerColor = MaterialTheme.colorScheme.surface,
+          modifier = Modifier.fillMaxHeight(),
+        ) {
+          MainTab.visibleTabs(MainTab.defaultKeys).forEach { tab ->
+            NavigationRailItem(
+              icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
+              label = {
+                Text(
+                  text = stringResource(tab.labelRes),
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              },
+              alwaysShowLabel = true,
+              selected = tab == MainTab.HOME,
+              onClick = {},
+            )
+          }
+        }
+      }
+
+      Column(
+        modifier = Modifier
+          .weight(1f)
+          .fillMaxHeight(),
+      ) {
+        Box {
+          StreamingHeroCarousel(
+            items = ShowcaseFixtures.heroItems,
+            onPlayClick = {},
+            onDetailsClick = {},
+            previewArtwork = ShowcaseFixtures.bigBuckBunnyBackdrop,
+            previewLogo = ShowcaseFixtures.bigBuckBunnyLogo,
+            previewArtworkBrush = ShowcaseFixtures.bigBuckBunnyBrush,
+          )
+          HomeTopOverlayBar()
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+          text = "Open Movies  ›",
+          style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+          color = Color.White,
+          modifier = Modifier.padding(horizontal = 20.dp),
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+          modifier = Modifier.padding(horizontal = 20.dp),
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          ShowcaseFixtures.libraryFilms.take(cardCount).forEach { film ->
+            MoviePosterCard(
+              movie = film.movie,
+              onClick = {},
+              cardWidth = cardWidthDp.dp,
+              previewArtwork = film.poster,
+            )
+          }
         }
       }
     }
@@ -253,7 +434,7 @@ class ShowcaseScreenshotsTest {
         techSummaryLine = "2008 · 10 min · ★ 6.8",
         techBadges = listOf("4K", "HDR", "EAC3"),
         logoUrl = ShowcaseFixtures.bigBuckBunnyLogoUrl,
-        topBar = {},
+        topBar = { RealDetailTopBar(it) },
         previewArtwork = ShowcaseFixtures.bigBuckBunnyBackdrop,
         previewLogo = ShowcaseFixtures.bigBuckBunnyLogo,
         previewAmbientColor = Color(0xFF0A140E),
@@ -286,7 +467,7 @@ class ShowcaseScreenshotsTest {
         techSummaryLine = "2021 · 11 min · ★ 7.5",
         techBadges = listOf("4K", "HDR", "AAC"),
         logoUrl = ShowcaseFixtures.spriteFrightLogoUrl,
-        topBar = {},
+        topBar = { RealDetailTopBar(it) },
         previewArtwork = ShowcaseFixtures.spriteFrightBackdrop,
         previewLogo = ShowcaseFixtures.spriteFrightLogo,
         previewAmbientColor = Color(0xFF0D140E),
