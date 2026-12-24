@@ -83,6 +83,7 @@
 
 ### Fixed
 
+- Fixed the Thumb Arc quick menu expanding off-screen in RTL layouts and labeled its corner options as Bottom right and Bottom left.
 - Fixed going back from a featured banner's detail screen jumping the Home carousel to the first banner.
 - Fixed the Delete button being cut off the edge of the selection bar on narrow phones when Add to series is shown.
 - Fixed the Delete button not removing videos added through Network → Add to Library.
