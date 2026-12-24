@@ -1,10 +1,12 @@
 package app.aryan447.mpvium.screenshots
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -13,24 +15,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -44,16 +50,16 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.aryan447.mpvium.preferences.BottomNavLabels
+import app.aryan447.mpvium.preferences.MediaLayoutMode
 import app.aryan447.mpvium.ui.browser.MainBottomBarPreviewLayout
 import app.aryan447.mpvium.ui.browser.MainTab
-import app.aryan447.mpvium.ui.player.controls.PlayerTitleTextOrLogo
-import app.aryan447.mpvium.ui.player.controls.components.IntroSkipChip
-import app.aryan447.mpvium.ui.player.controls.components.SeekUndoPill
+import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
+import app.aryan447.mpvium.ui.player.controls.ModernPlayerControlsPreviewLayout
 import app.aryan447.mpvium.ui.streaming.components.ImmersiveDetailHero
 import app.aryan447.mpvium.ui.streaming.components.MoviePosterCard
 import app.aryan447.mpvium.ui.streaming.components.StreamingHeroCarousel
+import app.aryan447.mpvium.ui.streaming.series.ImmersiveEpisodeCard
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -66,12 +72,13 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Headless JVM Roborazzi showcase suite rendering REAL mpvium production composables:
  * - [StreamingHeroCarousel] (with FeaturedHeroItem.Movie + official transparent Metahub logos)
- * - [MoviePosterCard]
+ * - [MoviePosterCard] inside [LazyRow]
  * - [MainBottomBarPreviewLayout] (exact MainScreen bottom navigation pill)
  * - [NavigationRail] / [NavigationRailItem] (exact MainScreen TV navigation rail)
- * - [ImmersiveDetailHero] (with MovieDetailScreen floating Back/Overflow topBar)
- * - [PlayerTitleTextOrLogo] (official transparent logo in player HUD)
- * - [IntroSkipChip] & [SeekUndoPill]
+ * - [ImmersiveDetailHero] + MovieDetail MediaInfo card & SeriesDetail Season/ImmersiveEpisodeCard
+ * - [ModernPlayerControlsPreviewLayout] (exact Modern player HUD: Close/PiP pill, SeekUndoPill,
+ *   Volume capsule + Brightness icon, Center transport, PlayerTitleTextOrLogo, Actions pill,
+ *   IntroSkipChip, Glow seekbar & timers)
  *
  * Run via GitHub Actions (`.github/workflows/screenshots.yml`) or:
  * `./gradlew recordRoborazziStandardDebug --tests "app.aryan447.mpvium.screenshots.*"`
@@ -100,7 +107,7 @@ class ShowcaseScreenshotsTest {
   fun phone_movieDetail() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        RealBigBuckBunnyDetail()
+        RealBigBuckBunnyDetail(portraitCrop = true)
       }
     }
     composeTestRule.waitForIdle()
@@ -109,10 +116,10 @@ class ShowcaseScreenshotsTest {
 
   @Test
   @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
-  fun phone_spriteFrightDetail() {
+  fun phone_seriesDetail() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        RealSpriteFrightDetail()
+        RealCosmosLaundromatSeriesDetail(spoilerFree = false)
       }
     }
     composeTestRule.waitForIdle()
@@ -120,21 +127,62 @@ class ShowcaseScreenshotsTest {
   }
 
   @Test
-  @Config(qualifiers = "w840dp-h390dp-land-xhdpi")
-  fun phone_playerChips() {
+  @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+  fun phone_seriesDetailSpoilerFree() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        RealPlayerChipsOverlay(
+        RealCosmosLaundromatSeriesDetail(spoilerFree = true)
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-series-spoiler-free.png")
+  }
+
+  @Test
+  @Config(qualifiers = "w840dp-h390dp-land-xhdpi")
+  fun phone_playerHud() {
+    composeTestRule.setContent {
+      ShowcaseFixtures.ShowcaseTheme(isTv = false) {
+        RealFullPlayerShowcase(
           frame = ShowcaseFixtures.bigBuckBunnyPlayer ?: ShowcaseFixtures.bigBuckBunnyBackdrop,
           fallbackBrush = ShowcaseFixtures.bigBuckBunnyBrush,
           title = "Big Buck Bunny",
           logoUrl = ShowcaseFixtures.bigBuckBunnyLogoUrl,
           previewLogo = ShowcaseFixtures.bigBuckBunnyLogo,
+          seekUndoDeltaSeconds = 30,
+          skipChipLabel = null,
+          skipChipCountdownSeconds = null,
+          showBottomActionsPill = true,
         )
       }
     }
     composeTestRule.waitForIdle()
-    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-player-chips.png")
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-player.png")
+  }
+
+  @Test
+  @Config(qualifiers = "w840dp-h390dp-land-xhdpi")
+  fun phone_playerSkipNext() {
+    composeTestRule.setContent {
+      ShowcaseFixtures.ShowcaseTheme(isTv = false) {
+        RealFullPlayerShowcase(
+          frame = ShowcaseFixtures.cosmosLaundromatBackdrop,
+          fallbackBrush = ShowcaseFixtures.cosmosLaundromatBrush,
+          title = "Cosmos Laundromat",
+          subtitle = "S01E01 · First Cycle",
+          logoUrl = ShowcaseFixtures.cosmosLaundromatLogoUrl,
+          previewLogo = ShowcaseFixtures.cosmosLaundromatLogo,
+          positionSeconds = 698f,
+          durationSeconds = 730f,
+          seekUndoDeltaSeconds = 30,
+          skipChipLabel = "Next episode",
+          skipChipCountdownSeconds = 3,
+          showBottomActionsPill = false,
+        )
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-player-skip-intro.png")
   }
 
   @Test
@@ -154,7 +202,7 @@ class ShowcaseScreenshotsTest {
   fun tablet_movieDetail() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        RealBigBuckBunnyDetail()
+        RealBigBuckBunnyDetail(portraitCrop = false)
       }
     }
     composeTestRule.waitForIdle()
@@ -178,7 +226,7 @@ class ShowcaseScreenshotsTest {
   fun tv_movieDetail() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = true) {
-        RealBigBuckBunnyDetail()
+        RealBigBuckBunnyDetail(portraitCrop = false)
       }
     }
     composeTestRule.waitForIdle()
@@ -187,15 +235,22 @@ class ShowcaseScreenshotsTest {
 
   @Test
   @Config(qualifiers = "w960dp-h540dp-land-television-xhdpi-notouch")
-  fun tv_playerChips() {
+  fun tv_playerHud() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = true) {
-        RealPlayerChipsOverlay(
-          frame = ShowcaseFixtures.wingItBackdrop,
-          fallbackBrush = ShowcaseFixtures.wingItBrush,
-          title = "Wing It!",
-          logoUrl = ShowcaseFixtures.wingItLogoUrl,
-          previewLogo = ShowcaseFixtures.wingItLogo,
+        RealFullPlayerShowcase(
+          frame = ShowcaseFixtures.sintelBackdrop,
+          fallbackBrush = ShowcaseFixtures.sintelBrush,
+          title = "Sintel",
+          subtitle = "S01E03 · The Dragon's Call",
+          logoUrl = ShowcaseFixtures.sintelLogoUrl,
+          previewLogo = ShowcaseFixtures.sintelLogo,
+          positionSeconds = 782f,
+          durationSeconds = 888f,
+          seekUndoDeltaSeconds = 30,
+          skipChipLabel = "Next episode",
+          skipChipCountdownSeconds = 3,
+          showBottomActionsPill = true,
         )
       }
     }
@@ -290,6 +345,7 @@ class ShowcaseScreenshotsTest {
             onPlayClick = {},
             onDetailsClick = {},
             previewArtwork = ShowcaseFixtures.bigBuckBunnyBackdrop,
+            previewArtworkAlignment = BiasAlignment(-0.35f, 0f),
             previewLogo = ShowcaseFixtures.bigBuckBunnyLogo,
             previewArtworkBrush = ShowcaseFixtures.bigBuckBunnyBrush,
           )
@@ -303,11 +359,11 @@ class ShowcaseScreenshotsTest {
           modifier = Modifier.padding(horizontal = 20.dp),
         )
         Spacer(modifier = Modifier.height(12.dp))
-        Row(
-          modifier = Modifier.padding(horizontal = 20.dp),
+        LazyRow(
+          contentPadding = PaddingValues(horizontal = 20.dp),
           horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          ShowcaseFixtures.libraryFilms.take(3).forEach { film ->
+          items(ShowcaseFixtures.libraryFilms.take(4)) { film ->
             MoviePosterCard(
               movie = film.movie,
               onClick = {},
@@ -393,11 +449,11 @@ class ShowcaseScreenshotsTest {
           modifier = Modifier.padding(horizontal = 20.dp),
         )
         Spacer(modifier = Modifier.height(10.dp))
-        Row(
-          modifier = Modifier.padding(horizontal = 20.dp),
+        LazyRow(
+          contentPadding = PaddingValues(horizontal = 20.dp),
           horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          ShowcaseFixtures.libraryFilms.take(cardCount).forEach { film ->
+          items(ShowcaseFixtures.libraryFilms.take(cardCount)) { film ->
             MoviePosterCard(
               movie = film.movie,
               onClick = {},
@@ -411,7 +467,8 @@ class ShowcaseScreenshotsTest {
   }
 
   @Composable
-  private fun RealBigBuckBunnyDetail() {
+  private fun RealBigBuckBunnyDetail(portraitCrop: Boolean) {
+    val film = ShowcaseFixtures.libraryFilms.first()
     Column(
       modifier = Modifier
         .fillMaxSize()
@@ -436,15 +493,55 @@ class ShowcaseScreenshotsTest {
         logoUrl = ShowcaseFixtures.bigBuckBunnyLogoUrl,
         topBar = { RealDetailTopBar(it) },
         previewArtwork = ShowcaseFixtures.bigBuckBunnyBackdrop,
+        previewArtworkAlignment = if (portraitCrop) BiasAlignment(-0.35f, 0f) else Alignment.Center,
         previewLogo = ShowcaseFixtures.bigBuckBunnyLogo,
         previewAmbientColor = Color(0xFF0A140E),
         previewArtworkBrush = ShowcaseFixtures.bigBuckBunnyBrush,
       )
+
+      // Exact lower Media Info section from MovieDetailScreen
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 20.dp, vertical = 12.dp),
+      ) {
+        Text(
+          text = "Media Info",
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+          color = MaterialTheme.colorScheme.onBackground,
+          modifier = Modifier.padding(bottom = 10.dp),
+        )
+        Surface(
+          onClick = {},
+          shape = RoundedCornerShape(16.dp),
+          color = MaterialTheme.colorScheme.surfaceContainerLow,
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Text(
+              text = film.movie.video.displayName,
+              style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+              color = MaterialTheme.colorScheme.onSurface,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text = "${film.movie.video.resolution} · ${film.movie.video.durationFormatted} · ${film.movie.video.sizeFormatted}",
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
+      }
     }
   }
 
   @Composable
-  private fun RealSpriteFrightDetail() {
+  private fun RealCosmosLaundromatSeriesDetail(spoilerFree: Boolean) {
     Column(
       modifier = Modifier
         .fillMaxSize()
@@ -453,36 +550,94 @@ class ShowcaseScreenshotsTest {
       ImmersiveDetailHero(
         imageUrl = null,
         fallbackVideo = null,
-        isSeries = false,
-        title = "Sprite Fright",
-        metadataLine = "Movie · Animation · Horror · Comedy · Fantasy",
-        playLabel = "Play Movie",
+        isSeries = true,
+        title = "Cosmos Laundromat",
+        metadataLine = "TV Show · Animation · Sci-Fi · Comedy",
+        playLabel = "Play S01E02",
         onPlayClick = {},
-        heroHeight = ShowcaseFixtures.detailHeroHeight(),
+        heroHeight = 360.dp,
         leadingActionIcon = Icons.Outlined.CheckCircle,
         onLeadingActionClick = {},
         trailingActionIcon = Icons.Outlined.AutoAwesome,
         onTrailingActionClick = {},
-        overview = "Set in 80’s-Britain, when a group of rowdy teenagers trek into an isolated forest, they discover peaceful mushroom creatures that turn out to be an unexpected force of nature.",
-        techSummaryLine = "2021 · 11 min · ★ 7.5",
-        techBadges = listOf("4K", "HDR", "AAC"),
-        logoUrl = ShowcaseFixtures.spriteFrightLogoUrl,
+        overview = "On a desolate island, a sheep named Franck meets a quirky salesman who offers him the gift of a lifetime across surreal worlds.",
+        techSummaryLine = "2015 · 12 min · 1 Season · ★ 6.8",
+        techBadges = listOf("4K", "HDR"),
+        logoUrl = ShowcaseFixtures.cosmosLaundromatLogoUrl,
         topBar = { RealDetailTopBar(it) },
-        previewArtwork = ShowcaseFixtures.spriteFrightBackdrop,
-        previewLogo = ShowcaseFixtures.spriteFrightLogo,
-        previewAmbientColor = Color(0xFF0D140E),
-        previewArtworkBrush = ShowcaseFixtures.spriteFrightBrush,
+        previewArtwork = ShowcaseFixtures.cosmosLaundromatBackdrop,
+        previewLogo = ShowcaseFixtures.cosmosLaundromatLogo,
+        previewAmbientColor = Color(0xFF0A1216),
+        previewArtworkBrush = ShowcaseFixtures.cosmosLaundromatBrush,
       )
+
+      // Exact Season Selector Dropdown & Layout Toggle from SeriesDetailScreen
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier = Modifier.padding(vertical = 4.dp, horizontal = 2.dp),
+        ) {
+          Text(
+            text = "Season 1",
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground,
+          )
+          Spacer(modifier = Modifier.width(4.dp))
+          Icon(
+            imageVector = Icons.Rounded.UnfoldMore,
+            contentDescription = "Select season",
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(20.dp),
+          )
+        }
+
+        MediaLayoutToggle(
+          mode = MediaLayoutMode.GRID,
+          onToggle = {},
+        )
+      }
+
+      // Exact Episodes Horizontal Carousel from SeriesDetailScreen
+      LazyRow(
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(bottom = 12.dp),
+      ) {
+        items(ShowcaseFixtures.cosmosSeriesEpisodes) { entry ->
+          ImmersiveEpisodeCard(
+            episode = entry.episode,
+            onClick = {},
+            onMoreClick = {},
+            spoilerFree = spoilerFree,
+            previewArtwork = entry.still,
+          )
+        }
+      }
     }
   }
 
   @Composable
-  private fun RealPlayerChipsOverlay(
+  private fun RealFullPlayerShowcase(
     frame: ImageBitmap?,
     fallbackBrush: Brush,
     title: String,
+    subtitle: String? = null,
     logoUrl: String?,
     previewLogo: ImageBitmap? = null,
+    positionSeconds: Float = 252f,
+    durationSeconds: Float = 596f,
+    seekUndoDeltaSeconds: Int? = 30,
+    skipChipLabel: String? = null,
+    skipChipCountdownSeconds: Int? = null,
+    showBottomActionsPill: Boolean = true,
   ) {
     Box(modifier = Modifier.fillMaxSize()) {
       if (frame != null) {
@@ -495,66 +650,20 @@ class ShowcaseScreenshotsTest {
       } else {
         Box(modifier = Modifier.fillMaxSize().background(fallbackBrush))
       }
-      Box(
-        modifier = Modifier
-          .fillMaxSize()
-          .background(
-            Brush.verticalGradient(
-              0.0f to Color.Black.copy(alpha = 0.45f),
-              0.3f to Color.Transparent,
-              0.7f to Color.Transparent,
-              1.0f to Color.Black.copy(alpha = 0.72f),
-            ),
-          ),
+
+      ModernPlayerControlsPreviewLayout(
+        title = title,
+        subtitle = subtitle,
+        logoUrl = logoUrl,
+        previewLogo = previewLogo,
+        paused = false,
+        positionSeconds = positionSeconds,
+        durationSeconds = durationSeconds,
+        seekUndoDeltaSeconds = seekUndoDeltaSeconds,
+        skipChipLabel = skipChipLabel,
+        skipChipCountdownSeconds = skipChipCountdownSeconds,
+        showBottomActionsPill = showBottomActionsPill,
       )
-
-      SeekUndoPill(
-        deltaSeconds = 30,
-        onUndo = {},
-        modifier = Modifier
-          .align(Alignment.TopStart)
-          .padding(horizontal = 24.dp, vertical = 20.dp),
-      )
-
-      Row(
-        modifier = Modifier
-          .align(Alignment.BottomStart)
-          .fillMaxWidth()
-          .padding(horizontal = 24.dp, vertical = 24.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Bottom,
-      ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-          PlayerTitleTextOrLogo(
-            title = title,
-            logoUrl = logoUrl,
-            previewLogo = previewLogo,
-            textStyle = MaterialTheme.typography.titleLarge.copy(
-              color = Color.White,
-              fontWeight = FontWeight.Bold,
-              fontSize = 22.sp,
-              shadow = Shadow(color = Color.Black.copy(alpha = 0.6f), blurRadius = 6f),
-            ),
-          )
-          Icon(
-            imageVector = Icons.Filled.ChevronRight,
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.80f),
-            modifier = Modifier.size(22.dp),
-          )
-        }
-
-        IntroSkipChip(
-          label = "Next episode",
-          icon = Icons.Default.SkipNext,
-          countdownSeconds = 3,
-          onCancelCountdown = {},
-          onClick = {},
-        )
-      }
     }
   }
 }

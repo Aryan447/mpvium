@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -103,6 +104,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -1488,6 +1490,7 @@ fun ImmersiveEpisodeCard(
   motionPreviewEnabled: Boolean = false,
   versionCount: Int = 1,
   onVersionClick: (() -> Unit)? = null,
+  previewArtwork: ImageBitmap? = null,
 ) {
   val hideSpoilers = spoilerFree && !episode.isWatched
   val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
@@ -1521,16 +1524,29 @@ fun ImmersiveEpisodeCard(
     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
   ) {
     Box(modifier = Modifier.fillMaxSize()) {
-      StreamingImage(
-        url = if (hideSpoilers) null else episode.stillUrl,
-        fallbackVideo = if (hideSpoilers) null else episode.video,
-        isSeries = false,
-        contentScale = ContentScale.Crop,
-        modifier = Modifier
-          .fillMaxWidth()
-          .height(196.dp)
-          .align(Alignment.TopCenter),
-      )
+      if (previewArtwork != null) {
+        Image(
+          bitmap = previewArtwork,
+          contentDescription = null,
+          contentScale = ContentScale.Crop,
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(196.dp)
+            .align(Alignment.TopCenter)
+            .then(if (hideSpoilers) Modifier.blur(18.dp) else Modifier),
+        )
+      } else {
+        StreamingImage(
+          url = if (hideSpoilers) null else episode.stillUrl,
+          fallbackVideo = if (hideSpoilers) null else episode.video,
+          isSeries = false,
+          contentScale = ContentScale.Crop,
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(196.dp)
+            .align(Alignment.TopCenter),
+        )
+      }
 
       MotionPreviewOverlay(
         video = episode.video,
@@ -1680,6 +1696,7 @@ fun EpisodeGridCard(
   motionPreviewEnabled: Boolean = false,
   versionCount: Int = 1,
   onVersionClick: (() -> Unit)? = null,
+  previewArtwork: ImageBitmap? = null,
 ) {
   val hideSpoilers = spoilerFree && !episode.isWatched
   val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
@@ -1765,6 +1782,7 @@ fun EpisodeItemCard(
   motionPreviewEnabled: Boolean = false,
   versionCount: Int = 1,
   onVersionClick: (() -> Unit)? = null,
+  previewArtwork: ImageBitmap? = null,
 ) {
   val hideSpoilers = spoilerFree && !episode.isWatched
   val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }

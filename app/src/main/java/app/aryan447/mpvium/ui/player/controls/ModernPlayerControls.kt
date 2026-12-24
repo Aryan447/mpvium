@@ -2573,3 +2573,386 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGlowActiveBar(
     cornerRadius = CornerRadius(trackHeight / 2f),
   )
 }
+
+/**
+ * Stateless extraction of [ModernPlayerControls] for previews and Roborazzi screenshots.
+ * Renders the exact real Modern player chrome without requiring [PlayerViewModel] or [PlayerActivity].
+ */
+@Composable
+internal fun ModernPlayerControlsPreviewLayout(
+  title: String,
+  subtitle: String? = null,
+  logoUrl: String? = null,
+  previewLogo: ImageBitmap? = null,
+  paused: Boolean = false,
+  positionSeconds: Float = 252f,
+  durationSeconds: Float = 596f,
+  chapterFractions: List<Float> = listOf(0.18f, 0.48f, 0.78f),
+  volumeFraction: Float = 0.72f,
+  useGlowStyle: Boolean = true,
+  amoledMode: Boolean = false,
+  showButtonsBackground: Boolean = false,
+  seekUndoDeltaSeconds: Int? = 30,
+  skipChipLabel: String? = null,
+  skipChipCountdownSeconds: Int? = null,
+  showBottomActionsPill: Boolean = true,
+  modifier: Modifier = Modifier,
+) {
+  val surfaceColor = if (amoledMode) Color(0xCC0A0B0E) else Color(0x9916181D)
+  val borderStroke = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
+  val themePrimary = MaterialTheme.colorScheme.primary
+  val playedFraction = if (durationSeconds > 0f) (positionSeconds / durationSeconds).coerceIn(0f, 1f) else 0f
+
+  Box(modifier = modifier.fillMaxSize()) {
+    // Edge scrims matching PlayerControls
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .background(
+          Brush.verticalGradient(
+            0.0f to Color.Black.copy(alpha = 0.55f),
+            0.28f to Color.Transparent,
+            0.65f to Color.Transparent,
+            1.0f to Color.Black.copy(alpha = 0.75f),
+          ),
+        ),
+    )
+
+    // TOP BAR: [ ✕ | PiP ] + optional SeekUndoPill on left, Volume capsule + Brightness icon on right
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(top = 16.dp, start = 24.dp, end = 24.dp),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Surface(
+          modifier = Modifier.height(42.dp),
+          shape = RoundedCornerShape(21.dp),
+          color = surfaceColor,
+          border = borderStroke,
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+          ) {
+            ModernActionIconButton(
+              icon = Icons.Default.Close,
+              contentDescription = "Close",
+              onClick = {},
+            )
+            ModernActionIconButton(
+              icon = Icons.Default.PictureInPictureAlt,
+              contentDescription = "Picture in Picture",
+              onClick = {},
+            )
+          }
+        }
+
+        if (seekUndoDeltaSeconds != null) {
+          SeekUndoPill(
+            deltaSeconds = seekUndoDeltaSeconds,
+            onUndo = {},
+            height = 42.dp,
+            shape = RoundedCornerShape(21.dp),
+            containerColor = surfaceColor,
+            contentColor = Color.White,
+            borderStroke = borderStroke,
+          )
+        }
+      }
+
+      // Top-right Volume capsule (expanded) + Brightness icon (minimized)
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Surface(
+          modifier = Modifier
+            .width(164.dp)
+            .height(42.dp),
+          shape = RoundedCornerShape(21.dp),
+          color = surfaceColor,
+          border = borderStroke,
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxSize()
+              .padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            Box(
+              modifier = Modifier
+                .weight(1f)
+                .height(24.dp),
+              contentAlignment = Alignment.CenterStart,
+            ) {
+              Canvas(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .height(5.dp),
+              ) {
+                val w = size.width
+                val h = size.height
+                val radius = CornerRadius(h / 2f, h / 2f)
+                drawRoundRect(
+                  color = Color.White.copy(alpha = 0.28f),
+                  size = size,
+                  cornerRadius = radius,
+                )
+                val filledWidth = volumeFraction.coerceIn(0f, 1f) * w
+                if (filledWidth > 0.5f) {
+                  if (useGlowStyle) {
+                    drawGlowActiveBar(
+                      filledWidth = filledWidth,
+                      trackHeight = h,
+                      primaryColor = themePrimary,
+                      isInteracting = false,
+                    )
+                  } else {
+                    drawRoundRect(
+                      color = themePrimary,
+                      size = Size(filledWidth, h),
+                      cornerRadius = radius,
+                    )
+                  }
+                }
+              }
+            }
+            Box(
+              modifier = Modifier
+                .widthIn(min = 32.dp)
+                .height(30.dp),
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(
+                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                contentDescription = "Mute",
+                tint = Color.White,
+                modifier = Modifier.size(20.dp),
+              )
+            }
+          }
+        }
+
+        Surface(
+          modifier = Modifier.size(42.dp),
+          shape = RoundedCornerShape(21.dp),
+          color = surfaceColor,
+          border = borderStroke,
+        ) {
+          Box(contentAlignment = Alignment.Center) {
+            Icon(
+              imageVector = Icons.Default.BrightnessMedium,
+              contentDescription = "Brightness",
+              tint = Color.White,
+              modifier = Modifier.size(20.dp),
+            )
+          }
+        }
+      }
+    }
+
+    // CENTER TRANSPORT CONTROLS: [ ↺10 ]  [ ▶ / ⏸ ]  [ ↻10 ]
+    ModernCenterTransportControls(
+      paused = paused,
+      onPlayPause = {},
+      onRewind = {},
+      onForward = {},
+      surfaceColor = surfaceColor,
+      borderStroke = borderStroke,
+      showBackground = showButtonsBackground,
+      modifier = Modifier.align(Alignment.Center),
+    )
+
+    // BOTTOM SECTION: Title + Actions/SkipChip + Full-Width Seekbar & Timers
+    Column(
+      modifier = Modifier
+        .align(Alignment.BottomCenter)
+        .fillMaxWidth()
+        .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      if (skipChipLabel != null && showBottomActionsPill) {
+        IntroSkipChip(
+          label = skipChipLabel,
+          icon = Icons.Default.SkipNext,
+          countdownSeconds = skipChipCountdownSeconds,
+          onCancelCountdown = if (skipChipCountdownSeconds != null) ({}) else null,
+          onClick = {},
+          modifier = Modifier.align(Alignment.End),
+        )
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Column(
+          verticalArrangement = Arrangement.spacedBy(2.dp),
+          modifier = Modifier.weight(1f, fill = false),
+        ) {
+          if (!subtitle.isNullOrBlank()) {
+            Text(
+              text = subtitle,
+              style = MaterialTheme.typography.bodyMedium.copy(
+                color = Color.White.copy(alpha = 0.80f),
+                fontWeight = FontWeight.Normal,
+                fontSize = 14.sp,
+                shadow = Shadow(color = Color.Black.copy(alpha = 0.6f), blurRadius = 4f),
+              ),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+          ) {
+            PlayerTitleTextOrLogo(
+              title = title,
+              logoUrl = logoUrl,
+              previewLogo = previewLogo,
+              textStyle = MaterialTheme.typography.titleLarge.copy(
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 19.sp,
+                shadow = Shadow(color = Color.Black.copy(alpha = 0.6f), blurRadius = 6f),
+              ),
+            )
+            Icon(
+              imageVector = Icons.Filled.ChevronRight,
+              contentDescription = "Episodes / Chapters",
+              tint = Color.White.copy(alpha = 0.80f),
+              modifier = Modifier.size(22.dp),
+            )
+          }
+        }
+
+        if (skipChipLabel != null && !showBottomActionsPill) {
+          IntroSkipChip(
+            label = skipChipLabel,
+            icon = Icons.Default.SkipNext,
+            countdownSeconds = skipChipCountdownSeconds,
+            onCancelCountdown = if (skipChipCountdownSeconds != null) ({}) else null,
+            onClick = {},
+          )
+        } else if (showBottomActionsPill) {
+          ModernBottomActionsPill(
+            onOpenSubtitles = {},
+            onOpenAudio = {},
+            onOpenExplain = {},
+            onOpenMore = {},
+            surfaceColor = surfaceColor,
+            borderStroke = borderStroke,
+          )
+        }
+      }
+
+      // Full-width seekbar + timers matching ModernSeekbarSection / ModernSeekbarTrack
+      Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(24.dp),
+          contentAlignment = Alignment.Center,
+        ) {
+          Canvas(
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(5.dp),
+          ) {
+            val w = size.width
+            val h = size.height
+            if (w <= 0f || h <= 0f) return@Canvas
+            val cornerRadius = CornerRadius(h / 2f, h / 2f)
+
+            drawRoundRect(
+              color = Color.White.copy(alpha = 0.24f),
+              size = size,
+              cornerRadius = cornerRadius,
+            )
+
+            // Buffer band ahead of playhead
+            val cacheEnd = (playedFraction + 0.16f).coerceAtMost(1f) * w
+            val playedWidth = playedFraction * w
+            if (cacheEnd > playedWidth) {
+              drawRoundRect(
+                color = themePrimary.copy(alpha = 0.40f),
+                topLeft = Offset(playedWidth, 0f),
+                size = Size(cacheEnd - playedWidth, h),
+                cornerRadius = cornerRadius,
+              )
+            }
+
+            if (playedWidth > 0.5f) {
+              if (useGlowStyle) {
+                drawGlowActiveBar(
+                  filledWidth = playedWidth,
+                  trackHeight = h,
+                  primaryColor = themePrimary,
+                  isInteracting = false,
+                )
+              } else {
+                drawRoundRect(
+                  color = themePrimary,
+                  size = Size(playedWidth, h),
+                  cornerRadius = cornerRadius,
+                )
+              }
+            }
+
+            val gapWidth = 2.dp.toPx()
+            for (chFraction in chapterFractions) {
+              if (chFraction > 0.01f && chFraction < 0.99f) {
+                val chX = chFraction * w
+                drawRect(
+                  color = Color.Black.copy(alpha = 0.65f),
+                  topLeft = Offset(chX - gapWidth / 2f, 0f),
+                  size = Size(gapWidth, h),
+                )
+              }
+            }
+          }
+        }
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = Utils.prettyTime(positionSeconds.toInt(), false),
+            style = MaterialTheme.typography.labelSmall.copy(
+              fontFamily = FontFamily.Monospace,
+              fontWeight = FontWeight.Medium,
+              fontSize = 12.sp,
+              color = Color.White.copy(alpha = 0.85f),
+              shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), blurRadius = 4f),
+            ),
+          )
+          Text(
+            text = Utils.prettyTime((positionSeconds - durationSeconds).toInt(), true),
+            style = MaterialTheme.typography.labelSmall.copy(
+              fontFamily = FontFamily.Monospace,
+              fontWeight = FontWeight.Medium,
+              fontSize = 12.sp,
+              color = Color.White.copy(alpha = 0.85f),
+              shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), blurRadius = 4f),
+            ),
+          )
+        }
+      }
+    }
+  }
+}
