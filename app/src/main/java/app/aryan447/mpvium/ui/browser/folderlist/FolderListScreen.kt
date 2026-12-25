@@ -394,9 +394,7 @@ object FolderListScreen : Screen {
             onCancelSelection = { selectionManager.clear() },
             onSortClick = { sortDialogOpen.value = true },
             onSearchClick = { isSearching = !isSearching },
-            onSettingsClick = {
-              backstack.add(app.aryan447.mpvium.ui.preferences.PreferencesScreen)
-            },
+            useOverflowMenu = true,
             onDeleteClick = { deleteDialogOpen.value = true },
             onRenameClick = null,
             isSingleSelection = selectionManager.isSingleSelection,

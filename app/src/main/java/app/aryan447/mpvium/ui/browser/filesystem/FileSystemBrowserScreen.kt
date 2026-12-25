@@ -595,9 +595,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
             onSearchClick = {
               isSearching = !isSearching
             },
-            onSettingsClick = {
-              backstack.add(app.aryan447.mpvium.ui.preferences.PreferencesScreen)
-            },
+            useOverflowMenu = true,
             onDeleteClick = if (videoSelectionManager.isInSelectionMode && !isMixedSelection) {
               null
             } else if (!BuildConfig.ENABLE_UPDATE_FEATURE && folderSelectionManager.isInSelectionMode) {
