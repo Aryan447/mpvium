@@ -63,6 +63,7 @@
 
 ### Changed
 
+- Moved **Create series** and the grid/list switch on the Titles tab into its new 3-dot menu.
 - Renamed **Bottom navigation** to **Navigation tabs** in Settings → Appearance, since the bar sits on the side on wide screens and TV.
 - Player episode headers now prefer official episode titles fetched from TMDB, keeping the locally parsed filename title as a fallback.
 - Replaced the bottom navigation tab labels switch with a three-way **Tab labels** setting (Always, Selected tab, Never; defaulting to **Selected tab**) plus a **Compact navigation bar** toggle (on by default) that hugs the tabs when labels are hidden or selected-only.

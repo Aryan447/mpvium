@@ -30,9 +30,15 @@ import app.aryan447.mpvium.ui.utils.LocalBackStack
  *
  * Any navigation tab can be the only one left enabled, so every tab root needs
  * its own way into Settings.
+ *
+ * [items] adds screen-specific entries above Settings; call the passed lambda
+ * to close the menu when one is picked.
  */
 @Composable
-fun SettingsOverflowMenu(modifier: Modifier = Modifier) {
+fun SettingsOverflowMenu(
+  modifier: Modifier = Modifier,
+  items: @Composable (dismiss: () -> Unit) -> Unit = {},
+) {
   val backstack = LocalBackStack.current
   var expanded by remember { mutableStateOf(false) }
 
@@ -53,6 +59,7 @@ fun SettingsOverflowMenu(modifier: Modifier = Modifier) {
       shadowElevation = 6.dp,
       border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
     ) {
+      items { expanded = false }
       DropdownMenuItem(
         text = { Text(stringResource(R.string.settings)) },
         trailingIcon = {
