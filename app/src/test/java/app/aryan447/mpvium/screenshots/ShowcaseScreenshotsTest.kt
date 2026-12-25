@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bedtime
@@ -64,6 +66,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -88,6 +91,7 @@ import app.aryan447.mpvium.ui.player.controls.EndTimeClockPreviewShowcase
 import app.aryan447.mpvium.ui.player.controls.GlowSlidersPreviewShowcase
 import app.aryan447.mpvium.ui.player.controls.ModernPlayerControlsPreviewLayout
 import app.aryan447.mpvium.ui.player.controls.components.AspectRatioMorphUpdate
+import app.aryan447.mpvium.ui.player.controls.components.IntroSkipChip
 import app.aryan447.mpvium.ui.player.controls.components.ThumbArcMenu
 import app.aryan447.mpvium.ui.player.controls.components.TvChapterPreviewStrip
 import app.aryan447.mpvium.ui.player.controls.components.sheets.SidePeekDrawer
@@ -224,6 +228,18 @@ class ShowcaseScreenshotsTest {
     }
     composeTestRule.waitForIdle()
     composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-player-end-time.png")
+  }
+
+  @Test
+  @Config(qualifiers = "w640dp-h200dp-land-xhdpi")
+  fun player_skipIntroSwipe() {
+    composeTestRule.setContent {
+      ShowcaseFixtures.ShowcaseTheme(isTv = false) {
+        SkipIntroSwipePreviewShowcase()
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-skip-intro-swipe.png")
   }
 
   @Test
@@ -1255,6 +1271,58 @@ class ShowcaseScreenshotsTest {
               },
             )
           }
+        }
+      }
+    }
+  }
+
+  @Composable
+  private fun SkipIntroSwipePreviewShowcase() {
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .background(Color.Black)
+        .padding(horizontal = 36.dp, vertical = 24.dp),
+      contentAlignment = Alignment.Center,
+    ) {
+      Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(22.dp),
+      ) {
+        IntroSkipChip(
+          label = "Skip Intro",
+          countdownSeconds = 3,
+          onCancelCountdown = {},
+          onClick = {},
+        )
+
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Text(
+              text = "Swipe to dismiss",
+              style = MaterialTheme.typography.labelMedium,
+              color = Color.White.copy(alpha = 0.58f),
+            )
+            Icon(
+              imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+              contentDescription = null,
+              tint = ShowcaseFixtures.auraDarkColorScheme.primary.copy(alpha = 0.85f),
+              modifier = Modifier.size(16.dp),
+            )
+          }
+          IntroSkipChip(
+            label = "Skip Intro",
+            onClick = {},
+            modifier = Modifier
+              .offset(x = 24.dp)
+              .graphicsLayer { alpha = 0.45f },
+          )
         }
       }
     }
