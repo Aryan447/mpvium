@@ -745,8 +745,8 @@
   <string name="pref_player_dark_room_comfort_summary">Softly cap pure-white subtitles and HUD peak brightness without altering video</string>
   <string name="pref_thumb_arc_section_title">One-Handed Thumb Arc</string>
   <string name="pref_thumb_arc_title">Thumb Arc quick menu</string>
-  <string name="pref_thumb_arc_summary">Show a corner radial menu safely inside system gesture insets (touch devices only)</string>
-  <string name="pref_thumb_arc_corner_title">Thumb Arc corner</string>
+  <string name="pref_thumb_arc_summary">Show a radial menu on the left or right edge of the screen within reach of your thumb</string>
+  <string name="pref_thumb_arc_corner_title">Position</string>
   <string name="pref_thumb_arc_corner_end">Bottom right</string>
   <string name="pref_thumb_arc_corner_start">Bottom left</string>
   <string name="pref_thumb_arc_actions_title">Quick actions (up to 5)</string>
