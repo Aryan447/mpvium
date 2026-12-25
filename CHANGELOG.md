@@ -44,6 +44,7 @@ The player seekbar, volume capsule, and brightness slider gain a new **Glow** st
 During ending credits, a **Next episode** prompt chip with a live countdown replaces the bottom-right action pill and can be swiped away horizontally, controlled by **Next episode prompt** under **Settings → Player → Seeking**. Both **Skip Intro** and **Skip Recap** chips now support horizontal swipe-to-dismiss, optional 3-second auto-countdown with one-tap Cancel, and a dedicated **Skip intro and recap** toggle in **Settings → Player → Seeking**.
 
 <img src="docs/screenshots/mpvium-series-spoiler-free.png" width="220" alt="Series Detail with Spoiler-Free Show Mode enabled" />
+<img src="docs/screenshots/mpvium-skip-intro-swipe.png" alt="Skip Intro auto-countdown and horizontal swipe-to-dismiss" />
 
 ## Made for the big screen too
 
