@@ -190,11 +190,11 @@ fun PreferenceSectionHeader(
  */
 @Composable
 private fun SettingsBackButton(onBack: (() -> Unit)?) {
-  val backstack = LocalBackStack.current
+  val backstack = if (onBack == null) LocalBackStack.current else null
   var isFocused by remember { mutableStateOf(false) }
   val primary = MaterialTheme.colorScheme.primary
   IconButton(
-    onClick = { onBack?.invoke() ?: backstack.removeLastOrNull() },
+    onClick = { onBack?.invoke() ?: backstack?.removeLastOrNull() },
     modifier = Modifier.onFocusChanged { isFocused = it.isFocused || it.hasFocus },
   ) {
     Box(

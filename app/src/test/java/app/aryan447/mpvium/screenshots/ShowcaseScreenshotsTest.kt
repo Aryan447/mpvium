@@ -24,14 +24,35 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.FastForward
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.LinearScale
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SkipNext
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.Title
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Undo
+import androidx.compose.material.icons.outlined.ViewAgenda
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.rounded.UnfoldMore
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,9 +74,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.preferences.BottomNavLabels
 import app.aryan447.mpvium.preferences.MediaLayoutMode
+import app.aryan447.mpvium.preferences.SeekbarStyle
 import app.aryan447.mpvium.ui.browser.MainBottomBarPreviewLayout
 import app.aryan447.mpvium.ui.browser.MainTab
 import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
+import app.aryan447.mpvium.ui.player.Decoder
+import app.aryan447.mpvium.ui.player.MPVProfile
+import app.aryan447.mpvium.ui.player.PlaybackEngine
 import app.aryan447.mpvium.ui.player.ThumbArcAction
 import app.aryan447.mpvium.ui.player.ThumbArcCorner
 import app.aryan447.mpvium.ui.player.VideoAspect
@@ -67,10 +92,18 @@ import app.aryan447.mpvium.ui.player.controls.components.ThumbArcMenu
 import app.aryan447.mpvium.ui.player.controls.components.TvChapterPreviewStrip
 import app.aryan447.mpvium.ui.player.controls.components.sheets.SidePeekDrawer
 import app.aryan447.mpvium.ui.player.controls.components.sheets.SidePeekTab
+import app.aryan447.mpvium.ui.preferences.ExpressiveListPreference
+import app.aryan447.mpvium.ui.preferences.HapticSwitchPreference
+import app.aryan447.mpvium.ui.preferences.PreferenceCard
+import app.aryan447.mpvium.ui.preferences.PreferenceDivider
+import app.aryan447.mpvium.ui.preferences.PreferenceRowIcon
+import app.aryan447.mpvium.ui.preferences.PreferenceSectionHeader
+import app.aryan447.mpvium.ui.preferences.SettingsTopBar
 import app.aryan447.mpvium.ui.streaming.components.ImmersiveDetailHero
 import app.aryan447.mpvium.ui.streaming.components.MoviePosterCard
 import app.aryan447.mpvium.ui.streaming.components.StreamingHeroCarousel
 import app.aryan447.mpvium.ui.streaming.series.ImmersiveEpisodeCard
+import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -438,6 +471,42 @@ class ShowcaseScreenshotsTest {
     }
     composeTestRule.waitForIdle()
     composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-tv-chapters.png")
+  }
+
+  @Test
+  @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+  fun phone_settingsDecoder() {
+    composeTestRule.setContent {
+      ShowcaseFixtures.ShowcaseTheme(isTv = false) {
+        RealDecoderSettingsShowcase()
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-settings-decoder.png")
+  }
+
+  @Test
+  @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+  fun phone_settingsPlayer() {
+    composeTestRule.setContent {
+      ShowcaseFixtures.ShowcaseTheme(isTv = false) {
+        RealPlayerSettingsShowcase()
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-settings-player.png")
+  }
+
+  @Test
+  @Config(qualifiers = RobolectricDeviceQualifiers.Pixel7)
+  fun phone_settingsAppearance() {
+    composeTestRule.setContent {
+      ShowcaseFixtures.ShowcaseTheme(isTv = false) {
+        RealAppearanceSettingsShowcase()
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-settings-appearance.png")
   }
 
   @Composable
@@ -849,6 +918,345 @@ class ShowcaseScreenshotsTest {
         skipChipCountdownSeconds = skipChipCountdownSeconds,
         showBottomActionsPill = showBottomActionsPill,
       )
+    }
+  }
+
+  @OptIn(ExperimentalMaterial3Api::class)
+  @Composable
+  private fun RealDecoderSettingsShowcase() {
+    Scaffold(
+      containerColor = Color.Black,
+      topBar = { SettingsTopBar(title = "Decoder", onBack = {}) },
+    ) { padding ->
+      ProvidePreferenceLocals {
+        Column(
+          modifier = Modifier
+            .fillMaxSize()
+            .padding(padding),
+        ) {
+          PreferenceSectionHeader(title = "Decoder", count = 3)
+          PreferenceCard {
+            ExpressiveListPreference(
+              value = PlaybackEngine.Auto,
+              onValueChange = {},
+              values = PlaybackEngine.entries,
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.Tune) },
+              title = { Text("Playback Engine") },
+              summary = {
+                Text(
+                  "Auto · Hardware Dolby Vision via Media3, libmpv for everything else",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+            PreferenceDivider()
+            ExpressiveListPreference(
+              value = MPVProfile.HighQuality,
+              onValueChange = {},
+              values = MPVProfile.entries,
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.Settings) },
+              title = { Text("Profile") },
+              summary = {
+                Text(
+                  "High quality",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+            PreferenceDivider()
+            ExpressiveListPreference(
+              value = Decoder.HWPlus,
+              onValueChange = {},
+              values = Decoder.entries,
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.Memory) },
+              title = { Text("Default decoder") },
+              summary = {
+                Text(
+                  "HW+",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+          }
+
+          PreferenceSectionHeader(title = "Video Processing", count = 2)
+          PreferenceCard {
+            HapticSwitchPreference(
+              value = true,
+              onValueChange = {},
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.Layers) },
+              title = { Text("GPU Next") },
+              summary = {
+                Text(
+                  "Modern libplacebo video renderer",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+            PreferenceDivider()
+            HapticSwitchPreference(
+              value = false,
+              onValueChange = {},
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.Speed) },
+              title = { Text("Vulkan") },
+              summary = {
+                Text(
+                  "Use Vulkan instead of OpenGL ES",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+          }
+        }
+      }
+    }
+  }
+
+  @OptIn(ExperimentalMaterial3Api::class)
+  @Composable
+  private fun RealPlayerSettingsShowcase() {
+    Scaffold(
+      containerColor = Color.Black,
+      topBar = { SettingsTopBar(title = "Player", onBack = {}) },
+    ) { padding ->
+      ProvidePreferenceLocals {
+        Column(
+          modifier = Modifier
+            .fillMaxSize()
+            .padding(padding),
+        ) {
+          PreferenceSectionHeader(title = "Titles & continuity", count = 3)
+          PreferenceCard {
+            HapticSwitchPreference(
+              value = true,
+              onValueChange = {},
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.Title) },
+              title = { Text("Show title logo in player") },
+              summary = {
+                Text(
+                  "Display official transparent title logos in the player HUD",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+            PreferenceDivider()
+            HapticSwitchPreference(
+              value = true,
+              onValueChange = {},
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.History) },
+              title = { Text("Resume context rewind") },
+              summary = {
+                Text(
+                  "Step back 3–10 seconds when resuming after a break",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+            PreferenceDivider()
+            HapticSwitchPreference(
+              value = false,
+              onValueChange = {},
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.Bedtime) },
+              title = { Text("Dark-Room Comfort") },
+              summary = {
+                Text(
+                  "Softly cap pure-white subtitle and HUD luminance",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+          }
+
+          PreferenceSectionHeader(title = "Seeking & prompts", count = 4)
+          PreferenceCard {
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            ) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+              ) {
+                PreferenceRowIcon(icon = Icons.Outlined.Timer)
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = "Controls auto-hide delay",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                  )
+                  Text(
+                    text = "3.5s · Drag to max for Never",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+              }
+              Slider(
+                value = 0.35f,
+                onValueChange = {},
+                modifier = Modifier.padding(top = 4.dp),
+              )
+            }
+            PreferenceDivider()
+            HapticSwitchPreference(
+              value = true,
+              onValueChange = {},
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.Undo) },
+              title = { Text("Seek Undo pill") },
+              summary = {
+                Text(
+                  "Offer 4-second Undo after jumping more than 25s",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+            PreferenceDivider()
+            HapticSwitchPreference(
+              value = true,
+              onValueChange = {},
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.SkipNext) },
+              title = { Text("Next episode prompt") },
+              summary = {
+                Text(
+                  "Show countdown chip during ending credits",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+            PreferenceDivider()
+            HapticSwitchPreference(
+              value = true,
+              onValueChange = {},
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.FastForward) },
+              title = { Text("Skip intro and recap") },
+              summary = {
+                Text(
+                  "Detect intros and recaps with swipe-to-dismiss",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+          }
+        }
+      }
+    }
+  }
+
+  @OptIn(ExperimentalMaterial3Api::class)
+  @Composable
+  private fun RealAppearanceSettingsShowcase() {
+    Scaffold(
+      containerColor = Color.Black,
+      topBar = { SettingsTopBar(title = "Appearance", onBack = {}) },
+    ) { padding ->
+      ProvidePreferenceLocals {
+        Column(
+          modifier = Modifier
+            .fillMaxSize()
+            .padding(padding),
+        ) {
+          PreferenceSectionHeader(title = "Library & navigation", count = 4)
+          PreferenceCard {
+            ExpressiveListPreference(
+              value = BottomNavLabels.Selected,
+              onValueChange = {},
+              values = BottomNavLabels.entries,
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.ViewAgenda) },
+              title = { Text("Tab labels") },
+              summary = {
+                Text(
+                  "Selected tab",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+            PreferenceDivider()
+            HapticSwitchPreference(
+              value = true,
+              onValueChange = {},
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.AutoAwesome) },
+              title = { Text("Compact navigation bar") },
+              summary = {
+                Text(
+                  "Hug the bottom pill tightly around active tabs",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+            PreferenceDivider()
+            HapticSwitchPreference(
+              value = true,
+              onValueChange = {},
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.VisibilityOff) },
+              title = { Text("Spoiler-Free Show Mode") },
+              summary = {
+                Text(
+                  "Blur unwatched episodes and mask titles until watched",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+            PreferenceDivider()
+            HapticSwitchPreference(
+              value = true,
+              onValueChange = {},
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.PlayCircle) },
+              title = { Text("Motion Preview") },
+              summary = {
+                Text(
+                  "Muted video preview on hold or Android TV focus",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+          }
+
+          PreferenceSectionHeader(title = "Theme & sliders", count = 3)
+          PreferenceCard {
+            ExpressiveListPreference(
+              value = SeekbarStyle.Standard,
+              onValueChange = {},
+              values = SeekbarStyle.entries,
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.LinearScale) },
+              title = { Text("Seekbar style") },
+              summary = {
+                Text(
+                  "Standard · Standard, Wavy, Thick, or Glow",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+            PreferenceDivider()
+            HapticSwitchPreference(
+              value = true,
+              onValueChange = {},
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.DarkMode) },
+              title = { Text("AMOLED Black Mode") },
+              summary = {
+                Text(
+                  "True black surfaces on dark themes",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+            PreferenceDivider()
+            ExpressiveListPreference(
+              value = "Aura",
+              onValueChange = {},
+              values = listOf("Aura", "Orchid", "Cinema", "Noir"),
+              icon = { PreferenceRowIcon(icon = Icons.Outlined.Palette) },
+              title = { Text("App theme") },
+              summary = {
+                Text(
+                  "Aura (default)",
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              },
+            )
+          }
+        }
+      }
     }
   }
 }
