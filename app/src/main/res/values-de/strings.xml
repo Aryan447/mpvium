@@ -71,10 +71,10 @@
   <string name="pref_appearance_amoled_mode_summary">Reines Schwarz als Hintergrund für dunkle Designs verwenden</string>
   <string name="pref_appearance_pill_nav_title">Schwebende Pillen-Navigationsleiste</string>
   <string name="pref_appearance_pill_nav_summary">Untere Leiste als schwebende abgerundete Pille anzeigen</string>
-  <string name="pref_appearance_category_bottom_nav">Untere Navigation</string>
+  <string name="pref_appearance_category_bottom_nav">Navigations-Tabs</string>
   <string name="pref_appearance_show_bottom_nav_labels_title">Tab-Beschriftungen anzeigen</string>
   <string name="pref_appearance_show_bottom_nav_labels_summary">Text unter den Symbolen der unteren Navigation anzeigen</string>
-  <string name="pref_appearance_bottom_nav_tabs_summary">Wähle, welche Tabs in der unteren Leiste erscheinen</string>
+  <string name="pref_appearance_bottom_nav_tabs_summary">Wähle, welche Tabs in der Navigationsleiste erscheinen</string>
   <string name="pref_appearance_unified_titles_tab_title">Einheitlicher Titel-Tab</string>
   <string name="pref_appearance_unified_titles_tab_summary">Serien und Filme in einem einzigen Titel-Tab zusammenfassen</string>
   <!-- Onboarding -->
@@ -808,6 +808,8 @@
   <!-- Manual watch status (Mark as) -->
   <string name="fix_match">Zuordnung korrigieren</string>
   <string name="more_options">Weitere Optionen</string>
+  <string name="browser_scanning_title">Medien werden gesucht…</string>
+  <string name="browser_scanning_message">Bitte warten, dein Gerät wird durchsucht</string>
   <string name="mark_as_action">Markieren als</string>
   <string name="mark_as_title">%1$d Video(s) markieren als</string>
   <string name="mark_as_last_played">Zuletzt gespielt</string>

@@ -12,13 +12,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.aryan447.mpvium.R
 
 @Composable
 fun LoadingState(
   icon: ImageVector = Icons.Filled.FolderOpen,
-  title: String = "Scanning for videos...",
-  message: String = "Please wait while we search your device",
+  title: String = stringResource(R.string.browser_scanning_title),
+  message: String = stringResource(R.string.browser_scanning_message),
   modifier: Modifier = Modifier,
 ) {
   BrowserStateMessage(

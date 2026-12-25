@@ -71,10 +71,10 @@
   <string name="pref_appearance_amoled_mode_summary">डार्क थीम के लिए शुद्ध काली पृष्ठभूमि का उपयोग करें</string>
   <string name="pref_appearance_pill_nav_title">फ़्लोटिंग पिल नेविगेशन बार</string>
   <string name="pref_appearance_pill_nav_summary">निचले बार को फ़्लोटिंग गोल पिल के रूप में दिखाएँ</string>
-  <string name="pref_appearance_category_bottom_nav">निचला नेविगेशन</string>
+  <string name="pref_appearance_category_bottom_nav">नेविगेशन टैब</string>
   <string name="pref_appearance_show_bottom_nav_labels_title">टैब लेबल दिखाएँ</string>
   <string name="pref_appearance_show_bottom_nav_labels_summary">निचले नेविगेशन आइकन के नीचे टेक्स्ट दिखाएँ</string>
-  <string name="pref_appearance_bottom_nav_tabs_summary">चुनें कि निचले बार में कौन से टैब दिखाई दें</string>
+  <string name="pref_appearance_bottom_nav_tabs_summary">चुनें कि नेविगेशन बार में कौन से टैब दिखाई दें</string>
   <string name="pref_appearance_unified_titles_tab_title">एकीकृत शीर्षक टैब</string>
   <string name="pref_appearance_unified_titles_tab_summary">टीवी शो और फ़िल्मों को एक ही शीर्षक टैब में संयोजित करें</string>
   <!-- Onboarding -->
@@ -808,6 +808,8 @@
   <!-- Manual watch status (Mark as) -->
   <string name="fix_match">मिलान सुधारें</string>
   <string name="more_options">अधिक विकल्प</string>
+  <string name="browser_scanning_title">मीडिया खोजा जा रहा है…</string>
+  <string name="browser_scanning_message">कृपया प्रतीक्षा करें, आपके डिवाइस में खोज की जा रही है</string>
   <string name="mark_as_action">के रूप में चिह्नित करें</string>
   <string name="mark_as_title">%1$d वीडियो को चिह्नित करें</string>
   <string name="mark_as_last_played">अंतिम चलाया गया</string>

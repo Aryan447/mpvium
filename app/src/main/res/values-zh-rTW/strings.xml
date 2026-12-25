@@ -71,10 +71,10 @@
   <string name="pref_appearance_amoled_mode_summary">在深色主題中使用純黑背景</string>
   <string name="pref_appearance_pill_nav_title">懸浮膠囊導覽列</string>
   <string name="pref_appearance_pill_nav_summary">將底列顯示為懸浮圓角膠囊樣式</string>
-  <string name="pref_appearance_category_bottom_nav">底部導覽</string>
+  <string name="pref_appearance_category_bottom_nav">導覽分頁</string>
   <string name="pref_appearance_show_bottom_nav_labels_title">顯示分頁標籤</string>
   <string name="pref_appearance_show_bottom_nav_labels_summary">在底部導覽圖示下方顯示文字</string>
-  <string name="pref_appearance_bottom_nav_tabs_summary">選擇在底列中顯示的分頁</string>
+  <string name="pref_appearance_bottom_nav_tabs_summary">選擇在導覽列中顯示的分頁</string>
   <string name="pref_appearance_unified_titles_tab_title">合併「影片庫」分頁</string>
   <string name="pref_appearance_unified_titles_tab_summary">將影集與電影合併到單一「影片庫」分頁中</string>
   <!-- Onboarding -->
@@ -808,6 +808,8 @@
   <!-- Manual watch status (Mark as) -->
   <string name="fix_match">修正比對</string>
   <string name="more_options">更多選項</string>
+  <string name="browser_scanning_title">正在掃描媒體…</string>
+  <string name="browser_scanning_message">正在搜尋您的裝置，請稍候</string>
   <string name="mark_as_action">標記為</string>
   <string name="mark_as_title">將 %1$d 部影片標記為</string>
   <string name="mark_as_last_played">上次播放</string>

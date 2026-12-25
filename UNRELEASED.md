@@ -63,6 +63,7 @@
 
 ### Changed
 
+- Renamed **Bottom navigation** to **Navigation tabs** in Settings → Appearance, since the bar sits on the side on wide screens and TV.
 - Player episode headers now prefer official episode titles fetched from TMDB, keeping the locally parsed filename title as a fallback.
 - Replaced the bottom navigation tab labels switch with a three-way **Tab labels** setting (Always, Selected tab, Never; defaulting to **Selected tab**) plus a **Compact navigation bar** toggle (on by default) that hugs the tabs when labels are hidden or selected-only.
 - Home featured hero banners now auto-advance every 5 seconds and prioritize movies and series with backdrop/poster artwork.
@@ -83,6 +84,8 @@
 
 ### Fixed
 
+- Fixed getting locked out of Settings after hiding the tabs that link to it: Titles, Shows, Movies, and Audio now have a 3-dot menu with Settings, like Home.
+- Fixed the Audio tab saying it was scanning for videos while loading.
 - Fixed going back from a featured banner's detail screen jumping the Home carousel to the first banner.
 - Fixed the Delete button being cut off the edge of the selection bar on narrow phones when Add to series is shown.
 - Fixed the Delete button not removing videos added through Network → Add to Library.

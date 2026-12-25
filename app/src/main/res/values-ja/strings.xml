@@ -71,10 +71,10 @@
   <string name="pref_appearance_amoled_mode_summary">ダークテーマで純粋な黒の背景を使用する</string>
   <string name="pref_appearance_pill_nav_title">フローティングピル型ナビゲーションバー</string>
   <string name="pref_appearance_pill_nav_summary">ボトムバーを浮かぶ角丸ピル型として表示する</string>
-  <string name="pref_appearance_category_bottom_nav">ボトムナビゲーション</string>
+  <string name="pref_appearance_category_bottom_nav">ナビゲーションタブ</string>
   <string name="pref_appearance_show_bottom_nav_labels_title">タブラベルを表示</string>
   <string name="pref_appearance_show_bottom_nav_labels_summary">ボトムナビゲーションアイコンの下にテキストを表示する</string>
-  <string name="pref_appearance_bottom_nav_tabs_summary">ボトムバーに表示するタブを選択する</string>
+  <string name="pref_appearance_bottom_nav_tabs_summary">ナビゲーションバーに表示するタブを選択する</string>
   <string name="pref_appearance_unified_titles_tab_title">タイトルタブを統合</string>
   <string name="pref_appearance_unified_titles_tab_summary">TV番組と映画を1つのタイトルタブにまとめる</string>
   <!-- Onboarding -->
@@ -808,6 +808,8 @@
   <!-- Manual watch status (Mark as) -->
   <string name="fix_match">一致を修正</string>
   <string name="more_options">その他のオプション</string>
+  <string name="browser_scanning_title">メディアをスキャン中…</string>
+  <string name="browser_scanning_message">デバイスを検索しています。しばらくお待ちください</string>
   <string name="mark_as_action">マークする</string>
   <string name="mark_as_title">%1$d 件の動画をマーク</string>
   <string name="mark_as_last_played">最後に再生</string>
