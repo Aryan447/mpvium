@@ -31,6 +31,7 @@ The player seekbar, volume capsule, and brightness slider gain a new **Glow** st
 
 <img src="docs/screenshots/mpvium-player.jpg" alt="Modern player HUD with Standard controls and official title logo" />
 <img src="docs/screenshots/mpvium-glow-sliders.png" alt="Glow style seekbar, volume, and brightness sliders" />
+<img src="docs/screenshots/mpvium-player-end-time.png" alt="Tap-to-Peek End-Time Clock showing Ends 9:00 PM" />
 <img src="docs/screenshots/mpvium-player-dynamic-crop.png" alt="Built-in Dynamic Crop aspect-ratio mode" />
 <img src="docs/screenshots/mpvium-player-skip-intro.jpg" alt="Next episode countdown chip in the Modern player" />
 
