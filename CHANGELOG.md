@@ -23,6 +23,8 @@ mpvium now includes native **Android Media3** playback alongside libmpv for hard
 
 Streams using pipe (`|`) URL parameters for custom HTTP headers (`Cookie`, `Referer`, `Origin`, `User-Agent`) or ClearKey DRM now parse and route automatically to Media3. Multi-quality HLS (`.m3u8`) and DASH (`.mpd`) streams also gain an in-player **Stream Quality** selector to pick a specific resolution or leave it on Auto.
 
+<img src="docs/screenshots/mpvium-settings-decoder.png" width="220" alt="Decoder settings with Media3 Playback Engine" />
+
 ## Dynamic Crop and Glow controls
 
 **Dynamic Crop** joins Fit Screen, Stretch, and Crop as a built-in aspect-ratio mode that detects and trims black bars automatically without needing external Lua scripts. When enabled while using HW+, mpvium temporarily falls back to HW so crop detection works reliably.
@@ -101,6 +103,9 @@ For touch devices, an optional **One-Handed Thumb Arc** quick menu puts up to fi
 - **Clean vertical sliders**: Standard-style vertical volume and brightness sliders match the Modern player's clean pill style without a thumb dot.
 - **Two-stage A-B loop close**: Tapping close on A-B loop clears active loop points first and collapses the bar on the second tap.
 - **Cleaner online subtitle labels**: Search results display season and episode numbers instead of video tags like `1080p` or `x264`.
+
+<img src="docs/screenshots/mpvium-settings-player.png" width="220" alt="Player settings with title logos, auto-hide delay, and Seek Undo" />
+<img src="docs/screenshots/mpvium-settings-appearance.png" width="220" alt="Appearance settings with Tab labels, Spoiler-Free Show Mode, and AMOLED Black Mode" />
 
 ## Fixes
 
