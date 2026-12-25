@@ -29,7 +29,8 @@ Streams using pipe (`|`) URL parameters for custom HTTP headers (`Cookie`, `Refe
 
 The player seekbar, volume capsule, and brightness slider gain a new **Glow** style with a luminous gradient fill, soft bloom, and bright tip. You can also configure the controls auto-hide delay with a unified slider — including a **Never** option to keep controls on screen until you tap to hide them.
 
-<img src="docs/screenshots/mpvium-player.jpg" alt="Modern player HUD with Glow controls and official title logo" />
+<img src="docs/screenshots/mpvium-player.jpg" alt="Modern player HUD with Standard controls and official title logo" />
+<img src="docs/screenshots/mpvium-glow-sliders.png" alt="Glow style seekbar, volume, and brightness sliders" />
 <img src="docs/screenshots/mpvium-player-dynamic-crop.png" alt="Built-in Dynamic Crop aspect-ratio mode" />
 <img src="docs/screenshots/mpvium-player-skip-intro.jpg" alt="Next episode countdown chip in the Modern player" />
 
