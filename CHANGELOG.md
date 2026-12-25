@@ -30,6 +30,7 @@ Streams using pipe (`|`) URL parameters for custom HTTP headers (`Cookie`, `Refe
 The player seekbar, volume capsule, and brightness slider gain a new **Glow** style with a luminous gradient fill, soft bloom, and bright tip. You can also configure the controls auto-hide delay with a unified slider — including a **Never** option to keep controls on screen until you tap to hide them.
 
 <img src="docs/screenshots/mpvium-player.jpg" alt="Modern player HUD with Glow controls and official title logo" />
+<img src="docs/screenshots/mpvium-player-dynamic-crop.png" alt="Built-in Dynamic Crop aspect-ratio mode" />
 <img src="docs/screenshots/mpvium-player-skip-intro.jpg" alt="Next episode countdown chip in the Modern player" />
 
 ## Spoiler-Free Show Mode and smarter binge watching
@@ -47,6 +48,16 @@ Android TV and Google TV receive the full redesigned Home carousel, Movie and Se
 <img src="docs/screenshots/mpvium-tv-home.png" alt="Android TV Home screen with featured hero carousel" />
 <img src="docs/screenshots/mpvium-tv-movie-showcase.png" alt="Android TV Movie Detail screen" />
 <img src="docs/screenshots/mpvium-tv-player.png" alt="Android TV Modern player HUD" />
+<img src="docs/screenshots/mpvium-tv-chapters.png" alt="Android TV Jump to Chapter preview strip" />
+
+## Side-Peek Drawer and One-Handed Thumb Arc
+
+Browsing chapters or your Up-Next queue no longer pauses or covers your video. On landscape phones, tablets, and Android TV, the new **Side-Peek Drawer** slides in as a translucent glass rail along the trailing edge so you can jump chapters or switch episodes while watching.
+
+For touch devices, an optional **One-Handed Thumb Arc** quick menu puts up to five actions — including Playback Speed, Subtitles, Audio, Aspect Ratio, and **What Did They Say?** Clarify Rewind — in a radial arc inside your thumb's reach, positioned safely inside Android system gesture insets (**Settings → Player Controls**).
+
+<img src="docs/screenshots/mpvium-player-side-peek.png" alt="Translucent Side-Peek Drawer showing Chapters" />
+<img src="docs/screenshots/mpvium-player-thumb-arc.png" alt="One-Handed Thumb Arc radial quick menu" />
 
 ## More features
 
