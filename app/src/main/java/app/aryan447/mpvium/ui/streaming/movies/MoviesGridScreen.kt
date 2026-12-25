@@ -86,7 +86,7 @@ import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.presentation.components.pullrefresh.PullRefreshBox
 import app.aryan447.mpvium.ui.browser.LocalNavigationBarHeight
-import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
+import app.aryan447.mpvium.ui.browser.components.MediaLayoutMenuItem
 import app.aryan447.mpvium.ui.browser.components.SettingsOverflowMenu
 import app.aryan447.mpvium.ui.browser.states.EmptyState
 import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
@@ -334,15 +334,13 @@ object MoviesGridScreen : Screen {
               IconButton(onClick = { isSearching = true }) {
                 Icon(Icons.Filled.Search, contentDescription = "Search")
               }
-              MediaLayoutToggle(
-                mode = layoutMovies,
-                onToggle = {
-                  val next = if (layoutMovies == MediaLayoutMode.GRID) MediaLayoutMode.LIST else MediaLayoutMode.GRID
-                  browserPreferences.layoutMovies.set(next)
-                },
-                modifier = Modifier.padding(horizontal = 4.dp),
-              )
-              SettingsOverflowMenu()
+              SettingsOverflowMenu { dismiss ->
+                MediaLayoutMenuItem(
+                  mode = layoutMovies,
+                  onModeChange = { browserPreferences.layoutMovies.set(it) },
+                  dismiss = dismiss,
+                )
+              }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             modifier = Modifier.glassChrome(

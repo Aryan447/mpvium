@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
@@ -18,9 +20,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
+import app.aryan447.mpvium.preferences.MediaLayoutMode
 import app.aryan447.mpvium.ui.preferences.PreferencesScreen
 import app.aryan447.mpvium.ui.theme.glassMenuContainerColor
 import app.aryan447.mpvium.ui.utils.LocalBackStack
@@ -72,4 +77,36 @@ fun SettingsOverflowMenu(
       )
     }
   }
+}
+
+/** Grid/list switch for [SettingsOverflowMenu]; the menu counterpart of [MediaLayoutToggle]. */
+@Composable
+fun MediaLayoutMenuItem(
+  mode: MediaLayoutMode,
+  onModeChange: (MediaLayoutMode) -> Unit,
+  dismiss: () -> Unit,
+) {
+  val haptic = LocalHapticFeedback.current
+  val isGrid = mode == MediaLayoutMode.GRID
+
+  DropdownMenuItem(
+    text = {
+      Text(
+        stringResource(
+          if (isGrid) R.string.action_switch_to_list else R.string.action_switch_to_grid,
+        ),
+      )
+    },
+    trailingIcon = {
+      Icon(
+        if (isGrid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
+        contentDescription = null,
+      )
+    },
+    onClick = {
+      dismiss()
+      haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+      onModeChange(if (isGrid) MediaLayoutMode.LIST else MediaLayoutMode.GRID)
+    },
+  )
 }
