@@ -2883,18 +2883,7 @@ internal fun ModernPlayerControlsPreviewLayout(
               cornerRadius = cornerRadius,
             )
 
-            // Buffer band ahead of playhead
-            val cacheEnd = (playedFraction + 0.16f).coerceAtMost(1f) * w
             val playedWidth = playedFraction * w
-            if (cacheEnd > playedWidth) {
-              drawRoundRect(
-                color = themePrimary.copy(alpha = 0.40f),
-                topLeft = Offset(playedWidth, 0f),
-                size = Size(cacheEnd - playedWidth, h),
-                cornerRadius = cornerRadius,
-              )
-            }
-
             if (playedWidth > 0.5f) {
               if (useGlowStyle) {
                 drawGlowActiveBar(
@@ -3107,17 +3096,10 @@ internal fun GlowSlidersPreviewShowcase(
             val h = size.height
             val radius = CornerRadius(h / 2f, h / 2f)
             val playedWidth = w * 0.62f
-            val cacheEnd = w * 0.78f
 
             drawRoundRect(
               color = Color.White.copy(alpha = 0.22f),
               size = size,
-              cornerRadius = radius,
-            )
-            drawRoundRect(
-              color = themePrimary.copy(alpha = 0.38f),
-              topLeft = Offset(playedWidth, 0f),
-              size = Size(cacheEnd - playedWidth, h),
               cornerRadius = radius,
             )
             drawGlowActiveBar(
@@ -3151,6 +3133,81 @@ internal fun GlowSlidersPreviewShowcase(
             ),
           )
         }
+      }
+    }
+  }
+}
+
+/**
+ * Isolated black-background showcase of Tap-to-Peek End-Time Clock
+ * showing the Standard seekbar with "Ends 9:00 PM" on the right timer.
+ */
+@Composable
+internal fun EndTimeClockPreviewShowcase(
+  modifier: Modifier = Modifier,
+) {
+  val themePrimary = MaterialTheme.colorScheme.primary
+
+  Box(
+    modifier = modifier
+      .fillMaxSize()
+      .background(Color.Black)
+      .padding(horizontal = 36.dp, vertical = 28.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Column(
+      modifier = Modifier.fillMaxWidth(),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(24.dp),
+        contentAlignment = Alignment.Center,
+      ) {
+        Canvas(
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(5.dp),
+        ) {
+          val w = size.width
+          val h = size.height
+          val radius = CornerRadius(h / 2f, h / 2f)
+          drawRoundRect(
+            color = Color.White.copy(alpha = 0.24f),
+            size = size,
+            cornerRadius = radius,
+          )
+          drawRoundRect(
+            color = themePrimary,
+            size = Size(w * 0.42f, h),
+            cornerRadius = radius,
+          )
+        }
+      }
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = "04:12",
+          style = MaterialTheme.typography.labelSmall.copy(
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Medium,
+            fontSize = 12.sp,
+            color = Color.White.copy(alpha = 0.85f),
+          ),
+        )
+        Text(
+          text = "Ends 9:00 PM",
+          style = MaterialTheme.typography.labelSmall.copy(
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Medium,
+            fontSize = 12.sp,
+            color = Color.White.copy(alpha = 0.85f),
+          ),
+        )
       }
     }
   }
