@@ -2,6 +2,7 @@ package app.aryan447.mpvium.screenshots
 
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.darkColorScheme
@@ -19,11 +20,15 @@ import app.aryan447.mpvium.domain.media.model.Video
 import app.aryan447.mpvium.domain.streaming.model.LocalEpisode
 import app.aryan447.mpvium.domain.streaming.model.LocalMovie
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
+import app.aryan447.mpvium.ui.player.controls.components.sheets.PlaylistItem
 import app.aryan447.mpvium.ui.player.controls.playerColorsFor
 import app.aryan447.mpvium.ui.streaming.components.FeaturedHeroItem
 import app.aryan447.mpvium.ui.theme.AppTheme
 import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.utils.LocalIsTv
+import dev.vivvvek.seeker.Segment
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import java.io.File
 
 /**
@@ -94,6 +99,7 @@ object ShowcaseFixtures {
   val tearsOfSteelBackdrop: ImageBitmap? by lazy { loadImageBitmap("tears-of-steel-backdrop.jpg") }
   val tearsOfSteelPoster: ImageBitmap? by lazy { loadImageBitmap("tears-of-steel-poster.jpg") }
   val tearsOfSteelLogo: ImageBitmap? by lazy { loadImageBitmap("tears-of-steel-logo.png") }
+  val tearsOfSteelLogoUrl: String? get() = optionalAssetUrl("tears-of-steel-logo.png")
 
   val glassHalfBackdrop: ImageBitmap? by lazy { loadImageBitmap("glass-half-backdrop.jpg") }
   val glassHalfPoster: ImageBitmap? by lazy { loadImageBitmap("glass-half-poster.jpg") }
@@ -262,34 +268,34 @@ object ShowcaseFixtures {
     )
   }
 
-  val cosmosSeriesEpisodes: List<EpisodeEntry> by lazy {
+  val sintelSeriesEpisodes: List<EpisodeEntry> by lazy {
     listOf(
       EpisodeEntry(
         episode = LocalEpisode(
           video = sampleVideo(
             id = 101L,
-            title = "First Cycle",
-            fileName = "Cosmos.Laundromat.S01E01.First.Cycle.4K.mp4",
-            durationMs = 730_000L,
-            durationFormatted = "12m 10s",
-            sizeFormatted = "815 MB",
+            title = "The Outlands",
+            fileName = "Sintel.S01E01.The.Outlands.4K.mp4",
+            durationMs = 888_000L,
+            durationFormatted = "14m 48s",
+            sizeFormatted = "942 MB",
           ),
           seasonNumber = 1,
           episodeNumber = 1,
-          episodeTitle = "First Cycle",
-          overview = "On a desolate island, a sheep named Franck meets a quirky salesman who offers him the gift of a lifetime.",
-          rating = 7.4f,
+          episodeTitle = "The Outlands",
+          overview = "A lonely young woman travels across frozen mountain peaks searching for a dragon she once befriended.",
+          rating = 7.6f,
           isWatched = true,
           progressPercentage = 1f,
         ),
-        still = cosmosLaundromatBackdrop,
+        still = sintelBackdrop,
       ),
       EpisodeEntry(
         episode = LocalEpisode(
           video = sampleVideo(
             id = 102L,
             title = "The Forest Beyond",
-            fileName = "Cosmos.Laundromat.S01E02.The.Forest.Beyond.4K.mp4",
+            fileName = "Sintel.S01E02.The.Forest.Beyond.4K.mp4",
             durationMs = 629_000L,
             durationFormatted = "10m 29s",
             sizeFormatted = "688 MB",
@@ -297,8 +303,8 @@ object ShowcaseFixtures {
           seasonNumber = 1,
           episodeNumber = 2,
           episodeTitle = "The Forest Beyond",
-          overview = "Stepping through the portal leads into an isolated woodland filled with peaceful mushroom creatures.",
-          rating = 7.6f,
+          overview = "Deep in the twilight woodland, unexpected forest creatures reveal a hidden trail leading south.",
+          rating = 7.8f,
           isWatched = false,
           progressPercentage = 0.42f,
         ),
@@ -308,24 +314,60 @@ object ShowcaseFixtures {
         episode = LocalEpisode(
           video = sampleVideo(
             id = 103L,
-            title = "The Dragon's Call",
-            fileName = "Cosmos.Laundromat.S01E03.The.Dragons.Call.4K.mp4",
-            durationMs = 888_000L,
-            durationFormatted = "14m 48s",
-            sizeFormatted = "942 MB",
+            title = "The Spire",
+            fileName = "Sintel.S01E03.The.Spire.4K.mp4",
+            durationMs = 734_000L,
+            durationFormatted = "12m 14s",
+            sizeFormatted = "790 MB",
           ),
           seasonNumber = 1,
           episodeNumber = 3,
-          episodeTitle = "The Dragon's Call",
-          overview = "Across frozen peaks, a young traveler searches for a lost companion after an unexpected encounter.",
-          rating = 7.8f,
+          episodeTitle = "The Spire",
+          overview = "At the edge of the ruined city, old allies regroup before the final ascent.",
+          rating = 8.1f,
           isWatched = false,
           progressPercentage = 0f,
         ),
-        still = sintelBackdrop,
+        still = tearsOfSteelBackdrop,
       ),
     )
   }
+
+  val sampleChapters: ImmutableList<Segment> = persistentListOf(
+    Segment(name = "Opening", start = 0f),
+    Segment(name = "The Outlands", start = 148f),
+    Segment(name = "Meeting Scales", start = 362f),
+    Segment(name = "The Dragon's Lair", start = 615f),
+    Segment(name = "Credits", start = 810f),
+  )
+
+  val samplePlaylist: ImmutableList<PlaylistItem> = persistentListOf(
+    PlaylistItem(
+      uri = Uri.EMPTY,
+      title = "S01E01 · The Outlands",
+      index = 0,
+      isPlaying = true,
+      progressPercent = 45f,
+      duration = "14:48",
+      resolution = "4K",
+    ),
+    PlaylistItem(
+      uri = Uri.EMPTY,
+      title = "S01E02 · The Forest Beyond",
+      index = 1,
+      isPlaying = false,
+      duration = "10:29",
+      resolution = "4K",
+    ),
+    PlaylistItem(
+      uri = Uri.EMPTY,
+      title = "S01E03 · The Spire",
+      index = 2,
+      isPlaying = false,
+      duration = "12:14",
+      resolution = "4K",
+    ),
+  )
 
   val heroItems: List<FeaturedHeroItem>
     get() = libraryFilms.take(4).map { FeaturedHeroItem.Movie(it.movie) }
@@ -334,8 +376,12 @@ object ShowcaseFixtures {
     colors = listOf(Color(0xFF4A7C59), Color(0xFF233D2C), Color(0xFF0A140E)),
   )
 
-  val cosmosLaundromatBrush: Brush = Brush.verticalGradient(
-    colors = listOf(Color(0xFF2B4C59), Color(0xFF162830), Color(0xFF0A1216)),
+  val spriteFrightBrush: Brush = Brush.verticalGradient(
+    colors = listOf(Color(0xFF3A5A40), Color(0xFF1F3323), Color(0xFF0D140E)),
+  )
+
+  val tearsOfSteelBrush: Brush = Brush.verticalGradient(
+    colors = listOf(Color(0xFF2C3E50), Color(0xFF1A252F), Color(0xFF0A0F14)),
   )
 
   val sintelBrush: Brush = Brush.verticalGradient(

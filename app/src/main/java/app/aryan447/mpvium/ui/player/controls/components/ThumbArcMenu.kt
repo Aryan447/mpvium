@@ -82,11 +82,12 @@ fun ThumbArcMenu(
   modifier: Modifier = Modifier,
   controlsVisible: Boolean = true,
   bottomClearance: Dp = 0.dp,
+  initialExpanded: Boolean = false,
   onInteraction: () -> Unit = {},
 ) {
   if (LocalIsTv.current || actions.isEmpty()) return
 
-  var expanded by remember { mutableStateOf(false) }
+  var expanded by remember { mutableStateOf(initialExpanded) }
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
   val density = LocalDensity.current

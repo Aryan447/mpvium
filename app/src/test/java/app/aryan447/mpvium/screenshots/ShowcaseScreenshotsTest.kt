@@ -49,13 +49,22 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.preferences.BottomNavLabels
 import app.aryan447.mpvium.preferences.MediaLayoutMode
 import app.aryan447.mpvium.ui.browser.MainBottomBarPreviewLayout
 import app.aryan447.mpvium.ui.browser.MainTab
 import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
+import app.aryan447.mpvium.ui.player.ThumbArcAction
+import app.aryan447.mpvium.ui.player.ThumbArcCorner
+import app.aryan447.mpvium.ui.player.VideoAspect
 import app.aryan447.mpvium.ui.player.controls.ModernPlayerControlsPreviewLayout
+import app.aryan447.mpvium.ui.player.controls.components.AspectRatioMorphUpdate
+import app.aryan447.mpvium.ui.player.controls.components.ThumbArcMenu
+import app.aryan447.mpvium.ui.player.controls.components.TvChapterPreviewStrip
+import app.aryan447.mpvium.ui.player.controls.components.sheets.SidePeekDrawer
+import app.aryan447.mpvium.ui.player.controls.components.sheets.SidePeekTab
 import app.aryan447.mpvium.ui.streaming.components.ImmersiveDetailHero
 import app.aryan447.mpvium.ui.streaming.components.MoviePosterCard
 import app.aryan447.mpvium.ui.streaming.components.StreamingHeroCarousel
@@ -71,14 +80,12 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Headless JVM Roborazzi showcase suite rendering REAL mpvium production composables:
- * - [StreamingHeroCarousel] (with FeaturedHeroItem.Movie + official transparent Metahub logos)
- * - [MoviePosterCard] inside [LazyRow]
- * - [MainBottomBarPreviewLayout] (exact MainScreen bottom navigation pill)
- * - [NavigationRail] / [NavigationRailItem] (exact MainScreen TV navigation rail)
- * - [ImmersiveDetailHero] + MovieDetail MediaInfo card & SeriesDetail Season/ImmersiveEpisodeCard
- * - [ModernPlayerControlsPreviewLayout] (exact Modern player HUD: Close/PiP pill, SeekUndoPill,
- *   Volume capsule + Brightness icon, Center transport, PlayerTitleTextOrLogo, Actions pill,
- *   IntroSkipChip, Glow seekbar & timers)
+ * - [StreamingHeroCarousel], [MoviePosterCard], [MainBottomBarPreviewLayout], [NavigationRail]
+ * - [ImmersiveDetailHero], MovieDetail MediaInfo card, SeriesDetail Season + [ImmersiveEpisodeCard]
+ * - [ModernPlayerControlsPreviewLayout] (Close/PiP, SeekUndoPill, Glow volume & seekbar,
+ *   Center transport, PlayerTitleTextOrLogo, ModernBottomActionsPill, IntroSkipChip)
+ * - [AspectRatioMorphUpdate] (Dynamic Crop), [SidePeekDrawer] (Chapters/Queue),
+ *   [ThumbArcMenu] (One-Handed Thumb Arc), [TvChapterPreviewStrip] (TV Jump to Chapter)
  *
  * Run via GitHub Actions (`.github/workflows/screenshots.yml`) or:
  * `./gradlew recordRoborazziStandardDebug --tests "app.aryan447.mpvium.screenshots.*"`
@@ -107,7 +114,7 @@ class ShowcaseScreenshotsTest {
   fun phone_movieDetail() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        RealBigBuckBunnyDetail(portraitCrop = true)
+        RealBigBuckBunnyDetail(artworkAlignment = BiasAlignment(-0.35f, 0f))
       }
     }
     composeTestRule.waitForIdle()
@@ -119,7 +126,7 @@ class ShowcaseScreenshotsTest {
   fun phone_seriesDetail() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        RealCosmosLaundromatSeriesDetail(spoilerFree = false)
+        RealSintelSeriesDetail(spoilerFree = false)
       }
     }
     composeTestRule.waitForIdle()
@@ -131,7 +138,7 @@ class ShowcaseScreenshotsTest {
   fun phone_seriesDetailSpoilerFree() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        RealCosmosLaundromatSeriesDetail(spoilerFree = true)
+        RealSintelSeriesDetail(spoilerFree = true)
       }
     }
     composeTestRule.waitForIdle()
@@ -166,15 +173,15 @@ class ShowcaseScreenshotsTest {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
         RealFullPlayerShowcase(
-          frame = ShowcaseFixtures.cosmosLaundromatBackdrop,
-          fallbackBrush = ShowcaseFixtures.cosmosLaundromatBrush,
-          title = "Cosmos Laundromat",
-          subtitle = "S01E01 · First Cycle",
-          logoUrl = ShowcaseFixtures.cosmosLaundromatLogoUrl,
-          previewLogo = ShowcaseFixtures.cosmosLaundromatLogo,
-          positionSeconds = 698f,
-          durationSeconds = 730f,
-          seekUndoDeltaSeconds = 30,
+          frame = ShowcaseFixtures.spriteFrightBackdrop,
+          fallbackBrush = ShowcaseFixtures.spriteFrightBrush,
+          title = "Sprite Fright",
+          subtitle = "S01E02 · The Forest Beyond",
+          logoUrl = ShowcaseFixtures.spriteFrightLogoUrl,
+          previewLogo = ShowcaseFixtures.spriteFrightLogo,
+          positionSeconds = 602f,
+          durationSeconds = 629f,
+          seekUndoDeltaSeconds = null,
           skipChipLabel = "Next episode",
           skipChipCountdownSeconds = 3,
           showBottomActionsPill = false,
@@ -186,11 +193,123 @@ class ShowcaseScreenshotsTest {
   }
 
   @Test
+  @Config(qualifiers = "w840dp-h390dp-land-xhdpi")
+  fun phone_playerDynamicCrop() {
+    composeTestRule.setContent {
+      ShowcaseFixtures.ShowcaseTheme(isTv = false) {
+        Box(modifier = Modifier.fillMaxSize()) {
+          RealFullPlayerShowcase(
+            frame = ShowcaseFixtures.tearsOfSteelBackdrop,
+            fallbackBrush = ShowcaseFixtures.tearsOfSteelBrush,
+            title = "Tears of Steel",
+            logoUrl = ShowcaseFixtures.tearsOfSteelLogoUrl,
+            previewLogo = ShowcaseFixtures.tearsOfSteelLogo,
+            positionSeconds = 342f,
+            durationSeconds = 734f,
+            seekUndoDeltaSeconds = null,
+            skipChipLabel = null,
+            skipChipCountdownSeconds = null,
+            showBottomActionsPill = true,
+          )
+          AspectRatioMorphUpdate(
+            label = "Dynamic Crop",
+            aspect = VideoAspect.DynamicCrop,
+            customRatio = 0.0,
+            modifier = Modifier
+              .align(Alignment.TopCenter)
+              .padding(top = 18.dp),
+          )
+        }
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-player-dynamic-crop.png")
+  }
+
+  @Test
+  @Config(qualifiers = "w840dp-h390dp-land-xhdpi")
+  fun phone_playerSidePeek() {
+    composeTestRule.setContent {
+      ShowcaseFixtures.ShowcaseTheme(isTv = false) {
+        Box(modifier = Modifier.fillMaxSize()) {
+          val frame = ShowcaseFixtures.sintelBackdrop
+          if (frame != null) {
+            Image(
+              bitmap = frame,
+              contentDescription = null,
+              contentScale = ContentScale.Crop,
+              modifier = Modifier.fillMaxSize(),
+            )
+          } else {
+            Box(modifier = Modifier.fillMaxSize().background(ShowcaseFixtures.sintelBrush))
+          }
+          SidePeekDrawer(
+            initialTab = SidePeekTab.Chapters,
+            chapters = ShowcaseFixtures.sampleChapters,
+            currentChapter = ShowcaseFixtures.sampleChapters[2],
+            currentPositionSeconds = 412,
+            durationSeconds = 888,
+            playlist = ShowcaseFixtures.samplePlaylist,
+            onSelectChapter = {},
+            onSelectPlaylistItem = {},
+            onDismissRequest = {},
+          )
+        }
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-player-side-peek.png")
+  }
+
+  @Test
+  @Config(qualifiers = "w840dp-h390dp-land-xhdpi")
+  fun phone_playerThumbArc() {
+    composeTestRule.setContent {
+      ShowcaseFixtures.ShowcaseTheme(isTv = false) {
+        Box(modifier = Modifier.fillMaxSize()) {
+          RealFullPlayerShowcase(
+            frame = ShowcaseFixtures.bigBuckBunnyPlayer ?: ShowcaseFixtures.bigBuckBunnyBackdrop,
+            fallbackBrush = ShowcaseFixtures.bigBuckBunnyBrush,
+            title = "Big Buck Bunny",
+            logoUrl = ShowcaseFixtures.bigBuckBunnyLogoUrl,
+            previewLogo = ShowcaseFixtures.bigBuckBunnyLogo,
+            seekUndoDeltaSeconds = null,
+            skipChipLabel = null,
+            skipChipCountdownSeconds = null,
+            showBottomActionsPill = true,
+          )
+          ThumbArcMenu(
+            corner = ThumbArcCorner.BottomEnd,
+            actions = listOf(
+              ThumbArcAction.Speed,
+              ThumbArcAction.Subtitles,
+              ThumbArcAction.Audio,
+              ThumbArcAction.Aspect,
+              ThumbArcAction.ClarifyRewind,
+            ),
+            onAction = {},
+            controlsVisible = true,
+            bottomClearance = 84.dp,
+            initialExpanded = true,
+          )
+        }
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-player-thumb-arc.png")
+  }
+
+  @Test
   @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
   fun tablet_homeHero() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        RealWideHomeShowcase(showTvRail = false, cardCount = 6, cardWidthDp = 180)
+        RealWideHomeShowcase(
+          showTvRail = false,
+          heroHeight = Dp.Unspecified,
+          cardCount = 6,
+          cardWidthDp = 180,
+        )
       }
     }
     composeTestRule.waitForIdle()
@@ -202,7 +321,7 @@ class ShowcaseScreenshotsTest {
   fun tablet_movieDetail() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = false) {
-        RealBigBuckBunnyDetail(portraitCrop = false)
+        RealBigBuckBunnyDetail(artworkAlignment = BiasAlignment(0f, -0.45f))
       }
     }
     composeTestRule.waitForIdle()
@@ -214,7 +333,12 @@ class ShowcaseScreenshotsTest {
   fun tv_homeHero() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = true) {
-        RealWideHomeShowcase(showTvRail = true, cardCount = 6, cardWidthDp = 128)
+        RealWideHomeShowcase(
+          showTvRail = true,
+          heroHeight = 270.dp,
+          cardCount = 7,
+          cardWidthDp = 104,
+        )
       }
     }
     composeTestRule.waitForIdle()
@@ -226,7 +350,7 @@ class ShowcaseScreenshotsTest {
   fun tv_movieDetail() {
     composeTestRule.setContent {
       ShowcaseFixtures.ShowcaseTheme(isTv = true) {
-        RealBigBuckBunnyDetail(portraitCrop = false)
+        RealBigBuckBunnyDetail(artworkAlignment = BiasAlignment(0f, -0.55f))
       }
     }
     composeTestRule.waitForIdle()
@@ -242,20 +366,52 @@ class ShowcaseScreenshotsTest {
           frame = ShowcaseFixtures.sintelBackdrop,
           fallbackBrush = ShowcaseFixtures.sintelBrush,
           title = "Sintel",
-          subtitle = "S01E03 · The Dragon's Call",
+          subtitle = "S01E01 · The Outlands",
           logoUrl = ShowcaseFixtures.sintelLogoUrl,
           previewLogo = ShowcaseFixtures.sintelLogo,
-          positionSeconds = 782f,
+          positionSeconds = 412f,
           durationSeconds = 888f,
           seekUndoDeltaSeconds = 30,
-          skipChipLabel = "Next episode",
-          skipChipCountdownSeconds = 3,
+          skipChipLabel = null,
+          skipChipCountdownSeconds = null,
           showBottomActionsPill = true,
         )
       }
     }
     composeTestRule.waitForIdle()
     composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-tv-player.png")
+  }
+
+  @Test
+  @Config(qualifiers = "w960dp-h540dp-land-television-xhdpi-notouch")
+  fun tv_chapterPreviewStrip() {
+    composeTestRule.setContent {
+      ShowcaseFixtures.ShowcaseTheme(isTv = true) {
+        Box(modifier = Modifier.fillMaxSize()) {
+          val frame = ShowcaseFixtures.sintelBackdrop
+          if (frame != null) {
+            Image(
+              bitmap = frame,
+              contentDescription = null,
+              contentScale = ContentScale.Crop,
+              modifier = Modifier.fillMaxSize(),
+            )
+          } else {
+            Box(modifier = Modifier.fillMaxSize().background(ShowcaseFixtures.sintelBrush))
+          }
+          TvChapterPreviewStrip(
+            chapters = ShowcaseFixtures.sampleChapters,
+            selectedIndex = 2,
+            currentChapterIndex = 1,
+            onSelectChapter = {},
+            onDismiss = {},
+            modifier = Modifier.align(Alignment.BottomCenter),
+          )
+        }
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-tv-chapters.png")
   }
 
   @Composable
@@ -394,6 +550,7 @@ class ShowcaseScreenshotsTest {
   @Composable
   private fun RealWideHomeShowcase(
     showTvRail: Boolean,
+    heroHeight: Dp,
     cardCount: Int,
     cardWidthDp: Int,
   ) {
@@ -435,7 +592,9 @@ class ShowcaseScreenshotsTest {
             items = ShowcaseFixtures.heroItems,
             onPlayClick = {},
             onDetailsClick = {},
+            heroHeight = heroHeight,
             previewArtwork = ShowcaseFixtures.bigBuckBunnyBackdrop,
+            previewArtworkAlignment = BiasAlignment(0f, -0.45f),
             previewLogo = ShowcaseFixtures.bigBuckBunnyLogo,
             previewArtworkBrush = ShowcaseFixtures.bigBuckBunnyBrush,
           )
@@ -467,7 +626,7 @@ class ShowcaseScreenshotsTest {
   }
 
   @Composable
-  private fun RealBigBuckBunnyDetail(portraitCrop: Boolean) {
+  private fun RealBigBuckBunnyDetail(artworkAlignment: Alignment) {
     val film = ShowcaseFixtures.libraryFilms.first()
     Column(
       modifier = Modifier
@@ -493,7 +652,7 @@ class ShowcaseScreenshotsTest {
         logoUrl = ShowcaseFixtures.bigBuckBunnyLogoUrl,
         topBar = { RealDetailTopBar(it) },
         previewArtwork = ShowcaseFixtures.bigBuckBunnyBackdrop,
-        previewArtworkAlignment = if (portraitCrop) BiasAlignment(-0.35f, 0f) else Alignment.Center,
+        previewArtworkAlignment = artworkAlignment,
         previewLogo = ShowcaseFixtures.bigBuckBunnyLogo,
         previewAmbientColor = Color(0xFF0A140E),
         previewArtworkBrush = ShowcaseFixtures.bigBuckBunnyBrush,
@@ -541,7 +700,7 @@ class ShowcaseScreenshotsTest {
   }
 
   @Composable
-  private fun RealCosmosLaundromatSeriesDetail(spoilerFree: Boolean) {
+  private fun RealSintelSeriesDetail(spoilerFree: Boolean) {
     Column(
       modifier = Modifier
         .fillMaxSize()
@@ -551,8 +710,8 @@ class ShowcaseScreenshotsTest {
         imageUrl = null,
         fallbackVideo = null,
         isSeries = true,
-        title = "Cosmos Laundromat",
-        metadataLine = "TV Show · Animation · Sci-Fi · Comedy",
+        title = "Sintel",
+        metadataLine = "TV Show · Animation · Fantasy · Adventure",
         playLabel = "Play S01E02",
         onPlayClick = {},
         heroHeight = 360.dp,
@@ -560,15 +719,15 @@ class ShowcaseScreenshotsTest {
         onLeadingActionClick = {},
         trailingActionIcon = Icons.Outlined.AutoAwesome,
         onTrailingActionClick = {},
-        overview = "On a desolate island, a sheep named Franck meets a quirky salesman who offers him the gift of a lifetime across surreal worlds.",
-        techSummaryLine = "2015 · 12 min · 1 Season · ★ 6.8",
+        overview = "A lonely young woman travels across frozen mountain peaks in search of a dragon she once befriended, uncovering unexpected allies along the way.",
+        techSummaryLine = "2010 · 15 min · 1 Season · ★ 7.6",
         techBadges = listOf("4K", "HDR"),
-        logoUrl = ShowcaseFixtures.cosmosLaundromatLogoUrl,
+        logoUrl = ShowcaseFixtures.sintelLogoUrl,
         topBar = { RealDetailTopBar(it) },
-        previewArtwork = ShowcaseFixtures.cosmosLaundromatBackdrop,
-        previewLogo = ShowcaseFixtures.cosmosLaundromatLogo,
-        previewAmbientColor = Color(0xFF0A1216),
-        previewArtworkBrush = ShowcaseFixtures.cosmosLaundromatBrush,
+        previewArtwork = ShowcaseFixtures.sintelBackdrop,
+        previewLogo = ShowcaseFixtures.sintelLogo,
+        previewAmbientColor = Color(0xFF140C0A),
+        previewArtworkBrush = ShowcaseFixtures.sintelBrush,
       )
 
       // Exact Season Selector Dropdown & Layout Toggle from SeriesDetailScreen
@@ -611,7 +770,7 @@ class ShowcaseScreenshotsTest {
           .fillMaxWidth()
           .padding(bottom = 12.dp),
       ) {
-        items(ShowcaseFixtures.cosmosSeriesEpisodes) { entry ->
+        items(ShowcaseFixtures.sintelSeriesEpisodes) { entry ->
           ImmersiveEpisodeCard(
             episode = entry.episode,
             onClick = {},
