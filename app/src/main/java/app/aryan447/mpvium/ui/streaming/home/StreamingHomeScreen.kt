@@ -1098,7 +1098,7 @@ object StreamingHomeScreen : Screen {
                   },
                 )
                 DropdownMenuItem(
-                  text = { Text("Settings") },
+                  text = { Text(stringResource(R.string.settings)) },
                   trailingIcon = {
                     Icon(Icons.Filled.Settings, contentDescription = null)
                   },

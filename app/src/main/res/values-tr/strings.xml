@@ -71,10 +71,10 @@
   <string name="pref_appearance_amoled_mode_summary">Koyu temalar için saf siyah arka plan kullan</string>
   <string name="pref_appearance_pill_nav_title">Yüzen hap gezinme çubuğu</string>
   <string name="pref_appearance_pill_nav_summary">Alt çubuğu yüzen yuvarlatılmış bir hap olarak göster</string>
-  <string name="pref_appearance_category_bottom_nav">Alt gezinme</string>
+  <string name="pref_appearance_category_bottom_nav">Gezinme sekmeleri</string>
   <string name="pref_appearance_show_bottom_nav_labels_title">Sekme etiketlerini göster</string>
   <string name="pref_appearance_show_bottom_nav_labels_summary">Alt gezinme simgelerinin altında metin göster</string>
-  <string name="pref_appearance_bottom_nav_tabs_summary">Alt çubukta hangi sekmelerin görüneceğini seçin</string>
+  <string name="pref_appearance_bottom_nav_tabs_summary">Gezinme çubuğunda hangi sekmelerin görüneceğini seçin</string>
   <string name="pref_appearance_unified_titles_tab_title">Birleşik Başlıklar sekmesi</string>
   <string name="pref_appearance_unified_titles_tab_summary">Dizileri ve Filmleri tek bir Başlıklar sekmesinde birleştir</string>
   <!-- Onboarding -->
@@ -808,6 +808,8 @@
   <!-- Manual watch status (Mark as) -->
   <string name="fix_match">Eşleşmeyi düzelt</string>
   <string name="more_options">Daha fazla seçenek</string>
+  <string name="browser_scanning_title">Medya taranıyor…</string>
+  <string name="browser_scanning_message">Cihazınız taranırken lütfen bekleyin</string>
   <string name="mark_as_action">Olarak işaretle</string>
   <string name="mark_as_title">%1$d videoyu işaretle</string>
   <string name="mark_as_last_played">Son oynatılan</string>

@@ -71,10 +71,10 @@
   <string name="pref_appearance_amoled_mode_summary">Usar fondo negro puro en los temas oscuros</string>
   <string name="pref_appearance_pill_nav_title">Barra de navegación flotante</string>
   <string name="pref_appearance_pill_nav_summary">Mostrar la barra inferior como una píldora flotante redondeada</string>
-  <string name="pref_appearance_category_bottom_nav">Navegación inferior</string>
+  <string name="pref_appearance_category_bottom_nav">Pestañas de navegación</string>
   <string name="pref_appearance_show_bottom_nav_labels_title">Mostrar etiquetas de pestañas</string>
   <string name="pref_appearance_show_bottom_nav_labels_summary">Mostrar texto debajo de los iconos de navegación inferior</string>
-  <string name="pref_appearance_bottom_nav_tabs_summary">Elige qué pestañas aparecen en la barra inferior</string>
+  <string name="pref_appearance_bottom_nav_tabs_summary">Elige qué pestañas aparecen en la barra de navegación</string>
   <string name="pref_appearance_unified_titles_tab_title">Pestaña unificada de Títulos</string>
   <string name="pref_appearance_unified_titles_tab_summary">Combinar Series y Películas en una sola pestaña de Títulos</string>
   <!-- Onboarding -->
@@ -808,6 +808,8 @@
   <!-- Manual watch status (Mark as) -->
   <string name="fix_match">Corregir coincidencia</string>
   <string name="more_options">Más opciones</string>
+  <string name="browser_scanning_title">Buscando archivos multimedia…</string>
+  <string name="browser_scanning_message">Espera mientras buscamos en tu dispositivo</string>
   <string name="mark_as_action">Marcar como</string>
   <string name="mark_as_title">Marcar %1$d video(s) como</string>
   <string name="mark_as_last_played">Último reproducido</string>

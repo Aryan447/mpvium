@@ -71,10 +71,10 @@
   <string name="pref_appearance_amoled_mode_summary">Використовувати чисто чорний фон для темних тем</string>
   <string name="pref_appearance_pill_nav_title">Плаваюча панель навігації-пігулка</string>
   <string name="pref_appearance_pill_nav_summary">Показувати нижню панель як плаваючу заокруглену пігулку</string>
-  <string name="pref_appearance_category_bottom_nav">Нижня навігація</string>
+  <string name="pref_appearance_category_bottom_nav">Вкладки навігації</string>
   <string name="pref_appearance_show_bottom_nav_labels_title">Показувати підписи вкладок</string>
   <string name="pref_appearance_show_bottom_nav_labels_summary">Показувати текст під значками нижньої навігації</string>
-  <string name="pref_appearance_bottom_nav_tabs_summary">Виберіть вкладки для відображення на нижній панелі</string>
+  <string name="pref_appearance_bottom_nav_tabs_summary">Виберіть вкладки для відображення на панелі навігації</string>
   <string name="pref_appearance_unified_titles_tab_title">Об\'єднана вкладка «Тайтли»</string>
   <string name="pref_appearance_unified_titles_tab_summary">Об\'єднати «Серіали» та «Фільми» в одну вкладку «Тайтли»</string>
   <!-- Onboarding -->
@@ -814,6 +814,8 @@
   <!-- Manual watch status (Mark as) -->
   <string name="fix_match">Виправити збіг</string>
   <string name="more_options">Більше параметрів</string>
+  <string name="browser_scanning_title">Пошук медіафайлів…</string>
+  <string name="browser_scanning_message">Зачекайте, триває пошук на пристрої</string>
   <string name="mark_as_action">Позначити як</string>
   <string name="mark_as_title">Позначити %1$d відео як</string>
   <string name="mark_as_last_played">Останнє відтворене</string>

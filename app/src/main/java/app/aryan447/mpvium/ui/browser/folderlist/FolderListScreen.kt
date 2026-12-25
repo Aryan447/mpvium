@@ -713,8 +713,7 @@ private fun FolderListContent(
         if (showLoading) {
           LoadingState(
             icon = Icons.Filled.Folder,
-            title = "Scanning for videos...",
-            message = scanStatus ?: "Please wait while we search your device",
+            message = scanStatus ?: stringResource(app.aryan447.mpvium.R.string.browser_scanning_message),
           )
         } else if (showEmpty) {
           EmptyState(

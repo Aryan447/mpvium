@@ -65,6 +65,7 @@ import app.aryan447.mpvium.ui.audio.components.DiscourseRow
 import app.aryan447.mpvium.ui.audio.components.TrackRow
 import app.aryan447.mpvium.ui.browser.LocalNavigationBarHeight
 import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
+import app.aryan447.mpvium.ui.browser.components.SettingsOverflowMenu
 import app.aryan447.mpvium.ui.browser.states.EmptyState
 import app.aryan447.mpvium.ui.browser.states.LoadingState
 import app.aryan447.mpvium.ui.utils.LocalBackStack
@@ -178,6 +179,8 @@ object AudioScreen : Screen {
                   },
                 )
               }
+
+              SettingsOverflowMenu()
             },
             colors = TopAppBarDefaults.topAppBarColors(
               containerColor = Color.Transparent,

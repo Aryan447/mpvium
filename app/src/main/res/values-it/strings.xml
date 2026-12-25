@@ -71,10 +71,10 @@
   <string name="pref_appearance_amoled_mode_summary">Usa uno sfondo nero puro per i temi scuri</string>
   <string name="pref_appearance_pill_nav_title">Barra di navigazione a pillola fluttuante</string>
   <string name="pref_appearance_pill_nav_summary">Mostra la barra inferiore come una pillola arrotondata fluttuante</string>
-  <string name="pref_appearance_category_bottom_nav">Navigazione inferiore</string>
+  <string name="pref_appearance_category_bottom_nav">Schede di navigazione</string>
   <string name="pref_appearance_show_bottom_nav_labels_title">Mostra etichette delle schede</string>
   <string name="pref_appearance_show_bottom_nav_labels_summary">Mostra il testo sotto le icone della barra di navigazione inferiore</string>
-  <string name="pref_appearance_bottom_nav_tabs_summary">Scegli quali schede mostrare nella barra inferiore</string>
+  <string name="pref_appearance_bottom_nav_tabs_summary">Scegli quali schede mostrare nella barra di navigazione</string>
   <string name="pref_appearance_unified_titles_tab_title">Scheda Titoli unificata</string>
   <string name="pref_appearance_unified_titles_tab_summary">Unisci Serie TV e Film in un\'unica scheda Titoli</string>
   <!-- Onboarding -->
@@ -808,6 +808,8 @@
   <!-- Manual watch status (Mark as) -->
   <string name="fix_match">Correggi corrispondenza</string>
   <string name="more_options">Altre opzioni</string>
+  <string name="browser_scanning_title">Ricerca dei file multimediali…</string>
+  <string name="browser_scanning_message">Attendi mentre cerchiamo nel dispositivo</string>
   <string name="mark_as_action">Segna come</string>
   <string name="mark_as_title">Segna %1$d video come</string>
   <string name="mark_as_last_played">Ultimo riprodotto</string>
