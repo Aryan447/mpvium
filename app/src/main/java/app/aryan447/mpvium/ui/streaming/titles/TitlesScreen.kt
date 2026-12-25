@@ -26,14 +26,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,8 +67,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,7 +95,6 @@ import app.aryan447.mpvium.presentation.components.ExpressiveChoiceRow
 import app.aryan447.mpvium.presentation.components.pullrefresh.PullRefreshBox
 import app.aryan447.mpvium.repository.intro.IntroSkipRepository
 import app.aryan447.mpvium.ui.browser.LocalNavigationBarHeight
-import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
 import app.aryan447.mpvium.ui.browser.components.SettingsOverflowMenu
 import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
 import app.aryan447.mpvium.ui.browser.states.EmptyState
@@ -147,6 +151,7 @@ data class TitlesScreen(
   override fun Content() {
     val context = LocalContext.current
     val backstack = LocalBackStack.current
+    val haptic = LocalHapticFeedback.current
     val streamingPreferences = koinInject<StreamingPreferences>()
     val metadataRepository = koinInject<StreamingMetadataRepository>()
     val introSkipRepository = koinInject<IntroSkipRepository>()
@@ -386,21 +391,40 @@ data class TitlesScreen(
               IconButton(onClick = { isSearching = true }) {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
               }
-              IconButton(onClick = { backstack.add(CustomSeriesBuilderScreen()) }) {
-                Icon(
-                  Icons.Filled.Add,
-                  contentDescription = stringResource(R.string.create_series),
+              SettingsOverflowMenu { dismiss ->
+                DropdownMenuItem(
+                  text = { Text(stringResource(R.string.create_series)) },
+                  trailingIcon = {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                  },
+                  onClick = {
+                    dismiss()
+                    backstack.add(CustomSeriesBuilderScreen())
+                  },
+                )
+                DropdownMenuItem(
+                  text = {
+                    Text(
+                      stringResource(
+                        if (isGrid) R.string.action_switch_to_list else R.string.action_switch_to_grid,
+                      ),
+                    )
+                  },
+                  trailingIcon = {
+                    Icon(
+                      if (isGrid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
+                      contentDescription = null,
+                    )
+                  },
+                  onClick = {
+                    dismiss()
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    browserPreferences.layoutTitles.set(
+                      if (isGrid) MediaLayoutMode.LIST else MediaLayoutMode.GRID,
+                    )
+                  },
                 )
               }
-              MediaLayoutToggle(
-                mode = layoutTitles,
-                onToggle = {
-                  val next = if (layoutTitles == MediaLayoutMode.GRID) MediaLayoutMode.LIST else MediaLayoutMode.GRID
-                  browserPreferences.layoutTitles.set(next)
-                },
-                modifier = Modifier.padding(horizontal = 4.dp),
-              )
-              SettingsOverflowMenu()
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             modifier = Modifier.glassChrome(
