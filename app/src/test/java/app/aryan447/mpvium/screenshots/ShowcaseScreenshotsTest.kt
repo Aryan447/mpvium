@@ -59,6 +59,7 @@ import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
 import app.aryan447.mpvium.ui.player.ThumbArcAction
 import app.aryan447.mpvium.ui.player.ThumbArcCorner
 import app.aryan447.mpvium.ui.player.VideoAspect
+import app.aryan447.mpvium.ui.player.controls.GlowSlidersPreviewShowcase
 import app.aryan447.mpvium.ui.player.controls.ModernPlayerControlsPreviewLayout
 import app.aryan447.mpvium.ui.player.controls.components.AspectRatioMorphUpdate
 import app.aryan447.mpvium.ui.player.controls.components.ThumbArcMenu
@@ -165,6 +166,18 @@ class ShowcaseScreenshotsTest {
     }
     composeTestRule.waitForIdle()
     composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-player.png")
+  }
+
+  @Test
+  @Config(qualifiers = "w640dp-h220dp-land-xhdpi")
+  fun player_glowSliders() {
+    composeTestRule.setContent {
+      ShowcaseFixtures.ShowcaseTheme(isTv = false) {
+        GlowSlidersPreviewShowcase()
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-glow-sliders.png")
   }
 
   @Test

@@ -2587,9 +2587,9 @@ internal fun ModernPlayerControlsPreviewLayout(
   paused: Boolean = false,
   positionSeconds: Float = 252f,
   durationSeconds: Float = 596f,
-  chapterFractions: List<Float> = listOf(0.18f, 0.48f, 0.78f),
+  chapterFractions: List<Float> = emptyList(),
   volumeFraction: Float = 0.72f,
-  useGlowStyle: Boolean = true,
+  useGlowStyle: Boolean = false,
   amoledMode: Boolean = false,
   showButtonsBackground: Boolean = false,
   seekUndoDeltaSeconds: Int? = 30,
@@ -2949,6 +2949,205 @@ internal fun ModernPlayerControlsPreviewLayout(
               fontSize = 12.sp,
               color = Color.White.copy(alpha = 0.85f),
               shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), blurRadius = 4f),
+            ),
+          )
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Isolated black-background showcase of the Glow style seekbar, volume capsule,
+ * and brightness capsule using the exact production [drawGlowActiveBar] renderer.
+ */
+@Composable
+internal fun GlowSlidersPreviewShowcase(
+  modifier: Modifier = Modifier,
+) {
+  val surfaceColor = Color(0xCC0A0B0E)
+  val borderStroke = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
+  val themePrimary = MaterialTheme.colorScheme.primary
+
+  Box(
+    modifier = modifier
+      .fillMaxSize()
+      .background(Color.Black)
+      .padding(horizontal = 36.dp, vertical = 28.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Column(
+      modifier = Modifier.fillMaxWidth(),
+      verticalArrangement = Arrangement.spacedBy(28.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      // Top row: Glow Volume capsule + Glow Brightness capsule side-by-side
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        // Glow Volume capsule
+        Surface(
+          modifier = Modifier
+            .width(196.dp)
+            .height(44.dp),
+          shape = RoundedCornerShape(22.dp),
+          color = surfaceColor,
+          border = borderStroke,
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxSize()
+              .padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            Box(
+              modifier = Modifier
+                .weight(1f)
+                .height(24.dp),
+              contentAlignment = Alignment.CenterStart,
+            ) {
+              Canvas(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .height(6.dp),
+              ) {
+                val radius = CornerRadius(size.height / 2f, size.height / 2f)
+                drawRoundRect(
+                  color = Color.White.copy(alpha = 0.24f),
+                  size = size,
+                  cornerRadius = radius,
+                )
+                drawGlowActiveBar(
+                  filledWidth = size.width * 0.74f,
+                  trackHeight = size.height,
+                  primaryColor = themePrimary,
+                  isInteracting = true,
+                )
+              }
+            }
+            Icon(
+              imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+              contentDescription = "Volume",
+              tint = Color.White,
+              modifier = Modifier.size(20.dp),
+            )
+          }
+        }
+
+        // Glow Brightness capsule
+        Surface(
+          modifier = Modifier
+            .width(196.dp)
+            .height(44.dp),
+          shape = RoundedCornerShape(22.dp),
+          color = surfaceColor,
+          border = borderStroke,
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxSize()
+              .padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            Box(
+              modifier = Modifier
+                .weight(1f)
+                .height(24.dp),
+              contentAlignment = Alignment.CenterStart,
+            ) {
+              Canvas(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .height(6.dp),
+              ) {
+                val radius = CornerRadius(size.height / 2f, size.height / 2f)
+                drawRoundRect(
+                  color = Color.White.copy(alpha = 0.24f),
+                  size = size,
+                  cornerRadius = radius,
+                )
+                drawGlowActiveBar(
+                  filledWidth = size.width * 0.58f,
+                  trackHeight = size.height,
+                  primaryColor = themePrimary,
+                  isInteracting = true,
+                )
+              }
+            }
+            Icon(
+              imageVector = Icons.Default.BrightnessMedium,
+              contentDescription = "Brightness",
+              tint = Color.White,
+              modifier = Modifier.size(20.dp),
+            )
+          }
+        }
+      }
+
+      // Full-width Glow Seekbar with chapter ticks & timers
+      Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(28.dp),
+          contentAlignment = Alignment.Center,
+        ) {
+          Canvas(
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(6.dp),
+          ) {
+            val w = size.width
+            val h = size.height
+            val radius = CornerRadius(h / 2f, h / 2f)
+            val playedWidth = w * 0.62f
+            val cacheEnd = w * 0.78f
+
+            drawRoundRect(
+              color = Color.White.copy(alpha = 0.22f),
+              size = size,
+              cornerRadius = radius,
+            )
+            drawRoundRect(
+              color = themePrimary.copy(alpha = 0.38f),
+              topLeft = Offset(playedWidth, 0f),
+              size = Size(cacheEnd - playedWidth, h),
+              cornerRadius = radius,
+            )
+            drawGlowActiveBar(
+              filledWidth = playedWidth,
+              trackHeight = h,
+              primaryColor = themePrimary,
+              isInteracting = true,
+            )
+          }
+        }
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Text(
+            text = "06:12",
+            style = MaterialTheme.typography.labelSmall.copy(
+              fontFamily = FontFamily.Monospace,
+              fontWeight = FontWeight.Medium,
+              fontSize = 12.sp,
+              color = Color.White.copy(alpha = 0.85f),
+            ),
+          )
+          Text(
+            text = "-03:44",
+            style = MaterialTheme.typography.labelSmall.copy(
+              fontFamily = FontFamily.Monospace,
+              fontWeight = FontWeight.Medium,
+              fontSize = 12.sp,
+              color = Color.White.copy(alpha = 0.85f),
             ),
           )
         }
