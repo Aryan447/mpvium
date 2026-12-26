@@ -5,7 +5,7 @@ export const links = {
   releases: `https://github.com/${REPO}/releases`,
   latestRelease: `https://github.com/${REPO}/releases/latest`,
   issues: `https://github.com/${REPO}/issues`,
-  changelog: `https://github.com/${REPO}/blob/main/CHANGELOG.md`,
+  changelog: `https://github.com/${REPO}/blob/v1-7-0/CHANGELOG.md`,
   doctrineFile: `https://github.com/${REPO}/blob/main/DOCTRINE.md`,
   mpvRocks: "https://mpv.rocks/#image-comparison",
   discord: "https://discord.gg/g72fmqU7Sw",
