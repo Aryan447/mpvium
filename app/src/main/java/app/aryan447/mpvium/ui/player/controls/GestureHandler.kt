@@ -445,7 +445,7 @@ fun GestureHandler(
   Box(
     modifier = modifier
       .fillMaxSize()
-      .padding(horizontal = 48.dp, vertical = 0.dp)
+      // Taps use the full width so the screen edges still toggle the controls.
       .pointerInput(areControlsLocked, doubleTapSeekAreaWidth, gesturePreferences, isVerticalGestureActive) {
         // Isolated double-tap detection that doesn't interfere with other gestures
         if (isVerticalGestureActive) return@pointerInput
@@ -453,6 +453,10 @@ fun GestureHandler(
           val down = awaitFirstDown(requireUnconsumed = false)
           val downPosition = down.position
           val downTime = System.currentTimeMillis()
+
+          // The hold detector is inset and never sees edge touches, so clear
+          // a previous hold here too or it would swallow this tap.
+          longPressTriggeredDuringTouch = false
 
           // Calculate regions
           val seekAreaFraction = doubleTapSeekAreaWidth / 100f
@@ -629,6 +633,8 @@ fun GestureHandler(
           } while (event.changes.any { it.pressed })
         }
       }
+      // Holds, swipes, and pinches stay clear of the system Back gesture.
+      .padding(horizontal = 48.dp)
       .pointerInput(areControlsLocked, holdSpeedWhenLocked, multipleSpeedGesture, holdGestureMode, brightnessGesture, volumeGesture, usePreciseVolume, swapVolumeAndBrightness, verticalSwipeSensitivity, volumeBoostingCap) {
         val speedHoldAllowedWhileLocked = holdSpeedWhenLocked && holdGestureMode == HoldGestureMode.SpeedBoost && multipleSpeedGesture > 0f
         if (areControlsLocked && !speedHoldAllowedWhileLocked) return@pointerInput
