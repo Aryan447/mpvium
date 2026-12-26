@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.domain.media.model.Video
 import app.aryan447.mpvium.domain.streaming.model.LocalEpisode
 import app.aryan447.mpvium.domain.streaming.model.LocalMovie
+import app.aryan447.mpvium.ui.player.TrackNode
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
 import app.aryan447.mpvium.ui.player.controls.components.sheets.PlaylistItem
 import app.aryan447.mpvium.ui.player.controls.playerColorsFor
@@ -369,6 +370,49 @@ object ShowcaseFixtures {
     ),
   )
 
+  val sampleMedia3VideoTracks: List<TrackNode> = listOf(
+    TrackNode(
+      id = 1,
+      type = "video",
+      title = "2160p",
+      selected = true,
+      demuxW = 3840L,
+      demuxH = 2160L,
+      demuxFps = 24.0,
+      demuxBitrate = 18_400_000L,
+    ),
+    TrackNode(
+      id = 2,
+      type = "video",
+      title = "1080p60",
+      selected = false,
+      demuxW = 1920L,
+      demuxH = 1080L,
+      demuxFps = 60.0,
+      demuxBitrate = 8_200_000L,
+    ),
+    TrackNode(
+      id = 3,
+      type = "video",
+      title = "720p",
+      selected = false,
+      demuxW = 1280L,
+      demuxH = 720L,
+      demuxFps = 30.0,
+      demuxBitrate = 3_500_000L,
+    ),
+    TrackNode(
+      id = 4,
+      type = "video",
+      title = "480p",
+      selected = false,
+      demuxW = 854L,
+      demuxH = 480L,
+      demuxFps = 30.0,
+      demuxBitrate = 1_400_000L,
+    ),
+  )
+
   val heroItems: List<FeaturedHeroItem>
     get() = libraryFilms.take(4).map { FeaturedHeroItem.Movie(it.movie) }
 
@@ -414,6 +458,7 @@ object ShowcaseFixtures {
   @Composable
   fun ShowcaseTheme(
     isTv: Boolean = false,
+    darkRoomComfort: Boolean = false,
     content: @Composable () -> Unit,
   ) {
     MaterialExpressiveTheme(colorScheme = auraDarkColorScheme) {
@@ -421,7 +466,7 @@ object ShowcaseFixtures {
         fullColors = false,
         modern = true,
         cinema = true,
-        darkRoomComfort = false,
+        darkRoomComfort = darkRoomComfort,
       )
       CompositionLocalProvider(
         LocalInspectionMode provides true,

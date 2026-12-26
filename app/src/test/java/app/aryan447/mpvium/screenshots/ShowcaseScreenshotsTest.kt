@@ -84,6 +84,7 @@ import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
 import app.aryan447.mpvium.ui.player.Decoder
 import app.aryan447.mpvium.ui.player.MPVProfile
 import app.aryan447.mpvium.ui.player.PlaybackEngine
+import app.aryan447.mpvium.ui.player.StreamQuality
 import app.aryan447.mpvium.ui.player.ThumbArcAction
 import app.aryan447.mpvium.ui.player.ThumbArcCorner
 import app.aryan447.mpvium.ui.player.VideoAspect
@@ -91,11 +92,14 @@ import app.aryan447.mpvium.ui.player.controls.EndTimeClockPreviewShowcase
 import app.aryan447.mpvium.ui.player.controls.GlowSlidersPreviewShowcase
 import app.aryan447.mpvium.ui.player.controls.ModernPlayerControlsPreviewLayout
 import app.aryan447.mpvium.ui.player.controls.components.AspectRatioMorphUpdate
+import app.aryan447.mpvium.ui.player.controls.components.ClarifyRewindPill
 import app.aryan447.mpvium.ui.player.controls.components.IntroSkipChip
+import app.aryan447.mpvium.ui.player.controls.components.SubtitleDelayNudgePill
 import app.aryan447.mpvium.ui.player.controls.components.ThumbArcMenu
 import app.aryan447.mpvium.ui.player.controls.components.TvChapterPreviewStrip
 import app.aryan447.mpvium.ui.player.controls.components.sheets.SidePeekDrawer
 import app.aryan447.mpvium.ui.player.controls.components.sheets.SidePeekTab
+import app.aryan447.mpvium.ui.player.controls.components.sheets.StreamQualitySheet
 import app.aryan447.mpvium.ui.preferences.ExpressiveListPreference
 import app.aryan447.mpvium.ui.preferences.HapticSwitchPreference
 import app.aryan447.mpvium.ui.preferences.PreferenceCard
@@ -240,6 +244,115 @@ class ShowcaseScreenshotsTest {
     }
     composeTestRule.waitForIdle()
     composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-skip-intro-swipe.png")
+  }
+
+  @Test
+  @Config(qualifiers = "w640dp-h200dp-land-xhdpi")
+  fun player_quickPills() {
+    composeTestRule.setContent {
+      ShowcaseFixtures.ShowcaseTheme(isTv = false) {
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .padding(24.dp),
+          contentAlignment = Alignment.Center,
+        ) {
+          Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+          ) {
+            ClarifyRewindPill(onDismiss = {})
+            SubtitleDelayNudgePill(delaySeconds = -0.5, onNudge = {})
+          }
+        }
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-player-quick-pills.png")
+  }
+
+  @Test
+  @Config(qualifiers = "w840dp-h390dp-land-xhdpi")
+  fun player_darkRoomComfort() {
+    composeTestRule.setContent {
+      ShowcaseFixtures.ShowcaseTheme(isTv = false, darkRoomComfort = true) {
+        Box(modifier = Modifier.fillMaxSize()) {
+          RealFullPlayerShowcase(
+            frame = ShowcaseFixtures.sintelBackdrop,
+            fallbackBrush = ShowcaseFixtures.sintelBrush,
+            title = "Sintel",
+            logoUrl = ShowcaseFixtures.sintelLogoUrl,
+            previewLogo = ShowcaseFixtures.sintelLogo,
+            positionSeconds = 412f,
+            durationSeconds = 888f,
+            seekUndoDeltaSeconds = null,
+            skipChipLabel = null,
+            skipChipCountdownSeconds = null,
+            showBottomActionsPill = true,
+          )
+          // Subtle Dark-Room Comfort luminance cap + Smart Subtitle Contrast Boost pill
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .background(Color.Black.copy(alpha = 0.22f)),
+          )
+          Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = Color.Black.copy(alpha = 0.62f),
+            modifier = Modifier
+              .align(Alignment.BottomCenter)
+              .padding(bottom = 96.dp),
+          ) {
+            Text(
+              text = "I have to find him before the storm reaches the ridge.",
+              style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+              color = Color(0xFFD2CCC2),
+              modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            )
+          }
+        }
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-player-dark-room.png")
+  }
+
+  @Test
+  @Config(qualifiers = "w840dp-h390dp-land-xhdpi")
+  fun player_streamQuality() {
+    composeTestRule.setContent {
+      ShowcaseFixtures.ShowcaseTheme(isTv = false) {
+        Box(modifier = Modifier.fillMaxSize()) {
+          val frame = ShowcaseFixtures.tearsOfSteelBackdrop
+          if (frame != null) {
+            Image(
+              bitmap = frame,
+              contentDescription = null,
+              contentScale = ContentScale.Crop,
+              modifier = Modifier.fillMaxSize(),
+            )
+          } else {
+            Box(modifier = Modifier.fillMaxSize().background(ShowcaseFixtures.tearsOfSteelBrush))
+          }
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .background(Color.Black.copy(alpha = 0.45f)),
+          )
+          StreamQualitySheet(
+            selectedQuality = StreamQuality.Auto,
+            onSelectQuality = {},
+            onDismissRequest = {},
+            media3Tracks = ShowcaseFixtures.sampleMedia3VideoTracks,
+            isMedia3AutoQuality = true,
+            onSelectMedia3Track = {},
+          )
+        }
+      }
+    }
+    composeTestRule.waitForIdle()
+    composeTestRule.onRoot().captureRoboImage("build/outputs/roborazzi/mpvium-player-stream-quality.png")
   }
 
   @Test
