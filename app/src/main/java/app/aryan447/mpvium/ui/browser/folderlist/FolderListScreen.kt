@@ -394,9 +394,7 @@ object FolderListScreen : Screen {
             onCancelSelection = { selectionManager.clear() },
             onSortClick = { sortDialogOpen.value = true },
             onSearchClick = { isSearching = !isSearching },
-            onSettingsClick = {
-              backstack.add(app.aryan447.mpvium.ui.preferences.PreferencesScreen)
-            },
+            useOverflowMenu = true,
             onDeleteClick = { deleteDialogOpen.value = true },
             onRenameClick = null,
             isSingleSelection = selectionManager.isSingleSelection,
@@ -713,8 +711,7 @@ private fun FolderListContent(
         if (showLoading) {
           LoadingState(
             icon = Icons.Filled.Folder,
-            title = "Scanning for videos...",
-            message = scanStatus ?: "Please wait while we search your device",
+            message = scanStatus ?: stringResource(app.aryan447.mpvium.R.string.browser_scanning_message),
           )
         } else if (showEmpty) {
           EmptyState(

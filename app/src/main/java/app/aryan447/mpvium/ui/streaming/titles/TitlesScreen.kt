@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -90,7 +91,8 @@ import app.aryan447.mpvium.presentation.components.ExpressiveChoiceRow
 import app.aryan447.mpvium.presentation.components.pullrefresh.PullRefreshBox
 import app.aryan447.mpvium.repository.intro.IntroSkipRepository
 import app.aryan447.mpvium.ui.browser.LocalNavigationBarHeight
-import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
+import app.aryan447.mpvium.ui.browser.components.MediaLayoutMenuItem
+import app.aryan447.mpvium.ui.browser.components.SettingsOverflowMenu
 import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
 import app.aryan447.mpvium.ui.browser.states.EmptyState
 import app.aryan447.mpvium.ui.preferences.FoldersPreferencesScreen
@@ -385,20 +387,23 @@ data class TitlesScreen(
               IconButton(onClick = { isSearching = true }) {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
               }
-              IconButton(onClick = { backstack.add(CustomSeriesBuilderScreen()) }) {
-                Icon(
-                  Icons.Filled.Add,
-                  contentDescription = stringResource(R.string.create_series),
+              SettingsOverflowMenu { dismiss ->
+                DropdownMenuItem(
+                  text = { Text(stringResource(R.string.create_series)) },
+                  trailingIcon = {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                  },
+                  onClick = {
+                    dismiss()
+                    backstack.add(CustomSeriesBuilderScreen())
+                  },
+                )
+                MediaLayoutMenuItem(
+                  mode = layoutTitles,
+                  onModeChange = { browserPreferences.layoutTitles.set(it) },
+                  dismiss = dismiss,
                 )
               }
-              MediaLayoutToggle(
-                mode = layoutTitles,
-                onToggle = {
-                  val next = if (layoutTitles == MediaLayoutMode.GRID) MediaLayoutMode.LIST else MediaLayoutMode.GRID
-                  browserPreferences.layoutTitles.set(next)
-                },
-                modifier = Modifier.padding(horizontal = 4.dp),
-              )
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             modifier = Modifier.glassChrome(

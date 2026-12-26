@@ -71,10 +71,10 @@
   <string name="pref_appearance_amoled_mode_summary">다크 테마에 순수 검은색 배경 사용</string>
   <string name="pref_appearance_pill_nav_title">플로팅 알약 내비게이션 바</string>
   <string name="pref_appearance_pill_nav_summary">하단 바를 떠 있는 둥근 알약 모양으로 표시</string>
-  <string name="pref_appearance_category_bottom_nav">하단 내비게이션</string>
+  <string name="pref_appearance_category_bottom_nav">내비게이션 탭</string>
   <string name="pref_appearance_show_bottom_nav_labels_title">탭 라벨 표시</string>
   <string name="pref_appearance_show_bottom_nav_labels_summary">하단 내비게이션 아이콘 아래에 텍스트 표시</string>
-  <string name="pref_appearance_bottom_nav_tabs_summary">하단 바에 표시할 탭 선택</string>
+  <string name="pref_appearance_bottom_nav_tabs_summary">내비게이션 바에 표시할 탭 선택</string>
   <string name="pref_appearance_unified_titles_tab_title">통합 타이틀 탭</string>
   <string name="pref_appearance_unified_titles_tab_summary">TV 프로그램과 영화를 하나의 타이틀 탭으로 통합</string>
   <!-- Onboarding -->
@@ -808,6 +808,8 @@
   <!-- Manual watch status (Mark as) -->
   <string name="fix_match">일치 수정</string>
   <string name="more_options">더 많은 옵션</string>
+  <string name="browser_scanning_title">미디어 검색 중…</string>
+  <string name="browser_scanning_message">기기를 검색하는 동안 잠시 기다려 주세요</string>
   <string name="mark_as_action">상태 표시</string>
   <string name="mark_as_title">동영상 %1$d개를 다음으로 표시</string>
   <string name="mark_as_last_played">마지막 재생</string>

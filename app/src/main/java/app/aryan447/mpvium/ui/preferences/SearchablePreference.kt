@@ -79,7 +79,7 @@ object SearchablePreferences {
                 key = "appearance.bottom_nav_tabs",
                 titleRes = R.string.pref_appearance_category_bottom_nav,
                 summaryRes = R.string.pref_appearance_bottom_nav_tabs_summary,
-                keywords = listOf("bottom", "navigation", "tabs", "home", "titles", "shows", "movies", "folders", "library", "hide", "remove", "customize"),
+                keywords = listOf("bottom", "navigation", "bar", "rail", "tabs", "home", "titles", "shows", "movies", "folders", "library", "hide", "remove", "customize"),
                 category = "Appearance",
                 screen = AppearancePreferencesScreen,
             ))
