@@ -86,6 +86,7 @@
 
 ### Fixed
 
+- Fixed Home's 3-dot menu and search bar sitting under the system navigation buttons in landscape with 3-button navigation.
 - Fixed getting locked out of Settings after hiding the tabs that link to it: Titles, Shows, Movies, and Audio now have a 3-dot menu with Settings, like Home.
 - Fixed the Audio tab saying it was scanning for videos while loading.
 - Fixed going back from a featured banner's detail screen jumping the Home carousel to the first banner.
