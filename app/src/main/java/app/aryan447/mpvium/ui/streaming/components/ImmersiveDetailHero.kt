@@ -122,6 +122,7 @@ fun ImmersiveDetailHero(
   onAmbientColorResolved: ((Color) -> Unit)? = null,
   logoUrl: String? = null,
   previewArtwork: ImageBitmap? = null,
+  previewArtworkAlignment: Alignment = Alignment.Center,
   previewLogo: ImageBitmap? = null,
   previewAmbientColor: Color? = null,
   previewArtworkBrush: Brush? = null,
@@ -174,6 +175,7 @@ fun ImmersiveDetailHero(
           bitmap = previewArtwork,
           contentDescription = null,
           contentScale = ContentScale.Crop,
+          alignment = previewArtworkAlignment,
           modifier = Modifier
             .then(sharedPosterModifier)
             .fillMaxSize(),

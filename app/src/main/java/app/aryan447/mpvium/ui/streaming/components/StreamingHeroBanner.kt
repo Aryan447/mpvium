@@ -461,6 +461,7 @@ fun StreamingHeroCarousel(
   modifier: Modifier = Modifier,
   heroHeight: Dp = Dp.Unspecified,
   previewArtwork: ImageBitmap? = null,
+  previewArtworkAlignment: Alignment = Alignment.Center,
   previewLogo: ImageBitmap? = null,
   previewArtworkBrush: Brush? = null,
   showRating: Boolean = false,
@@ -585,6 +586,7 @@ fun StreamingHeroCarousel(
             bitmap = previewArtwork,
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            alignment = previewArtworkAlignment,
             modifier = Modifier
               .fillMaxSize()
               .graphicsLayer {

@@ -715,6 +715,7 @@ internal fun MainBottomBarPreviewLayout(
   labelMode: BottomNavLabels,
   pillNavigationBar: Boolean,
   compactNavigationBar: Boolean = true,
+  isDark: Boolean = false,
 ) {
   BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
     val maxPillWidth = (maxWidth - 32.dp).coerceAtLeast(0.dp)
@@ -726,7 +727,7 @@ internal fun MainBottomBarPreviewLayout(
       compactNavigationBar = compactNavigationBar,
       maxPillWidth = maxPillWidth,
       isGlass = false,
-      isDark = false,
+      isDark = isDark,
       glassHaze = null,
       glassStyle = null,
       onBarHeightChanged = {},
