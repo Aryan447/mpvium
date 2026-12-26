@@ -24,14 +24,20 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -947,6 +953,10 @@ object StreamingHomeScreen : Screen {
         }
 
         // Transparent floating top bar overlaid edge-to-edge over the hero
+        // In landscape, 3-button navigation or a cutout can sit on the end side.
+        val topBarEndInsets = WindowInsets.navigationBars
+          .union(WindowInsets.displayCutout)
+          .only(WindowInsetsSides.End)
         if (state.isSearching) {
           SearchBar(
             inputField = {
@@ -970,6 +980,7 @@ object StreamingHomeScreen : Screen {
             modifier = Modifier
               .align(Alignment.TopCenter)
               .statusBarsPadding()
+              .windowInsetsPadding(topBarEndInsets)
               .fillMaxWidth()
               .padding(horizontal = 16.dp, vertical = 6.dp),
             colors = glassSearchBarColors(),
@@ -981,6 +992,7 @@ object StreamingHomeScreen : Screen {
             modifier = Modifier
               .align(Alignment.TopCenter)
               .statusBarsPadding()
+              .windowInsetsPadding(topBarEndInsets)
               .fillMaxWidth()
               .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
