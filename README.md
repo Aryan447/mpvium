@@ -36,29 +36,14 @@ features or bugs.
 
 ## Screenshots
 
-<p align="center">
-  <img src="docs/screenshots/mpvium-dark-default-home.jpg" width="220" alt="Home library" />
-  <img src="docs/screenshots/mpvium-dark-default-titles.jpg" width="220" alt="Titles grid" />
-  <img src="docs/screenshots/mpvium-movie-showcase.jpg" width="220" alt="Movie details" />
-</p>
+<img src="docs/screenshots/mpvium-banner-home-detail.png" alt="mpvium Library & Detail — Home carousel, Movie detail, and Series detail" />
+<img src="docs/screenshots/mpvium-banner-player.png" alt="mpvium Modern Player — Floating glass HUD, Dynamic Crop, and Next episode countdown" />
+<img src="docs/screenshots/mpvium-banner-pro-tools.png" alt="mpvium Pro Controls — Side-Peek Drawer, One-Handed Thumb Arc, Glow sliders, End-Time Clock, and Skip Intro swipe" />
+<img src="docs/screenshots/mpvium-banner-tv.png" alt="mpvium Android TV — TV Home, Movie detail, Modern player, and Jump to Chapter strip" />
+<img src="docs/screenshots/mpvium-banner-settings.png" alt="mpvium Settings — Decoder & Media3, Player & continuity, and Appearance & Spoiler-Free Show Mode" />
 
 <p align="center">
-  <img src="docs/screenshots/mpvium-player.jpg" width="380" alt="Player" />
-  <img src="docs/screenshots/mpvium-player-skip-intro.jpg" width="380" alt="Player with skip intro" />
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/mpvium-tv-home.png" width="380" alt="Android TV Home" />
-  <img src="docs/screenshots/mpvium-tv-titles.png" width="380" alt="Android TV Library" />
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/mpvium-tv-movie-showcase.png" width="380" alt="Android TV Movie Details" />
-  <img src="docs/screenshots/mpvium-tv-player.png" width="380" alt="Android TV Player" />
-</p>
-
-<p align="center">
-  <a href="docs/screenshots/">More screenshots</a> · Play Store set in <code>fastlane/metadata/android/en-US/images/phoneScreenshots/</code> (and <code>tvScreenshots/</code>)
+  <a href="docs/screenshots/">All individual screenshots</a> · Sample media courtesy of the Blender Foundation (CC BY) · Play Store set in <code>fastlane/metadata/android/en-US/images/phoneScreenshots/</code> (and <code>tvScreenshots/</code>)
 </p>
 
 ## Features
