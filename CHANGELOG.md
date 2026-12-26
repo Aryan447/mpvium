@@ -24,6 +24,7 @@ mpvium now includes native **Android Media3** playback alongside libmpv for hard
 Streams using pipe (`|`) URL parameters for custom HTTP headers (`Cookie`, `Referer`, `Origin`, `User-Agent`) or ClearKey DRM now parse and route automatically to Media3. Multi-quality HLS (`.m3u8`) and DASH (`.mpd`) streams also gain an in-player **Stream Quality** selector to pick a specific resolution or leave it on Auto.
 
 <img src="docs/screenshots/mpvium-settings-decoder.png" width="220" alt="Decoder settings with Media3 Playback Engine" />
+<img src="docs/screenshots/mpvium-player-stream-quality.png" alt="In-player Stream Quality selector for Media3 and HLS/DASH streams" />
 
 ## Dynamic Crop and Glow controls
 
@@ -63,6 +64,8 @@ For touch devices, an optional **One-Handed Thumb Arc** quick menu puts up to fi
 
 <img src="docs/screenshots/mpvium-player-side-peek.png" alt="Translucent Side-Peek Drawer showing Chapters" />
 <img src="docs/screenshots/mpvium-player-thumb-arc.png" alt="One-Handed Thumb Arc radial quick menu" />
+<img src="docs/screenshots/mpvium-player-dark-room.png" alt="Dark-Room Comfort mode with Smart Subtitle Contrast Boost" />
+<img src="docs/screenshots/mpvium-player-quick-pills.png" alt="Clarify Rewind and Subtitle Delay Quick-Nudge floating pills" />
 
 ## More features
 
