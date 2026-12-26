@@ -454,6 +454,10 @@ fun GestureHandler(
           val downPosition = down.position
           val downTime = System.currentTimeMillis()
 
+          // The hold detector is inset and never sees edge touches, so clear
+          // a previous hold here too or it would swallow this tap.
+          longPressTriggeredDuringTouch = false
+
           // Calculate regions
           val seekAreaFraction = doubleTapSeekAreaWidth / 100f
           val leftBoundary = size.width * seekAreaFraction
