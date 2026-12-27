@@ -30,7 +30,9 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build standard and github releases with Gradle
-        run: ./gradlew assembleStandardRelease assembleGithubRelease --stacktrace
+        run: |
+          ./gradlew assembleStandardRelease --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8"
+          ./gradlew assembleGithubRelease --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8"
 
       - name: Get tag name
         if: startsWith(github.ref, 'refs/tags/')
