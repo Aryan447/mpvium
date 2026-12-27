@@ -14,7 +14,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3"
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=20"
