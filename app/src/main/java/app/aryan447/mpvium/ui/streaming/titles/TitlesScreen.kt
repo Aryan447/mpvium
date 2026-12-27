@@ -96,6 +96,9 @@ import app.aryan447.mpvium.ui.browser.components.SettingsOverflowMenu
 import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
 import app.aryan447.mpvium.ui.browser.states.EmptyState
 import app.aryan447.mpvium.ui.preferences.FoldersPreferencesScreen
+import app.aryan447.mpvium.ui.streaming.components.DETAIL_PANE_WEIGHT
+import app.aryan447.mpvium.ui.streaming.components.LIST_PANE_WEIGHT
+import app.aryan447.mpvium.ui.streaming.components.ListPaneTopBar
 import app.aryan447.mpvium.ui.streaming.components.LibraryFilterBar
 import app.aryan447.mpvium.ui.streaming.components.LibraryResultCount
 import app.aryan447.mpvium.ui.streaming.components.MovieDurationFilter
@@ -332,87 +335,89 @@ data class TitlesScreen(
         val isGlass = LocalGlass.current
         val glassHaze = rememberGlassHazeState()
         val glassStyle = glassHazeStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
-        if (isSearching) {
-          SearchBar(
-            inputField = {
-              SearchBarDefaults.InputField(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                onSearch = {},
-                expanded = false,
-                onExpandedChange = {},
-                placeholder = { Text(stringResource(R.string.titles_search_placeholder)) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) },
-                trailingIcon = {
-                  IconButton(onClick = {
-                    isSearching = false
-                    searchQuery = ""
-                  }) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear_search))
-                  }
-                },
-              )
-            },
-            expanded = false,
-            onExpandedChange = {},
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp, vertical = 6.dp),
-            colors = glassSearchBarColors(),
-            shape = RoundedCornerShape(28.dp),
-            tonalElevation = 6.dp,
-          ) {}
-        } else {
-          TopAppBar(
-            title = {
-              Text(
-                text = stringResource(R.string.tab_titles),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-              )
-            },
-            navigationIcon = {
-              if (backstack.size > 1) {
-                IconButton(
-                  onClick = {
-                    if (backstack.size > 1) {
-                      backstack.removeLastOrNull()
-                    }
-                  }
-                ) {
-                  Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
-                }
-              }
-            },
-            actions = {
-              IconButton(onClick = { isSearching = true }) {
-                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
-              }
-              SettingsOverflowMenu { dismiss ->
-                DropdownMenuItem(
-                  text = { Text(stringResource(R.string.create_series)) },
+        ListPaneTopBar(twoPane = twoPane) {
+          if (isSearching) {
+            SearchBar(
+              inputField = {
+                SearchBarDefaults.InputField(
+                  query = searchQuery,
+                  onQueryChange = { searchQuery = it },
+                  onSearch = {},
+                  expanded = false,
+                  onExpandedChange = {},
+                  placeholder = { Text(stringResource(R.string.titles_search_placeholder)) },
+                  leadingIcon = { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search)) },
                   trailingIcon = {
-                    Icon(Icons.Filled.Add, contentDescription = null)
-                  },
-                  onClick = {
-                    dismiss()
-                    backstack.add(CustomSeriesBuilderScreen())
+                    IconButton(onClick = {
+                      isSearching = false
+                      searchQuery = ""
+                    }) {
+                      Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear_search))
+                    }
                   },
                 )
-                MediaLayoutMenuItem(
-                  mode = layoutTitles,
-                  onModeChange = { browserPreferences.layoutTitles.set(it) },
-                  dismiss = dismiss,
+              },
+              expanded = false,
+              onExpandedChange = {},
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+              colors = glassSearchBarColors(),
+              shape = RoundedCornerShape(28.dp),
+              tonalElevation = 6.dp,
+            ) {}
+          } else {
+            TopAppBar(
+              title = {
+                Text(
+                  text = stringResource(R.string.tab_titles),
+                  style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 )
-              }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-            modifier = Modifier.glassChrome(
-              state = glassHaze,
-              style = glassStyle,
-              shape = RoundedCornerShape(0.dp),
-              enabled = isGlass,
-            ),
-          )
+              },
+              navigationIcon = {
+                if (backstack.size > 1) {
+                  IconButton(
+                    onClick = {
+                      if (backstack.size > 1) {
+                        backstack.removeLastOrNull()
+                      }
+                    }
+                  ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                  }
+                }
+              },
+              actions = {
+                IconButton(onClick = { isSearching = true }) {
+                  Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search))
+                }
+                SettingsOverflowMenu { dismiss ->
+                  DropdownMenuItem(
+                    text = { Text(stringResource(R.string.create_series)) },
+                    trailingIcon = {
+                      Icon(Icons.Filled.Add, contentDescription = null)
+                    },
+                    onClick = {
+                      dismiss()
+                      backstack.add(CustomSeriesBuilderScreen())
+                    },
+                  )
+                  MediaLayoutMenuItem(
+                    mode = layoutTitles,
+                    onModeChange = { browserPreferences.layoutTitles.set(it) },
+                    dismiss = dismiss,
+                  )
+                }
+              },
+              colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+              modifier = Modifier.glassChrome(
+                state = glassHaze,
+                style = glassStyle,
+                shape = RoundedCornerShape(0.dp),
+                enabled = isGlass,
+              ),
+            )
+          }
         }
       },
     ) { innerPadding ->
@@ -420,7 +425,7 @@ data class TitlesScreen(
         Row(modifier = Modifier.fillMaxSize()) {
           Box(
             modifier = Modifier
-              .weight(0.42f)
+              .weight(LIST_PANE_WEIGHT)
               .fillMaxHeight(),
           ) {
             TitlesGridContent(
@@ -469,7 +474,7 @@ data class TitlesScreen(
           VerticalDivider(modifier = Modifier.fillMaxHeight())
           Box(
             modifier = Modifier
-              .weight(0.58f)
+              .weight(DETAIL_PANE_WEIGHT)
               .fillMaxHeight(),
           ) {
             TitlesDetailPane(
