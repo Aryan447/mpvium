@@ -113,13 +113,14 @@ For touch devices, an optional **One-Handed Thumb Arc** quick menu puts up to fi
 
 ## Fixes
 
+- Tapping near the left and right screen edges now reliably brings back hidden player controls, including after a hold gesture.
+- The One-Handed Thumb Arc menu now stays on-screen in RTL layouts (with corner options labeled Bottom right and Bottom left) and hides properly when player controls dismiss, with improved clearance above bottom controls.
 - Going back from a featured banner's detail screen no longer jumps the Home carousel back to the first banner.
 - The Delete button is no longer cut off on narrow phones when Add to series is shown, and now properly deletes videos saved via Network → Add to Library.
 - The Back button in the Classic layout's portrait top bar no longer expands over the video and blocks taps on playback controls.
 - Playback position no longer reverts to an older checkpoint when returning from background playback and immediately closing the player.
 - Subtitle track checkboxes in the Subtitles sheet now tick immediately without a ~1-second delay.
 - PGS and VOBSUB bitmap subtitles now position accurately on cropped widescreen videos.
-- The One-Handed Thumb Arc menu now hides properly when player controls dismiss, with improved clearance above bottom controls.
 - Single-episode series no longer pull unrelated videos from the same folder into the Now Playing queue or freeze the player when tapping the title chevron.
 - Opening or tapping Settings no longer crashes on Play Store builds.
 - Battery usage during playback is reduced by pausing background polling, overlay recompositions, and 1 Hz notification updates while controls are hidden, and by matching display refresh rate to the video on Android 11+.
