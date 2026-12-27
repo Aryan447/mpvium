@@ -171,12 +171,6 @@ android {
   androidResources {
     generateLocaleConfig = true
   }
-
-  sourceSets {
-    getByName("github") {
-      java.srcDirs("src/standard/java")
-    }
-  }
 }
 
 androidComponents {
