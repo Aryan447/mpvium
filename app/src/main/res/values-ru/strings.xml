@@ -671,6 +671,22 @@
   <string name="notification_playing">Воспроизводится</string>
   <!-- Media Info Activity -->
   <string name="pref_player_use_precise_seeking">Использовать точную перемотку</string>
+  <string name="pref_thumb_arc_section_title">Быстрое меню для управления одной рукой</string>
+  <string name="pref_thumb_arc_title">Быстрое меню</string>
+  <string name="pref_thumb_arc_summary">Радиальное меню под большой палец с правой или левой стороны</string>
+  <string name="pref_thumb_arc_corner_title">Расположение</string>
+  <string name="pref_thumb_arc_corner_end">Справа</string>
+  <string name="pref_thumb_arc_corner_start">Слева</string>
+  <string name="pref_thumb_arc_actions_title">Состав меню</string>
+  <string name="pref_thumb_arc_actions_summary">Выберите действия, входящие в быстрое меню (не более 5)</string>
+  <string name="pref_thumb_arc_action_speed">Скорость</string>
+  <string name="pref_thumb_arc_action_subtitles">Субтитры</string>
+  <string name="pref_thumb_arc_action_audio">Аудиодорожка</string>
+  <string name="pref_thumb_arc_action_aspect">Пропорции</string>
+  <string name="pref_thumb_arc_action_lock">Блокировка</string>
+  <string name="pref_thumb_arc_action_clarify">Переслушать</string>
+  <string name="pref_thumb_arc_action_chapters">Главы</string>
+  <string name="pref_thumb_arc_action_dark_room">Затемнение</string>
   <!-- Folders Preferences -->
   <string name="pref_folders_title">Папки</string>
   <string name="pref_folders_summary">Управление источниками библиотеки и скрытыми папками</string>

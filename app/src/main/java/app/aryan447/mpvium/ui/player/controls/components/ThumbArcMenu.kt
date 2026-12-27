@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemGestures
@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -53,11 +54,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.ui.player.ThumbArcAction
 import app.aryan447.mpvium.ui.player.ThumbArcCorner
@@ -91,7 +90,6 @@ fun ThumbArcMenu(
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
   val density = LocalDensity.current
-  val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
   LaunchedEffect(controlsVisible) {
     if (!controlsVisible) {
@@ -119,11 +117,13 @@ fun ThumbArcMenu(
     .union(WindowInsets.displayCutout)
 
   val alignment = when (corner) {
-    ThumbArcCorner.BottomEnd -> Alignment.BottomEnd
-    ThumbArcCorner.BottomStart -> Alignment.BottomStart
+    ThumbArcCorner.BottomEnd -> AbsoluteAlignment.BottomRight
+    ThumbArcCorner.BottomStart -> AbsoluteAlignment.BottomLeft
   }
-  val isEndCorner = (corner == ThumbArcCorner.BottomEnd) xor isRtl
-  val horizontalSign = if (isEndCorner) -1f else 1f
+  val horizontalSign = when (corner) {
+    ThumbArcCorner.BottomEnd -> -1f
+    ThumbArcCorner.BottomStart -> 1f
+  }
 
   AnimatedVisibility(
     visible = controlsVisible || expanded,
@@ -194,7 +194,7 @@ fun ThumbArcMenu(
               shadowElevation = 4.dp,
               border = BorderStroke(1.dp, colors.controlBorder),
               modifier = Modifier
-                .offset { IntOffset(dx, dy) }
+                .absoluteOffset { IntOffset(dx, dy) }
                 .scale(0.5f + 0.5f * progress)
                 .alpha(progress.coerceIn(0f, 1f))
                 .size(44.dp)

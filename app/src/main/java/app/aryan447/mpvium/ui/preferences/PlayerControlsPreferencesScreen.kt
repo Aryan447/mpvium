@@ -36,6 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -95,6 +96,7 @@ object PlayerControlsPreferencesScreen : Screen {
     val isTv = LocalIsTv.current
     val appearancePrefs = koinInject<AppearancePreferences>()
     val playerPrefs = koinInject<PlayerPreferences>()
+    val gesturePrefs = koinInject<GesturePreferences>()
 
     val playerLayout by appearancePrefs.playerLayout.collectAsState()
 
@@ -103,6 +105,12 @@ object PlayerControlsPreferencesScreen : Screen {
     val bottomRState by appearancePrefs.bottomRightControls.collectAsState()
     val bottomLState by appearancePrefs.bottomLeftControls.collectAsState()
     val portraitBottomState by appearancePrefs.portraitBottomControls.collectAsState()
+
+    val thumbArcEnabled by if (!isTv) {
+      gesturePrefs.thumbArcEnabled.collectAsState()
+    } else {
+      remember { mutableStateOf(false) }
+    }
 
     val topRightButtons = remember(topRState) {
       appearancePrefs.parseButtons(topRState, mutableSetOf())
@@ -474,12 +482,10 @@ object PlayerControlsPreferencesScreen : Screen {
 
           if (!isTv) {
             item {
-              PreferenceSectionHeader(title = stringResource(R.string.pref_thumb_arc_section_title), count = 3)
+              PreferenceSectionHeader(title = stringResource(R.string.pref_thumb_arc_section_title), count = if (thumbArcEnabled) 3 else 1)
             }
 
             item {
-              val gesturePrefs = koinInject<GesturePreferences>()
-              val thumbArcEnabled by gesturePrefs.thumbArcEnabled.collectAsState()
               val thumbArcCorner by gesturePrefs.thumbArcCorner.collectAsState()
               val thumbArcActionsRaw by gesturePrefs.thumbArcActions.collectAsState()
               val selectedActions = remember(thumbArcActionsRaw) { gesturePrefs.parsedThumbArcActions() }
