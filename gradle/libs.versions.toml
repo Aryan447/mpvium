@@ -22,7 +22,7 @@ constraintlayout = "2.2.2"
 palette = "1.1.0"
 junit = "4.13.2"
 robolectric = "4.18.1"
-roborazzi = "1.82.0"
+roborazzi = "1.83.0"
 newpipeExtractor = "v0.27.1"
 media3 = "1.6.1"
 
