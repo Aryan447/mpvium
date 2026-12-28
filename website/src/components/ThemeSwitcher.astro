@@ -2,36 +2,51 @@
 import { themes, defaultTheme } from "../data/themes";
 ---
 
-<div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8" role="group" aria-label="Theme switcher">
+<div class="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-8" role="group" aria-label="Theme switcher">
   {
     themes.map((t) => (
       <button
         type="button"
         data-set-theme={t.id}
         aria-pressed={t.id === defaultTheme ? "true" : "false"}
-        class="theme-tile group overflow-hidden rounded-2xl border border-[var(--hairline)] bg-[var(--surface)] text-start transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[var(--muted)]"
+        class="theme-tile group flex flex-col items-center text-center focus-visible:outline-none"
       >
-        <span class="block p-2.5" style={`background:${t.bg}`} aria-hidden="true">
-          <span class="flex items-center justify-between">
-            <span class="h-1.5 w-7 rounded-full" style={`background:${t.primary}`} />
-            <span class="h-1.5 w-1.5 rounded-full" style={`background:${t.tertiary}`} />
-          </span>
-          <span class="mt-2.5 grid grid-cols-3 gap-1">
-            <span class="aspect-[2/3] rounded-[4px]" style={`background:${t.surface}`} />
-            <span class="aspect-[2/3] rounded-[4px]" style={`background:${t.surface}`} />
-            <span class="aspect-[2/3] rounded-[4px]" style={`background:${t.surface}`} />
-          </span>
-          <span class="mt-2 block h-1 overflow-hidden rounded-full" style={`background:${t.surface}`}>
-            <span class="block h-full w-3/5 rounded-full" style={`background:${t.primary}`} />
+        <span
+          class="theme-card relative block aspect-[9/14] w-full max-w-[104px] overflow-hidden rounded-[14px] p-[2px] transition-[border-color,transform,box-shadow] duration-200 group-hover:-translate-y-0.5"
+          style={
+            t.isGlass
+              ? `background:linear-gradient(180deg, rgba(255,255,255,0.16), rgba(0,0,0,0.45), rgba(255,255,255,0.22))`
+              : `background:${t.surface}`
+          }
+          aria-hidden="true"
+        >
+          <span
+            class="flex h-full w-full flex-col justify-between rounded-[11px] p-2.5"
+            style={`background:${t.bg}`}
+          >
+            {/* Top bar simulation */}
+            <span class="block h-3.5 w-full rounded-[4px]" style={`background:${t.surface}`} />
+
+            {/* Middle card with toggle pill + tertiary accent dot */}
+            <span
+              class="flex h-8 w-full items-center justify-between rounded-[6px] px-1.5"
+              style={`background:${t.surface}`}
+            >
+              <span class="h-3 w-6 rounded-full" style={`background:${t.primary}`} />
+              <span class="h-2.5 w-2.5 rounded-full" style={`background:${t.tertiary}`} />
+            </span>
+
+            {/* Bottom button simulation */}
+            <span class="block h-3 w-full rounded-[4px]" style={`background:${t.surface}`} />
+
+            {/* Bottom secondary accent dot */}
+            <span class="flex w-full justify-center">
+              <span class="h-2.5 w-2.5 rounded-full" style={`background:${t.secondary}`} />
+            </span>
           </span>
         </span>
-        <span class="flex items-center justify-between gap-2 px-3 py-2.5">
-          <span class="truncate text-[13px] font-bold">{t.name}</span>
-          <span class="theme-check hidden h-4 w-4 flex-none items-center justify-center rounded-full bg-[var(--primary)] text-[var(--on-primary)]" aria-hidden="true">
-            <svg viewBox="0 0 24 24" class="h-2.5 w-2.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
-          </span>
+        <span class="theme-label mt-2 max-w-full truncate text-[13px] font-medium text-[var(--muted)] transition-colors duration-200 group-hover:text-[var(--text)]">
+          {t.name}
         </span>
       </button>
     ))
@@ -39,15 +54,26 @@ import { themes, defaultTheme } from "../data/themes";
 </div>
 
 <style>
-  .theme-tile[aria-pressed="true"] {
+  .theme-card {
+    border: 2px solid var(--hairline);
+    box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.55);
+  }
+
+  .theme-tile:hover .theme-card {
+    border-color: var(--muted);
+  }
+
+  .theme-tile[aria-pressed="true"] .theme-card,
+  .theme-tile:focus-visible .theme-card {
     border-color: var(--primary);
     box-shadow:
       0 0 0 1px var(--primary),
-      0 18px 40px -18px var(--glow);
+      0 14px 32px -12px var(--glow);
   }
 
-  .theme-tile[aria-pressed="true"] .theme-check {
-    display: inline-flex;
+  .theme-tile[aria-pressed="true"] .theme-label {
+    color: var(--primary);
+    font-weight: 700;
   }
 </style>
 

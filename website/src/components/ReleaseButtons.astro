@@ -5,42 +5,52 @@
  * runtime. Render at most once per page: the script looks elements up by id.
  */
 import { links, REPO } from "../data/site";
-import { DEFAULT_LOCALE, localePath, type LocaleCode } from "../i18n/locales";
+import { DEFAULT_LOCALE, type LocaleCode } from "../i18n/locales";
 import { getTranslations } from "../i18n";
 import { en } from "../i18n/locales/en";
 
 interface Props {
   locale?: LocaleCode;
   align?: "start" | "center";
-  /** Where the Play Store button points; defaults to the download page guide. */
+  /** Where the Play Store button points; defaults to the Google Play listing. */
   playHref?: string;
 }
 
 const { locale = DEFAULT_LOCALE, align = "center", playHref } = Astro.props;
 const t = getTranslations(locale);
 const playStoreLabel = t.hero.getViaPlayStore ?? en.hero.getViaPlayStore!;
-const playTarget = playHref ?? `${localePath(locale, "/download")}#play-testing-h`;
+const playBadge = t.hero.playStoreBadge ?? en.hero.playStoreBadge!;
+const githubBadge = t.hero.githubBadge ?? en.hero.githubBadge!;
+const playTarget = playHref ?? links.playStore;
+const isExternalPlay = playTarget.startsWith("http");
 ---
 
 <div
   class:list={[
-    "flex flex-col gap-3 sm:flex-row sm:flex-wrap",
+    "flex flex-col gap-x-3 gap-y-5 pt-2 sm:flex-row sm:flex-wrap",
     align === "center" ? "sm:justify-center" : "sm:justify-start",
   ]}
 >
-  <a id="dl-stable" href={links.latestRelease} class="btn btn-primary">
-    <svg class="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
-    </svg>
-    <span data-label>{t.hero.downloadStable}</span>
-  </a>
-  <a href={playTarget} class="btn btn-ghost">
+  <a
+    href={playTarget}
+    target={isExternalPlay ? "_blank" : undefined}
+    rel={isExternalPlay ? "noopener noreferrer" : undefined}
+    class="btn btn-primary relative"
+  >
+    <span class="btn-badge">{playBadge}</span>
     <svg class="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">
       <path d="M7 4.5v15l12-7.5z" />
     </svg>
     <span>{playStoreLabel}</span>
   </a>
-  <a id="dl-preview" aria-disabled="true" class="btn btn-ghost">
+  <a id="dl-stable" href={links.latestRelease} class="btn btn-ghost relative">
+    <span class="btn-badge">{githubBadge}</span>
+    <svg class="h-4 w-4 flex-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+    </svg>
+    <span data-label>{t.hero.downloadStable}</span>
+  </a>
+  <a id="dl-preview" hidden aria-disabled="true" class="btn btn-ghost hidden">
     <span data-label>{t.hero.checkingPreview}</span>
   </a>
 </div>
@@ -59,16 +69,14 @@ const playTarget = playHref ?? `${localePath(locale, "/download")}#play-testing-
   data-repo={REPO}
   data-stable-tpl={t.hero.downloadStableTag}
   data-preview-tpl={t.hero.downloadPreviewTag}
-  data-no-preview={t.hero.noPreview}
   data-latest-meta={t.hero.latestMeta}
   data-unavailable={t.hero.releasesUnavailable}
 >
   (function () {
     var script = document.currentScript;
     var repo = script.getAttribute("data-repo");
-    var stableTpl = script.getAttribute("data-stable-tpl") || "Download Stable {tag} (arm64-v8a)";
-    var previewTpl = script.getAttribute("data-preview-tpl") || "Download Preview {tag} (arm64-v8a)";
-    var noPreviewLabel = script.getAttribute("data-no-preview") || "No preview build";
+    var stableTpl = script.getAttribute("data-stable-tpl") || "Download APK · {tag}";
+    var previewTpl = script.getAttribute("data-preview-tpl") || "Download Preview · {tag}";
     var latestMetaTpl = script.getAttribute("data-latest-meta") || "Latest: {parts}";
     var unavailableLabel = script.getAttribute("data-unavailable") || "Releases available on GitHub.";
 
@@ -91,17 +99,20 @@ const playTarget = playHref ?? `${localePath(locale, "/download")}#play-testing-
       return null;
     }
 
-    function setPreviewDisabled(text) {
+    function hidePreview() {
       previewBtn.removeAttribute("href");
       previewBtn.removeAttribute("download");
       previewBtn.setAttribute("aria-disabled", "true");
-      label(previewBtn, text);
+      previewBtn.hidden = true;
+      previewBtn.classList.add("hidden");
     }
 
     function setPreviewEnabled(asset, tag) {
       previewBtn.href = asset.browser_download_url;
       previewBtn.setAttribute("download", asset.name);
       previewBtn.removeAttribute("aria-disabled");
+      previewBtn.hidden = false;
+      previewBtn.classList.remove("hidden");
       label(previewBtn, previewTpl.replace("{tag}", tag));
     }
 
@@ -137,7 +148,7 @@ const playTarget = playHref ?? `${localePath(locale, "/download")}#play-testing-
             }
           }
         }
-        if (!pName) setPreviewDisabled(noPreviewLabel);
+        if (!pName) hidePreview();
         var parts = [];
         if (sName) parts.push(sName);
         if (pName) parts.push(pName);
@@ -146,7 +157,7 @@ const playTarget = playHref ?? `${localePath(locale, "/download")}#play-testing-
           : unavailableLabel;
       })
       .catch(function () {
-        setPreviewDisabled(noPreviewLabel);
+        hidePreview();
         meta.textContent = unavailableLabel;
       });
   })();

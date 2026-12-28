@@ -1,0 +1,162 @@
+name: Update downloads badge
+
+permissions:
+  contents: write
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  update-badge:
+    name: Update combined downloads badge
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Compute combined GitHub + Google Play downloads
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PLAY_SA_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_REPORTS_BUCKET: ${{ vars.PLAY_REPORTS_BUCKET }}
+          REPO: ${{ github.repository }}
+          PACKAGE_NAME: app.aryan447.mpvium
+        run: |
+          python3 - <<'PY'
+          import csv
+          import io
+          import json
+          import os
+          import re
+          import subprocess
+          import urllib.parse
+          import urllib.request
+
+          repo = os.environ["REPO"]
+          pkg = os.environ["PACKAGE_NAME"]
+
+          # 1. Exact GitHub Releases asset downloads across all releases
+          gh_out = subprocess.check_output(
+              ["gh", "api", "--paginate", f"repos/{repo}/releases", "--jq", "[.[].assets[].download_count] | add"],
+              text=True,
+          ).strip()
+          github_downloads = sum(int(x) for x in gh_out.splitlines() if x.strip().isdigit())
+          print(f"GitHub downloads: {github_downloads}")
+
+          # 2. Google Play downloads:
+          #    a) Exact installs from Play Console GCS bulk reports when PLAY_REPORTS_BUCKET is configured
+          #    b) Otherwise lower-bound milestone from public Play Store listing (e.g. 10+, 100+, 1K+)
+          play_downloads = 0
+          play_is_lower_bound = False
+
+          sa_raw = os.environ.get("PLAY_SA_JSON", "").strip()
+          bucket = os.environ.get("PLAY_REPORTS_BUCKET", "").strip().removeprefix("gs://").strip("/")
+
+          if sa_raw and bucket:
+              try:
+                  subprocess.check_call(
+                      ["python3", "-m", "pip", "install", "-q", "google-auth", "requests"],
+                      stdout=subprocess.DEVNULL,
+                  )
+                  from google.oauth2 import service_account
+                  from google.auth.transport.requests import Request
+                  import requests
+
+                  info = json.loads(sa_raw)
+                  creds = service_account.Credentials.from_service_account_info(
+                      info,
+                      scopes=["https://www.googleapis.com/auth/devstorage.read_only"],
+                  )
+                  creds.refresh(Request())
+                  headers = {"Authorization": f"Bearer {creds.token}"}
+
+                  prefix = f"stats/installs/installs_{pkg}_"
+                  list_url = (
+                      f"https://storage.googleapis.com/storage/v1/b/{urllib.parse.quote(bucket, safe='')}/o"
+                      f"?prefix={urllib.parse.quote(prefix, safe='')}"
+                  )
+                  resp = requests.get(list_url, headers=headers, timeout=30)
+                  resp.raise_for_status()
+                  items = [
+                      item["name"]
+                      for item in resp.json().get("items", [])
+                      if item["name"].endswith("_overview.csv")
+                  ]
+                  total_play = 0
+                  for name in sorted(items):
+                      obj_url = (
+                          f"https://storage.googleapis.com/storage/v1/b/{urllib.parse.quote(bucket, safe='')}/o/"
+                          f"{urllib.parse.quote(name, safe='')}?alt=media"
+                      )
+                      r = requests.get(obj_url, headers=headers, timeout=30)
+                      r.raise_for_status()
+                      # Play Console CSVs are UTF-16LE encoded
+                      text = r.content.decode("utf-16")
+                      reader = csv.DictReader(io.StringIO(text))
+                      for row in reader:
+                          val = (
+                              row.get("Daily User Installs")
+                              or row.get("Daily Device Installs")
+                              or "0"
+                          ).strip().replace(",", "")
+                          if val.isdigit():
+                              total_play += int(val)
+                  play_downloads = total_play
+                  print(f"Google Play exact installs (GCS): {play_downloads}")
+              except Exception as exc:
+                  print(f"::warning::GCS Play report fetch failed ({exc}); falling back to public Play Store milestone.")
+
+          if play_downloads == 0:
+              try:
+                  url = f"https://play.google.com/store/apps/details?id={pkg}&hl=en"
+                  req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                  html = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", errors="ignore")
+                  m = re.search(r'>([0-9]+(?:\.[0-9]+)?[KMB]?)\+</div><div[^>]*>Downloads</div>', html)
+                  if m:
+                      token = m.group(1).upper()
+                      mult = {"K": 1_000, "M": 1_000_000, "B": 1_000_000_000}.get(token[-1], 1)
+                      num = float(token[:-1] if mult > 1 else token)
+                      play_downloads = int(num * mult)
+                      play_is_lower_bound = True
+                      print(f"Google Play public milestone: {play_downloads}+")
+              except Exception as exc:
+                  print(f"::warning::Public Play Store fetch failed ({exc}); using GitHub downloads only.")
+
+          total = github_downloads + play_downloads
+
+          def fmt(n: int) -> str:
+              if n >= 1_000_000:
+                  return f"{n / 1_000_000:.1f}M"
+              if n >= 1_000:
+                  return f"{n / 1_000:.1f}k"
+              return str(n)
+
+          message = fmt(total) + ("+" if play_is_lower_bound else "")
+          print(f"Combined downloads badge: {message} (total={total})")
+
+          badge = {
+              "schemaVersion": 1,
+              "label": "downloads",
+              "message": message,
+              "color": "1C1924",
+              "labelColor": "14121A",
+          }
+          with open("docs/badges/downloads.json", "w", encoding="utf-8") as f:
+              json.dump(badge, f, indent=2)
+              f.write("\n")
+          PY
+
+      - name: Commit updated badge if changed
+        run: |
+          if git diff --quiet docs/badges/downloads.json; then
+            echo "Downloads badge unchanged; skipping commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/badges/downloads.json
+          git commit -m "chore(badges): update combined downloads count"
+          git push

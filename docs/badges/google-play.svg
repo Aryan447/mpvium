@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="236" height="56" viewBox="0 0 236 56" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="236" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A1624"/>
+      <stop offset="100%" stop-color="#13101A"/>
+    </linearGradient>
+    <linearGradient id="border" x1="0" y1="0" x2="236" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E8B5EF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#7C3AED" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="234" height="54" rx="14" fill="url(#bg)" stroke="url(#border)" stroke-width="1.2"/>
+  <!-- Google Play icon -->
+  <g transform="translate(18 15)">
+    <path d="M1.5 1.2C1.2 1.5 1 2 1 2.7V23.3C1 24 1.2 24.5 1.5 24.8L1.6 24.9L13.3 13.2V12.8L1.6 1.1L1.5 1.2Z" fill="#4285F4"/>
+    <path d="M17.2 17.1L13.3 13.2V12.8L17.2 8.9L17.3 9L21.9 11.6C23.2 12.3 23.2 13.6 21.9 14.4L17.3 17L17.2 17.1Z" fill="#FBBC04"/>
+    <path d="M17.3 17L13.3 13L1.5 24.8C1.9 25.3 2.7 25.3 3.5 24.9L17.3 17Z" fill="#EA4335"/>
+    <path d="M17.3 9L3.5 1.1C2.7 0.7 1.9 0.7 1.5 1.2L13.3 13L17.3 9Z" fill="#34A853"/>
+  </g>
+  <!-- Text -->
+  <text x="54" y="22" fill="#B4A8B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="500" letter-spacing="0.2">Get it on</text>
+  <text x="54" y="40" fill="#F5EEF8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="-0.2">Google Play</text>
+  <!-- Micro badge -->
+  <rect x="144" y="10" width="82" height="17" rx="8.5" fill="#2A1F36" stroke="#E8B5EF" stroke-opacity="0.4" stroke-width="0.9"/>
+  <text x="185" y="21.5" text-anchor="middle" fill="#E8B5EF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="8" font-weight="700" letter-spacing="0.55">RECOMMENDED</text>
+</svg>

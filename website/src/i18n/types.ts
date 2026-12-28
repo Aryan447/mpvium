@@ -36,6 +36,8 @@ export interface SiteTranslations {
     subtitle: string;
     downloadStable: string;
     getViaPlayStore?: string;
+    playStoreBadge?: string;
+    githubBadge?: string;
     checkingPreview: string;
     resolvingVersions: string;
     downloadStableTag: string;
@@ -111,6 +113,22 @@ export interface SiteTranslations {
     footerMiddle: string;
     footerReadme: string;
     footerSuffix: string;
+    downloadChannels?: {
+      playStore: {
+        badge: string;
+        heading: string;
+        recommendation: string;
+        description: string;
+        action: string;
+      };
+      github: {
+        badge: string;
+        heading: string;
+        recommendation: string;
+        description: string;
+        action: string;
+      };
+    };
     playTesting?: {
       badge: string;
       heading: string;

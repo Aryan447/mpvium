@@ -439,6 +439,32 @@ p {
     pointer-events: none;
   }
 
+  /* Subtle frosted micro-badge perched on the top trailing corner of a button. */
+  .btn-badge {
+    position: absolute;
+    top: -0.625rem;
+    inset-inline-end: 1rem;
+    padding: 0.22rem 0.55rem;
+    border: 1px solid color-mix(in oklab, var(--primary) 40%, var(--border));
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--surface2) 94%, var(--bg));
+    box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.6);
+    color: var(--primary);
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .btn-primary .btn-badge {
+    border-color: color-mix(in oklab, var(--primary) 50%, transparent);
+    background: var(--bg);
+    color: var(--primary);
+  }
+
   .btn-sm {
     min-height: 2.5rem;
     padding: 0.5rem 1.125rem;

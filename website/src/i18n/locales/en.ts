@@ -45,12 +45,14 @@ export const en: SiteTranslations = {
     tagline: "Sane defaults, pro-level control.",
     subtitle:
       "Opinionated for everyday watching, fully customizable for pros — mpv power without the config-file homework. Built for phones, tablets, and Android TV with Material 3, background playback, and picture-in-picture.",
-    downloadStable: "Download Stable (arm64-v8a)",
-    getViaPlayStore: "Get it via Play Store",
+    downloadStable: "Download APK",
+    getViaPlayStore: "Get it on Google Play",
+    playStoreBadge: "Recommended",
+    githubBadge: "Pro",
     checkingPreview: "Checking preview…",
     resolvingVersions: "Resolving latest versions…",
-    downloadStableTag: "Download Stable {tag} (arm64-v8a)",
-    downloadPreviewTag: "Download Preview {tag} (arm64-v8a)",
+    downloadStableTag: "Download APK · {tag}",
+    downloadPreviewTag: "Download Preview · {tag}",
     noPreview: "No preview build",
     latestMeta: "Latest: {parts}",
     releasesUnavailable: "Releases available on GitHub.",
@@ -243,6 +245,24 @@ export const en: SiteTranslations = {
     footerMiddle: ". Prefer building from source? See the",
     footerReadme: "README",
     footerSuffix: ".",
+    downloadChannels: {
+      playStore: {
+        badge: "Recommended for most optimized experience",
+        heading: "Google Play",
+        recommendation: "Best for everyday watching",
+        description:
+          "Automatic Play Store updates, per-device optimized delivery, and zero manual APK setup.",
+        action: "Get it on Google Play",
+      },
+      github: {
+        badge: "Recommended for pros",
+        heading: "GitHub Releases",
+        recommendation: "Full control & power features",
+        description:
+          "Full storage access, YouTube playback, built-in updater, per-ABI APKs, and a coexist APK alongside Play Store.",
+        action: "Get it via GitHub Releases",
+      },
+    },
     playTesting: {
       badge: "Google Play",
       heading: "Join closed testing",

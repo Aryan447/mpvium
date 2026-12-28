@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="236" height="56" viewBox="0 0 236 56" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="236" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#18181D"/>
+      <stop offset="100%" stop-color="#111115"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="234" height="54" rx="14" fill="url(#bg)" stroke="#383442" stroke-width="1.2"/>
+  <!-- GitHub icon -->
+  <g transform="translate(17 15)">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M13 0.5C6.09 0.5 0.5 6.09 0.5 13C0.5 18.53 4.08 23.21 9.05 24.87C9.67 24.98 9.9 24.6 9.9 24.27C9.9 23.97 9.89 23.18 9.88 22.14C6.4 22.9 5.67 20.47 5.67 20.47C5.1 19.03 4.28 18.64 4.28 18.64C3.15 17.87 4.37 17.88 4.37 17.88C5.62 17.97 6.28 19.17 6.28 19.17C7.4 21.08 9.21 20.53 9.93 20.21C10.04 19.4 10.36 18.85 10.72 18.54C7.95 18.23 5.03 17.15 5.03 12.37C5.03 11.01 5.52 9.9 6.31 9.02C6.18 8.71 5.75 7.43 6.43 5.71C6.43 5.71 7.48 5.37 9.87 6.99C10.87 6.71 11.94 6.57 13 6.57C14.06 6.57 15.13 6.71 16.13 6.99C18.52 5.37 19.57 5.71 19.57 5.71C20.25 7.43 19.82 8.71 19.69 9.02C20.48 9.9 20.97 11.01 20.97 12.37C20.97 17.16 18.04 18.22 15.26 18.53C15.71 18.92 16.11 19.68 16.11 20.85C16.11 22.52 16.1 23.87 16.1 24.27C16.1 24.6 16.33 24.99 16.96 24.87C21.92 23.21 25.5 18.53 25.5 13C25.5 6.09 19.91 0.5 13 0.5Z" fill="#F2ECF3"/>
+  </g>
+  <!-- Text -->
+  <text x="54" y="22" fill="#A8A0B0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="500" letter-spacing="0.2">Get it via</text>
+  <text x="54" y="40" fill="#F5EEF8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="-0.2">GitHub Releases</text>
+  <!-- Micro badge -->
+  <rect x="190" y="10" width="36" height="17" rx="8.5" fill="#231D2E" stroke="#E8B5EF" stroke-opacity="0.35" stroke-width="0.9"/>
+  <text x="208" y="21.5" text-anchor="middle" fill="#E8B5EF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="8.5" font-weight="700" letter-spacing="0.7">PRO</text>
+</svg>
