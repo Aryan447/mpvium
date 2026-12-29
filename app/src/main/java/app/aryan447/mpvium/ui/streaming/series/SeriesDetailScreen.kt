@@ -145,8 +145,6 @@ import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalDetailPaneBack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
-import app.aryan447.mpvium.ui.utils.SharedHeroKeys
-import app.aryan447.mpvium.ui.utils.sharedHeroBounds
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
 import app.aryan447.mpvium.utils.media.MediaUtils
 import app.aryan447.mpvium.utils.media.VideoWatchStatusOps
@@ -661,8 +659,7 @@ data class SeriesDetailScreen(
                 topBar = detailTopBar,
                 onAmbientColorResolved = { heroAmbientColor = it },
                 logoUrl = titleLogoUrl,
-                sharedPosterModifier = Modifier.sharedHeroBounds(sharedHeroKey?.let(SharedHeroKeys::artwork)),
-                sharedTitleModifier = Modifier.sharedHeroBounds(sharedHeroKey?.let(SharedHeroKeys::title)),
+                sharedHeroKey = sharedHeroKey,
               )
             }
           } else {

@@ -2,6 +2,8 @@ package app.aryan447.mpvium.ui.streaming.components
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -452,7 +454,7 @@ private var heroAutoAdvanceStoppedByUser = false
  * Uses a HorizontalPager with subtle image & content parallax, dynamic
  * artwork-matched bottom gradient, centered title/actions, and capsule dots.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun StreamingHeroCarousel(
   items: List<FeaturedHeroItem>,
@@ -581,62 +583,72 @@ fun StreamingHeroCarousel(
           .clipToBounds()
           .clickable { onDetailsClick(item) },
       ) {
-        if (previewArtwork != null) {
-          Image(
-            bitmap = previewArtwork,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            alignment = previewArtworkAlignment,
-            modifier = Modifier
-              .fillMaxSize()
-              .graphicsLayer {
-                translationX = pageOffset * size.width * 0.25f
-              },
-          )
-        } else if (previewArtworkBrush != null) {
+        Box(
+          modifier = Modifier
+            .sharedHeroBounds(
+              key = SharedHeroKeys.artwork(item.key),
+              resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+              zIndexInOverlay = 0f,
+            )
+            .fillMaxSize()
+            .clipToBounds(),
+        ) {
+          if (previewArtwork != null) {
+            Image(
+              bitmap = previewArtwork,
+              contentDescription = null,
+              contentScale = ContentScale.Crop,
+              alignment = previewArtworkAlignment,
+              modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                  translationX = pageOffset * size.width * 0.25f
+                },
+            )
+          } else if (previewArtworkBrush != null) {
+            Box(
+              modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                  translationX = pageOffset * size.width * 0.25f
+                }
+                .background(previewArtworkBrush),
+            )
+          } else {
+            StreamingImage(
+              url = imageUrl,
+              fallbackVideo = fallbackVideo,
+              isSeries = item.isSeries,
+              contentScale = ContentScale.Crop,
+              maxDimensionPx = maxOf(
+                context.resources.displayMetrics.widthPixels,
+                context.resources.displayMetrics.heightPixels,
+              ),
+              onBitmapLoaded = { loadedBitmap = it },
+              modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                  translationX = pageOffset * size.width * 0.25f
+                },
+            )
+          }
+
+          // Compact bottom gradient into background
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .graphicsLayer {
-                translationX = pageOffset * size.width * 0.25f
-              }
-              .background(previewArtworkBrush),
-          )
-        } else {
-          StreamingImage(
-            url = imageUrl,
-            fallbackVideo = fallbackVideo,
-            isSeries = item.isSeries,
-            contentScale = ContentScale.Crop,
-            maxDimensionPx = maxOf(
-              context.resources.displayMetrics.widthPixels,
-              context.resources.displayMetrics.heightPixels,
-            ),
-            onBitmapLoaded = { loadedBitmap = it },
-            modifier = Modifier
-              .sharedHeroBounds(SharedHeroKeys.artwork(item.key))
-              .fillMaxSize()
-              .graphicsLayer {
-                translationX = pageOffset * size.width * 0.25f
-              },
+              .background(
+                Brush.verticalGradient(
+                  0.0f to Color.Black.copy(alpha = 0.22f),
+                  0.18f to Color.Transparent,
+                  0.60f to Color.Transparent,
+                  0.78f to ambientColor.copy(alpha = 0.62f),
+                  0.92f to ambientColor.copy(alpha = 0.92f),
+                  1.0f to backgroundColor,
+                ),
+              ),
           )
         }
-
-        // Compact bottom gradient into background
-        Box(
-          modifier = Modifier
-            .fillMaxSize()
-            .background(
-              Brush.verticalGradient(
-                0.0f to Color.Black.copy(alpha = 0.22f),
-                0.18f to Color.Transparent,
-                0.60f to Color.Transparent,
-                0.78f to ambientColor.copy(alpha = 0.62f),
-                0.92f to ambientColor.copy(alpha = 0.92f),
-                1.0f to backgroundColor,
-              ),
-            ),
-        )
 
         // Centered title/logo, pill badge, metadata, and Play/Details buttons
         Column(
@@ -672,7 +684,10 @@ fun StreamingHeroCarousel(
               letterSpacing = (-0.5).sp,
             ),
             textColor = heroTextColor,
-            modifier = Modifier.sharedHeroBounds(SharedHeroKeys.title(item.key)),
+            modifier = Modifier.sharedHeroBounds(
+              key = SharedHeroKeys.title(item.key),
+              zIndexInOverlay = 1f,
+            ),
           )
 
           val metadataParts = buildList {
@@ -690,6 +705,12 @@ fun StreamingHeroCarousel(
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+              .sharedHeroBounds(
+                key = SharedHeroKeys.metadata(item.key),
+                zIndexInOverlay = 1f,
+              )
+              .fillMaxWidth(),
           )
 
           Spacer(modifier = Modifier.height(16.dp))
@@ -697,6 +718,12 @@ fun StreamingHeroCarousel(
           val playActionLabel = item.playActionLabel
 
           Row(
+            modifier = Modifier
+              .sharedHeroBounds(
+                key = SharedHeroKeys.actions(item.key),
+                zIndexInOverlay = 1f,
+              )
+              .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
           ) {
@@ -712,6 +739,11 @@ fun StreamingHeroCarousel(
               ),
               contentPadding = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
               modifier = Modifier
+                .sharedHeroBounds(
+                  key = SharedHeroKeys.playButton(item.key),
+                  resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                  zIndexInOverlay = 2f,
+                )
                 .height(48.dp)
                 .widthIn(min = 180.dp, max = 250.dp),
             ) {
