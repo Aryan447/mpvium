@@ -60,7 +60,7 @@ Fixed: Subtitles no longer disappear after rotating the screen.
 | `build.yml` | PR + push to `main` | CI-signed release APKs (arm64 + universal) and the AAB as artifacts |
 | `release.yml` | tag `v*` without `preview` | all 5 APKs, signed with repo secrets, draft GitHub release |
 | `pre-release.yml` | tag `v*-preview*` or `v*.preview*` | 5 preview APKs, published prerelease |
-| `preview.yml` | manual dispatch | preview APKs as workflow artifacts only |
+| `internal-testing.yml` | manual dispatch | preview APKs as workflow artifacts only |
 | `telegram-release.yml` | release published | posts the universal APK plus notes to Telegram |
 
 Every release path needs exactly these artifact names, which must match the ABI splits in
