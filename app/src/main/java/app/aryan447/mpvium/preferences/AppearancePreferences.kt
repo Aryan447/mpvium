@@ -64,6 +64,8 @@ class AppearancePreferences(
   val lastSeenChangelogVersion = preferenceStore.getString("last_seen_changelog_version", "")
   val unlimitedNameLines = preferenceStore.getBoolean("unlimited_name_lines", false)
   val playerButtonsBackground = preferenceStore.getBoolean("player_buttons_background", false)
+  val reduceBottomPadding = preferenceStore.getString("reduce_bottom_padding", "")
+
   @Deprecated("Use playerButtonsBackground instead")
   val hidePlayerButtonsBackground = preferenceStore.getBoolean("hide_player_buttons_background", false)
   val showUnplayedOldVideoLabel = preferenceStore.getBoolean("show_unplayed_old_video_label", true)
