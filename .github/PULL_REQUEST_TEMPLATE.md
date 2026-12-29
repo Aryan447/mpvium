@@ -30,7 +30,7 @@ Tested on:
 
 - [ ] One feature/fix per PR, focused scope
 - [ ] No `app/build/` outputs or generated files committed
-- [ ] CHANGELOG `Unreleased` entry added (if user-facing)
+- [ ] `Added:`/`Changed:`/`Fixed:`/`Removed:` note in the commit description (if user-facing)
 - [ ] Light/dark theme, RTL, insets checked (if UI)
 - [ ] Tablet / large-screen checked (if UI touches layouts)
 - [ ] GPL compliance preserved, attributions kept (see NOTICE)

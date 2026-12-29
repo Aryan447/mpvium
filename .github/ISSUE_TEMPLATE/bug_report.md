@@ -31,4 +31,4 @@ If applicable, add screenshots, screen recording, or `adb logcat` excerpt to hel
  - Install source: [GitHub Releases / CI artifact / local build]
 
 **Additional context**
-Add any other context about the problem here. Check CHANGELOG.md Unreleased section to see if it is already fixed in main.
+Add any other context about the problem here. Check the recent commits on main to see if it is already fixed in main.
