@@ -6,8 +6,10 @@ import android.view.View
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -37,6 +39,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
@@ -224,6 +227,7 @@ fun MpviumTheme(content: @Composable () -> Unit) {
     val customTheme = remember(customThemes, selectedCustomThemeId) {
         customThemes.firstOrNull { it.id == selectedCustomThemeId }
     }
+    val batterySaver by preferences.batterySaver.collectAsState()
     val darkTheme = isSystemInDarkTheme()
     val context = LocalContext.current
 
@@ -258,35 +262,41 @@ fun MpviumTheme(content: @Composable () -> Unit) {
                 }
             }
         }
+        // Each color step recomposes the whole app, so savings apply it at once.
+        val auraColorSpec: AnimationSpec<Color> = if (batterySaver.allowsDecoration) {
+            tween(900, easing = FastOutSlowInEasing)
+        } else {
+            snap()
+        }
         val rawPalette by AuraThemeManager.currentPalette.collectAsState()
         val animatedPrimaryLight by animateColorAsState(
             targetValue = rawPalette.primaryLight,
-            animationSpec = tween(900, easing = FastOutSlowInEasing),
+            animationSpec = auraColorSpec,
             label = "auraPrimaryLight",
         )
         val animatedPrimaryDark by animateColorAsState(
             targetValue = rawPalette.primaryDark,
-            animationSpec = tween(900, easing = FastOutSlowInEasing),
+            animationSpec = auraColorSpec,
             label = "auraPrimaryDark",
         )
         val animatedSecondaryLight by animateColorAsState(
             targetValue = rawPalette.secondaryLight,
-            animationSpec = tween(900, easing = FastOutSlowInEasing),
+            animationSpec = auraColorSpec,
             label = "auraSecondaryLight",
         )
         val animatedSecondaryDark by animateColorAsState(
             targetValue = rawPalette.secondaryDark,
-            animationSpec = tween(900, easing = FastOutSlowInEasing),
+            animationSpec = auraColorSpec,
             label = "auraSecondaryDark",
         )
         val animatedTertiaryLight by animateColorAsState(
             targetValue = rawPalette.tertiaryLight,
-            animationSpec = tween(900, easing = FastOutSlowInEasing),
+            animationSpec = auraColorSpec,
             label = "auraTertiaryLight",
         )
         val animatedTertiaryDark by animateColorAsState(
             targetValue = rawPalette.tertiaryDark,
-            animationSpec = tween(900, easing = FastOutSlowInEasing),
+            animationSpec = auraColorSpec,
             label = "auraTertiaryDark",
         )
         AuraPalette(
@@ -363,14 +373,15 @@ fun MpviumTheme(content: @Composable () -> Unit) {
         LocalSpacing provides Spacing(),
         LocalThemeTransitionState provides rememberThemeTransitionState(),
         LocalAppTheme provides appTheme,
-        LocalGlass provides (appTheme == AppTheme.Glass),
+        LocalGlass provides (appTheme == AppTheme.Glass && batterySaver.allowsDecoration),
+        LocalBatterySaver provides batterySaver,
     ) {
         ThemeTransitionContent {
             MaterialTheme(
                 colorScheme = colorScheme,
                 typography = AppTypography,
                 content = content,
-                motionScheme = MotionScheme.expressive(),
+                motionScheme = if (batterySaver.allowsTransitions) MotionScheme.expressive() else InstantMotionScheme,
             )
         }
     }

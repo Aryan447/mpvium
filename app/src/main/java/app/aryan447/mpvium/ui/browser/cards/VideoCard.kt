@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.PlayArrow
+import app.aryan447.mpvium.ui.theme.LocalBatterySaver
 import app.aryan447.mpvium.utils.storage.FileTypeUtils
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -117,7 +118,8 @@ fun VideoCard(
   // Use override parameters if provided, otherwise use preferences
   val showSizeChip = overrideShowSizeChip ?: showSizeChipPref
   val showResolutionChip = overrideShowResolutionChip ?: showResolutionChipPref
-  val motionPreviewEnabled by appearancePreferences.motionPreviewEnabled.collectAsState()
+  val motionPreviewPref by appearancePreferences.motionPreviewEnabled.collectAsState()
+  val motionPreviewEnabled = motionPreviewPref && LocalBatterySaver.current.allowsLoopingMotion
   val cardInteraction = remember { MutableInteractionSource() }
   val thumbInteraction = remember { MutableInteractionSource() }
   val isCardMotionActive = rememberMotionPreviewActive(

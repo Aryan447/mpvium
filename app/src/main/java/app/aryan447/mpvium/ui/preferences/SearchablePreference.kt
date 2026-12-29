@@ -52,6 +52,14 @@ object SearchablePreferences {
                 screen = AppearancePreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "appearance.battery_saver",
+                titleRes = R.string.pref_battery_saver_title,
+                summaryRes = R.string.pref_battery_saver_maximum_summary,
+                keywords = listOf("battery", "power", "saver", "saving", "effects", "animation", "motion", "performance", "savings", "glow", "maximum"),
+                category = "Appearance",
+                screen = AppearancePreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "appearance.pill_nav",
                 titleRes = R.string.pref_appearance_pill_nav_title,
                 summaryRes = R.string.pref_appearance_pill_nav_summary,

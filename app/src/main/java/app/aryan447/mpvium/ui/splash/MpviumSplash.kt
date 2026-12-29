@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
+import app.aryan447.mpvium.ui.theme.LocalBatterySaver
 import kotlinx.coroutines.launch
 
 /**
@@ -54,7 +55,8 @@ private val SplashLift = Color(0xFF0C0A12)
 
 @Composable
 fun MpviumSplashGate(content: @Composable () -> Unit) {
-  var splashDone by rememberSaveable { mutableStateOf(false) }
+  val showSplash = LocalBatterySaver.current.allowsTransitions
+  var splashDone by rememberSaveable { mutableStateOf(!showSplash) }
   Box(modifier = Modifier.fillMaxSize()) {
     content()
     if (!splashDone) {

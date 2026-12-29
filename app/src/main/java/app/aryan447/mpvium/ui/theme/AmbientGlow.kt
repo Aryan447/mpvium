@@ -47,6 +47,9 @@ fun Modifier.themeGlow(): Modifier = composed {
   // Luminance of the resolved scheme honours the app's DarkMode override and
   // AMOLED, unlike isSystemInDarkTheme() which only reports the OS setting.
   val background = MaterialTheme.colorScheme.background
+  if (!LocalBatterySaver.current.allowsDecoration) {
+    return@composed drawBehind { drawRect(background) }
+  }
   val isDark = background.luminance() < 0.5f
   val isAmoled = isDark && background.luminance() < 0.001f
   val targetTint = MaterialTheme.colorScheme.primary

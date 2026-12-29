@@ -12,6 +12,7 @@ import android.view.Surface
 import android.view.SurfaceHolder
 import androidx.compose.ui.graphics.luminance
 import app.aryan447.mpvium.preferences.AdvancedPreferences
+import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.AudioPreferences
 import app.aryan447.mpvium.preferences.DecoderPreferences
 import app.aryan447.mpvium.preferences.MpvConfigOwnershipPolicy
@@ -36,9 +37,13 @@ class MPVView(
   private val audioPreferences: AudioPreferences by inject()
   private val playerPreferences: PlayerPreferences by inject()
   private val decoderPreferences: DecoderPreferences by inject()
+  private val appearancePreferences: AppearancePreferences by inject()
   private val advancedPreferences: AdvancedPreferences by inject()
   private val subtitlesPreferences: SubtitlesPreferences by inject()
   private val anime4kManager: Anime4KManager by inject()
+
+  private val allowsVideoEnhancement: Boolean
+    get() = appearancePreferences.batterySaver.get().allowsVideoEnhancement
 
   var isExiting = false
 
@@ -149,7 +154,8 @@ class MPVView(
   override fun initOptions() {
     MpvConfigOwnershipPolicy.configure(advancedPreferences.mpvConfOverrides.get())
 
-    val profile = decoderPreferences.profile.get()
+    // Maximum battery savings falls back to mpv's cheapest rendering profile.
+    val profile = if (allowsVideoEnhancement) decoderPreferences.profile.get() else "fast"
     MpvConfigWriter.setOptionString("profile", profile)
     // The video output is always app-owned: the Android surface is attached to
     // this view, so mpv.conf cannot choose a vo that would bypass it.
@@ -258,7 +264,7 @@ class MPVView(
   }
 
   override fun postInitOptions() {
-    when (decoderPreferences.debanding.get()) {
+    when (if (allowsVideoEnhancement) decoderPreferences.debanding.get() else Debanding.None) {
       Debanding.None -> {}
       Debanding.CPU -> MpvConfigWriter.command("vf", "add", "@deband:gradfun=radius=12")
       Debanding.GPU -> MpvConfigWriter.setOptionString("deband", "yes")
@@ -457,7 +463,7 @@ class MPVView(
 
   fun applyAnime4KShaders() {
     runCatching {
-      val enabled = decoderPreferences.enableAnime4K.get()
+      val enabled = decoderPreferences.enableAnime4K.get() && allowsVideoEnhancement
       if (!enabled) {
         return
       }

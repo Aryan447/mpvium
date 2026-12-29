@@ -88,6 +88,7 @@ import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.presentation.crash.CrashActivity.Companion.collectDeviceInfo
 import app.aryan447.mpvium.ui.onboarding.OnboardingScreen
+import app.aryan447.mpvium.ui.theme.LocalBatterySaver
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.utils.update.UpdateViewModel
 import kotlinx.coroutines.delay
@@ -157,16 +158,20 @@ object AboutScreen : Screen {
       val cs = MaterialTheme.colorScheme
       val colorPrimary = cs.primaryContainer
       val colorTertiary = cs.tertiaryContainer
-      val transition = rememberInfiniteTransition()
-      val fraction by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec =
-          infiniteRepeatable(
-            animation = tween(durationMillis = 5000),
-            repeatMode = RepeatMode.Reverse,
-          ),
-      )
+      val fraction = if (LocalBatterySaver.current.allowsLoopingMotion) {
+        val transition = rememberInfiniteTransition()
+        transition.animateFloat(
+          initialValue = 0f,
+          targetValue = 1f,
+          animationSpec =
+            infiniteRepeatable(
+              animation = tween(durationMillis = 5000),
+              repeatMode = RepeatMode.Reverse,
+            ),
+        ).value
+      } else {
+        0f
+      }
       val cornerRadius = 24.dp
 
       ProvidePreferenceLocals {

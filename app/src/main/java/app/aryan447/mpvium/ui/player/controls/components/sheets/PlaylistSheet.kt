@@ -67,6 +67,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.geometry.Offset
 import app.aryan447.mpvium.presentation.components.PlayerSheet
 import app.aryan447.mpvium.preferences.preference.collectAsState
+import app.aryan447.mpvium.ui.theme.LocalBatterySaver
 import app.aryan447.mpvium.ui.theme.spacing
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.Dispatchers
@@ -857,16 +858,20 @@ fun LoadingChip(
   isDark: Boolean = false,
   modifier: Modifier = Modifier,
 ) {
-  val infiniteTransition = rememberInfiniteTransition(label = "shimmer")
-  val shimmerTranslate = infiniteTransition.animateFloat(
-    initialValue = 0f,
-    targetValue = 1000f,
-    animationSpec = infiniteRepeatable(
-      animation = tween(durationMillis = 1200, easing = LinearEasing),
-      repeatMode = RepeatMode.Restart
-    ),
-    label = "shimmer"
-  )
+  val shimmerTranslate = if (LocalBatterySaver.current.allowsLoopingMotion) {
+    val infiniteTransition = rememberInfiniteTransition(label = "shimmer")
+    infiniteTransition.animateFloat(
+      initialValue = 0f,
+      targetValue = 1000f,
+      animationSpec = infiniteRepeatable(
+        animation = tween(durationMillis = 1200, easing = LinearEasing),
+        repeatMode = RepeatMode.Restart
+      ),
+      label = "shimmer"
+    ).value
+  } else {
+    0f
+  }
 
   val baseColor = if (isDark) {
     Color.White.copy(alpha = 0.1f)
@@ -892,8 +897,8 @@ fun LoadingChip(
             shimmerColor,
             baseColor,
           ),
-          start = Offset(shimmerTranslate.value - 200f, 0f),
-          end = Offset(shimmerTranslate.value, 0f)
+          start = Offset(shimmerTranslate - 200f, 0f),
+          end = Offset(shimmerTranslate, 0f)
         )
       )
   )

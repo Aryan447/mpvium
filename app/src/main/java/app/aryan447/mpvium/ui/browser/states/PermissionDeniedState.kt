@@ -60,6 +60,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.BuildConfig
 import app.aryan447.mpvium.R
+import app.aryan447.mpvium.ui.theme.LocalBatterySaver
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 
 @SuppressLint("UseKtx")
@@ -77,17 +78,21 @@ fun PermissionDeniedState(
   val useScopedOrRuntimePermission = isPlayStoreBuild || isTv
 
   // Animated scale for the icon
-  val infiniteTransition = rememberInfiniteTransition(label = "permission_icon")
-  val scale by infiniteTransition.animateFloat(
-    initialValue = 1f,
-    targetValue = 1.1f,
-    animationSpec =
-      infiniteRepeatable(
-        animation = tween(2000, easing = FastOutSlowInEasing),
-        repeatMode = RepeatMode.Reverse,
-      ),
-    label = "icon_scale",
-  )
+  val scale = if (LocalBatterySaver.current.allowsLoopingMotion) {
+    val infiniteTransition = rememberInfiniteTransition(label = "permission_icon")
+    infiniteTransition.animateFloat(
+      initialValue = 1f,
+      targetValue = 1.1f,
+      animationSpec =
+        infiniteRepeatable(
+          animation = tween(2000, easing = FastOutSlowInEasing),
+          repeatMode = RepeatMode.Reverse,
+        ),
+      label = "icon_scale",
+    ).value
+  } else {
+    1f
+  }
 
   Box(
     modifier = modifier

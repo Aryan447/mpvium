@@ -66,6 +66,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
+import app.aryan447.mpvium.ui.theme.LocalBatterySaver
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.browser.components.MotionPreviewOverlay
 import app.aryan447.mpvium.ui.browser.components.WatchedUndoPill
@@ -182,7 +183,8 @@ data class SeriesDetailScreen(
     val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
     val spoilerFreeGlobal by appearancePreferences.spoilerFreeShowMode.collectAsState()
     val spoilerFreeOverrides by appearancePreferences.spoilerFreeSeriesOverrides.collectAsState()
-    val motionPreviewEnabled by appearancePreferences.motionPreviewEnabled.collectAsState()
+    val motionPreviewPref by appearancePreferences.motionPreviewEnabled.collectAsState()
+    val motionPreviewEnabled = motionPreviewPref && LocalBatterySaver.current.allowsLoopingMotion
     val isSpoilerFree = remember(spoilerFreeGlobal, spoilerFreeOverrides, seriesId) {
       appearancePreferences.isSpoilerFreeForSeries(seriesId)
     }
