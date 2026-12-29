@@ -941,4 +941,15 @@
   <string name="discourse_chapters_subtitle">Розділів у цій частині: %1$d</string>
   <string name="chapters_per_part_action">Переглянути розділи</string>
   <string name="no_chapters_found">Вбудованих розділів для цієї частини не знайдено</string>
+  <!-- Folder Color Overrides -->
+  <string name="folder_color_set">Вибрати колір</string>
+  <string name="folder_color_reset_to_theme">Скинути до теми</string>
+  <string name="folder_color_reset_short">Типово</string>
+  <string name="folder_color_dialog_title">Колір теки</string>
+  <string name="folder_color_theme_default">Типовий колір теми</string>
+  <string name="folder_color_apply">Застосувати</string>
+  <string name="folder_color_more_options_desc">Більше параметрів для %1$s</string>
+  <string name="folder_color_preview_desc">Піктограма попереднього перегляду для %1$s</string>
+  <string name="folder_color_swatch_desc">Зразок кольору %1$s</string>
+  <string name="folder_color_selected_swatch_desc">Вибраний колір %1$s</string>
 </resources>

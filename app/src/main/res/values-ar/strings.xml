@@ -934,4 +934,15 @@
   <string name="discourse_chapters_subtitle">%1$d فصول في هذا الجزء</string>
   <string name="chapters_per_part_action">عرض الفصول</string>
   <string name="no_chapters_found">لم يتم العثور على فصول مضمّنة لهذا الجزء</string>
+  <!-- Folder Color Overrides -->
+  <string name="folder_color_set">تعيين اللون</string>
+  <string name="folder_color_reset_to_theme">إعادة التعيين إلى السمة</string>
+  <string name="folder_color_reset_short">افتراضي</string>
+  <string name="folder_color_dialog_title">لون المجلد</string>
+  <string name="folder_color_theme_default">افتراضي السمة</string>
+  <string name="folder_color_apply">تطبيق</string>
+  <string name="folder_color_more_options_desc">المزيد من الخيارات لـ %1$s</string>
+  <string name="folder_color_preview_desc">معاينة أيقونة %1$s</string>
+  <string name="folder_color_swatch_desc">عينة اللون %1$s</string>
+  <string name="folder_color_selected_swatch_desc">اللون المحدد %1$s</string>
 </resources>

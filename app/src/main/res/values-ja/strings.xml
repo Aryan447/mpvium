@@ -934,4 +934,15 @@
   <string name="discourse_chapters_subtitle">このパートには %1$d 個のチャプターがあります</string>
   <string name="chapters_per_part_action">チャプターを表示</string>
   <string name="no_chapters_found">このパートに埋め込みチャプターが見つかりません</string>
+  <!-- Folder Color Overrides -->
+  <string name="folder_color_set">色を設定</string>
+  <string name="folder_color_reset_to_theme">テーマの色に戻す</string>
+  <string name="folder_color_reset_short">デフォルト</string>
+  <string name="folder_color_dialog_title">フォルダーの色</string>
+  <string name="folder_color_theme_default">テーマのデフォルト</string>
+  <string name="folder_color_apply">適用</string>
+  <string name="folder_color_more_options_desc">%1$s のその他のオプション</string>
+  <string name="folder_color_preview_desc">%1$s のプレビューアイコン</string>
+  <string name="folder_color_swatch_desc">カラー見本 %1$s</string>
+  <string name="folder_color_selected_swatch_desc">選択中の色 %1$s</string>
 </resources>

@@ -934,4 +934,15 @@
   <string name="discourse_chapters_subtitle">%1$d chapitres dans cette partie</string>
   <string name="chapters_per_part_action">Voir les chapitres</string>
   <string name="no_chapters_found">Aucun chapitre intégré trouvé pour cette partie</string>
+  <!-- Folder Color Overrides -->
+  <string name="folder_color_set">Définir la couleur</string>
+  <string name="folder_color_reset_to_theme">Réinitialiser au thème</string>
+  <string name="folder_color_reset_short">Par défaut</string>
+  <string name="folder_color_dialog_title">Couleur du dossier</string>
+  <string name="folder_color_theme_default">Couleur du thème</string>
+  <string name="folder_color_apply">Appliquer</string>
+  <string name="folder_color_more_options_desc">Plus d\'options pour %1$s</string>
+  <string name="folder_color_preview_desc">Icône d\'aperçu pour %1$s</string>
+  <string name="folder_color_swatch_desc">Nuance %1$s</string>
+  <string name="folder_color_selected_swatch_desc">Couleur sélectionnée %1$s</string>
 </resources>

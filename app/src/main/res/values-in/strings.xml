@@ -934,4 +934,15 @@
   <string name="discourse_chapters_subtitle">%1$d bab di bagian ini</string>
   <string name="chapters_per_part_action">Lihat bab</string>
   <string name="no_chapters_found">Tidak ada bab tertanam ditemukan untuk bagian ini</string>
+  <!-- Folder Color Overrides -->
+  <string name="folder_color_set">Atur warna</string>
+  <string name="folder_color_reset_to_theme">Reset ke tema</string>
+  <string name="folder_color_reset_short">Default</string>
+  <string name="folder_color_dialog_title">Warna folder</string>
+  <string name="folder_color_theme_default">Default tema</string>
+  <string name="folder_color_apply">Terapkan</string>
+  <string name="folder_color_more_options_desc">Opsi lainnya untuk %1$s</string>
+  <string name="folder_color_preview_desc">Ikon pratinjau untuk %1$s</string>
+  <string name="folder_color_swatch_desc">Contoh warna %1$s</string>
+  <string name="folder_color_selected_swatch_desc">Warna dipilih %1$s</string>
 </resources>

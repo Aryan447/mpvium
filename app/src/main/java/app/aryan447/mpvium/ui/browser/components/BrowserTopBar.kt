@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.ViewComfy
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -105,6 +106,7 @@ fun BrowserTopBar(
   onAddToPlaylistClick: (() -> Unit)? = null,
   onAddToSeriesClick: (() -> Unit)? = null,
   onMarkAsClick: (() -> Unit)? = null,
+  onFolderColorClick: (() -> Unit)? = null,
   scrolled: Boolean = true,
   mediaLayoutMode: app.aryan447.mpvium.preferences.MediaLayoutMode? = null,
   onLayoutToggleClick: (() -> Unit)? = null,
@@ -129,6 +131,7 @@ fun BrowserTopBar(
       onAddToPlaylist = onAddToPlaylistClick,
       onAddToSeries = onAddToSeriesClick,
       onMarkAs = onMarkAsClick,
+      onFolderColor = onFolderColorClick,
     )
   } else {
     NormalTopBar(
@@ -361,6 +364,7 @@ private fun SelectionTopBar(
   onAddToPlaylist: (() -> Unit)? = null,
   onAddToSeries: (() -> Unit)? = null,
   onMarkAs: (() -> Unit)? = null,
+  onFolderColor: (() -> Unit)? = null,
 ) {
   var showDropdown by remember { mutableStateOf(false) }
   val isGlass = LocalGlass.current
@@ -500,6 +504,27 @@ private fun SelectionTopBar(
             contentDescription = stringResource(R.string.mark_as_action),
             modifier = Modifier.size(24.dp),
             tint = MaterialTheme.colorScheme.secondary,
+          )
+        }
+      }
+
+      // Folder color override icon (single folder selection)
+      if (onFolderColor != null) {
+        IconButton(
+          onClick = onFolderColor,
+          enabled = isSingleSelection,
+          modifier = Modifier.padding(horizontal = 2.dp),
+        ) {
+          Icon(
+            Icons.Outlined.Palette,
+            contentDescription = stringResource(R.string.folder_color_set),
+            modifier = Modifier.size(24.dp),
+            tint =
+              if (isSingleSelection) {
+                MaterialTheme.colorScheme.secondary
+              } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+              },
           )
         }
       }
