@@ -121,6 +121,9 @@ fun ImmersiveDetailHero(
   topBar: @Composable (Modifier) -> Unit,
   onAmbientColorResolved: ((Color) -> Unit)? = null,
   logoUrl: String? = null,
+  hideTitleOverlay: Boolean = false,
+  onLogoLoadFailed: (() -> Unit)? = null,
+  fitPosterOverBackdropUrl: String? = null,
   previewArtwork: ImageBitmap? = null,
   previewArtworkAlignment: Alignment = Alignment.Center,
   previewLogo: ImageBitmap? = null,
@@ -135,6 +138,7 @@ fun ImmersiveDetailHero(
   val isDark = backgroundColor.luminance() < 0.5f
 
   var loadedBitmap by remember(imageUrl, fallbackVideo) { mutableStateOf<Bitmap?>(null) }
+  var heroArtworkLoadFailed by remember(imageUrl) { mutableStateOf(false) }
   var resolvedAmbient by remember(imageUrl, fallbackVideo, isDark) {
     mutableStateOf(previewAmbientColor ?: backgroundColor)
   }
@@ -188,20 +192,53 @@ fun ImmersiveDetailHero(
             .background(previewArtworkBrush),
         )
       } else {
-        StreamingImage(
-          url = imageUrl,
-          fallbackVideo = fallbackVideo,
-          isSeries = isSeries,
-          contentScale = ContentScale.Crop,
-          maxDimensionPx = maxOf(
-            context.resources.displayMetrics.widthPixels,
-            context.resources.displayMetrics.heightPixels,
-          ),
-          onBitmapLoaded = { loadedBitmap = it },
-          modifier = Modifier
-            .then(sharedPosterModifier)
-            .fillMaxSize(),
+        val maxHeroDim = maxOf(
+          context.resources.displayMetrics.widthPixels,
+          context.resources.displayMetrics.heightPixels,
         )
+        if (fitPosterOverBackdropUrl != null && !heroArtworkLoadFailed) {
+          if (fitPosterOverBackdropUrl != imageUrl) {
+            StreamingImage(
+              url = fitPosterOverBackdropUrl,
+              fallbackVideo = fallbackVideo,
+              isSeries = isSeries,
+              contentScale = ContentScale.Crop,
+              maxDimensionPx = maxHeroDim,
+              modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+              modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.45f)),
+            )
+          }
+          StreamingImage(
+            url = imageUrl,
+            fallbackVideo = fallbackVideo,
+            isSeries = isSeries,
+            contentScale = ContentScale.Fit,
+            maxDimensionPx = maxHeroDim,
+            showPlaceholder = false,
+            onBitmapLoaded = { loadedBitmap = it },
+            onLoadFailed = { heroArtworkLoadFailed = true },
+            modifier = Modifier
+              .then(sharedPosterModifier)
+              .fillMaxSize(),
+          )
+        } else {
+          StreamingImage(
+            url = imageUrl,
+            fallbackVideo = fallbackVideo,
+            isSeries = isSeries,
+            contentScale = ContentScale.Crop,
+            maxDimensionPx = maxHeroDim,
+            onBitmapLoaded = { loadedBitmap = it },
+            onLoadFailed = { heroArtworkLoadFailed = true },
+            modifier = Modifier
+              .then(sharedPosterModifier)
+              .fillMaxSize(),
+          )
+        }
       }
 
       // Compact bottom gradient into ambient color (keeps artwork crisp)
@@ -229,20 +266,26 @@ fun ImmersiveDetailHero(
           .padding(horizontal = 24.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
-        HeroTitleOrLogo(
-          title = title,
-          logoUrl = logoUrl,
-          previewLogo = previewLogo,
-          textStyle = MaterialTheme.typography.headlineMedium.copy(
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.5).sp,
-          ),
-          textColor = heroTextColor,
-          modifier = sharedTitleModifier,
-        )
+        val shouldHideTitleOverlay = hideTitleOverlay && previewLogo == null && !heroArtworkLoadFailed
+        if (!shouldHideTitleOverlay) {
+          HeroTitleOrLogo(
+            title = title,
+            logoUrl = logoUrl,
+            previewLogo = previewLogo,
+            textStyle = MaterialTheme.typography.headlineMedium.copy(
+              fontWeight = FontWeight.Bold,
+              letterSpacing = (-0.5).sp,
+            ),
+            textColor = heroTextColor,
+            onLogoLoadFailed = onLogoLoadFailed,
+            modifier = sharedTitleModifier,
+          )
+        }
 
         if (metadataLine.isNotBlank()) {
-          Spacer(modifier = Modifier.height(6.dp))
+          if (!shouldHideTitleOverlay) {
+            Spacer(modifier = Modifier.height(6.dp))
+          }
           Text(
             text = metadataLine,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
@@ -590,6 +633,32 @@ internal fun formatRemainingDuration(remainingMin: Long): String {
   }
 }
 
+internal data class HeroLogoFallbackState(
+  val imageUrl: String?,
+  val usePosterWithInbuiltLogo: Boolean,
+  val hideTitleOverlay: Boolean,
+)
+
+/**
+ * Resolves the hero artwork and title-overlay visibility for featured banners and detail screens.
+ * When no transparent title logo is available (or loading it fails), falls back to the item's
+ * theatrical poster (which already carries an inbuilt title logo) and suppresses the duplicate
+ * plain-text title overlay.
+ */
+internal fun resolveHeroLogoFallback(
+  hasNoLogo: Boolean,
+  posterUrl: String?,
+  defaultHeroImageUrl: String?,
+): HeroLogoFallbackState {
+  val posterWithInbuiltLogo = posterUrl?.takeIf { it.isNotBlank() }
+  val usePoster = hasNoLogo && posterWithInbuiltLogo != null
+  return HeroLogoFallbackState(
+    imageUrl = if (usePoster) posterWithInbuiltLogo else defaultHeroImageUrl,
+    usePosterWithInbuiltLogo = usePoster,
+    hideTitleOverlay = usePoster,
+  )
+}
+
 @Composable
 internal fun HeroTitleOrLogo(
   title: String,
@@ -598,6 +667,7 @@ internal fun HeroTitleOrLogo(
   textColor: Color,
   modifier: Modifier = Modifier,
   previewLogo: ImageBitmap? = null,
+  onLogoLoadFailed: (() -> Unit)? = null,
 ) {
   var logoLoaded by remember(logoUrl) { mutableStateOf(false) }
 
@@ -634,6 +704,7 @@ internal fun HeroTitleOrLogo(
         maxDimensionPx = 600,
         showPlaceholder = false,
         onBitmapLoaded = { logoLoaded = true },
+        onLoadFailed = onLogoLoadFailed,
         modifier = Modifier
           .widthIn(max = 280.dp)
           .heightIn(max = 84.dp)

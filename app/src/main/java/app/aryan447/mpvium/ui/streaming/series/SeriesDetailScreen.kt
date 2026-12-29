@@ -135,6 +135,7 @@ import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
 import app.aryan447.mpvium.ui.browser.dialogs.MarkAsDialog
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.ui.streaming.components.ImmersiveDetailHero
+import app.aryan447.mpvium.ui.streaming.components.resolveHeroLogoFallback
 import app.aryan447.mpvium.ui.streaming.components.EditMetadataSheet
 import app.aryan447.mpvium.ui.streaming.components.MediaTechPreviewSheet
 import app.aryan447.mpvium.ui.streaming.components.StreamingImage
@@ -546,6 +547,17 @@ data class SeriesDetailScreen(
         var titleLogoUrl by remember(seriesId, currentSeries.logoUrl) {
           mutableStateOf(currentSeries.logoUrl)
         }
+        var logoLookupFinished by remember(seriesId, currentSeries.logoUrl) {
+          mutableStateOf(
+            !currentSeries.logoUrl.isNullOrBlank() ||
+              metadataRepository.isLogoKnownMissing(
+                title = currentSeries.originalTitle ?: currentSeries.title,
+                year = currentSeries.originalYear ?: currentSeries.year,
+                isTv = true,
+              ),
+          )
+        }
+        var logoLoadFailed by remember(seriesId, titleLogoUrl) { mutableStateOf(false) }
         LaunchedEffect(currentSeries.title, currentSeries.tmdbId, currentSeries.logoUrl) {
           if (titleLogoUrl.isNullOrBlank()) {
             titleLogoUrl = metadataRepository.fetchTitleLogo(
@@ -554,13 +566,23 @@ data class SeriesDetailScreen(
               isTv = true,
               tmdbId = currentSeries.tmdbId,
             )
+            logoLookupFinished = true
+          } else {
+            logoLookupFinished = true
           }
         }
-        val heroImageUrl = if (useClassicLandscapePoster) {
+        val defaultHeroImageUrl = if (useClassicLandscapePoster) {
           backdropUrl
         } else {
           backdropUrl ?: alternatePortraitPoster ?: currentSeries.posterUrl
         }
+        val hasNoLogo = (logoLookupFinished && titleLogoUrl.isNullOrBlank()) || logoLoadFailed
+        val heroFallback = resolveHeroLogoFallback(
+          hasNoLogo = hasNoLogo,
+          posterUrl = currentSeries.posterUrl ?: initialPosterUrl,
+          defaultHeroImageUrl = defaultHeroImageUrl,
+        )
+        val heroImageUrl = heroFallback.imageUrl
         val heroHeight = when {
           isTv -> 340.dp
           isTablet && isLandscape -> 360.dp
@@ -661,6 +683,13 @@ data class SeriesDetailScreen(
                 topBar = detailTopBar,
                 onAmbientColorResolved = { heroAmbientColor = it },
                 logoUrl = titleLogoUrl,
+                hideTitleOverlay = heroFallback.hideTitleOverlay,
+                onLogoLoadFailed = { logoLoadFailed = true },
+                fitPosterOverBackdropUrl = if (heroFallback.usePosterWithInbuiltLogo && useClassicLandscapePoster) {
+                  backdropUrl
+                } else {
+                  null
+                },
                 sharedPosterModifier = Modifier.sharedHeroBounds(sharedHeroKey?.let(SharedHeroKeys::artwork)),
                 sharedTitleModifier = Modifier.sharedHeroBounds(sharedHeroKey?.let(SharedHeroKeys::title)),
               )

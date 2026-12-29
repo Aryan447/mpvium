@@ -49,6 +49,7 @@ fun StreamingImage(
   maxDimensionPx: Int = StreamingArtworkStore.DEFAULT_MAX_DIMENSION,
   showPlaceholder: Boolean = true,
   onBitmapLoaded: ((android.graphics.Bitmap) -> Unit)? = null,
+  onLoadFailed: (() -> Unit)? = null,
 ) {
   if (LocalInspectionMode.current) {
     if (showPlaceholder) {
@@ -94,6 +95,7 @@ fun StreamingImage(
         isLoading = false
         return@LaunchedEffect
       }
+      onLoadFailed?.invoke()
     }
 
     // Fallback to local video thumbnail if url is missing or failed

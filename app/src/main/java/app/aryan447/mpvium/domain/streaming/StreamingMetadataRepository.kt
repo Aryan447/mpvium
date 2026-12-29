@@ -160,6 +160,7 @@ class StreamingMetadataRepository(
 
   private val cacheFile = File(context.filesDir, CACHE_FILE_NAME)
   private val memoryCache = ConcurrentHashMap<String, CachedMediaMetadata>()
+  private val missingLogoKeys = ConcurrentHashMap.newKeySet<String>()
   private val attemptedRatingBackfills = ConcurrentHashMap.newKeySet<String>()
   private val cacheMutex = Mutex()
   private val persistMutex = Mutex()
@@ -423,6 +424,8 @@ class StreamingMetadataRepository(
         }
 
         memoryCache[cacheKey] = mergedMetadata
+        missingLogoKeys.remove(cacheKey)
+        missingLogoKeys.remove("series_${normalizeKey(series.title)}")
         deleteReplacedArtwork(cached, mergedMetadata)
         persistCache()
         return@withContext applyMetadataToSeries(series, mergedMetadata)
@@ -449,8 +452,11 @@ class StreamingMetadataRepository(
    */
   suspend fun clearSeriesMetadata(seriesId: String) {
     ensureCacheLoaded()
-    val removed = memoryCache.remove(seriesKeyFor(seriesId))
+    val key = seriesKeyFor(seriesId)
+    val removed = memoryCache.remove(key)
+    missingLogoKeys.remove(key)
     if (removed != null) {
+      missingLogoKeys.remove("series_${normalizeKey(removed.title)}")
       withContext(Dispatchers.IO) { deleteArtwork(removed) }
       persistCache()
     }
@@ -629,6 +635,7 @@ class StreamingMetadataRepository(
       if (key == baseKey || key.startsWith("$baseKey@")) {
         memoryCache[key]?.let(removedEntries::add)
         iterator.remove()
+        missingLogoKeys.remove(key)
         changed = true
       }
     }
@@ -719,6 +726,8 @@ class StreamingMetadataRepository(
           }
 
           memoryCache[cacheKey] = mergedMetadata
+          missingLogoKeys.remove(cacheKey)
+          missingLogoKeys.remove(legacyKey)
           if (legacyKey != cacheKey) {
             memoryCache.remove(legacyKey)
           }
@@ -1026,6 +1035,20 @@ class StreamingMetadataRepository(
   }
 
   /**
+   * Returns true when a title logo lookup for this title already completed in this session
+   * and found no logo, avoiding a repeat network fetch or initial backdrop flash.
+   */
+  fun isLogoKnownMissing(
+    title: String,
+    year: String? = null,
+    isTv: Boolean,
+  ): Boolean {
+    val cacheKey = if (isTv) "series_${normalizeKey(title)}" else movieKeyFor(title, year)
+    return missingLogoKeys.contains(cacheKey) ||
+      (!isTv && missingLogoKeys.contains("movie_${normalizeKey(title)}"))
+  }
+
+  /**
    * Fetches and caches the official transparent title logo (clearlogo) URL for a movie or series.
    */
   suspend fun fetchTitleLogo(
@@ -1039,14 +1062,20 @@ class StreamingMetadataRepository(
     val cached = memoryCache[cacheKey]
       ?: if (!isTv) memoryCache["movie_${normalizeKey(title)}"] else null
     cached?.logoUrl?.takeIf { it.isNotBlank() }?.let { return it }
+    if (missingLogoKeys.contains(cacheKey)) return null
 
     val logo = wyzieRepository.getTitleLogo(
       title = title,
       year = year,
       isTv = isTv,
       tmdbId = tmdbId ?: cached?.tmdbId,
-    ) ?: return null
+    )
+    if (logo == null) {
+      missingLogoKeys.add(cacheKey)
+      return null
+    }
 
+    missingLogoKeys.remove(cacheKey)
     if (cached != null) {
       memoryCache[cacheKey] = cached.copy(logoUrl = logo)
       persistCache()
