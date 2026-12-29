@@ -7,15 +7,15 @@ const t = getTranslations(DEFAULT_LOCALE);
 ---
 
 <BaseLayout title={t.meta.notFoundTitle} description={t.meta.notFoundDescription}>
-  <div class="mx-auto max-w-3xl px-5 py-24 text-center">
-    <p class="text-6xl font-extrabold text-[var(--primary)]">404</p>
-    <h1 class="mt-4 text-2xl font-extrabold">{t.notFoundPage.title}</h1>
-    <p class="mt-2 text-[var(--muted)]">{t.notFoundPage.body}</p>
-    <a
-      href={localePath(DEFAULT_LOCALE, "/")}
-      class="mt-6 inline-block rounded-full bg-[var(--primary)] px-7 py-3 text-base font-bold text-[#1A1206] hover:brightness-110"
-    >
-      {t.notFoundPage.backHome}
-    </a>
+  <div class="stage">
+    <div class="container-x max-w-3xl py-28 text-center sm:py-36">
+      <p class="font-mono text-sm font-semibold tracking-[0.3em] text-[var(--primary)]">404</p>
+      <h1 class="display mt-5">{t.notFoundPage.title}</h1>
+      <p class="lede mx-auto mt-5 max-w-md">{t.notFoundPage.body}</p>
+      <a href={localePath(DEFAULT_LOCALE, "/")} class="btn btn-primary mt-9">
+        {t.notFoundPage.backHome}
+      </a>
+    </div>
   </div>
+  <div class="film-strip" aria-hidden="true"></div>
 </BaseLayout>

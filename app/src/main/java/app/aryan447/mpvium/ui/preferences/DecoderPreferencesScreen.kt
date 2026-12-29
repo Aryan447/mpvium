@@ -54,6 +54,7 @@ import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.ui.player.Debanding
 import app.aryan447.mpvium.ui.player.Decoder
 import app.aryan447.mpvium.ui.player.MPVProfile
+import app.aryan447.mpvium.ui.player.PlaybackEngine
 import app.aryan447.mpvium.ui.preferences.VulkanUtils
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 import kotlinx.serialization.Serializable
@@ -77,6 +78,7 @@ object DecoderPreferencesScreen : Screen {
       listState = listState,
       keyToIndex = mapOf(
         "decoder.general" to 1,
+        "decoder.engine" to 1,
         "decoder.default" to 1,
         "decoder.gpu_next" to 3,
         "decoder.vulkan" to 3,
@@ -112,6 +114,28 @@ object DecoderPreferencesScreen : Screen {
                 isCard = true,
               ),
             ) {
+              val playbackEngine by preferences.playbackEngine.collectAsState()
+              ExpressiveListPreference(
+                modifier = Modifier.settingsHighlightTarget(
+                  state = highlightState,
+                  key = "decoder.engine",
+                ),
+                value = playbackEngine,
+                onValueChange = { preferences.playbackEngine.set(it) },
+                values = PlaybackEngine.entries,
+                valueToText = { AnnotatedString(context.getString(it.titleRes)) },
+                icon = { PreferenceRowIcon(icon = Icons.Outlined.Tune) },
+                title = { Text(stringResource(R.string.pref_playback_engine)) },
+                summary = {
+                  Text(
+                    stringResource(playbackEngine.summaryRes),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+              )
+
+              PreferenceDivider()
+
               val profile by preferences.profile.collectAsState()
               val currentProfile = MPVProfile.fromValue(profile)
               ExpressiveListPreference(

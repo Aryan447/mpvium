@@ -886,8 +886,11 @@ fun FileSystemBrowserScreen(path: String? = null) {
                     videoSelectionManager.toggle(video)
                   } else {
                     // If playlist mode is enabled, play all videos in current folder starting from clicked one
-                    if (playlistMode) {
-                      val allVideos = videos
+                    // Local playlist files (.m3u/.m3u8) are always opened directly as playlists.
+                    if (playlistMode && !app.aryan447.mpvium.utils.storage.FileTypeUtils.isPlaylistFileName(video.displayName)) {
+                      val allVideos = videos.filterNot {
+                        app.aryan447.mpvium.utils.storage.FileTypeUtils.isPlaylistFileName(it.displayName)
+                      }
                       val startIndex = allVideos.indexOfFirst { it.id == video.id }
                       if (startIndex >= 0) {
                         if (allVideos.size == 1) {

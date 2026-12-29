@@ -1,7 +1,7 @@
 package app.aryan447.mpvium.ui.player
 
 import app.aryan447.mpvium.preferences.MpvConfigOwnershipPolicy
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 
 /**
  * Writes player options through the mpv.conf ownership policy.
@@ -14,42 +14,42 @@ import `is`.xyz.mpv.MPVLib
  */
 object MpvConfigWriter {
   fun setOptionString(name: String, value: String) {
-    if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
-    MPVLib.setOptionString(name, value)
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
+    MpvPlayer.mpv.setOptionString(name, value)
   }
 
   fun setPropertyString(name: String, value: String) {
-    if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
-    MPVLib.setPropertyString(name, value)
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
+    MpvPlayer.mpv.setPropertyString(name, value)
   }
 
   fun setPropertyInt(name: String, value: Int) {
-    if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
-    MPVLib.setPropertyInt(name, value)
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
+    MpvPlayer.mpv.setPropertyInt(name, value)
   }
 
   fun setPropertyFloat(name: String, value: Float) {
-    if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
-    MPVLib.setPropertyFloat(name, value)
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
+    MpvPlayer.mpv.setPropertyFloat(name, value)
   }
 
   fun setPropertyDouble(name: String, value: Double) {
-    if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
-    MPVLib.setPropertyDouble(name, value)
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
+    MpvPlayer.mpv.setPropertyDouble(name, value)
   }
 
   fun setPropertyBoolean(name: String, value: Boolean) {
-    if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
-    MPVLib.setPropertyBoolean(name, value)
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
+    MpvPlayer.mpv.setPropertyBoolean(name, value)
   }
 
   fun setPropertyLong(name: String, value: Long) {
-    if (MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
-    MPVLib.setPropertyLong(name, value)
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.isOwnedByMpvConf(name)) return
+    MpvPlayer.mpv.setPropertyLong(name, value)
   }
 
   fun command(vararg args: String) {
-    if (MpvConfigOwnershipPolicy.shouldSuppress(args)) return
-    MPVLib.command(*args)
+    if (!MpvPlayer.isReady || MpvConfigOwnershipPolicy.shouldSuppress(args)) return
+    MpvPlayer.mpv.command(*args)
   }
 }

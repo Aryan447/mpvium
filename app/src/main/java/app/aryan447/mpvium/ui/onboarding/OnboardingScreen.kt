@@ -118,6 +118,10 @@ object OnboardingScreen : Screen {
 
     fun finishOnboarding() {
       haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+      val currentVersion = app.aryan447.mpvium.BuildConfig.VERSION_NAME.substringBefore('-')
+      if (preferences.lastSeenChangelogVersion.get().isBlank()) {
+        preferences.lastSeenChangelogVersion.set(currentVersion)
+      }
       preferences.onboardingCompleted.set(true)
       backstack.clear()
       backstack.add(MainScreen)

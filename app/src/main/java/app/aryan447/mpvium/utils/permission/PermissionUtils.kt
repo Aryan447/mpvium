@@ -27,6 +27,7 @@ import app.aryan447.mpvium.domain.media.model.Video
 import app.aryan447.mpvium.utils.history.RecentlyPlayedOps
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
 import app.aryan447.mpvium.utils.media.PlaybackStateOps
+import app.aryan447.mpvium.utils.media.StreamLinkOps
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.PermissionStatus
@@ -239,11 +240,24 @@ object PermissionUtils {
       videos: List<Video>,
     ): Pair<Int, Int> =
       withContext(Dispatchers.IO) {
-        if (!BuildConfig.SCOPED_STORAGE_ONLY || hasManageStoragePermission()) {
-          deleteVideosDirectly(videos)
-        } else {
-          deleteVideosScoped(context, videos)
+        // Links saved through Add to Library have no file behind them: deleting one
+        // removes the saved link instead of touching storage.
+        val (streamLinks, files) = videos.partition { StreamLinkOps.isSavedLink(it.path) }
+        val removedLinks = StreamLinkOps.removeSavedLinks(streamLinks.map { it.path })
+        streamLinks.forEach { video ->
+          RecentlyPlayedOps.onVideoDeleted(video.path)
+          PlaybackStateOps.onVideoDeleted(video.path)
         }
+        val (deleted, failed) =
+          when {
+            files.isEmpty() -> 0 to 0
+            !BuildConfig.SCOPED_STORAGE_ONLY || hasManageStoragePermission() -> deleteVideosDirectly(files)
+            else -> deleteVideosScoped(context, files)
+          }
+        if (removedLinks > 0) {
+          MediaLibraryEvents.notifyChanged()
+        }
+        Pair(deleted + removedLinks, failed + (streamLinks.size - removedLinks))
       }
 
     /**

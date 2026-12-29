@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.Forward10
 import androidx.compose.material.icons.outlined.Gesture
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Replay10
+import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.SwipeLeft
 import androidx.compose.material.icons.outlined.SwipeRight
 import androidx.compose.material.icons.outlined.Timer
@@ -40,6 +41,7 @@ import app.aryan447.mpvium.preferences.GesturePreferences
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.ui.player.SingleActionGesture
+import app.aryan447.mpvium.ui.player.TvClarifyKey
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.FooterPreference
@@ -73,6 +75,7 @@ object GesturePreferencesScreen : Screen {
         "gestures.media_previous" to 3,
         "gestures.media_play" to 3,
         "gestures.media_next" to 3,
+        "gestures.tv_clarify_key" to 5,
       ),
     )
 
@@ -242,6 +245,7 @@ object GesturePreferencesScreen : Screen {
                 SingleActionGesture.None,
                 SingleActionGesture.PlayPause,
                 SingleActionGesture.Custom,
+                SingleActionGesture.ClarifyRewind,
               ),
             valueToText = { AnnotatedString(context.getString(it.titleRes)) },
             icon = { PreferenceRowIcon(icon = Icons.Outlined.TouchApp) },
@@ -351,6 +355,7 @@ object GesturePreferencesScreen : Screen {
                 SingleActionGesture.None,
                 SingleActionGesture.PlayPause,
                 SingleActionGesture.Custom,
+                SingleActionGesture.ClarifyRewind,
               ),
             valueToText = { AnnotatedString(context.getString(it.titleRes)) },
             title = { Text(text = stringResource(R.string.pref_gesture_media_play)) },
@@ -388,6 +393,43 @@ object GesturePreferencesScreen : Screen {
               )
             },
           )
+            }
+          }
+
+          item {
+            PreferenceSectionHeader(title = stringResource(R.string.pref_gesture_clarify_section_title), count = 1)
+          }
+
+          item {
+            PreferenceCard {
+              val tvClarifyKey by preferences.tvRemoteClarifyKey.collectAsState()
+              ExpressiveListPreference(
+                modifier = Modifier.settingsHighlightTarget(
+                  state = highlightState,
+                  key = "gestures.tv_clarify_key",
+                ),
+                value = tvClarifyKey,
+                onValueChange = { preferences.tvRemoteClarifyKey.set(it) },
+                values = TvClarifyKey.entries,
+                valueToText = { AnnotatedString(context.getString(it.titleRes)) },
+                title = { Text(text = stringResource(R.string.pref_gesture_tv_clarify_title)) },
+                icon = { PreferenceRowIcon(icon = Icons.Outlined.Subtitles) },
+                summary = {
+                  Text(
+                    text = stringResource(tvClarifyKey.titleRes),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+              )
+
+              FooterPreference(
+                summary = {
+                  Text(
+                    text = stringResource(R.string.pref_gesture_tv_clarify_summary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                },
+              )
             }
           }
 

@@ -1,0 +1,28 @@
+---
+interface Props {
+  id: string;
+  title: string;
+  /** Trailing accent character, e.g. "." or "?". */
+  mark?: string;
+  subtitle?: string;
+  action?: { href: string; label: string };
+}
+
+const { id, title, mark = ".", subtitle, action } = Astro.props;
+---
+
+<div class="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+  <div class="max-w-2xl">
+    <h2 id={id} class="h-section">
+      {title}<span class="text-[var(--primary)]">{mark}</span>
+    </h2>
+    {subtitle && <p class="lede mt-3">{subtitle}</p>}
+  </div>
+  {
+    action && (
+      <a href={action.href} class="link flex-none text-sm">
+        {action.label}
+      </a>
+    )
+  }
+</div>

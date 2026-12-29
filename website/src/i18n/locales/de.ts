@@ -20,6 +20,8 @@ export const de: SiteTranslations = {
     downloadTitle: "Download — mpvium",
     downloadDescription:
       "mpvium-APKs herunterladen: Stable- und Preview-Builds für jede CPU-Architektur.",
+    supportTitle: "Unterstützen — mpvium",
+    supportDescription: "Unterstütze die Entwicklung von mpvium über Buy Me a Coffee oder mit einem Stern auf GitHub.",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "Seite nicht gefunden.",
   },
@@ -29,6 +31,7 @@ export const de: SiteTranslations = {
     screenshots: "Screenshots",
     changelog: "Änderungen",
     download: "Download",
+    support: "Unterstützen",
     openMenu: "Menü öffnen",
     closeMenu: "Menü schließen",
     languageLabel: "Sprache",
@@ -278,6 +281,17 @@ export const de: SiteTranslations = {
     subtitleSuffix: ".",
     empty: "Noch keine Einträge im Änderungsprotokoll.",
   },
+  supportPage: {
+    heading: "mpvium unterstützen",
+    body: "mpvium ist kostenlos, Open Source und werbefrei. Wenn es dir nützlich war, kannst du die Entwicklung mit einer Spende unterstützen — und wenn nicht, bedeutet ein Stern auf GitHub genauso viel.",
+    coffeeTitle: "Buy Me a Coffee",
+    coffeeDescription: "Unterstütze die laufende Entwicklung mit einem einmaligen oder monatlichen Beitrag.",
+    coffeeButton: "Buy Me a Coffee",
+    starTitle: "Stern auf GitHub",
+    starDescription: "Hilf anderen, mpvium zu entdecken, indem du dem Repository einen Stern gibst.",
+    starButton: "Stern auf GitHub",
+    note: "Jede Funktion in mpvium bleibt unter der GPL-3.0-or-later kostenlos und offen, unabhängig davon, ob du spendest.",
+  },
   notFoundPage: {
     title: "Diese Filmrolle fehlt.",
     body: "Die gesuchte Seite existiert nicht.",
@@ -286,6 +300,7 @@ export const de: SiteTranslations = {
   footer: {
     releases: "Releases",
     doctrine: "Doktrin",
+    support: "Unterstützen",
     abiNote: "Stable- und Preview-APKs sind arm64-v8a. Weitere ABIs auf der Releases-Seite.",
   },
 };

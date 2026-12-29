@@ -1,7 +1,6 @@
 package app.aryan447.mpvium.ui.utils
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -22,6 +21,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
@@ -111,13 +116,46 @@ fun rememberTvTextFieldState(
     }
   }
 
-  if (isTv && state.isEditing) {
-    BackHandler {
-      state.stopEditing()
-    }
+  BackHandler(enabled = isTv && state.isEditing) {
+    state.stopEditing()
   }
 
   return state
+}
+
+/**
+ * Detects a single primary pointer press during [PointerEventPass.Initial] without consuming the event.
+ *
+ * Replaces `detectTapGestures` when an underlying text field consumes the press event before [PointerEventPass.Main],
+ * which otherwise prevents tap callbacks from triggering editing mode and showing the IME on pointer clicks
+ * (e.g., mouse, air mouse, or touchpad).
+ *
+ * See [#297](https://github.com/Aryan447/mpvium/pull/297) for more context.
+ *
+ * @param onPress Invoked when an unconsumed primary pointer press is detected.
+ */
+private suspend fun PointerInputScope.detectAnyPress(
+  onPress: () -> Unit,
+) {
+  awaitPointerEventScope {
+    while (true) {
+      val event = awaitPointerEvent(PointerEventPass.Initial)
+      if (event.type != PointerEventType.Press) continue
+
+      val change = event.changes.singleOrNull { it.pressed } ?: continue
+
+      // Ensure the pointer actually transitioned to down in this event and wasn't already consumed
+      if (!change.changedToDown()) continue
+
+      // Only react to the left mouse button
+      if (change.type == PointerType.Mouse && !event.buttons.isPrimaryPressed) continue
+
+      onPress()
+
+      // Don't consume it here: let TextField handle the original press.
+      // Otherwise, with a hardware/air mouse, IME shows on the second click only.
+    }
+  }
 }
 
 /**
@@ -148,8 +186,10 @@ fun Modifier.tvTextFieldControl(
     }
     .onPreviewKeyEvent { state.handleKeyEvent(it) }
     .pointerInput(state) {
-      detectTapGestures {
-        state.startEditing()
+      detectAnyPress {
+        if (!state.isEditing) {
+          state.startEditing()
+        }
       }
     }
 }

@@ -20,6 +20,8 @@ export const uk: SiteTranslations = {
     downloadTitle: "Завантажити — mpvium",
     downloadDescription:
       "Завантажити APK mpvium: стабільні та preview-збірки для кожної архітектури CPU.",
+    supportTitle: "Підтримати — mpvium",
+    supportDescription: "Підтримайте розробку mpvium через Buy Me a Coffee або зірочкою на GitHub.",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "Сторінку не знайдено.",
   },
@@ -29,6 +31,7 @@ export const uk: SiteTranslations = {
     screenshots: "Скриншоти",
     changelog: "Зміни",
     download: "Завантажити",
+    support: "Підтримати",
     openMenu: "Відкрити меню",
     closeMenu: "Закрити меню",
     languageLabel: "Мова",
@@ -242,6 +245,17 @@ export const uk: SiteTranslations = {
     subtitleSuffix: ".",
     empty: "Записів у списку змін поки що немає.",
   },
+  supportPage: {
+    heading: "Підтримати mpvium",
+    body: "mpvium безкоштовний, з відкритим кодом і без реклами. Якщо він став вам у пригоді, ви можете підтримати розробку пожертвою — а якщо ні, зірочка на GitHub означає не менше.",
+    coffeeTitle: "Buy Me a Coffee",
+    coffeeDescription: "Підтримайте подальшу розробку разовим або щомісячним внеском.",
+    coffeeButton: "Buy Me a Coffee",
+    starTitle: "Зірка на GitHub",
+    starDescription: "Допоможіть іншим знайти mpvium, поставивши зірку репозиторію.",
+    starButton: "Зірка на GitHub",
+    note: "Усі функції mpvium залишаються безкоштовними та відкритими за ліцензією GPL-3.0-or-later, незалежно від пожертв.",
+  },
   notFoundPage: {
     title: "Ця котушка загубилася.",
     body: "Сторінка, яку ви шукаєте, не існує.",
@@ -250,6 +264,7 @@ export const uk: SiteTranslations = {
   footer: {
     releases: "Релізи",
     doctrine: "Доктрина",
+    support: "Підтримати",
     abiNote: "Стабільні та preview APK зібрані для arm64-v8a. Інші ABI — на сторінці релізів.",
   },
 };

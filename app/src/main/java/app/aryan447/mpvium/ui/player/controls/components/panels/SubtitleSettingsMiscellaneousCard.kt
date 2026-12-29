@@ -36,12 +36,14 @@ import app.aryan447.mpvium.ui.player.controls.CARDS_MAX_WIDTH
 import app.aryan447.mpvium.ui.player.controls.components.sheets.toFixed
 import app.aryan447.mpvium.ui.player.controls.panelCardsColors
 import app.aryan447.mpvium.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import app.aryan447.mpvium.ui.preferences.HapticSwitchPreference
 import org.koin.compose.koinInject
+import app.aryan447.mpvium.ui.player.MpvPlayer
+import `is`.xyz.mpv.propFlow
 
 @Composable
 fun SubtitlesMiscellaneousCard(modifier: Modifier = Modifier) {
@@ -64,20 +66,20 @@ fun SubtitlesMiscellaneousCard(modifier: Modifier = Modifier) {
     ProvidePreferenceLocals {
       Column {
         var overrideAssSubs by remember {
-          mutableStateOf(MPVLib.getPropertyString("sub-ass-override") == "force")
+          mutableStateOf(MpvPlayer.mpv.getPropertyString("sub-ass-override") == "force")
         }
         HapticSwitchPreference(
           overrideAssSubs,
           onValueChange = {
             overrideAssSubs = it
             preferences.overrideAssSubs.set(it)
-            MPVLib.setPropertyString("sub-ass-override", if (it) "force" else "scale")
-            MPVLib.setPropertyString("secondary-sub-ass-override", if (it) "force" else "scale")
+            MpvPlayer.mpv.setPropertyString("sub-ass-override", if (it) "force" else "scale")
+            MpvPlayer.mpv.setPropertyString("secondary-sub-ass-override", if (it) "force" else "scale")
           },
           { Text(stringResource(R.string.player_sheets_sub_override_ass)) },
         )
         var scaleByWindow by remember {
-          mutableStateOf(MPVLib.getPropertyString("sub-scale-by-window") == "yes")
+          mutableStateOf(MpvPlayer.mpv.getPropertyString("sub-scale-by-window") == "yes")
         }
         HapticSwitchPreference(
           scaleByWindow,
@@ -85,31 +87,31 @@ fun SubtitlesMiscellaneousCard(modifier: Modifier = Modifier) {
             scaleByWindow = it
             preferences.scaleByWindow.set(it)
             val value = if (it) "yes" else "no"
-            MPVLib.setPropertyString("sub-scale-by-window", value)
-            MPVLib.setPropertyString("sub-use-margins", value)
+            MpvPlayer.mpv.setPropertyString("sub-scale-by-window", value)
+            MpvPlayer.mpv.setPropertyString("sub-use-margins", value)
           },
           { Text(stringResource(R.string.player_sheets_sub_scale_by_window)) },
           summary = { Text(stringResource(R.string.player_sheets_sub_scale_by_window_summary)) },
         )
-        val subScale by MPVLib.propFloat["sub-scale"].collectAsState()
-        val subPos by MPVLib.propInt["sub-pos"].collectAsState()
+        val subScale by MpvPlayer.mpv.propFlow<Float>("sub-scale").collectAsState()
+        val subPos by MpvPlayer.mpv.propFlow<Int>("sub-pos").collectAsState()
         SliderItem(
           label = stringResource(R.string.player_sheets_sub_scale),
           value = subScale ?: preferences.subScale.get(),
           valueText = (subScale ?: preferences.subScale.get()).toFixed(2).toString(),
           onChange = {
             if (preferences.subtitleScope.get() == SubtitleScope.PER_TITLE) {
-              val mediaTitle = MPVLib.getPropertyString("media-title") ?: ""
-              val path = MPVLib.getPropertyString("path")
+              val mediaTitle = MpvPlayer.mpv.getPropertyString("media-title") ?: ""
+              val path = MpvPlayer.mpv.getPropertyString("path")
               val key = subtitleProfileRepository.resolveKey(mediaTitle, path)
-              val currentPos = MPVLib.getPropertyInt("sub-pos") ?: preferences.subPos.get()
+              val currentPos = MpvPlayer.mpv.getPropertyInt("sub-pos") ?: preferences.subPos.get()
               coroutineScope.launch(Dispatchers.IO) {
                 subtitleProfileRepository.saveProfile(key, subPos = currentPos, subScale = it)
               }
             } else {
               preferences.subScale.set(it)
             }
-            MPVLib.setPropertyFloat("sub-scale", it)
+            MpvPlayer.mpv.setPropertyFloat("sub-scale", it)
           },
           max = 5f,
           icon = {
@@ -126,18 +128,18 @@ fun SubtitlesMiscellaneousCard(modifier: Modifier = Modifier) {
           valueText = (subPos ?: preferences.subPos.get()).toString(),
           onChange = {
             if (preferences.subtitleScope.get() == SubtitleScope.PER_TITLE) {
-              val mediaTitle = MPVLib.getPropertyString("media-title") ?: ""
-              val path = MPVLib.getPropertyString("path")
+              val mediaTitle = MpvPlayer.mpv.getPropertyString("media-title") ?: ""
+              val path = MpvPlayer.mpv.getPropertyString("path")
               val key = subtitleProfileRepository.resolveKey(mediaTitle, path)
-              val currentScale = MPVLib.getPropertyFloat("sub-scale") ?: preferences.subScale.get()
+              val currentScale = MpvPlayer.mpv.getPropertyFloat("sub-scale") ?: preferences.subScale.get()
               coroutineScope.launch(Dispatchers.IO) {
                 subtitleProfileRepository.saveProfile(key, subPos = it, subScale = currentScale)
               }
             } else if (persistSubPos) {
               preferences.subPos.set(it)
             }
-            MPVLib.setPropertyInt("sub-pos", it)
-            MPVLib.setPropertyInt("secondary-sub-pos", (it - 10).coerceIn(0, 110))
+            MpvPlayer.mpv.setPropertyInt("sub-pos", it)
+            MpvPlayer.mpv.setPropertyInt("secondary-sub-pos", (it - 10).coerceIn(0, 110))
           },
           max = 150,
           icon = {
@@ -163,29 +165,29 @@ fun SubtitlesMiscellaneousCard(modifier: Modifier = Modifier) {
           TextButton(
             onClick = {
               if (preferences.subtitleScope.get() == SubtitleScope.PER_TITLE) {
-                val mediaTitle = MPVLib.getPropertyString("media-title") ?: ""
-                val path = MPVLib.getPropertyString("path")
+                val mediaTitle = MpvPlayer.mpv.getPropertyString("media-title") ?: ""
+                val path = MpvPlayer.mpv.getPropertyString("path")
                 val key = subtitleProfileRepository.resolveKey(mediaTitle, path)
                 coroutineScope.launch(Dispatchers.IO) {
                   subtitleProfileRepository.deleteProfile(key)
                 }
               }
               preferences.subPos.deleteAndGet().let {
-                MPVLib.setPropertyInt("sub-pos", it)
-                MPVLib.setPropertyInt("secondary-sub-pos", (it - 10).coerceIn(0, 110))
+                MpvPlayer.mpv.setPropertyInt("sub-pos", it)
+                MpvPlayer.mpv.setPropertyInt("secondary-sub-pos", (it - 10).coerceIn(0, 110))
               }
               preferences.subScale.deleteAndGet().let {
-                MPVLib.setPropertyFloat("sub-scale", it)
+                MpvPlayer.mpv.setPropertyFloat("sub-scale", it)
               }
               val defaultOverride = preferences.overrideAssSubs.deleteAndGet()
               overrideAssSubs = defaultOverride
-              MPVLib.setPropertyString("sub-ass-override", if (defaultOverride) "force" else "scale")
-              MPVLib.setPropertyString("secondary-sub-ass-override", if (defaultOverride) "force" else "scale")
+              MpvPlayer.mpv.setPropertyString("sub-ass-override", if (defaultOverride) "force" else "scale")
+              MpvPlayer.mpv.setPropertyString("secondary-sub-ass-override", if (defaultOverride) "force" else "scale")
               val defaultScaleByWindow = preferences.scaleByWindow.deleteAndGet()
               scaleByWindow = defaultScaleByWindow
               val scaleValue = if (defaultScaleByWindow) "yes" else "no"
-              MPVLib.setPropertyString("sub-scale-by-window", scaleValue)
-              MPVLib.setPropertyString("sub-use-margins", scaleValue)
+              MpvPlayer.mpv.setPropertyString("sub-scale-by-window", scaleValue)
+              MpvPlayer.mpv.setPropertyString("sub-use-margins", scaleValue)
             },
           ) {
             Row {

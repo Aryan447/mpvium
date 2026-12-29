@@ -2,11 +2,11 @@ package app.aryan447.mpvium.ui.browser
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Subscriptions
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -42,7 +42,7 @@ enum class MainTab(
   MOVIES("MOVIES", 2, Icons.Filled.Movie, R.string.nav_movies),
   FOLDERS("FOLDERS", 3, Icons.Filled.Folder, R.string.nav_folders),
   LIBRARY("LIBRARY", 4, Icons.Filled.VideoLibrary, R.string.nav_library),
-  PLAYLISTS("PLAYLISTS", 5, Icons.AutoMirrored.Filled.PlaylistPlay, R.string.nav_playlists),
+  PLAYLISTS("PLAYLISTS", 5, Icons.Filled.Subscriptions, R.string.nav_playlists),
   AUDIO("AUDIO", 6, Icons.Filled.Audiotrack, R.string.nav_audio),
   ;
 

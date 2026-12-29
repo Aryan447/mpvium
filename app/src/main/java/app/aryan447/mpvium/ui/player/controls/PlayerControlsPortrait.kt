@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +24,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +74,7 @@ fun TopPlayerControlsPortrait(
         ControlsButton(
           icon = Icons.AutoMirrored.Default.ArrowBack,
           onClick = onBackPress,
+          modifier = Modifier.size(48.dp),
           hideBackground = hideBackground,
         )
 
@@ -262,6 +266,13 @@ fun BottomPlayerControlsPortrait(
   viewModel: PlayerViewModel,
   activity: PlayerActivity,
 ) {
+  val isMedia3Active by viewModel.isMedia3Active.collectAsState()
+  val videoTracks by viewModel.videoTracks.collectAsState()
+  val effectiveButtons = if (isMedia3Active && videoTracks.size > 1 && PlayerButton.STREAM_QUALITY !in buttons) {
+    listOf(PlayerButton.STREAM_QUALITY) + buttons
+  } else {
+    buttons
+  }
   Row(
     modifier = Modifier
       .fillMaxWidth()
@@ -271,7 +282,7 @@ fun BottomPlayerControlsPortrait(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     ControlsGroup {
-      buttons.forEach { button ->
+      effectiveButtons.forEach { button ->
         RenderPlayerButton(
           button = button,
           chapters = chapters,

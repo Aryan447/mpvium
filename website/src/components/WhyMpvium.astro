@@ -17,98 +17,98 @@ const engineIcons = [
   '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12h4M7 15h7M14 12h3"/>',
 ];
 
-const engineBenefits = t.why.engineBenefits.map((b, i) => ({
-  ...b,
-  icon: engineIcons[i],
-}));
+const engineBenefits = t.why.engineBenefits.map((b, i) => ({ ...b, icon: engineIcons[i] }));
+
+const sides = [
+  { eyebrow: t.why.col1Eyebrow, title: t.why.col1Title, body: t.why.col1Body, bullets: t.why.col1Bullets },
+  { eyebrow: t.why.col3Eyebrow, title: t.why.col3Title, body: t.why.col3Body, bullets: t.why.col3Bullets },
+];
 ---
 
-<section class="mx-auto max-w-5xl px-5 pb-2 pt-14" aria-labelledby="why-h">
-  <h2 id="why-h" class="mb-1.5 text-[28px] font-extrabold tracking-[-0.5px]">
-    {t.why.heading}<span class="text-[var(--primary)]">?</span>
-  </h2>
-  <p class="max-w-3xl text-[var(--muted)]">
-    {t.why.introPrefix}{" "}
-    <span class="text-[var(--text)]">{t.why.introHighlight}</span>{" "}
-    {t.why.introSuffix}
-  </p>
-
-  <div class="mt-6 grid gap-3.5 lg:grid-cols-3">
-    <article class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-[18px]">
-      <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
-        {t.why.col1Eyebrow}
+<section class="section" aria-labelledby="why-h">
+  <div class="container-x">
+    <div class="max-w-3xl">
+      <h2 id="why-h" class="h-section">
+        {t.why.heading}<span class="text-[var(--primary)]">?</span>
+      </h2>
+      <p class="lede mt-4">
+        {t.why.introPrefix}{" "}
+        <span class="font-semibold text-[var(--text)]">{t.why.introHighlight}</span>{" "}
+        {t.why.introSuffix}
       </p>
-      <h3 class="mt-1 text-lg font-extrabold">{t.why.col1Title}</h3>
-      <p class="mt-1.5 text-sm text-[var(--muted)]">{t.why.col1Body}</p>
-      <ul class="mt-4 space-y-2 text-sm text-[var(--muted)]">
-        {t.why.col1Bullets.map((item) => <li>{item}</li>)}
-      </ul>
-    </article>
+    </div>
 
-    <article class="rounded-2xl border border-[var(--primary)] bg-[var(--surface2)] p-[18px]">
-      <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--primary)]">
-        {t.why.col2Eyebrow}
-      </p>
-      <h3 class="mt-1 text-lg font-extrabold text-[var(--primary)]">{t.why.col2Title}</h3>
-      <p class="mt-1.5 text-sm text-[var(--text)]">{t.why.col2Body}</p>
-      <ul class="mt-4 space-y-2 text-sm text-[var(--text)]">
+    <div class="mt-12 grid items-center gap-4 lg:grid-cols-[1fr_1.3fr_1fr]">
+      {
+        [sides[0], null, sides[1]].map((col) =>
+          col ? (
+            <article class:list={["card p-6", col === sides[1] ? "lg:order-3" : "lg:order-1"]}>
+              <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">{col.eyebrow}</p>
+              <h3 class="mt-1.5 text-lg font-extrabold">{col.title}</h3>
+              <p class="mt-2 text-sm text-[var(--muted)]">{col.body}</p>
+              <ul class="mt-5 space-y-2.5 border-t border-[var(--hairline)] pt-5 text-sm text-[var(--muted)]">
+                {col.bullets.map((item) => (
+                  <li class="flex gap-2.5">
+                    <span class="mt-[0.6em] h-1 w-1 flex-none rounded-full bg-[var(--muted)] opacity-60" aria-hidden="true" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ) : (
+            <article class="relative order-first rounded-[var(--radius-card)] border border-[color-mix(in_oklab,var(--primary)_55%,transparent)] bg-[var(--surface2)] p-7 shadow-[0_30px_80px_-30px_var(--glow)] lg:order-2 lg:py-9">
+              <div
+                class="pointer-events-none absolute inset-0 rounded-[inherit] bg-[radial-gradient(80%_60%_at_50%_0%,var(--glow-soft),transparent)]"
+                aria-hidden="true"
+              />
+              <div class="relative">
+                <p class="eyebrow">{t.why.col2Eyebrow}</p>
+                <h3 class="mt-2 text-2xl font-extrabold tracking-[-0.02em] text-[var(--primary)]">{t.why.col2Title}</h3>
+                <p class="mt-2 text-[15px] text-[var(--text)]">{t.why.col2Body}</p>
+                <ul class="mt-6 grid gap-2.5 text-[15px] text-[var(--text)]">
+                  {t.why.col2Bullets.map((item) => (
+                    <li class="flex items-start gap-3">
+                      <span
+                        class="mt-0.5 inline-flex h-5 w-5 flex-none items-center justify-center rounded-full bg-[var(--primary)] text-[var(--on-primary)]"
+                        aria-hidden="true"
+                      >
+                        <svg viewBox="0 0 24 24" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
+                      </span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ),
+        )
+      }
+    </div>
+
+    <div class="mt-24 grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+      <div class="lg:sticky lg:top-28 lg:self-start">
+        <h3 class="h-section">
+          {t.why.engineHeading}<span class="text-[var(--primary)]">.</span>
+        </h3>
+        <p class="lede mt-4">{t.why.engineBody}</p>
+        <a class="link mt-6 inline-block text-sm" href={links.mpvRocks}>{t.why.engineCompare}</a>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
         {
-          t.why.col2Bullets.map((item) => (
-            <li>
-              <span class="me-1.5 text-[var(--primary)]" aria-hidden="true">✓</span>
-              {item}
-            </li>
+          engineBenefits.map((b) => (
+            <div class="card card-hover p-6">
+              <span class="icon-tile">
+                <svg viewBox="0 0 24 24" aria-hidden="true" set:html={b.icon} />
+              </span>
+              <h4 class="mt-5 text-base font-bold">{b.title}</h4>
+              <p class="mt-1.5 text-sm text-[var(--muted)]">{b.description}</p>
+            </div>
           ))
         }
-      </ul>
-    </article>
-
-    <article class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-[18px]">
-      <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
-        {t.why.col3Eyebrow}
-      </p>
-      <h3 class="mt-1 text-lg font-extrabold">{t.why.col3Title}</h3>
-      <p class="mt-1.5 text-sm text-[var(--muted)]">{t.why.col3Body}</p>
-      <ul class="mt-4 space-y-2 text-sm text-[var(--muted)]">
-        {t.why.col3Bullets.map((item) => <li>{item}</li>)}
-      </ul>
-    </article>
-  </div>
-
-  <div class="mt-10">
-    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h3 class="text-2xl font-extrabold tracking-[-0.3px]">
-        {t.why.engineHeading}<span class="text-[var(--primary)]">.</span>
-      </h3>
-      <a
-        class="text-sm font-bold text-[var(--primary)] hover:underline"
-        href={links.mpvRocks}
-      >
-        {t.why.engineCompare}
-      </a>
-    </div>
-    <p class="mt-1 max-w-3xl text-sm text-[var(--muted)]">
-      {t.why.engineBody}
-    </p>
-
-    <div class="mt-4 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-      {
-        engineBenefits.map((b) => (
-          <div class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-[18px]">
-            <svg
-              viewBox="0 0 24 24"
-              class="h-[26px] w-[26px] fill-none stroke-[var(--tertiary)]"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-              set:html={b.icon}
-            />
-            <h4 class="mb-1 mt-2.5 text-base font-bold text-[var(--primary)]">{b.title}</h4>
-            <p class="text-sm text-[var(--muted)]">{b.description}</p>
-          </div>
-        ))
-      }
+      </div>
     </div>
   </div>
 </section>

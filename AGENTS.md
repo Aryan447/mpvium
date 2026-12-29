@@ -113,11 +113,11 @@ keystores, passwords, tokens, or other credentials to the repository.
    shapes, and string resources; verify alignment, insets (status,
    navigation, gesture areas), RTL mirroring, and light/dark themes
    before finishing any UI change.
-9. Update `UNRELEASED.md` after every feature addition, change, or fix, as
-   one short user-facing line under `Added`, `Changed`, or `Fixed`. When
-   cutting a preview or stable release, rewrite those notes into
-   `CHANGELOG.md` in the release-announcement style below and clear
-   `UNRELEASED.md` again.
+9. Record every user-facing feature, change, or fix in the commit
+   description, as one short line starting with `Added:`, `Changed:`,
+   `Fixed:`, or `Removed:`. When cutting a preview or stable release,
+   collect those lines from the git log and rewrite them into
+   `CHANGELOG.md` in the release-announcement style below.
 10. Changes have to hold up against `DOCTRINE.md`. It states the product rules
     the app is built to and is published on the website, so a change that
     contradicts it either fixes the change or amends the doctrine in the same
@@ -155,20 +155,30 @@ workflow's **Artifacts** section.
 # What's New
 
 `CHANGELOG.md` holds the notes for the version being shipped, written as a
-release announcement rather than a diff. `UNRELEASED.md` is the scratch pad
-that feeds it.
+release announcement rather than a diff. Commit descriptions feed it: there
+is no separate file for unreleased notes.
 
 ## The workflow
 
-1. While you work, add one short line per user-facing change to
-   `UNRELEASED.md` under `Added`, `Changed`, or `Fixed`. These are raw
-   material; do not polish them yet.
-2. When cutting a preview (`v*-preview*`) or stable release (`v*`), clean
+1. When you commit, end the description with one short line per user-facing
+   change, each starting with `Added:`, `Changed:`, `Fixed:`, or `Removed:`.
+   Keep each note on a single line. These are raw material; do not polish
+   them yet.
+
+   ```text
+   Fixed: Swipe seeking no longer overshoots on long videos.
+   ```
+
+2. When cutting a release, collect the notes since the last release tag:
+
+   ```bash
+   git log --reverse --format=%B <last tag>..HEAD | grep -E '^(Added|Changed|Fixed|Removed): '
+   ```
+
+3. For a preview (`v*-preview*`) or stable release (`v*`), clean
    `CHANGELOG.md` and rewrite the whole release in the style below. A clean
    file starts with `# mpvium <version>` — no leftover sections from the
    previous version.
-3. Remove the lines you consumed from `UNRELEASED.md`, leaving the empty
-   headings behind.
 4. Paste the `CHANGELOG.md` body into the GitHub release; the workflows
    append checksums.
 
@@ -224,11 +234,11 @@ changed, most interesting first.
 ## Rules that never change
 
 - User-facing only. CI, agent skills, dependencies, and invisible refactors
-  stay out of both files.
+  stay out of the notes and `CHANGELOG.md`.
 - Every claim must be true and, where possible, measurable. Never say
   "faster" without saying what got faster.
 - Keep sections in descending order of user interest; fixes go last even
   when they were most of the work.
-- Short lines in `UNRELEASED.md`, full sentences in `CHANGELOG.md`.
-- Update both files in the same change that alters user-visible behavior.
+- Short lines in commit descriptions, full sentences in `CHANGELOG.md`.
+- Put the note in the same commit that alters user-visible behavior.
 

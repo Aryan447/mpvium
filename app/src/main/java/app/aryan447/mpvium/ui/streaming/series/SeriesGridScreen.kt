@@ -92,6 +92,7 @@ import app.aryan447.mpvium.ui.preferences.FoldersPreferencesScreen
 import app.aryan447.mpvium.ui.streaming.components.LibraryFilterBar
 import app.aryan447.mpvium.ui.streaming.components.LibraryResultCount
 import app.aryan447.mpvium.ui.streaming.components.SeriesListRow
+import app.aryan447.mpvium.ui.streaming.components.ScrollToTopPill
 import app.aryan447.mpvium.ui.streaming.components.SeriesPosterCard
 import app.aryan447.mpvium.ui.streaming.components.SeriesWatchFilter
 import app.aryan447.mpvium.ui.streaming.components.SortOption
@@ -405,7 +406,7 @@ object SeriesGridScreen : Screen {
           totalSeriesCount = seriesList.size,
           libraryFiltered = libraryFiltered,
           onManageLibrarySources = { backstack.add(FoldersPreferencesScreen) },
-          onSeriesClick = { backstack.add(SeriesDetailScreen(it.id)) },
+          onSeriesClick = { backstack.add(SeriesDetailScreen(it.id, it.posterUrl)) },
           onCreateSeries = { backstack.add(CustomSeriesBuilderScreen()) },
         )
       }
@@ -528,6 +529,7 @@ private fun SeriesGridContent(
               onClick = { onSeriesClick(series) },
               cardWidth = 180.dp,
               showRating = showPosterRatings,
+              enableSharedTransition = true,
             )
           }
         }
@@ -570,6 +572,12 @@ private fun SeriesGridContent(
           }
         }
       }
+
+      ScrollToTopPill(
+        gridState = if (layoutMode == MediaLayoutMode.GRID) gridState else null,
+        listState = if (layoutMode != MediaLayoutMode.GRID) listState else null,
+        bottomPadding = navigationBarHeight + 16.dp,
+      )
     }
   }
 }

@@ -200,4 +200,24 @@ function parseChangelog(markdown: string): ChangelogEntry[] {
     .filter((e) => e.groups.length > 0);
 }
 
-export const changelog: ChangelogEntry[] = parseChangelog(changelogMarkdown);
+const RELEASE_BRANCH = "v1-7-0";
+const REMOTE_CHANGELOG_URL =
+  `https://raw.githubusercontent.com/aryan447/mpvium/${RELEASE_BRANCH}/CHANGELOG.md`;
+
+async function loadChangelogMarkdown(): Promise<string> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    const res = await fetch(REMOTE_CHANGELOG_URL, { signal: controller.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const text = await res.text();
+      if (text.trim().startsWith("#")) return text;
+    }
+  } catch {
+    // Offline or branch not pushed yet: fall back to the local workspace CHANGELOG.md.
+  }
+  return changelogMarkdown;
+}
+
+export const changelog: ChangelogEntry[] = parseChangelog(await loadChangelogMarkdown());

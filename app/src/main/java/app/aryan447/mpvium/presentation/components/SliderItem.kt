@@ -1,5 +1,7 @@
 package app.aryan447.mpvium.presentation.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +26,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.ui.theme.spacing
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SliderItem(
   label: String,
@@ -33,6 +36,7 @@ fun SliderItem(
   max: Int,
   modifier: Modifier = Modifier,
   min: Int = 0,
+  onDoubleTapReset: (() -> Unit)? = null,
   icon: @Composable () -> Unit = {},
 ) {
   val haptic = LocalHapticFeedback.current
@@ -49,7 +53,23 @@ fun SliderItem(
     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
   ) {
     icon()
-    Column(modifier = Modifier.weight(0.5f)) {
+    Column(
+      modifier = Modifier
+        .weight(0.5f)
+        .then(
+          if (onDoubleTapReset != null) {
+            Modifier.combinedClickable(
+              onClick = {},
+              onDoubleClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onDoubleTapReset()
+              },
+            )
+          } else {
+            Modifier
+          },
+        ),
+    ) {
       Text(
         text = label,
         style = MaterialTheme.typography.bodyMedium,
@@ -73,6 +93,7 @@ fun SliderItem(
   }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SliderItem(
   label: String,
@@ -83,6 +104,7 @@ fun SliderItem(
   modifier: Modifier = Modifier,
   steps: Int = 0,
   min: Float = 0f,
+  onDoubleTapReset: (() -> Unit)? = null,
   icon: @Composable () -> Unit = {},
 ) {
   val haptic = LocalHapticFeedback.current
@@ -99,7 +121,23 @@ fun SliderItem(
     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
   ) {
     icon()
-    Column(modifier = Modifier.weight(0.5f)) {
+    Column(
+      modifier = Modifier
+        .weight(0.5f)
+        .then(
+          if (onDoubleTapReset != null) {
+            Modifier.combinedClickable(
+              onClick = {},
+              onDoubleClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onDoubleTapReset()
+              },
+            )
+          } else {
+            Modifier
+          },
+        ),
+    ) {
       Text(
         text = label,
         style = MaterialTheme.typography.bodyMedium,

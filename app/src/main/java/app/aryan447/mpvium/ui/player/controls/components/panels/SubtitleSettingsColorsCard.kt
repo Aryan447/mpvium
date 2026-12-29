@@ -46,8 +46,9 @@ import app.aryan447.mpvium.presentation.components.TintedSliderItem
 import app.aryan447.mpvium.ui.player.controls.CARDS_MAX_WIDTH
 import app.aryan447.mpvium.ui.player.controls.panelCardsColors
 import app.aryan447.mpvium.ui.theme.spacing
-import `is`.xyz.mpv.MPVLib
+import `is`.xyz.mpv.MPV
 import org.koin.compose.koinInject
+import app.aryan447.mpvium.ui.player.MpvPlayer
 
 @Composable
 fun SubtitleSettingsColorsCard(modifier: Modifier = Modifier) {
@@ -119,7 +120,7 @@ fun SubtitleSettingsColorsCard(modifier: Modifier = Modifier) {
         onColorChange = {
           currentColor = it
           currentColorType.preference(preferences).set(it)
-          MPVLib.setPropertyString(currentColorType.property, it.toColorHexString())
+          MpvPlayer.mpv.setPropertyString(currentColorType.property, it.toColorHexString())
         },
       )
     }
@@ -164,21 +165,21 @@ fun resetColors(
 ) {
   when (type) {
     SubColorType.Text -> {
-      MPVLib.setPropertyString("sub-color", preferences.textColor.deleteAndGet().toColorHexString())
+      MpvPlayer.mpv.setPropertyString("sub-color", preferences.textColor.deleteAndGet().toColorHexString())
     }
 
     SubColorType.Border -> {
-      MPVLib.setPropertyString("sub-border-color", preferences.borderColor.deleteAndGet().toColorHexString())
+      MpvPlayer.mpv.setPropertyString("sub-border-color", preferences.borderColor.deleteAndGet().toColorHexString())
     }
 
     SubColorType.Background -> {
-      MPVLib.setPropertyString("sub-back-color", preferences.backgroundColor.deleteAndGet().toColorHexString())
+      MpvPlayer.mpv.setPropertyString("sub-back-color", preferences.backgroundColor.deleteAndGet().toColorHexString())
     }
   }
 }
 
 val getCurrentMPVColor: (SubColorType) -> Int = {
-  MPVLib.getPropertyString(it.property)?.uppercase()?.toColorInt() ?: 0xFFFFFFFF.toInt()
+  MpvPlayer.mpv.getPropertyString(it.property)?.uppercase()?.toColorInt() ?: 0xFFFFFFFF.toInt()
 }
 
 @Composable

@@ -264,6 +264,8 @@
   <string name="pref_player_double_tap_seek_duration">Длительность перемотки двойным касанием</string>
   <string name="pref_player_custom_skip_duration_title">Своя длительность пропуска</string>
   <string name="pref_player_custom_skip_duration_summary">Длительность перемотки вперёд при нажатии кнопки пропуска</string>
+  <string name="player_ab_clear">Очистить A и B</string>
+  <string name="player_ab_collapse">Свернуть</string>
   <string name="player_skip_intro">Пропустить заставку</string>
   <string name="player_skip_recap">Пропустить пересказ</string>
   <string name="pref_player_seeking_title">Перемотка</string>
@@ -619,7 +621,11 @@
   <string name="toast_sleep_timer_ended">Таймер сна завершён</string>
   <string name="swap_the_volume_and_brightness_slider">Поменять местами ползунки громкости и яркости</string>
   <string name="pref_player_display_reduce_player_animation">Уменьшить анимацию плеера</string>
-  <string name="pref_player_display_hide_player_control_time">Скрывать время в элементах управления плеера</string>
+  <string name="pref_behavior_title">Поведение</string>
+  <string name="pref_player_display_hide_player_control_time">Задержка скрытия элементов управления</string>
+  <string name="pref_behavior_never_hide">Не скрывать</string>
+  <string name="pref_behavior_hide_after">Скрыть через %1$.1f с</string>
+  <string name="pref_behavior_hide_after_default">По умолчанию (%1$.1f с)</string>
   <string name="show_splash_ovals_on_double_tap_to_seek">Показывать волну при перемотке двойным касанием</string>
   <string name="show_time_on_double_tap_to_seek">Показывать время перемотки</string>
   <string name="player_sheets_frame_navigation_title">Покадровая навигация</string>
@@ -665,6 +671,22 @@
   <string name="notification_playing">Воспроизводится</string>
   <!-- Media Info Activity -->
   <string name="pref_player_use_precise_seeking">Использовать точную перемотку</string>
+  <string name="pref_thumb_arc_section_title">Быстрое меню для управления одной рукой</string>
+  <string name="pref_thumb_arc_title">Быстрое меню</string>
+  <string name="pref_thumb_arc_summary">Радиальное меню под большой палец с правой или левой стороны</string>
+  <string name="pref_thumb_arc_corner_title">Расположение</string>
+  <string name="pref_thumb_arc_corner_end">Справа</string>
+  <string name="pref_thumb_arc_corner_start">Слева</string>
+  <string name="pref_thumb_arc_actions_title">Состав меню</string>
+  <string name="pref_thumb_arc_actions_summary">Выберите действия, входящие в быстрое меню (не более 5)</string>
+  <string name="pref_thumb_arc_action_speed">Скорость</string>
+  <string name="pref_thumb_arc_action_subtitles">Субтитры</string>
+  <string name="pref_thumb_arc_action_audio">Аудиодорожка</string>
+  <string name="pref_thumb_arc_action_aspect">Пропорции</string>
+  <string name="pref_thumb_arc_action_lock">Блокировка</string>
+  <string name="pref_thumb_arc_action_clarify">Переслушать</string>
+  <string name="pref_thumb_arc_action_chapters">Главы</string>
+  <string name="pref_thumb_arc_action_dark_room">Затемнение</string>
   <!-- Folders Preferences -->
   <string name="pref_folders_title">Папки</string>
   <string name="pref_folders_summary">Управление источниками библиотеки и скрытыми папками</string>

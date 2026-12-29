@@ -20,6 +20,8 @@ export const ja: SiteTranslations = {
     downloadTitle: "ダウンロード — mpvium",
     downloadDescription:
       "mpvium APK をダウンロード：あらゆる CPU アーキテクチャ向けの安定版およびプレビュー版ビルド。",
+    supportTitle: "支援 — mpvium",
+    supportDescription: "Buy Me a Coffee または GitHub のスターで mpvium の開発を支援できます。",
     notFoundTitle: "404 — mpvium",
     notFoundDescription: "ページが見つかりません。",
   },
@@ -29,6 +31,7 @@ export const ja: SiteTranslations = {
     screenshots: "スクリーンショット",
     changelog: "更新履歴",
     download: "ダウンロード",
+    support: "支援",
     openMenu: "メニューを開く",
     closeMenu: "メニューを閉じる",
     languageLabel: "言語",
@@ -242,6 +245,17 @@ export const ja: SiteTranslations = {
     subtitleSuffix: "をご覧ください。",
     empty: "更新履歴のエントリはまだありません。",
   },
+  supportPage: {
+    heading: "mpvium を支援する",
+    body: "mpvium は無料・オープンソースで、広告はありません。役に立ったと感じたら寄付で開発を支援できます。難しい場合でも、GitHub でスターを付けていただくだけで同じくらい大きな励みになります。",
+    coffeeTitle: "Buy Me a Coffee",
+    coffeeDescription: "単発または毎月の支援で、継続的な開発をサポートできます。",
+    coffeeButton: "Buy Me a Coffee",
+    starTitle: "GitHub でスターを付ける",
+    starDescription: "リポジトリにスターを付けて、より多くの人に mpvium を広めてください。",
+    starButton: "GitHub でスターを付ける",
+    note: "支援の有無にかかわらず、mpvium のすべての機能は GPL-3.0-or-later のもとで無料かつ公開され続けます。",
+  },
   notFoundPage: {
     title: "このフィルムリールは見つかりません。",
     body: "お探しのページは存在しません。",
@@ -250,6 +264,7 @@ export const ja: SiteTranslations = {
   footer: {
     releases: "リリース",
     doctrine: "ドクトリン",
+    support: "支援",
     abiNote: "安定版・プレビュー版 APK は arm64-v8a です。その他の ABI はリリースページにあります。",
   },
 };

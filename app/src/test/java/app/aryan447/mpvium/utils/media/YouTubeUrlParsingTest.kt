@@ -30,6 +30,85 @@ class YouTubeUrlParsingTest {
   }
 
   @Test
+  fun `playlistUrl canonicalizes every playlist link shape`() {
+    assertEquals(
+      "https://www.youtube.com/playlist?list=PL123abc",
+      YouTubeExtractor.playlistUrl("https://www.youtube.com/playlist?list=PL123abc"),
+    )
+    assertEquals(
+      "https://www.youtube.com/playlist?list=PL123abc",
+      YouTubeExtractor.playlistUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123abc&index=4"),
+    )
+    assertEquals(
+      "https://www.youtube.com/playlist?list=PL123abc",
+      YouTubeExtractor.playlistUrl("https://youtu.be/dQw4w9WgXcQ?list=PL123abc"),
+    )
+    assertEquals(
+      "https://www.youtube.com/playlist?list=PL123abc",
+      YouTubeExtractor.playlistUrl("https://music.youtube.com/playlist?list=PL123abc"),
+    )
+    assertNull(YouTubeExtractor.playlistUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+    assertNull(YouTubeExtractor.playlistUrl("https://example.com/playlist?list=PL123abc"))
+    assertNull(YouTubeExtractor.playlistUrl(null))
+  }
+
+  @Test
+  fun `videoUrl canonicalizes watch, short, shorts, live, and embed links`() {
+    assertEquals(
+      "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      YouTubeExtractor.videoUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123abc"),
+    )
+    assertEquals(
+      "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      YouTubeExtractor.videoUrl("https://youtu.be/dQw4w9WgXcQ?si=xyz123"),
+    )
+    assertEquals(
+      "https://www.youtube.com/watch?v=abc123",
+      YouTubeExtractor.videoUrl("https://youtube.com/shorts/abc123"),
+    )
+    assertEquals(
+      "https://www.youtube.com/watch?v=abc123",
+      YouTubeExtractor.videoUrl("https://youtube.com/live/abc123"),
+    )
+    assertEquals(
+      "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      YouTubeExtractor.videoUrl("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"),
+    )
+    assertNull(YouTubeExtractor.videoUrl("https://www.youtube.com/playlist?list=PL123abc"))
+    assertNull(YouTubeExtractor.videoUrl("https://example.com/watch?v=dQw4w9WgXcQ"))
+  }
+
+  @Test
+  fun `isPlaylistOnlyUrl distinguishes playlists from watch links with a list`() {
+    assertTrue(YouTubeExtractor.isPlaylistOnlyUrl("https://www.youtube.com/playlist?list=PL123abc"))
+    assertFalse(YouTubeExtractor.isPlaylistOnlyUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123abc"))
+    assertFalse(YouTubeExtractor.isPlaylistOnlyUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+  }
+
+  @Test
+  fun `isSameVideo matches different URL shapes for the same video`() {
+    assertTrue(
+      YouTubeExtractor.isSameVideo(
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123abc&index=4",
+        "https://youtu.be/dQw4w9WgXcQ?si=xyz123",
+      ),
+    )
+    assertTrue(
+      YouTubeExtractor.isSameVideo(
+        "https://youtube.com/shorts/abc123",
+        "https://www.youtube.com/watch?v=abc123",
+      ),
+    )
+    assertFalse(
+      YouTubeExtractor.isSameVideo(
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "https://www.youtube.com/watch?v=QDia3e12czc",
+      ),
+    )
+    assertFalse(YouTubeExtractor.isSameVideo("https://example.com/watch?v=dQw4w9WgXcQ", null))
+  }
+
+  @Test
   fun `extractUrlFromSharedText extracts bare and wrapped URLs`() {
     assertEquals(
       "https://www.youtube.com/watch?v=QDia3e12czc",

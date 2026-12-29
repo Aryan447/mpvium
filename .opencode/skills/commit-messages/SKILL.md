@@ -48,9 +48,14 @@ Impact
 - <metric>: <before> -> <after> (<±%>)
 - <metric>: <before> -> <after> (<±%>)
 
+Added|Changed|Fixed|Removed: <short user-facing note, on one line>
 ```
 
-Drop the whole `Impact` block when you have no metric. 
+Drop the whole `Impact` block when you have no metric.
+
+End with one note line per user-facing change; releases build `CHANGELOG.md` from them. Say
+what the user sees, with no file or class names. Internal-only commits (CI, agent skills,
+invisible refactors) carry no note.
 
 ## Measuring on this project
 
@@ -116,7 +121,7 @@ Pixel 8 (arm64, Android 15), debug build, 5 swipes each, median. Frame timings f
 - [ ] `git diff --check`
 - [ ] CI build green: <run link>
 - [ ] Device: arm64, gesture nav, light + dark + AMOLED
-- [ ] `CHANGELOG.md` Unreleased entry
+- [ ] `Added:`/`Changed:`/`Fixed:`/`Removed:` note in the commit description
 
 ## Risks
 Swipe mapping changed; the old fixed 3-minute behavior is gone for updating users.

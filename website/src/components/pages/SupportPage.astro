@@ -1,0 +1,70 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHeader from "../PageHeader.astro";
+import { links } from "../../data/site";
+import { DEFAULT_LOCALE, type LocaleCode } from "../../i18n/locales";
+import { getTranslations } from "../../i18n";
+
+interface Props {
+  locale?: LocaleCode;
+}
+
+const { locale = DEFAULT_LOCALE } = Astro.props;
+const t = getTranslations(locale);
+---
+
+<BaseLayout
+  active="support"
+  locale={locale}
+  subPath="/support"
+  title={t.meta.supportTitle}
+  description={t.meta.supportDescription}
+>
+  <PageHeader title={t.supportPage.heading} subtitle={t.supportPage.body} align="center" width="narrow" />
+
+  <div class="container-x max-w-4xl pb-24">
+    <div class="grid gap-4 sm:grid-cols-2">
+      {
+        [
+          {
+            title: t.supportPage.coffeeTitle,
+            body: t.supportPage.coffeeDescription,
+            button: t.supportPage.coffeeButton,
+            href: links.buyMeACoffee,
+            primary: true,
+            icon: '<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/>',
+          },
+          {
+            title: t.supportPage.starTitle,
+            body: t.supportPage.starDescription,
+            button: t.supportPage.starButton,
+            href: links.github,
+            primary: false,
+            icon: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+          },
+        ].map((c) => (
+          <div class="card card-hover flex flex-col justify-between p-7">
+            <div>
+              <span class="icon-tile">
+                <svg viewBox="0 0 24 24" aria-hidden="true" set:html={c.icon} />
+              </span>
+              <h2 class="mt-5 text-xl font-extrabold tracking-[-0.01em]">{c.title}</h2>
+              <p class="mt-2 text-[15px] text-[var(--muted)]">{c.body}</p>
+            </div>
+            <a
+              href={c.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class:list={["btn mt-8 w-full", c.primary ? "btn-primary" : "btn-ghost"]}
+            >
+              <span>{c.button}</span>
+              <span aria-hidden="true" class="rtl:-scale-x-100">↗</span>
+            </a>
+          </div>
+        ))
+      }
+    </div>
+
+    <p class="mt-10 text-center text-sm text-[var(--muted)]">{t.supportPage.note}</p>
+  </div>
+</BaseLayout>

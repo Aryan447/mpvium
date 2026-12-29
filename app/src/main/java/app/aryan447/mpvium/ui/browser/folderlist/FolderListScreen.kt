@@ -856,6 +856,8 @@ private fun ListContent(
   onFolderClick: (VideoFolder) -> Unit,
   onFolderLongClick: (VideoFolder) -> Unit,
 ) {
+  val browserPreferences = koinInject<BrowserPreferences>()
+  val compactFolders by browserPreferences.compactFolders.collectAsState()
   Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
       state = listState,
@@ -865,7 +867,7 @@ private fun ListContent(
         end = 8.dp,
         bottom = navigationBarHeight
       ),
-      verticalArrangement = Arrangement.spacedBy(6.dp),
+      verticalArrangement = Arrangement.spacedBy(if (compactFolders) 2.dp else 6.dp),
     ) {
       items(folders) { folder ->
         val isRecentlyPlayed = recentlyPlayedFilePath?.let { filePath ->

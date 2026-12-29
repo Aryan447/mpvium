@@ -95,5 +95,5 @@ CI does **not** run `lint`, instrumented tests, or a device, and it skips
 - [ ] `git diff --check` clean
 - [ ] Relevant Gradle task run, or the CI run linked with its result
 - [ ] If the build could not run locally, say so and rely on CI
-- [ ] `CHANGELOG.md` → `Unreleased` entry for user-facing changes
+- [ ] `Added:`/`Changed:`/`Fixed:`/`Removed:` note in the commit description for user-facing changes
 - [ ] Device/emulator check when the change affects playback or UI

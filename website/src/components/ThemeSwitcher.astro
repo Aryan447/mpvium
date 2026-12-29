@@ -2,35 +2,80 @@
 import { themes, defaultTheme } from "../data/themes";
 ---
 
-<div class="mb-5 flex flex-wrap gap-2.5" role="group" aria-label="Theme switcher">
+<div class="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-8" role="group" aria-label="Theme switcher">
   {
     themes.map((t) => (
       <button
         type="button"
         data-set-theme={t.id}
         aria-pressed={t.id === defaultTheme ? "true" : "false"}
-        class="rounded-full border border-[var(--border)] bg-[var(--surface)] px-[18px] py-2 text-sm font-bold text-[var(--text)] aria-pressed:bg-[var(--primary)] aria-pressed:text-[#1A1206] aria-pressed:border-[var(--primary)]"
+        class="theme-tile group flex flex-col items-center text-center focus-visible:outline-none"
       >
-        {t.name}
+        <span
+          class="theme-card relative block aspect-[9/14] w-full max-w-[104px] overflow-hidden rounded-[14px] p-[2px] transition-[border-color,transform,box-shadow] duration-200 group-hover:-translate-y-0.5"
+          style={
+            t.isGlass
+              ? `background:linear-gradient(180deg, rgba(255,255,255,0.16), rgba(0,0,0,0.45), rgba(255,255,255,0.22))`
+              : `background:${t.surface}`
+          }
+          aria-hidden="true"
+        >
+          <span
+            class="flex h-full w-full flex-col justify-between rounded-[11px] p-2.5"
+            style={`background:${t.bg}`}
+          >
+            {/* Top bar simulation */}
+            <span class="block h-3.5 w-full rounded-[4px]" style={`background:${t.surface}`} />
+
+            {/* Middle card with toggle pill + tertiary accent dot */}
+            <span
+              class="flex h-8 w-full items-center justify-between rounded-[6px] px-1.5"
+              style={`background:${t.surface}`}
+            >
+              <span class="h-3 w-6 rounded-full" style={`background:${t.primary}`} />
+              <span class="h-2.5 w-2.5 rounded-full" style={`background:${t.tertiary}`} />
+            </span>
+
+            {/* Bottom button simulation */}
+            <span class="block h-3 w-full rounded-[4px]" style={`background:${t.surface}`} />
+
+            {/* Bottom secondary accent dot */}
+            <span class="flex w-full justify-center">
+              <span class="h-2.5 w-2.5 rounded-full" style={`background:${t.secondary}`} />
+            </span>
+          </span>
+        </span>
+        <span class="theme-label mt-2 max-w-full truncate text-[13px] font-medium text-[var(--muted)] transition-colors duration-200 group-hover:text-[var(--text)]">
+          {t.name}
+        </span>
       </button>
     ))
   }
 </div>
-<div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-  {
-    themes.map((t) => (
-      <div class="overflow-hidden rounded-2xl border border-[var(--border)]">
-        <div class="h-[86px]" style={`background:${t.bg}`}></div>
-        <div class="bg-[var(--surface)] px-3.5 py-3">
-          <b class="text-[15px]">{t.name}</b>
-          <code class="mt-1 block text-xs text-[var(--muted)]">
-            primary {t.primary} · bg {t.bg}
-          </code>
-        </div>
-      </div>
-    ))
+
+<style>
+  .theme-card {
+    border: 2px solid var(--hairline);
+    box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.55);
   }
-</div>
+
+  .theme-tile:hover .theme-card {
+    border-color: var(--muted);
+  }
+
+  .theme-tile[aria-pressed="true"] .theme-card,
+  .theme-tile:focus-visible .theme-card {
+    border-color: var(--primary);
+    box-shadow:
+      0 0 0 1px var(--primary),
+      0 14px 32px -12px var(--glow);
+  }
+
+  .theme-tile[aria-pressed="true"] .theme-label {
+    color: var(--primary);
+    font-weight: 700;
+  }
+</style>
 
 <script is:inline>
   (function () {

@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.PlayArrow
+import app.aryan447.mpvium.utils.storage.FileTypeUtils
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -53,6 +55,8 @@ import app.aryan447.mpvium.preferences.BrowserPreferences
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import app.aryan447.mpvium.ui.browser.components.MotionPreviewOverlay
+import app.aryan447.mpvium.ui.browser.components.rememberMotionPreviewActive
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filter
@@ -114,7 +118,18 @@ fun VideoCard(
   // Use override parameters if provided, otherwise use preferences
   val showSizeChip = overrideShowSizeChip ?: showSizeChipPref
   val showResolutionChip = overrideShowResolutionChip ?: showResolutionChipPref
+  val motionPreviewEnabled by appearancePreferences.motionPreviewEnabled.collectAsState()
   val cardInteraction = remember { MutableInteractionSource() }
+  val thumbInteraction = remember { MutableInteractionSource() }
+  val isCardMotionActive = rememberMotionPreviewActive(
+    interactionSource = cardInteraction,
+    enabled = motionPreviewEnabled && showThumbnails,
+  )
+  val isThumbMotionActive = rememberMotionPreviewActive(
+    interactionSource = thumbInteraction,
+    enabled = motionPreviewEnabled && showThumbnails,
+  )
+  val motionPreviewActive = isCardMotionActive || isThumbMotionActive
 
   Card(
     modifier = modifier
@@ -171,10 +186,12 @@ fun VideoCard(
             }
         }
 
+        val isPlaylistFile = remember(video.displayName) { FileTypeUtils.isPlaylistFileName(video.displayName) }
+
         // Optional immediate generation (used on screens that don't run folder-wide sequential generation).
         val isSplashFinished = LocalSplashFinished.current
-        LaunchedEffect(thumbnailKey, allowThumbnailGeneration, showThumbnails, isSplashFinished) {
-          if (isSplashFinished && thumbnail == null && showThumbnails) {
+        LaunchedEffect(thumbnailKey, allowThumbnailGeneration, showThumbnails, isPlaylistFile, isSplashFinished) {
+          if (isSplashFinished && thumbnail == null && showThumbnails && !isPlaylistFile) {
             thumbnail =
               withContext(Dispatchers.IO) {
                 if (allowThumbnailGeneration) {
@@ -195,12 +212,21 @@ fun VideoCard(
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .then(if (isCinema) Modifier.cinemaFilmStrip(enabled = true) else Modifier)
             .combinedClickable(
+              interactionSource = thumbInteraction,
+              indication = null,
               onClick = onThumbClick,
               onLongClick = onLongClick,
             ),
           contentAlignment = Alignment.Center,
         ) {
-          if (showThumbnails) {
+          if (isPlaylistFile) {
+            Icon(
+              Icons.AutoMirrored.Filled.PlaylistPlay,
+              contentDescription = "Playlist",
+              modifier = Modifier.size(48.dp),
+              tint = MaterialTheme.colorScheme.primary,
+            )
+          } else if (showThumbnails) {
             thumbnail?.let {
               Image(
                 bitmap = it.asImageBitmap(),
@@ -216,6 +242,11 @@ fun VideoCard(
                 tint = MaterialTheme.colorScheme.secondary,
               )
             }
+            MotionPreviewOverlay(
+              video = video,
+              active = motionPreviewActive,
+              modifier = Modifier.matchParentSize(),
+            )
           } else {
             Icon(
               Icons.Filled.PlayArrow,
@@ -444,10 +475,12 @@ fun VideoCard(
             }
         }
 
+        val isPlaylistFile = remember(video.displayName) { FileTypeUtils.isPlaylistFileName(video.displayName) }
+
         // Optional immediate generation (used on screens that don't run folder-wide sequential generation).
         val isSplashFinished = LocalSplashFinished.current
-        LaunchedEffect(thumbnailKey, allowThumbnailGeneration, showThumbnails, isSplashFinished) {
-          if (isSplashFinished && thumbnail == null && showThumbnails) {
+        LaunchedEffect(thumbnailKey, allowThumbnailGeneration, showThumbnails, isPlaylistFile, isSplashFinished) {
+          if (isSplashFinished && thumbnail == null && showThumbnails && !isPlaylistFile) {
             thumbnail =
               withContext(Dispatchers.IO) {
                 if (allowThumbnailGeneration) {
@@ -468,12 +501,21 @@ fun VideoCard(
               .background(MaterialTheme.colorScheme.surfaceContainerHigh)
               .then(if (isCinema) Modifier.cinemaFilmStrip(enabled = true) else Modifier)
               .combinedClickable(
+                interactionSource = thumbInteraction,
+                indication = null,
                 onClick = onThumbClick,
                 onLongClick = onLongClick,
               ),
           contentAlignment = Alignment.Center,
         ) {
-          if (showThumbnails) {
+          if (isPlaylistFile) {
+            Icon(
+              Icons.AutoMirrored.Filled.PlaylistPlay,
+              contentDescription = "Playlist",
+              modifier = Modifier.size(48.dp),
+              tint = MaterialTheme.colorScheme.primary,
+            )
+          } else if (showThumbnails) {
             thumbnail?.let {
               Image(
                 bitmap = it.asImageBitmap(),
@@ -489,6 +531,11 @@ fun VideoCard(
                 tint = MaterialTheme.colorScheme.secondary,
               )
             }
+            MotionPreviewOverlay(
+              video = video,
+              active = motionPreviewActive,
+              modifier = Modifier.matchParentSize(),
+            )
           } else {
             Icon(
               Icons.Filled.PlayArrow,

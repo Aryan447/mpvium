@@ -1,0 +1,120 @@
+name: Sync Play Store screenshots
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      language:
+        description: 'Play Store listing language code'
+        required: false
+        type: string
+        default: 'en-US'
+
+jobs:
+  sync-screenshots:
+    name: Upload screenshots to Google Play
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Upload phone and TV screenshots via Google Play API
+        env:
+          PLAY_SA_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PACKAGE_NAME: app.aryan447.mpvium
+          LANGUAGE: ${{ inputs.language || 'en-US' }}
+        run: |
+          python3 -m pip install -q google-auth requests
+          python3 - <<'PY'
+          import glob
+          import json
+          import mimetypes
+          import os
+          import sys
+          import requests
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+
+          sa_raw = os.environ.get("PLAY_SA_JSON", "").strip()
+          if not sa_raw:
+              print("::error::PLAY_SERVICE_ACCOUNT_JSON secret is not set.")
+              sys.exit(1)
+
+          pkg = os.environ["PACKAGE_NAME"]
+          lang = os.environ["LANGUAGE"]
+          base = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{pkg}"
+          upload_base = f"https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/{pkg}"
+
+          creds = service_account.Credentials.from_service_account_info(
+              json.loads(sa_raw),
+              scopes=["https://www.googleapis.com/auth/androidpublisher"],
+          )
+          creds.refresh(Request())
+          auth = {"Authorization": f"Bearer {creds.token}"}
+
+          # 1. Create a new Play Store edit
+          r = requests.post(f"{base}/edits", headers=auth, json={}, timeout=30)
+          if not r.ok:
+              print(f"::error::Failed to create edit ({r.status_code}): {r.text}")
+              sys.exit(1)
+          edit_id = r.json()["id"]
+          print(f"Created Play Store edit: {edit_id}")
+
+          def sync_type(image_type: str, folder: str):
+              files = sorted(
+                  f for f in glob.glob(os.path.join(folder, "*"))
+                  if os.path.isfile(f) and f.lower().endswith((".png", ".jpg", ".jpeg"))
+              )[:8]
+              if not files:
+                  print(f"Skipping {image_type}: no files in {folder}")
+                  return
+
+              # Clear existing images of this type
+              d = requests.delete(
+                  f"{base}/edits/{edit_id}/listings/{lang}/{image_type}",
+                  headers=auth,
+                  timeout=30,
+              )
+              if not d.ok and d.status_code != 404:
+                  print(f"::error::Failed to clear {image_type} ({d.status_code}): {d.text}")
+                  sys.exit(1)
+
+              for path in files:
+                  ctype = mimetypes.guess_type(path)[0] or "image/png"
+                  with open(path, "rb") as fp:
+                      data = fp.read()
+                  u = requests.post(
+                      f"{upload_base}/edits/{edit_id}/listings/{lang}/{image_type}",
+                      headers={**auth, "Content-Type": ctype},
+                      data=data,
+                      timeout=60,
+                  )
+                  if not u.ok:
+                      print(f"::error::Failed uploading {path} to {image_type} ({u.status_code}): {u.text}")
+                      sys.exit(1)
+                  print(f"Uploaded {os.path.basename(path)} -> {image_type}")
+
+          img_root = os.path.join("fastlane", "metadata", "android", lang, "images")
+          sync_type("phoneScreenshots", os.path.join(img_root, "phoneScreenshots"))
+          sync_type("tvScreenshots", os.path.join(img_root, "tvScreenshots"))
+
+          # 2. Commit edit (send for review, falling back to draft if Play requires changesNotSentForReview)
+          c = requests.post(f"{base}/edits/{edit_id}:commit", headers=auth, timeout=30)
+          if not c.ok:
+              print(f"Standard commit returned {c.status_code}: {c.text}")
+              c2 = requests.post(
+                  f"{base}/edits/{edit_id}:commit",
+                  headers=auth,
+                  params={"changesNotSentForReview": "true"},
+                  timeout=30,
+              )
+              if not c2.ok:
+                  print(f"::error::Commit failed ({c2.status_code}): {c2.text}")
+                  sys.exit(1)
+              print("Committed edit with changesNotSentForReview=true (ready to submit in Publishing overview).")
+          else:
+              print("Committed edit and sent Play Store screenshots for review!")
+          PY

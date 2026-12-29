@@ -545,6 +545,21 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
   }
 }
 
+/**
+ * Migration from version 10 to version 11:
+ * Adds lastWatchedAt to PlaybackStateEntity for time-aware resume context rewind.
+ */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+  override fun migrate(db: SupportSQLiteDatabase) {
+    try {
+      db.execSQL("ALTER TABLE PlaybackStateEntity ADD COLUMN lastWatchedAt INTEGER NOT NULL DEFAULT 0")
+    } catch (e: Exception) {
+      android.util.Log.e("Migration_10_11", "Migration failed", e)
+      throw e
+    }
+  }
+}
+
 
 val DatabaseModule =
   module {
@@ -560,7 +575,7 @@ val DatabaseModule =
       Room
         .databaseBuilder(context, MpviumDatabase::class.java, "mpvium.db")
         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
         .fallbackToDestructiveMigration(true) // Fallback if migration fails (last resort)
         .build()
     }

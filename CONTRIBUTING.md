@@ -80,7 +80,8 @@ PR checklist:
 - [ ] Tested on: device/emulator, Android version, build variant
 - [ ] `git diff --check` clean (no whitespace errors)
 - [ ] No generated files or `app/build/` outputs committed
-- [ ] CHANGELOG `Unreleased` entry added for user-facing changes
+- [ ] `Added:`/`Changed:`/`Fixed:`/`Removed:` note in the commit description
+      for user-facing changes
 - [ ] GPL compliance preserved (see below)
 
 CI builds `assembleStandardRelease` on pull requests and uploads APK

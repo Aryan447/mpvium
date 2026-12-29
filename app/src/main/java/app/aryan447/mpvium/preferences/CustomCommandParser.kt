@@ -2,7 +2,7 @@ package app.aryan447.mpvium.preferences
 
 /**
  * Utility for parsing generic mpv commands, chained commands, and mpvium Lua snippets
- * into argument lists suitable for [is.xyz.mpv.MPVLib.command].
+ * into argument lists suitable for [is.xyz.mpv.MPV.command].
  */
 object CustomCommandParser {
 

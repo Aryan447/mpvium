@@ -2,6 +2,8 @@ package app.aryan447.mpvium.repository.wyzie
 
 import android.util.Log
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.util.zip.ZipInputStream
 
 /**
@@ -14,6 +16,12 @@ import java.util.zip.ZipInputStream
  */
 internal object SubtitleArchive {
   private const val TAG = "SubtitleArchive"
+
+  /** No single subtitle entry is allowed to expand past this. */
+  private const val MAX_ENTRY_BYTES = 4 * 1024 * 1024
+
+  /** And the whole archive may not expand past this, so a compression bomb fails. */
+  private const val MAX_TOTAL_BYTES = 16 * 1024 * 1024
 
   /** Extensions the player can load, in order of preference. */
   private val PREFERRED_EXTENSIONS = listOf(
@@ -39,16 +47,22 @@ internal object SubtitleArchive {
     if (!isZip(bytes)) return bytes to (fallbackExtension ?: "srt")
     return try {
       val entries = mutableListOf<Pair<String, ByteArray>>()
+      var totalBytes = 0
       ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
         var entry = zip.nextEntry
         var guard = 0
-        while (entry != null && guard < 200) {
+        while (entry != null && guard < 200 && totalBytes < MAX_TOTAL_BYTES) {
           guard++
           try {
             if (!entry.isDirectory) {
-              val data = zip.readBytes()
-              if (data.isNotEmpty()) entries.add(entry.name to data)
+              val data = readEntry(zip, MAX_ENTRY_BYTES)
+              if (data != null && data.isNotEmpty()) {
+                totalBytes += data.size
+                entries.add(entry.name to data)
+              }
             }
+          } catch (e: EntryTooLargeException) {
+            throw e
           } catch (e: Exception) {
             Log.w(TAG, "Skipping unreadable zip entry ${entry.name}: ${e.message}")
           }
@@ -61,9 +75,30 @@ internal object SubtitleArchive {
         .takeIf { it.isNotEmpty() } ?: fallbackExtension ?: "srt"
       best.second to extension
     } catch (e: Exception) {
-      Log.w(TAG, "Failed to unpack subtitle archive, keeping raw payload: ${e.message}")
-      bytes to (fallbackExtension ?: "srt")
+      Log.w(TAG, "Failed to unpack subtitle archive: ${e.message}")
+      // Never hand a ZIP back as if it were a subtitle file.
+      throw IOException("Could not unpack subtitle archive", e)
     }
+  }
+
+  /** Thrown when an entry expands past the per-entry cap. */
+  private class EntryTooLargeException(message: String) : Exception(message)
+
+  /** Reads the current entry, giving up once it expands past [limit]. */
+  private fun readEntry(zip: ZipInputStream, limit: Int): ByteArray? {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(16 * 1024)
+    var total = 0
+    while (true) {
+      val read = zip.read(buffer)
+      if (read < 0) break
+      total += read
+      if (total > limit) {
+        throw EntryTooLargeException("Zip entry larger than ${limit / 1024} KB")
+      }
+      out.write(buffer, 0, read)
+    }
+    return out.toByteArray()
   }
 
   private fun pickBest(

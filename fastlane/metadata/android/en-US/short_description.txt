@@ -1,1 +1,1 @@
-A powerful media player built on mpv with an improved user interface
+Sane defaults, pro-level control. Modern Android video player powered by mpv.

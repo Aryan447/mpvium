@@ -3,27 +3,47 @@ import type { Feature } from "../data/features";
 
 interface Props {
   features: Feature[];
+  /** How many leading features get a large tile. */
+  featured?: number;
 }
 
-const { features } = Astro.props;
+const { features, featured = 4 } = Astro.props;
 ---
 
-<div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
   {
-    features.map((f) => (
-      <div class="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-[18px]">
-        <svg
-          viewBox="0 0 24 24"
-          class="h-[26px] w-[26px] fill-none stroke-[var(--tertiary)]"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-          set:html={f.icon}
-        />
-        <h3 class="mb-1 mt-2.5 text-base font-bold text-[var(--primary)]">{f.title}</h3>
-        <p class="text-sm text-[var(--muted)]">{f.description}</p>
-      </div>
-    ))
+    features.map((f, i) =>
+      i < featured ? (
+        <div class="card card-hover relative overflow-hidden p-7 lg:col-span-2">
+          <div
+            class="pointer-events-none absolute -end-16 -top-16 h-48 w-48 rounded-full bg-[var(--glow-soft)] blur-2xl"
+            aria-hidden="true"
+          />
+          <div class="relative flex flex-col gap-5 sm:flex-row sm:items-start">
+            <span class="icon-tile h-12 w-12">
+              <svg viewBox="0 0 24 24" aria-hidden="true" set:html={f.icon} />
+            </span>
+            <div>
+              <h3 class="text-lg font-extrabold tracking-[-0.01em]">{f.title}</h3>
+              <p class="mt-1.5 text-[15px] text-[var(--muted)]">{f.description}</p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div class="card card-hover p-5">
+          <svg
+            viewBox="0 0 24 24"
+            class="h-6 w-6 fill-none stroke-[var(--primary)]"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            set:html={f.icon}
+          />
+          <h3 class="mt-4 text-[15px] font-bold">{f.title}</h3>
+          <p class="mt-1 text-sm text-[var(--muted)]">{f.description}</p>
+        </div>
+      ),
+    )
   }
 </div>

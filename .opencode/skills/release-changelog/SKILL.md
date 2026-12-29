@@ -6,23 +6,20 @@ description: Prepare an mpvium release or preview — CHANGELOG entries, version
 # Release & changelog
 
 `CHANGELOG.md` is the release announcement for the version being shipped.
-`UNRELEASED.md` is the raw scratch pad that feeds it. The full style guide
+Notes in commit descriptions feed it. The full style guide
 lives in `AGENTS.md` → "What's New".
 
 ## While you work
 
-```markdown
-## Unreleased
+End the commit description with the notes:
 
-### Added
-
-### Changed
-
-### Fixed
+```text
+Added: Sleep timer in the player's More sheet.
+Fixed: Subtitles no longer disappear after rotating the screen.
 ```
 
-- One short line per user-visible change under the group that fits (add `Removed` when
-  something is gone). Drop empty groups.
+- One short line per user-visible change, starting with `Added:`, `Changed:`, `Fixed:`, or
+  `Removed:`. Never wrap a note, or the release command below misses the rest of it.
 - In the user's words: what they now see or can do. No file names, class names,
   "refactored", or commit hashes.
 - Internal-only work (CI, agent skills, invisible refactors) does not belong here.
@@ -30,11 +27,17 @@ lives in `AGENTS.md` → "What's New".
 
 ## Cutting a version
 
-1. Clean `CHANGELOG.md` and rewrite the whole release as an announcement: `# mpvium 1.4.0`,
+1. Collect the notes since the last release tag:
+
+   ```bash
+   git log --reverse --format=%B <last tag>..HEAD | grep -E '^(Added|Changed|Fixed|Removed): '
+   ```
+
+   Skim `git log --oneline <last tag>..HEAD` too, for user-facing commits that carry no note.
+2. Clean `CHANGELOG.md` and rewrite the whole release as an announcement: `# mpvium 1.4.0`,
    one intro paragraph on what the release is about, one `##` section per headline feature in
    prose (each naming its path and its default), then `## More features`, `## New defaults`,
    and `## Fixes` as one-line bullets. No leftover sections from the previous version.
-2. Clear the consumed lines from `UNRELEASED.md`, leaving the empty headings.
 3. Bump `versionCode` and `versionName` together in `app/build.gradle.kts` `defaultConfig`.
 4. Tag `v1.4.0` only after CI on `main` is green. Preview tags are `v1.4.0-preview1` (or
    `v1.4.0.preview1`); the workflows match `v*`, and `release.yml` skips any tag containing
@@ -79,7 +82,7 @@ Only `en-US` exists. Do not add locales without complete translations.
 
 ## Checklist
 
-- [ ] `UNRELEASED.md` line added while working, in the right group and voice
+- [ ] Notes collected from commit descriptions since the last release tag
 - [ ] `CHANGELOG.md` rewritten in announcement style, older sections cleared
 - [ ] Version bumped in `app/build.gradle.kts` (stable releases)
 - [ ] Fastlane changelog for the new `versionCode`

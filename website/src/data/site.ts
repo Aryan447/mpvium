@@ -5,12 +5,16 @@ export const links = {
   releases: `https://github.com/${REPO}/releases`,
   latestRelease: `https://github.com/${REPO}/releases/latest`,
   issues: `https://github.com/${REPO}/issues`,
-  changelog: `https://github.com/${REPO}/blob/main/CHANGELOG.md`,
+  changelog: `https://github.com/${REPO}/blob/v1-7-0/CHANGELOG.md`,
   doctrineFile: `https://github.com/${REPO}/blob/main/DOCTRINE.md`,
   mpvRocks: "https://mpv.rocks/#image-comparison",
   discord: "https://discord.gg/g72fmqU7Sw",
   telegram: "https://t.me/mpvium",
   reddit: "https://www.reddit.com/r/mpvium/",
+  buyMeACoffee: "https://buymeacoffee.com/aryan4477",
+  testerGroup: "https://groups.google.com/g/mpvium-testers",
+  playTestingOptIn: "https://play.google.com/apps/testing/app.aryan447.mpvium",
+  playStore: "https://play.google.com/store/apps/details?id=app.aryan447.mpvium",
   screenshotsDir: `https://github.com/${REPO}/tree/main/docs/screenshots`,
 };
 

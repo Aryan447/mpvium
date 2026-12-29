@@ -1,0 +1,30 @@
+---
+interface Props {
+  title: string;
+  subtitle?: string;
+  align?: "start" | "center";
+  width?: "narrow" | "wide";
+}
+
+const { title, subtitle, align = "start", width = "wide" } = Astro.props;
+---
+
+<div class="stage">
+  <div
+    class:list={[
+      "container-x pb-10 pt-16 sm:pt-20",
+      width === "narrow" && "max-w-3xl",
+      align === "center" && "text-center",
+    ]}
+  >
+    <h1 class="text-[clamp(2.5rem,6vw,4rem)] font-extrabold leading-[1.05] tracking-[-0.035em]">
+      {title}<span class="text-[var(--primary)]">.</span>
+    </h1>
+    {
+      subtitle && (
+        <p class:list={["lede mt-4 max-w-2xl", align === "center" && "mx-auto"]}>{subtitle}</p>
+      )
+    }
+    <slot />
+  </div>
+</div>

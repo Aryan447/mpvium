@@ -1,14 +1,11 @@
 package app.aryan447.mpvium.ui.theme
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
@@ -17,7 +14,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.util.lerp
 import kotlin.math.min
 
 /**
@@ -34,10 +30,7 @@ private const val GLOW_ALPHA_AMOLED = 0.40f
 private const val GLOW_WIDTH_FRACTION = 1.05f
 private const val GLOW_HEIGHT_FRACTION = 0.48f
 private const val GLOW_CENTER_Y_FRACTION = -0.06f
-private const val GLOW_ENTER_MS = 900
-// Splash gate holds an opaque cover for ~1200ms; without this the bloom
-// would play out unseen underneath it.
-private const val GLOW_ENTER_DELAY_MS = 900
+private const val GLOW_COLOR_TRANSITION_MS = 900
 
 /**
  * Top-center spotlight. Non-interactive decorative layer: no ripple, no semantics.
@@ -60,31 +53,20 @@ fun Modifier.themeGlow(): Modifier = composed {
   val targetAccent = MaterialTheme.colorScheme.tertiary
   val tint by animateColorAsState(
     targetValue = targetTint,
-    animationSpec = tween(durationMillis = GLOW_ENTER_MS, easing = FastOutSlowInEasing),
+    animationSpec = tween(durationMillis = GLOW_COLOR_TRANSITION_MS, easing = FastOutSlowInEasing),
     label = "themeGlowTint",
   )
   val accent by animateColorAsState(
     targetValue = targetAccent,
-    animationSpec = tween(durationMillis = GLOW_ENTER_MS, easing = FastOutSlowInEasing),
+    animationSpec = tween(durationMillis = GLOW_COLOR_TRANSITION_MS, easing = FastOutSlowInEasing),
     label = "themeGlowAccent",
   )
-  val enter = remember { Animatable(0f) }
-  LaunchedEffect(Unit) {
-    enter.animateTo(
-      targetValue = 1f,
-      animationSpec = tween(
-        durationMillis = GLOW_ENTER_MS,
-        delayMillis = GLOW_ENTER_DELAY_MS,
-        easing = FastOutSlowInEasing,
-      ),
-    )
-  }
   drawBehind {
     drawRect(background)
     glow(
       tint = tint,
       accent = accent,
-      alpha = enter.value * when {
+      alpha = when {
         isAmoled -> GLOW_ALPHA_AMOLED
         isDark -> GLOW_ALPHA_DARK
         else -> GLOW_ALPHA_LIGHT
@@ -92,7 +74,7 @@ fun Modifier.themeGlow(): Modifier = composed {
       radius = min(
         size.width * GLOW_WIDTH_FRACTION,
         size.height * GLOW_HEIGHT_FRACTION,
-      ) * lerp(0.72f, 1f, enter.value),
+      ),
       center = Offset(size.width / 2f, size.height * GLOW_CENTER_Y_FRACTION),
     )
   }

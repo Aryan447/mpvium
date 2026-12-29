@@ -1,149 +1,178 @@
 <div align="center">
 
-<img src="docs/icon.png" width="128" alt="mpvium logo" />
+<br />
 
-<!-- ![mpvium](fastlane/metadata/android/en-US/images/featureGraphic.png) -->
+<img src="docs/icon.png" width="96" alt="mpvium" />
 
-# mpvium
+<h1>mpvium</h1>
 
-**Sane defaults, pro-level control.**
+<p>
+  <strong>Sane defaults, pro-level control.</strong><br />
+  Free &amp; open-source Android and Android TV video player powered by <a href="https://mpv.io/">libmpv</a> and Media3.
+</p>
 
-An Android video player powered by [mpv](https://mpv.io/) and
-[libmpv](https://github.com/mpv-player/mpv).
+<p>
+  <a href="https://play.google.com/store/apps/details?id=app.aryan447.mpvium"><img src="docs/badges/google-play.svg" height="54" alt="Get it on Google Play — Recommended" /></a>&nbsp;&nbsp;<a href="https://github.com/aryan447/mpvium/releases/latest"><img src="docs/badges/github-releases.svg" height="54" alt="Get it via GitHub Releases — Pro" /></a>
+</p>
 
-[![Latest release](https://img.shields.io/github/v/release/aryan447/mpvium?logo=github)](https://github.com/aryan447/mpvium/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/aryan447/mpvium/total?logo=github)](https://github.com/aryan447/mpvium/releases)
-[![Discord](https://img.shields.io/badge/discord-join-blue.svg?logo=discord)](https://discord.gg/g72fmqU7Sw)
-[![Telegram](https://img.shields.io/badge/telegram-join-blue.svg?logo=telegram)](https://t.me/mpvium)
-[![Reddit](https://img.shields.io/badge/reddit-join-blue.svg?logo=reddit)](https://www.reddit.com/r/mpvium/)
-[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
+<p>
+  <sub>
+    <a href="https://mpvium.pages.dev/">Website</a> &nbsp;·&nbsp;
+    <a href="https://mpvium.pages.dev/changelog/">What's New</a> &nbsp;·&nbsp;
+    <a href="DOCTRINE.md">Doctrine</a> &nbsp;·&nbsp;
+    <a href="https://discord.gg/g72fmqU7Sw">Discord</a> &nbsp;·&nbsp;
+    <a href="https://t.me/mpvium">Telegram</a> &nbsp;·&nbsp;
+    <a href="https://www.reddit.com/r/mpvium/">Reddit</a> &nbsp;·&nbsp;
+    <a href="https://mpvium.pages.dev/support">Support</a>
+  </sub>
+</p>
+
+<p>
+  <a href="https://github.com/aryan447/mpvium/releases/latest"><img src="https://img.shields.io/github/v/release/aryan447/mpvium?style=flat&label=version&labelColor=14121A&color=1C1924" alt="Latest release" /></a>&nbsp;<a href="https://github.com/aryan447/mpvium/releases"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Aryan447/mpvium/main/docs/badges/downloads.json&style=flat" alt="Total downloads" /></a>&nbsp;<a href="LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-1C1924?style=flat" alt="License: GPL-3.0-or-later" /></a>
+</p>
+
+<br />
+
+<img src="docs/screenshots/mpvium-player.jpg" width="100%" alt="mpvium Modern player HUD" />
 
 </div>
 
-## About
+<br />
 
-mpvium is a free and open-source Android frontend for mpv. It combines
-mpv’s flexible playback engine with a modern Material 3 interface, convenient
-media browsing, and support for local and network media.
+## Why mpvium
 
-Philosophy: sane defaults, pro-level control — opinionated for everyday
-watching, fully customizable for pros. The rules behind those defaults are
-written down in [DOCTRINE.md](DOCTRINE.md).
+Most mpv frontends stop at the engine. Most video players stop at the library. **mpvium is the overlap** — pairing `libmpv` and native Android `Media3` with a cinema-grade Shows & Movies library and controls built for both touch and TV remotes.
 
-The project is actively developed. Preview builds may contain unfinished
-features or bugs.
+No ads. No account. No analytics. Every default follows the [mpvium doctrine](DOCTRINE.md).
 
-## Screenshots
+<br />
+
+## Highlights
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Cinema Playback</h3>
+      <ul>
+        <li><b>libmpv + Android Media3</b> side by side — switch engines on the fly, with hardware <b>Dolby Vision</b> and HLS/DASH quality selection.</li>
+        <li><b>Dynamic Crop</b> trims black bars automatically without external Lua scripts.</li>
+        <li>HDR tone mapping, debanding, picture-in-picture, and background playback.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Smart Library</h3>
+      <ul>
+        <li>Edge-to-edge hero carousel, rebuilt Movie &amp; Series Detail pages, and automatic official <b>title logos</b>.</li>
+        <li><b>Spoiler-Free Show Mode</b> blurs unwatched thumbnails, hides synopses, and masks titles.</li>
+        <li>Local files, folder/tree views, <code>.m3u</code> playlists, direct URLs, SMB, FTP, and WebDAV.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Touch &amp; Remote UX</h3>
+      <ul>
+        <li>Translucent <b>Side-Peek Drawer</b> for chapters and Up-Next without pausing or blocking video.</li>
+        <li><b>Seek Undo</b>, fine-scrubbing (0.5× / 0.25×), <b>One-Handed Thumb Arc</b>, and <b>Dark-Room Comfort</b>.</li>
+        <li>Swipeable <b>Skip Intro</b>, <b>Skip Recap</b>, and <b>Next episode</b> chips, plus full Android TV D-Pad navigation.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Pro Control</h3>
+      <ul>
+        <li>Custom <code>mpv.conf</code>, <code>input.conf</code>, and Lua scripts right inside the app.</li>
+        <li>16 themes (including <b>Aura</b>, <b>Cinema</b>, <b>Glass</b>, and AMOLED Black) + custom theme studio.</li>
+        <li>Built-in <b>MediaInfo</b> inspector, per-series track memory, and keyless online subtitle search.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+<br />
+
+## Gallery
 
 <p align="center">
-  <img src="docs/screenshots/mpvium-dark-default-home.jpg" width="220" alt="Home library" />
-  <img src="docs/screenshots/mpvium-dark-default-titles.jpg" width="220" alt="Titles grid" />
-  <img src="docs/screenshots/mpvium-movie-showcase.jpg" width="220" alt="Movie details" />
+  <img src="docs/screenshots/mpvium-dark-default-home.jpg" width="32%" alt="Home screen with featured hero carousel" />
+  <img src="docs/screenshots/mpvium-movie-showcase.jpg" width="32%" alt="Movie detail screen with MediaInfo" />
+  <img src="docs/screenshots/mpvium-series-detail.png" width="32%" alt="Series detail screen with season picker" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/mpvium-player.jpg" width="380" alt="Player" />
-  <img src="docs/screenshots/mpvium-player-skip-intro.jpg" width="380" alt="Player with skip intro" />
+  <img src="docs/screenshots/mpvium-player-skip-intro.jpg" width="49%" alt="Player with Next episode countdown" />
+  <img src="docs/screenshots/mpvium-player-side-peek.png" width="49%" alt="Side-Peek Drawer listing chapters" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/mpvium-tv-home.png" width="380" alt="Android TV Home" />
-  <img src="docs/screenshots/mpvium-tv-titles.png" width="380" alt="Android TV Library" />
+  <img src="docs/screenshots/mpvium-tv-home.png" width="49%" alt="Android TV Home screen" />
+  <img src="docs/screenshots/mpvium-tv-chapters.png" width="49%" alt="Android TV Jump to Chapter strip" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/mpvium-tv-movie-showcase.png" width="380" alt="Android TV Movie Details" />
-  <img src="docs/screenshots/mpvium-tv-player.png" width="380" alt="Android TV Player" />
+  <sub>
+    <a href="https://mpvium.pages.dev/screenshots/">Browse all screenshots →</a> &nbsp;·&nbsp; Sample media courtesy of the Blender Foundation (CC BY)
+  </sub>
 </p>
 
-<p align="center">
-  <a href="docs/screenshots/">More screenshots</a> · Play Store set in <code>fastlane/metadata/android/en-US/images/phoneScreenshots/</code> (and <code>tvScreenshots/</code>)
-</p>
+<br />
 
-## Features
+## Choose Your Build
 
-- Hardware-accelerated, high-quality video playback through libmpv
-- Full Android TV and Google TV support with Leanback launcher banner, 10-foot D-Pad remote navigation, and landscape-optimized playback controls
-- Material 3 interface with light and dark themes
-- Picture-in-picture and background playback
-- Gesture controls, zoom, and screen orientation controls
-- One-tap intro and recap skipping with a countdown chip and offline cache
-- Chapters, playlists, playback history, and resume support
-- External subtitles and audio tracks
-- Local media browsing with folder and tree views
-- Network playback through SMB, FTP, and WebDAV
-- Custom mpv configuration, scripts, and advanced playback options
-- Media information and metadata caching
-- No advertisements and no unnecessary permissions
+Requires **Android 8.0** or newer.
 
-## Download
+| | [Google Play](https://play.google.com/store/apps/details?id=app.aryan447.mpvium) | [GitHub Releases](https://github.com/aryan447/mpvium/releases/latest) |
+| --- | --- | --- |
+| **Best for** | Most optimized everyday experience | Pros & power users |
+| **Delivery** | Per-device optimized via Play | Direct APK (`arm64-v8a`, `universal`, etc.) |
+| **Updates** | Automatic via Google Play | Built-in GitHub updater |
+| **Storage** | Scoped media access | Full storage access |
+| **YouTube** | Not included | Built-in extraction & playlists |
 
-Download the latest APK from the
-[GitHub Releases](https://github.com/aryan447/mpvium/releases) page.
+<details>
+<summary><b>APK architecture guide</b></summary>
 
-The repository may provide several APKs for different CPU architectures:
+<br />
 
-| APK | Devices |
+Most modern phones, tablets, and TVs use **`arm64-v8a`**. Pick **`universal`** if unsure.
+
+| APK | Target devices |
 | --- | --- |
-| `universal` | Most devices, Android TV, and Google TV; larger download |
-| `arm64-v8a` | Modern 64-bit ARM devices (phones, tablets, Android TV) |
-| `armeabi-v7a` | Older 32-bit ARM devices (older phones and TV sticks) |
-| `x86` | 32-bit Intel/AMD devices |
-| `x86_64` | 64-bit Intel/AMD devices |
+| `arm64-v8a` | Modern 64-bit ARM phones, tablets, and Android TV |
+| `armeabi-v7a` | Older 32-bit ARM phones and TV sticks |
+| `x86_64` | 64-bit Intel / AMD devices |
+| `x86` | 32-bit Intel / AMD devices |
+| `universal` | All architectures above (larger download) |
+| `github-universal` | Coexist build (`app.aryan447.mpvium.github`) that installs beside Google Play |
 
-Preview builds are intended for testing and may be available through the
-project’s [preview releases](https://github.com/aryan447/mpvium/releases).
+</details>
 
-## Build from source
+<details>
+<summary><b>Build from source</b></summary>
 
-### Requirements
+<br />
 
-- JDK 17
-- Android SDK with compile SDK 36
-- Git
-
-The project uses Kotlin, Jetpack Compose, Material 3, Room, Koin, and native
-components for media playback. Dependencies are resolved by Gradle and some
-are hosted on JitPack.
-
-Builds are normally performed by GitHub Actions. If you build locally, the
-Gradle wrapper may download the required Gradle distribution and dependencies.
+Requires **Git**, **JDK 17**, and **Android SDK (compileSdk 36)**.
 
 ```bash
+git clone https://github.com/aryan447/mpvium.git
+cd mpvium
 bash ./gradlew assembleStandardDebug
 ```
 
-Useful build variants include:
+APKs are output to `app/build/outputs/apk/`. Flavors: `standard` (GitHub), `github` (coexist), and `playstore` (scoped storage), each with `Debug`, `Preview`, and `Release` variants.
 
-```bash
-bash ./gradlew assembleStandardRelease
-bash ./gradlew assembleStandardPreview
-```
+</details>
 
-The generated APKs are written to `app/build/outputs/apk/`.
+<br />
 
-## Flavors
+## Contributing & Support
 
-- `standard` — full-featured build with update support
+- Found a bug or have an idea? Open a [bug report](https://github.com/aryan447/mpvium/issues/new?template=bug_report.md) or [feature request](https://github.com/aryan447/mpvium/issues/new?template=feature_request.md).
+- Want to contribute? Read [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md).
+- Like mpvium? Star the repo, [support development](https://mpvium.pages.dev/support), or [buy me a coffee](https://buymeacoffee.com/aryan4477).
 
-## Contributing
+---
 
-Bug reports, feature requests, and pull requests are welcome. Please read
-[CONTRIBUTING.md](CONTRIBUTING.md), our [Code of Conduct](CODE_OF_CONDUCT.md),
-and [SECURITY.md](SECURITY.md) first. Join our [Discord server](https://discord.gg/g72fmqU7Sw),
-[Telegram community](https://t.me/mpvium), or [subreddit](https://www.reddit.com/r/mpvium/)
-for tester discussion, preview builds, and help.
-
-- [Contributing guide](CONTRIBUTING.md)
-- [Report a bug](https://github.com/aryan447/mpvium/issues/new?template=bug_report.md)
-- [Request a feature](https://github.com/aryan447/mpvium/issues/new?template=feature_request.md)
-- [Browse the source code](https://github.com/aryan447/mpvium)
-- [Changelog](CHANGELOG.md)
-
-Good first contributions: tablet / large-screen polish, performance +
-battery measurements, player UX fixes, SMB / FTP / WebDAV fixes, docs.
-
-## License
-
-mpvium as a whole is distributed under the [GNU General Public License v3.0 or later](LICENSE).
-It links GPL components (mpv, mpv-android, FFmpeg); see [NOTICE](NOTICE) for full attribution.
+<div align="center">
+  <sub>Licensed under <a href="LICENSE">GPL-3.0-or-later</a> · Built on mpv, mpv-android, and FFmpeg (<a href="NOTICE">NOTICE</a>)</sub>
+</div>

@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -32,6 +31,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.preferences.AppearancePreferences
+import app.aryan447.mpvium.ui.components.IconTooltipBox
 import app.aryan447.mpvium.preferences.PlayerLayout
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.ui.player.controls.ModernChrome
@@ -56,7 +56,7 @@ fun ControlsButton(
   icon: ImageVector,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
-  onLongClick: () -> Unit = {},
+  onLongClick: (() -> Unit)? = null,
   title: String? = null,
   color: Color? = null,
   active: Boolean = false,
@@ -83,6 +83,10 @@ fun ControlsButton(
         effectiveHideBackground -> colors.onVideoIconContent
         else -> colors.controlIconContent
       }
+  IconTooltipBox(
+    tooltipText = title,
+    enabled = onLongClick == null,
+  ) {
   Surface(
     modifier =
       modifier
@@ -131,7 +135,6 @@ fun ControlsButton(
   ) {
     Box(
       contentAlignment = Alignment.Center,
-      modifier = Modifier.fillMaxSize(),
     ) {
       Icon(
         imageVector = icon,
@@ -152,6 +155,7 @@ fun ControlsButton(
         )
       }
     }
+  }
   }
 }
 

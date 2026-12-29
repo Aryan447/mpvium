@@ -12,6 +12,7 @@ import app.aryan447.mpvium.domain.media.model.VideoFolder
 import app.aryan447.mpvium.domain.streaming.ContinueWatchingDismissals
 import app.aryan447.mpvium.domain.streaming.LibraryIndexRepository
 import app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository
+import app.aryan447.mpvium.preferences.PlayerPreferences
 import app.aryan447.mpvium.repository.intro.IntroSkipRepository
 import app.aryan447.mpvium.repository.subtitle.SubtitleProfileRepository
 import app.aryan447.mpvium.domain.streaming.model.ContinueWatchingItem
@@ -50,6 +51,7 @@ class StreamingHomeViewModel(
   private val libraryIndexRepository: LibraryIndexRepository by inject(LibraryIndexRepository::class.java)
   private val metadataRepository: StreamingMetadataRepository by inject(StreamingMetadataRepository::class.java)
   private val introSkipRepository: IntroSkipRepository by inject(IntroSkipRepository::class.java)
+  private val playerPreferences: PlayerPreferences by inject(PlayerPreferences::class.java)
   private val subtitleProfileRepository: SubtitleProfileRepository by inject(SubtitleProfileRepository::class.java)
   private val audioCollectionsRepository: AudioCollectionsRepository by inject(AudioCollectionsRepository::class.java)
 
@@ -63,16 +65,51 @@ class StreamingHomeViewModel(
     viewModelScope.launch {
       RecentlyPlayedOps.observeLastPlayedPath().collect { path ->
         if (path.isNullOrBlank()) return@collect
+        val now = System.currentTimeMillis()
         _uiState.update { state ->
           val index = state.continueWatching.indexOfFirst {
             it.video.path == path || it.video.uri.toString() == path
           }
-          if (index <= 0) {
+          val reorderedContinueWatching = if (index <= 0) {
+            state.continueWatching
+          } else {
+            state.continueWatching.toMutableList().apply {
+              add(0, removeAt(index))
+            }
+          }
+
+          var matchedSeries: LocalSeries? = null
+          val updatedSeries = state.series.map { s ->
+            val hasEpisode = s.seasons.values.any { eps ->
+              eps.any { it.video.path == path || it.video.uri.toString() == path }
+            }
+            if (hasEpisode) {
+              s.copy(lastPlayedTimestamp = now).also { matchedSeries = it }
+            } else {
+              s
+            }
+          }
+          val updatedMovies = state.movies.map { m ->
+            if (m.video.path == path || m.video.uri.toString() == path) {
+              m.copy(lastPlayedTimestamp = now)
+            } else {
+              m
+            }
+          }
+
+          if (
+            reorderedContinueWatching === state.continueWatching &&
+            matchedSeries == null &&
+            updatedMovies == state.movies
+          ) {
             state
           } else {
-            val reordered = state.continueWatching.toMutableList()
-            reordered.add(0, reordered.removeAt(index))
-            state.copy(continueWatching = reordered)
+            state.copy(
+              heroSeries = matchedSeries ?: state.heroSeries,
+              continueWatching = reorderedContinueWatching,
+              series = updatedSeries,
+              movies = updatedMovies,
+            )
           }
         }
       }
@@ -196,8 +233,7 @@ class StreamingHomeViewModel(
             if (m != null) item.copy(title = m.title, posterUrl = m.posterUrl) else item
           }
         }
-        val hero = cachedSeries.firstOrNull { it.lastWatchedEpisode != null && !it.lastWatchedEpisode.isWatched }
-          ?: cachedSeries.firstOrNull()
+        val hero = selectHeroSeries(cachedSeries)
 
         _uiState.update {
           it.copy(
@@ -227,40 +263,35 @@ class StreamingHomeViewModel(
 
   private fun enrichSeriesMetadata(seriesList: List<LocalSeries>, moviesList: List<LocalMovie>, forceRefresh: Boolean = false) {
     viewModelScope.launch(Dispatchers.IO) {
-      // Enrich series
       val enrichedSeries = seriesList.map { series ->
-        val enriched = metadataRepository.enrichSeries(series, forceRefresh = forceRefresh)
-        // Update hero if matching
-        _uiState.update { state ->
-          val updatedHero = if (state.heroSeries?.id == enriched.id) enriched else state.heroSeries
-          val updatedSeries = state.series.map { if (it.id == enriched.id) enriched else it }
-          val updatedContinueWatching = state.continueWatching.map { item ->
-            if (item.isSeries && item.seriesId == enriched.id) {
-              item.copy(title = enriched.title, posterUrl = enriched.posterUrl)
-            } else {
-              item
-            }
-          }
-          state.copy(heroSeries = updatedHero, series = updatedSeries, continueWatching = updatedContinueWatching)
-        }
-        enriched
+        metadataRepository.enrichSeries(series, forceRefresh = forceRefresh)
+      }
+      val enrichedMovies = moviesList.map { movie ->
+        metadataRepository.enrichMovie(movie, forceRefresh = forceRefresh)
       }
 
-      // Enrich movies
-      moviesList.map { movie ->
-        val enriched = metadataRepository.enrichMovie(movie, forceRefresh = forceRefresh)
-        _uiState.update { state ->
-          val updatedMovies = state.movies.map { if (it.video.id == enriched.video.id) enriched else it }
-          val updatedContinueWatching = state.continueWatching.map { item ->
-            if (!item.isSeries && item.video.id == enriched.video.id) {
-              item.copy(title = enriched.title, posterUrl = enriched.posterUrl)
-            } else {
-              item
-            }
-          }
-          state.copy(movies = updatedMovies, continueWatching = updatedContinueWatching)
+      _uiState.update { state ->
+        if (state.series == enrichedSeries && state.movies == enrichedMovies) {
+          return@update state
         }
-        enriched
+        val seriesById = enrichedSeries.associateBy { it.id }
+        val movieByVideoId = enrichedMovies.associateBy { it.video.id }
+        val updatedHero = state.heroSeries?.let { seriesById[it.id] ?: it }
+        val updatedContinueWatching = state.continueWatching.map { item ->
+          if (item.isSeries) {
+            val s = seriesById[item.seriesId]
+            if (s != null) item.copy(title = s.title, posterUrl = s.posterUrl) else item
+          } else {
+            val m = movieByVideoId[item.video.id]
+            if (m != null) item.copy(title = m.title, posterUrl = m.posterUrl) else item
+          }
+        }
+        state.copy(
+          heroSeries = updatedHero,
+          series = enrichedSeries,
+          movies = enrichedMovies,
+          continueWatching = updatedContinueWatching,
+        )
       }
     }
   }
@@ -268,6 +299,9 @@ class StreamingHomeViewModel(
   private fun prefetchIntroWindows(titles: Set<String>) {
     viewModelScope.launch(Dispatchers.IO) {
       runCatching {
+        if (!playerPreferences.skipIntroEnabled.get()) {
+          return@launch
+        }
         if (!introSkipRepository.canPrefetch()) {
           Log.d("StreamingHomeViewModel", "Skipping intro prefetch: no unmetered connection")
           return@launch
@@ -296,8 +330,7 @@ class StreamingHomeViewModel(
         }
         _uiState.update {
           it.copy(
-            heroSeries = cachedSeries.firstOrNull { s -> s.lastWatchedEpisode != null && !s.lastWatchedEpisode.isWatched }
-              ?: cachedSeries.firstOrNull(),
+            heroSeries = selectHeroSeries(cachedSeries),
             continueWatching = enrichedContinueWatching,
             series = cachedSeries,
             movies = cachedMovies,
@@ -311,6 +344,16 @@ class StreamingHomeViewModel(
       }
     }
   }
+
+  /**
+   * Picks the featured hero series, preferring the most recently played show,
+   * then an in-progress show, and finally the first detected series.
+   */
+  private fun selectHeroSeries(series: List<LocalSeries>): LocalSeries? =
+    series
+      .filter { it.lastPlayedTimestamp > 0L || (it.lastWatchedEpisode != null && !it.lastWatchedEpisode.isWatched) }
+      .maxByOrNull { it.lastPlayedTimestamp }
+      ?: series.firstOrNull()
 
   companion object {
     fun factory(application: Application) = object : ViewModelProvider.Factory {

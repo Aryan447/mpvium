@@ -38,6 +38,7 @@ object AuraThemeManager {
   val currentPalette: StateFlow<AuraPalette> = _currentPalette.asStateFlow()
 
   private val _previewArtwork = MutableStateFlow<String?>(null)
+  private val _featuredArtwork = MutableStateFlow<String?>(null)
   private val _continueWatchingArtwork = MutableStateFlow<String?>(null)
   private val _lastDetailArtwork = MutableStateFlow<String?>(null)
 
@@ -66,6 +67,19 @@ object AuraThemeManager {
     }
   }
 
+  fun setFeaturedArtwork(artwork: String?) {
+    if (_featuredArtwork.value == artwork) return
+    _featuredArtwork.value = artwork
+    recomputeActiveArtwork()
+  }
+
+  fun clearFeaturedArtwork(artwork: String?) {
+    if (_featuredArtwork.value == artwork) {
+      _featuredArtwork.value = null
+      recomputeActiveArtwork()
+    }
+  }
+
   fun setContinueWatchingArtwork(artwork: String?) {
     if (_continueWatchingArtwork.value == artwork) return
     _continueWatchingArtwork.value = artwork
@@ -80,6 +94,7 @@ object AuraThemeManager {
 
   private fun recomputeActiveArtwork() {
     val target = _previewArtwork.value?.takeIf { it.isNotBlank() }
+      ?: _featuredArtwork.value?.takeIf { it.isNotBlank() }
       ?: _continueWatchingArtwork.value?.takeIf { it.isNotBlank() }
       ?: _lastDetailArtwork.value?.takeIf { it.isNotBlank() }
 

@@ -13,6 +13,8 @@ data class LocalSeries(
   val year: String? = null,
   val posterUrl: String? = null,
   val backdropUrl: String? = null,
+  val detailPosterUrl: String? = null,
+  val logoUrl: String? = null,
   val rating: Float? = null, // TMDb rating (0.0 to 10.0)
   val overview: String? = null,
   val genres: List<String> = emptyList(),
@@ -25,6 +27,7 @@ data class LocalSeries(
   val seasons: Map<Int, List<LocalEpisode>> = emptyMap(), // Season Number -> Sorted List of Episodes
   val originalTitle: String? = null,
   val originalYear: String? = null,
+  val lastPlayedTimestamp: Long = 0L,
 ) {
   val seasonCount: Int get() = seasons.size
   val isCompleted: Boolean get() = totalEpisodes > 0 && watchedEpisodesCount >= totalEpisodes
@@ -61,6 +64,8 @@ data class LocalMovie(
   val year: String? = null,
   val posterUrl: String? = null,
   val backdropUrl: String? = null,
+  val detailPosterUrl: String? = null,
+  val logoUrl: String? = null,
   val rating: Float? = null,
   val overview: String? = null,
   val genres: List<String> = emptyList(),
@@ -70,6 +75,7 @@ data class LocalMovie(
   val progressPercentage: Float = 0f,
   val originalTitle: String? = null,
   val originalYear: String? = null,
+  val lastPlayedTimestamp: Long = 0L,
 )
 
 /**
@@ -82,6 +88,8 @@ data class ContinueWatchingItem(
   val subtitle: String, // e.g. "S1:E3 • The Spoils of War" or "Movie • 1h 45m left"
   val posterUrl: String? = null,
   val backdropUrl: String? = null,
+  val detailPosterUrl: String? = null,
+  val logoUrl: String? = null,
   val playbackPositionMs: Long = 0L,
   val totalDurationMs: Long = 0L,
   val progressPercentage: Float = 0f,

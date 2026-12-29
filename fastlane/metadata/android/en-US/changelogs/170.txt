@@ -1,0 +1,7 @@
+mpvium 1.7.0 — The Cinema Update
+
+• Redesigned edge-to-edge Home hero carousel, Movie & Series Detail screens, and official title logos (on by default in player)
+• Hardware Dolby Vision via native Android Media3 + stream quality selector
+• Built-in Dynamic Crop, Glow seekbar/sliders, and Next episode countdown chip
+• Spoiler-Free Show Mode, Seek Undo pill, Fine-Scrubbing, and Dark-Room Comfort
+• Android TV Now Playing pill, chapter preview strip, and battery & playback fixes
