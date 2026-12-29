@@ -21,8 +21,8 @@ android {
     applicationId = "app.aryan447.mpvium"
     minSdk = 26
     targetSdk = 36
-    versionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 170
-    versionName = "1.7.0"
+    versionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 171
+    versionName = "26.12"
 
     vectorDrawables {
       useSupportLibrary = true
