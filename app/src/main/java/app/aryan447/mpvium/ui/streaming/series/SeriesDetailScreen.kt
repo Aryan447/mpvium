@@ -66,17 +66,22 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.browser.components.MotionPreviewOverlay
 import app.aryan447.mpvium.ui.browser.components.WatchedUndoPill
 import app.aryan447.mpvium.ui.browser.components.rememberMotionPreviewActive
 import app.aryan447.mpvium.ui.theme.glassButtonContainerColor
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
+import app.aryan447.mpvium.ui.theme.glassChrome
 import app.aryan447.mpvium.ui.theme.glassFilterChipColors
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassMenuContainerColor
 import app.aryan447.mpvium.ui.theme.glassRimColor
 import app.aryan447.mpvium.ui.theme.glassSheen
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -371,6 +376,9 @@ data class SeriesDetailScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
           ) {
+            val isGlassTop = LocalGlass.current
+            val topBarBackdrop = rememberGlassBackdrop()
+            val topBarGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
             FilledTonalIconButton(
               onClick = {
                 if (paneBack != null) {
@@ -382,10 +390,22 @@ data class SeriesDetailScreen(
                 }
               },
               colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f),
+                containerColor = if (isGlassTop) {
+                  Color.Transparent
+                } else {
+                  MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f)
+                },
                 contentColor = MaterialTheme.colorScheme.onSurface,
               ),
-              modifier = Modifier.size(42.dp),
+              modifier = Modifier
+                .size(42.dp)
+                .glassChrome(
+                  state = topBarBackdrop,
+                  style = topBarGlassStyle,
+                  shape = CircleShape,
+                  enabled = isGlassTop,
+                  rim = true,
+                ),
             ) {
               Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
@@ -397,10 +417,22 @@ data class SeriesDetailScreen(
               FilledTonalIconButton(
                 onClick = { menuExpanded = true },
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
-                  containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f),
+                  containerColor = if (isGlassTop) {
+                    Color.Transparent
+                  } else {
+                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f)
+                  },
                   contentColor = MaterialTheme.colorScheme.onSurface,
                 ),
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier
+                  .size(42.dp)
+                  .glassChrome(
+                    state = topBarBackdrop,
+                    style = topBarGlassStyle,
+                    shape = CircleShape,
+                    enabled = isGlassTop,
+                    rim = true,
+                  ),
               ) {
                 Icon(
                   Icons.Filled.MoreVert,
@@ -738,14 +770,28 @@ data class SeriesDetailScreen(
                 verticalAlignment = Alignment.CenterVertically,
               ) {
                 Box {
+                  val isGlassSeason = LocalGlass.current && currentSeries.seasons.size > 1
+                  val seasonBackdrop = rememberGlassBackdrop()
+                  val seasonGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
+                  val seasonShape = if (isGlassSeason) RoundedCornerShape(50) else RoundedCornerShape(10.dp)
                   Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                      .clip(RoundedCornerShape(10.dp))
+                      .glassChrome(
+                        state = seasonBackdrop,
+                        style = seasonGlassStyle,
+                        shape = seasonShape,
+                        enabled = isGlassSeason,
+                        rim = true,
+                      )
+                      .clip(seasonShape)
                       .clickable(enabled = currentSeries.seasons.size > 1) {
                         seasonMenuExpanded = true
                       }
-                      .padding(vertical = 4.dp, horizontal = 2.dp),
+                      .padding(
+                        vertical = if (isGlassSeason) 6.dp else 4.dp,
+                        horizontal = if (isGlassSeason) 14.dp else 2.dp,
+                      ),
                   ) {
                     Text(
                       text = "Season $selectedSeason",

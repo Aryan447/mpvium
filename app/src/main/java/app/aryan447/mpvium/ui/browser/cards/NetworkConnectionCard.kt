@@ -31,9 +31,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.domain.network.NetworkConnection
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 
 @Composable
 fun NetworkConnectionCard(
@@ -49,10 +56,23 @@ fun NetworkConnectionCard(
   isConnecting: Boolean = false,
   error: String? = null,
 ) {
+  val isGlass = LocalGlass.current
+  val backdrop = rememberGlassBackdrop()
+  val cardGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Card)
+  val cardShape = RoundedCornerShape(16.dp)
   Card(
-    modifier = modifier.fillMaxWidth(),
+    shape = cardShape,
+    modifier = modifier
+      .fillMaxWidth()
+      .glassChrome(
+        state = backdrop,
+        style = cardGlassStyle,
+        shape = cardShape,
+        enabled = isGlass,
+        rim = true,
+      ),
     colors = CardDefaults.cardColors(
-      containerColor = MaterialTheme.colorScheme.surfaceContainer,
+      containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
     ),
   ) {
     Column(

@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.AccountTree
@@ -59,6 +60,8 @@ import androidx.compose.material3.SearchBarDefaults
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassBackdropSource
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.glassSearchBarColors
 import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
@@ -759,21 +762,28 @@ fun FileSystemBrowserScreen(path: String? = null) {
                 },
                 state = rememberTooltipState(),
               ) {
-                val toggleFrost = glassFrostColor(isDark = isSystemInDarkTheme(), kind = GlassKind.Chip)
+                val fabGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
                 val defaultToggleContainer = ToggleFloatingActionButtonDefaults.containerColor()
                 ToggleFloatingActionButton(
                   modifier = Modifier
                     .animateFloatingActionButton(
                       visible = !isInSelectionMode && isFabVisible.value && !isPermissionDenied,
                       alignment = Alignment.BottomEnd,
+                    )
+                    .glassChrome(
+                      state = bottomBarBackdrop,
+                      style = fabGlassStyle,
+                      shape = RoundedCornerShape(16.dp),
+                      enabled = isGlass,
+                      rim = true,
                     ),
                   checked = isFabExpanded.value,
                   onCheckedChange = { isFabExpanded.value = !isFabExpanded.value },
-                containerColor = if (LocalGlass.current) {
-                  { _ -> toggleFrost }
-                } else {
-                  defaultToggleContainer
-                },
+                  containerColor = if (isGlass) {
+                    { _ -> Color.Transparent }
+                  } else {
+                    defaultToggleContainer
+                  },
                 ) {
                   val imageVector by remember {
                     derivedStateOf {

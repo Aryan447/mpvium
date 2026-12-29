@@ -27,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
@@ -67,6 +68,12 @@ import app.aryan447.mpvium.ui.browser.LocalNavigationBarHeight
 import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
 import app.aryan447.mpvium.ui.browser.states.EmptyState
 import app.aryan447.mpvium.ui.browser.states.LoadingState
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
@@ -107,6 +114,9 @@ object AudioScreen : Screen {
     Scaffold(
       containerColor = Color.Transparent,
       topBar = {
+        val isGlass = LocalGlass.current
+        val glassBackdrop = rememberGlassBackdrop()
+        val glassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Bar)
         if (isSearching) {
           SearchBar(
             inputField = {
@@ -139,15 +149,28 @@ object AudioScreen : Screen {
             },
             expanded = true,
             onExpandedChange = { if (!it) vm.setSearching(false) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+              .fillMaxWidth()
+              .glassChrome(
+                state = glassBackdrop,
+                style = glassStyle,
+                shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
+                enabled = isGlass,
+              ),
             colors = SearchBarDefaults.colors(
-              containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+              containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
             ),
           ) {
             // Search results displayed in the body below
           }
         } else {
           TopAppBar(
+            modifier = Modifier.glassChrome(
+              state = glassBackdrop,
+              style = glassStyle,
+              shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
+              enabled = isGlass,
+            ),
             title = {
               Text(
                 text = stringResource(R.string.tab_audio),

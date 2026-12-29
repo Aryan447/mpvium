@@ -45,6 +45,12 @@ import app.aryan447.mpvium.domain.media.model.VideoFolder
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.BrowserPreferences
 import app.aryan447.mpvium.preferences.preference.collectAsState
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 import kotlin.math.pow
 import org.koin.compose.koinInject
@@ -101,14 +107,19 @@ fun FolderCard(
     animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
     label = "folderCardShape",
   )
+  val isGlass = LocalGlass.current
+  val useGlassCard = isGlass && expressive && !isCompactList && !isSelected
+  val cardBackdrop = rememberGlassBackdrop()
+  val cardGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Card)
+  val cardShape = RoundedCornerShape(cardCorner)
   val indication = LocalIndication.current
   val cardColor = when {
     !expressive -> Color.Transparent
     isSelected -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.72f)
-    isCompactList -> Color.Transparent
+    isCompactList || useGlassCard -> Color.Transparent
     else -> MaterialTheme.colorScheme.surfaceContainer
   }
-  val cardBorder = if (expressive && !isCompactList) {
+  val cardBorder = if (expressive && !isCompactList && !useGlassCard) {
     BorderStroke(
       1.dp,
       if (isSelected) {
@@ -133,7 +144,7 @@ fun FolderCard(
     modifier = modifier
       .fillMaxWidth()
       .tvFocusHighlight(
-        shape = if (expressive) RoundedCornerShape(cardCorner) else CardDefaults.shape,
+        shape = if (expressive) cardShape else CardDefaults.shape,
         interactionSource = cardInteraction,
         scale = 1.03f,
       )
@@ -141,13 +152,20 @@ fun FolderCard(
         scaleX = pressScale
         scaleY = pressScale
       }
+      .glassChrome(
+        state = cardBackdrop,
+        style = cardGlassStyle,
+        shape = cardShape,
+        enabled = useGlassCard,
+        rim = true,
+      )
       .combinedClickable(
         interactionSource = cardInteraction,
         indication = indication,
         onClick = onClick,
         onLongClick = onLongClick,
       ),
-    shape = if (expressive) RoundedCornerShape(cardCorner) else CardDefaults.shape,
+    shape = if (expressive) cardShape else CardDefaults.shape,
     colors = CardDefaults.cardColors(containerColor = cardColor),
     border = cardBorder,
   ) {

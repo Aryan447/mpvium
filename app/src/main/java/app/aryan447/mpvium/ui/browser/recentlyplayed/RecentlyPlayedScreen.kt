@@ -51,8 +51,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -82,8 +84,12 @@ import app.aryan447.mpvium.ui.preferences.AdvancedPreferencesScreen
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
+import app.aryan447.mpvium.ui.theme.glassChrome
 import app.aryan447.mpvium.ui.theme.glassFrostColor
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassMenuContainerColor
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.utils.media.MediaUtils
 import app.aryan447.mpvium.utils.media.VideoWatchStatusOps
@@ -255,18 +261,27 @@ object RecentlyPlayedScreen : Screen {
               },
               state = rememberTooltipState(),
             ) {
-              val toggleFrost = glassFrostColor(isDark = isSystemInDarkTheme(), kind = GlassKind.Chip)
+              val isGlassFab = LocalGlass.current
+              val fabBackdrop = rememberGlassBackdrop()
+              val fabGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
               val defaultToggleContainer = ToggleFloatingActionButtonDefaults.containerColor()
               ToggleFloatingActionButton(
                 modifier = Modifier
                   .animateFloatingActionButton(
                     visible = !selectionManager.isInSelectionMode && isFabVisible.value,
                     alignment = Alignment.BottomEnd,
+                  )
+                  .glassChrome(
+                    state = fabBackdrop,
+                    style = fabGlassStyle,
+                    shape = RoundedCornerShape(16.dp),
+                    enabled = isGlassFab,
+                    rim = true,
                   ),
                 checked = isFabExpanded.value,
                 onCheckedChange = { isFabExpanded.value = !isFabExpanded.value },
-                containerColor = if (LocalGlass.current) {
-                  { _ -> toggleFrost }
+                containerColor = if (isGlassFab) {
+                  { _ -> Color.Transparent }
                 } else {
                   defaultToggleContainer
                 },

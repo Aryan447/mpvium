@@ -49,6 +49,7 @@ import app.aryan447.mpvium.ui.browser.LocalNavigationBarHeight
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
@@ -183,10 +184,22 @@ object InsightsScreen : Screen {
             SectionLabel("Watch progress")
           }
           item {
+            val isGlassCard = LocalGlass.current
+            val cardBackdrop = rememberGlassBackdrop()
+            val cardStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Card)
+            val cardShape = MaterialTheme.shapes.medium
             Surface(
-              shape = MaterialTheme.shapes.medium,
-              color = MaterialTheme.colorScheme.surfaceContainerHigh,
-              modifier = Modifier.fillMaxWidth(),
+              shape = cardShape,
+              color = if (isGlassCard) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+              modifier = Modifier
+                .fillMaxWidth()
+                .glassChrome(
+                  state = cardBackdrop,
+                  style = cardStyle,
+                  shape = cardShape,
+                  enabled = isGlassCard,
+                  rim = true,
+                ),
             ) {
               Column(modifier = Modifier.padding(16.dp)) {
                 LinearProgressIndicator(
@@ -307,10 +320,20 @@ private fun StatCard(
   label: String,
   modifier: Modifier = Modifier,
 ) {
+  val isGlass = LocalGlass.current
+  val backdrop = rememberGlassBackdrop()
+  val cardStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Card)
+  val cardShape = MaterialTheme.shapes.medium
   Surface(
-    shape = MaterialTheme.shapes.medium,
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    modifier = modifier,
+    shape = cardShape,
+    color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+    modifier = modifier.glassChrome(
+      state = backdrop,
+      style = cardStyle,
+      shape = cardShape,
+      enabled = isGlass,
+      rim = true,
+    ),
   ) {
     Column(modifier = Modifier.padding(16.dp)) {
       Text(

@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -27,6 +28,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.playerGlass
+import app.aryan447.mpvium.ui.theme.playerGlassTint
 import app.aryan447.mpvium.ui.theme.spacing
 
 /**
@@ -40,6 +44,8 @@ fun ClarifyRewindPill(
 ) {
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
+  val isGlass = LocalGlass.current
+  val pillShape = RoundedCornerShape(50)
   val interactionSource = remember { MutableInteractionSource() }
   val isFocused by interactionSource.collectIsFocusedAsState()
 
@@ -49,16 +55,23 @@ fun ClarifyRewindPill(
       onDismiss()
     },
     interactionSource = interactionSource,
-    modifier = modifier.clip(RoundedCornerShape(50)),
-    shape = RoundedCornerShape(50),
-    color = colors.chipFill,
-    contentColor = colors.chipContent,
-    tonalElevation = 4.dp,
-    shadowElevation = if (isFocused) 6.dp else 2.dp,
-    border = BorderStroke(
-      width = if (isFocused) 2.dp else 1.dp,
-      color = if (isFocused) MaterialTheme.colorScheme.primary else colors.controlBorder,
-    ),
+    modifier = modifier
+      .playerGlass(pillShape, enabled = isGlass, tint = playerGlassTint())
+      .clip(pillShape),
+    shape = pillShape,
+    color = if (isGlass) Color.Transparent else colors.chipFill,
+    contentColor = if (isGlass) Color.White else colors.chipContent,
+    tonalElevation = if (isGlass) 0.dp else 4.dp,
+    shadowElevation = when {
+      isGlass -> 0.dp
+      isFocused -> 6.dp
+      else -> 2.dp
+    },
+    border = when {
+      isFocused -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+      isGlass -> null
+      else -> BorderStroke(1.dp, colors.controlBorder)
+    },
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
@@ -70,7 +83,7 @@ fun ClarifyRewindPill(
       Icon(
         imageVector = Icons.Outlined.Hearing,
         contentDescription = null,
-        tint = colors.chipIconContent,
+        tint = if (isGlass) Color.White else colors.chipIconContent,
         modifier = Modifier
           .padding(end = MaterialTheme.spacing.extraSmall)
           .size(18.dp),

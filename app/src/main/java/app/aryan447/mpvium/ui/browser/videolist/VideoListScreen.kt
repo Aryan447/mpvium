@@ -70,6 +70,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -120,6 +121,8 @@ import app.aryan447.mpvium.utils.sort.SortUtils
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassBackdropSource
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
@@ -343,6 +346,8 @@ data class VideoListScreen(
             },
             state = rememberTooltipState(),
           ) {
+            val fabGlassShape = RoundedCornerShape(16.dp)
+            val fabGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
             FloatingActionButton(
               modifier = Modifier
                 .windowInsetsPadding(WindowInsets.systemBars)
@@ -350,7 +355,15 @@ data class VideoListScreen(
                 .animateFloatingActionButton(
                   visible = !selectionManager.isInSelectionMode && isFabVisible.value,
                   alignment = Alignment.BottomEnd,
+                )
+                .glassChrome(
+                  state = bottomBarBackdrop,
+                  style = fabGlassStyle,
+                  shape = fabGlassShape,
+                  enabled = isGlass,
+                  rim = true,
                 ),
+              shape = fabGlassShape,
               onClick = {
                 coroutineScope.launch {
                   val folderPath = sortedVideosWithInfo.firstOrNull()?.video?.path?.let { File(it).parent } ?: ""
@@ -366,10 +379,15 @@ data class VideoListScreen(
                   }
                 }
               },
-              containerColor = if (LocalGlass.current) {
-                glassFrostColor(isDark = isSystemInDarkTheme(), kind = GlassKind.Chip)
+              containerColor = if (isGlass) {
+                Color.Transparent
               } else {
                 FloatingActionButtonDefaults.containerColor
+              },
+              elevation = if (isGlass) {
+                FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
+              } else {
+                FloatingActionButtonDefaults.elevation()
               },
             ) {
               Icon(Icons.Filled.PlayArrow, contentDescription = "Play recently played or first video")

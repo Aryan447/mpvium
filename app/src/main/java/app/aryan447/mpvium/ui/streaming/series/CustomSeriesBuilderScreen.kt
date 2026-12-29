@@ -57,6 +57,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -97,7 +98,13 @@ import app.aryan447.mpvium.database.repository.CustomSeriesRepository
 import app.aryan447.mpvium.domain.media.model.Video
 import app.aryan447.mpvium.domain.streaming.LibraryIndexRepository
 import app.aryan447.mpvium.domain.streaming.StreamingArtworkStore
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.repository.MediaFileRepository
@@ -325,11 +332,26 @@ data class CustomSeriesBuilderScreen(
         )
       },
       floatingActionButton = {
+        val isGlassFab = LocalGlass.current
+        val fabBackdrop = rememberGlassBackdrop()
+        val fabGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
         FloatingActionButton(
           onClick = { showAddEpisodesSheet = true },
           shape = CircleShape,
-          containerColor = MaterialTheme.colorScheme.primaryContainer,
-          contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+          modifier = Modifier.glassChrome(
+            state = fabBackdrop,
+            style = fabGlassStyle,
+            shape = CircleShape,
+            enabled = isGlassFab,
+            rim = true,
+          ),
+          containerColor = if (isGlassFab) Color.Transparent else MaterialTheme.colorScheme.primaryContainer,
+          contentColor = if (isGlassFab) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer,
+          elevation = if (isGlassFab) {
+            FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
+          } else {
+            FloatingActionButtonDefaults.elevation()
+          },
         ) {
           Row(
             modifier = Modifier.padding(horizontal = 16.dp),

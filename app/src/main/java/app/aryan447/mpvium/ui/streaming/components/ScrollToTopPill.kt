@@ -30,11 +30,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.aryan447.mpvium.ui.theme.GlassBackdrop
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.theme.spacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -50,9 +58,14 @@ fun BoxScope.ScrollToTopPill(
   listState: LazyListState? = null,
   bottomPadding: Dp = 16.dp,
   thresholdIndex: Int = 12,
+  glassBackdrop: GlassBackdrop? = null,
 ) {
   val haptic = LocalHapticFeedback.current
   val scope = rememberCoroutineScope()
+  val isGlass = LocalGlass.current
+  val resolvedBackdrop = glassBackdrop ?: rememberGlassBackdrop()
+  val pillShape = RoundedCornerShape(32.dp)
+  val glassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
 
   val isPastThreshold by remember(gridState, listState, thresholdIndex) {
     derivedStateOf {
@@ -96,11 +109,18 @@ fun BoxScope.ScrollToTopPill(
           listState?.animateScrollToItem(0)
         }
       },
-      shape = RoundedCornerShape(32.dp),
-      color = MaterialTheme.colorScheme.secondaryContainer,
-      contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-      tonalElevation = 6.dp,
-      shadowElevation = 4.dp,
+      modifier = Modifier.glassChrome(
+        state = resolvedBackdrop,
+        style = glassStyle,
+        shape = pillShape,
+        enabled = isGlass,
+        rim = true,
+      ),
+      shape = pillShape,
+      color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer,
+      contentColor = if (isGlass) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
+      tonalElevation = if (isGlass) 0.dp else 6.dp,
+      shadowElevation = if (isGlass) 0.dp else 4.dp,
     ) {
       Row(
         verticalAlignment = Alignment.CenterVertically,

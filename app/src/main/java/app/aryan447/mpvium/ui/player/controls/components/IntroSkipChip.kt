@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -42,6 +43,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.playerGlass
+import app.aryan447.mpvium.ui.theme.playerGlassTint
 import app.aryan447.mpvium.ui.theme.spacing
 import kotlin.math.abs
 import kotlinx.coroutines.launch
@@ -61,6 +65,8 @@ fun IntroSkipChip(
 ) {
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
+  val isGlass = LocalGlass.current
+  val chipShape = RoundedCornerShape(50)
   val density = LocalDensity.current
   val scope = rememberCoroutineScope()
 
@@ -164,13 +170,14 @@ fun IntroSkipChip(
           Modifier
         },
       )
-      .clip(RoundedCornerShape(50)),
-    shape = RoundedCornerShape(50),
-    color = colors.chipFill,
-    contentColor = colors.chipContent,
-    tonalElevation = 4.dp,
-    shadowElevation = 2.dp,
-    border = BorderStroke(1.dp, colors.controlBorder),
+      .playerGlass(chipShape, enabled = isGlass, tint = playerGlassTint())
+      .clip(chipShape),
+    shape = chipShape,
+    color = if (isGlass) Color.Transparent else colors.chipFill,
+    contentColor = if (isGlass) Color.White else colors.chipContent,
+    tonalElevation = if (isGlass) 0.dp else 4.dp,
+    shadowElevation = if (isGlass) 0.dp else 2.dp,
+    border = if (isGlass) null else BorderStroke(1.dp, colors.controlBorder),
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
@@ -181,7 +188,7 @@ fun IntroSkipChip(
         CircularProgressIndicator(
           progress = { (countdownSeconds / 3f).coerceIn(0f, 1f) },
           color = colors.accent,
-          trackColor = colors.controlBorder,
+          trackColor = if (isGlass) Color.White.copy(alpha = 0.25f) else colors.controlBorder,
           strokeWidth = 2.dp,
           modifier = Modifier
             .padding(end = MaterialTheme.spacing.smaller)
@@ -191,7 +198,7 @@ fun IntroSkipChip(
         Icon(
           icon,
           contentDescription = null,
-          tint = colors.chipIconContent,
+          tint = if (isGlass) Color.White else colors.chipIconContent,
           modifier = Modifier.padding(end = MaterialTheme.spacing.extraSmall),
         )
       }
@@ -209,7 +216,7 @@ fun IntroSkipChip(
         Icon(
           imageVector = Icons.Default.Close,
           contentDescription = "Cancel auto-skip",
-          tint = colors.chipContent.copy(alpha = 0.78f),
+          tint = (if (isGlass) Color.White else colors.chipContent).copy(alpha = 0.78f),
           modifier = Modifier
             .padding(start = MaterialTheme.spacing.smaller)
             .clip(CircleShape)

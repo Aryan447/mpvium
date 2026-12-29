@@ -57,6 +57,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -76,7 +77,12 @@ import app.aryan447.mpvium.ui.browser.states.EmptyState
 import app.aryan447.mpvium.ui.preferences.PreferencesScreen
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassBackdropSource
+import app.aryan447.mpvium.ui.theme.glassChrome
 import app.aryan447.mpvium.ui.theme.glassFrostColor
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.utils.media.MediaUtils
 import app.aryan447.mpvium.utils.media.StreamLinkOps
@@ -167,15 +173,33 @@ object NetworkStreamingScreen : Screen {
         // On Android TV, the inline "+ Add Connection" button in the Local Network header
         // replaces the FAB so it never overlaps connection cards' Connect/Browse buttons.
         if (!isTv && isFabVisible) {
+          val isGlassFab = LocalGlass.current
+          val fabBackdrop = rememberGlassBackdrop()
+          val fabGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
+          val fabShape = RoundedCornerShape(16.dp)
           ExtendedFloatingActionButton(
             onClick = { showAddSheet = true },
             icon = { Icon(Icons.Filled.Add, contentDescription = null) },
             text = { Text("Add Connection") },
-            modifier = Modifier.padding(bottom = navigationBarHeight),
-            containerColor = if (LocalGlass.current) {
-              glassFrostColor(isDark = isSystemInDarkTheme(), kind = GlassKind.Chip)
+            shape = fabShape,
+            modifier = Modifier
+              .padding(bottom = navigationBarHeight)
+              .glassChrome(
+                state = fabBackdrop,
+                style = fabGlassStyle,
+                shape = fabShape,
+                enabled = isGlassFab,
+                rim = true,
+              ),
+            containerColor = if (isGlassFab) {
+              Color.Transparent
             } else {
               FloatingActionButtonDefaults.containerColor
+            },
+            elevation = if (isGlassFab) {
+              FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
+            } else {
+              FloatingActionButtonDefaults.elevation()
             },
           )
         }
@@ -255,10 +279,23 @@ object NetworkStreamingScreen : Screen {
           // Show empty state or connection list
           if (connections.isEmpty()) {
             item {
+              val isGlassCard = LocalGlass.current
+              val cardBackdrop = rememberGlassBackdrop()
+              val cardGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Card)
+              val cardShape = RoundedCornerShape(16.dp)
               Card(
-                modifier = Modifier.fillMaxWidth(),
+                shape = cardShape,
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .glassChrome(
+                    state = cardBackdrop,
+                    style = cardGlassStyle,
+                    shape = cardShape,
+                    enabled = isGlassCard,
+                    rim = true,
+                  ),
                 colors = CardDefaults.cardColors(
-                  containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                  containerColor = if (isGlassCard) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
                 ),
               ) {
                 Column(
@@ -376,10 +413,23 @@ private fun StreamLinkSection(
       color = MaterialTheme.colorScheme.primary,
       modifier = Modifier.padding(vertical = 8.dp),
     )
+    val isGlassCard = LocalGlass.current
+    val cardBackdrop = rememberGlassBackdrop()
+    val cardGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Card)
+    val cardShape = RoundedCornerShape(16.dp)
     Card(
-      modifier = Modifier.fillMaxWidth(),
+      shape = cardShape,
+      modifier = Modifier
+        .fillMaxWidth()
+        .glassChrome(
+          state = cardBackdrop,
+          style = cardGlassStyle,
+          shape = cardShape,
+          enabled = isGlassCard,
+          rim = true,
+        ),
       colors = CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = if (isGlassCard) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
       ),
     ) {
       Column(

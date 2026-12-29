@@ -596,17 +596,28 @@ class MediaInfoActivity : ComponentActivity() {
       animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
       label = "hero_score_ring",
     )
+    val cardShape = RoundedCornerShape(28.dp)
+    val cardBackdrop = rememberGlassBackdrop()
+    val cardGlassStyle = glassSurfaceStyle(isDark = isDarkMode, kind = GlassKind.Card)
 
     Card(
-      modifier = Modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(28.dp),
+      modifier = Modifier
+        .fillMaxWidth()
+        .glassChrome(
+          state = cardBackdrop,
+          style = cardGlassStyle,
+          shape = cardShape,
+          enabled = isGlass,
+          rim = true,
+        ),
+      shape = cardShape,
       colors = if (isGlass) {
-        glassCardColors()
+        CardDefaults.cardColors(containerColor = Color.Transparent)
       } else {
         CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
       },
       border = if (isGlass) {
-        glassRimStroke(isDarkMode)
+        null
       } else {
         BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
       },
@@ -720,17 +731,28 @@ class MediaInfoActivity : ComponentActivity() {
       animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
       label = "metric_bar_${metric.kind.name}",
     )
+    val cardShape = RoundedCornerShape(24.dp)
+    val cardBackdrop = rememberGlassBackdrop()
+    val cardGlassStyle = glassSurfaceStyle(isDark = isDarkMode, kind = GlassKind.Card)
 
     Card(
-      modifier = Modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(24.dp),
+      modifier = Modifier
+        .fillMaxWidth()
+        .glassChrome(
+          state = cardBackdrop,
+          style = cardGlassStyle,
+          shape = cardShape,
+          enabled = isGlass,
+          rim = true,
+        ),
+      shape = cardShape,
       colors = if (isGlass) {
-        glassCardColors()
+        CardDefaults.cardColors(containerColor = Color.Transparent)
       } else {
         CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
       },
       border = if (isGlass) {
-        glassRimStroke(isDarkMode)
+        null
       } else {
         BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
       },
@@ -843,16 +865,27 @@ class MediaInfoActivity : ComponentActivity() {
   ) {
     val isGlass = LocalGlass.current
     val spacing = MaterialTheme.spacing
+    val cardShape = RoundedCornerShape(24.dp)
+    val cardBackdrop = rememberGlassBackdrop()
+    val cardGlassStyle = glassSurfaceStyle(isDark = isDarkMode, kind = GlassKind.Card)
     Card(
-      modifier = Modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(24.dp),
+      modifier = Modifier
+        .fillMaxWidth()
+        .glassChrome(
+          state = cardBackdrop,
+          style = cardGlassStyle,
+          shape = cardShape,
+          enabled = isGlass,
+          rim = true,
+        ),
+      shape = cardShape,
       colors = if (isGlass) {
-        glassCardColors()
+        CardDefaults.cardColors(containerColor = Color.Transparent)
       } else {
         CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
       },
       border = if (isGlass) {
-        glassRimStroke(isDarkMode)
+        null
       } else {
         BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
       },
@@ -1036,16 +1069,27 @@ class MediaInfoActivity : ComponentActivity() {
     isDarkMode: Boolean,
   ) {
     val isGlass = LocalGlass.current
+    val cardShape = RoundedCornerShape(24.dp)
+    val cardBackdrop = rememberGlassBackdrop()
+    val cardGlassStyle = glassSurfaceStyle(isDark = isDarkMode, kind = GlassKind.Card)
     Card(
-      modifier = Modifier.fillMaxWidth(),
+      modifier = Modifier
+        .fillMaxWidth()
+        .glassChrome(
+          state = cardBackdrop,
+          style = cardGlassStyle,
+          shape = cardShape,
+          enabled = isGlass,
+          rim = true,
+        ),
       colors = if (isGlass) {
-        glassCardColors()
+        CardDefaults.cardColors(containerColor = Color.Transparent)
       } else {
         CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
       },
-      shape = RoundedCornerShape(24.dp),
+      shape = cardShape,
       border = if (isGlass) {
-        glassRimStroke(isDarkMode)
+        null
       } else {
         BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
       },

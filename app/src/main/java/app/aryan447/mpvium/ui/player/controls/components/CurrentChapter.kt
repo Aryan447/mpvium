@@ -43,6 +43,9 @@ import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerLayout
 import app.aryan447.mpvium.ui.player.controls.ModernChrome
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.playerGlass
+import app.aryan447.mpvium.ui.theme.playerGlassTint
 import app.aryan447.mpvium.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
@@ -59,8 +62,12 @@ fun CurrentChapter(
   val colors = LocalPlayerColors.current
   val isModern = LocalPlayerLayout.current == PlayerLayout.MODERN
   val transparentChrome = isModern || hideBackground
+  val isGlass = LocalGlass.current
+  val useGlassPill = !transparentChrome && isGlass
+  val pillShape = RoundedCornerShape(50)
   val textColor = when {
     isModern -> ModernChrome.glyph
+    useGlassPill -> Color.White
     hideBackground -> colors.onVideoContent
     else -> colors.controlContent
   }
@@ -71,14 +78,15 @@ fun CurrentChapter(
       modifier
         .height(height)
         .widthIn(max = 220.dp)
-        .clip(RoundedCornerShape(50))
+        .playerGlass(pillShape, enabled = useGlassPill, tint = playerGlassTint())
+        .clip(pillShape)
         .clickable(onClick = onClick),
-    shape = RoundedCornerShape(50),
-    color = if (transparentChrome) Color.Transparent else colors.controlFill,
+    shape = pillShape,
+    color = if (transparentChrome || useGlassPill) Color.Transparent else colors.controlFill,
     contentColor = textColor,
     tonalElevation = 0.dp,
     border =
-      if (transparentChrome) {
+      if (transparentChrome || useGlassPill) {
         null
       } else {
         BorderStroke(

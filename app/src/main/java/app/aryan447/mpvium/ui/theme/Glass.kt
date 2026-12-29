@@ -317,6 +317,13 @@ fun playerGlassTint(amoled: Boolean): Color = GlassTokens.playerTint.copy(
   alpha = if (amoled) GlassTokens.playerAmoledTintAlpha else GlassTokens.playerTintAlpha,
 )
 
+/** Theme-resolved tint for player glass over video. */
+@Composable
+@ReadOnlyComposable
+fun playerGlassTint(): Color = playerGlassTint(
+  amoled = MaterialTheme.colorScheme.background == Color.Black,
+)
+
 /**
  * Player chrome over video. The video renders on its own surface, which the
  * app cannot sample, so this is a clear [tint]ed pane with the glass rim and

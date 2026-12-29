@@ -43,6 +43,9 @@ import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.preferences.SeekbarStyle
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.playerGlass
+import app.aryan447.mpvium.ui.theme.playerGlassTint
 import app.aryan447.mpvium.ui.theme.spacing
 import kotlin.math.roundToInt
 
@@ -349,6 +352,8 @@ fun BrightnessSlider(
 ) {
   val coercedBrightness = brightness.coerceIn(range)
   val colors = LocalPlayerColors.current
+  val isGlass = LocalGlass.current
+  val sliderShape = RoundedCornerShape(20.dp)
   val animatedOverscroll by animateFloatAsState(
     targetValue = overscroll.coerceIn(-1f, 1f),
     animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -356,18 +361,20 @@ fun BrightnessSlider(
   )
   val absOverscroll = kotlin.math.abs(animatedOverscroll)
   Surface(
-    modifier = modifier.graphicsLayer {
-      scaleY = 1f + absOverscroll * 0.08f
-      scaleX = 1f - absOverscroll * 0.03f
-      translationY = -animatedOverscroll * 10.dp.toPx()
-      transformOrigin = TransformOrigin(0.5f, if (animatedOverscroll >= 0f) 1f else 0f)
-    },
-    shape = RoundedCornerShape(20.dp),
-    color = colors.controlFill,
-    contentColor = colors.controlContent,
+    modifier = modifier
+      .graphicsLayer {
+        scaleY = 1f + absOverscroll * 0.08f
+        scaleX = 1f - absOverscroll * 0.03f
+        translationY = -animatedOverscroll * 10.dp.toPx()
+        transformOrigin = TransformOrigin(0.5f, if (animatedOverscroll >= 0f) 1f else 0f)
+      }
+      .playerGlass(sliderShape, enabled = isGlass, tint = playerGlassTint()),
+    shape = sliderShape,
+    color = if (isGlass) Color.Transparent else colors.controlFill,
+    contentColor = if (isGlass) Color.White else colors.controlContent,
     tonalElevation = 0.dp,
     shadowElevation = 0.dp,
-    border = BorderStroke(1.dp, colors.controlBorder),
+    border = if (isGlass) null else BorderStroke(1.dp, colors.controlBorder),
   ) {
     Column(
       modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
@@ -413,6 +420,8 @@ fun VolumeSlider(
   val percentage = preciseVolume ?: (percentage(volume, range) * 100).roundToInt()
   val usePercentage = displayAsPercentage || preciseVolume != null
   val colors = LocalPlayerColors.current
+  val isGlass = LocalGlass.current
+  val sliderShape = RoundedCornerShape(20.dp)
   val animatedOverscroll by animateFloatAsState(
     targetValue = overscroll.coerceIn(-1f, 1f),
     animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -420,18 +429,20 @@ fun VolumeSlider(
   )
   val absOverscroll = kotlin.math.abs(animatedOverscroll)
   Surface(
-    modifier = modifier.graphicsLayer {
-      scaleY = 1f + absOverscroll * 0.08f
-      scaleX = 1f - absOverscroll * 0.03f
-      translationY = -animatedOverscroll * 10.dp.toPx()
-      transformOrigin = TransformOrigin(0.5f, if (animatedOverscroll >= 0f) 1f else 0f)
-    },
-    shape = RoundedCornerShape(20.dp),
-    color = colors.controlFill,
-    contentColor = colors.controlContent,
+    modifier = modifier
+      .graphicsLayer {
+        scaleY = 1f + absOverscroll * 0.08f
+        scaleX = 1f - absOverscroll * 0.03f
+        translationY = -animatedOverscroll * 10.dp.toPx()
+        transformOrigin = TransformOrigin(0.5f, if (animatedOverscroll >= 0f) 1f else 0f)
+      }
+      .playerGlass(sliderShape, enabled = isGlass, tint = playerGlassTint()),
+    shape = sliderShape,
+    color = if (isGlass) Color.Transparent else colors.controlFill,
+    contentColor = if (isGlass) Color.White else colors.controlContent,
     tonalElevation = 0.dp,
     shadowElevation = 0.dp,
-    border = BorderStroke(1.dp, colors.controlBorder),
+    border = if (isGlass) null else BorderStroke(1.dp, colors.controlBorder),
   ) {
     Column(
       modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),

@@ -40,6 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.playerGlass
+import app.aryan447.mpvium.ui.theme.playerGlassTint
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -57,13 +60,16 @@ fun SlideToUnlock(
 
   val offsetX = remember { Animatable(0f) }
   var isDragging by remember { mutableStateOf(false) }
+  val isGlass = LocalGlass.current
+  val trackShape = RoundedCornerShape(32.dp)
 
   Box(
     modifier = modifier
       .width(200.dp)
       .height(64.dp)
-      .clip(RoundedCornerShape(32.dp))
-      .background(Color.Black.copy(alpha = 0.6f))
+      .playerGlass(trackShape, enabled = isGlass, tint = playerGlassTint())
+      .clip(trackShape)
+      .then(if (isGlass) Modifier else Modifier.background(Color.Black.copy(alpha = 0.6f)))
       .padding(4.dp)
       .onSizeChanged { size ->
         containerWidthPx = size.width.toFloat()

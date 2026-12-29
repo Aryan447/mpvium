@@ -71,6 +71,7 @@ import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
 import app.aryan447.mpvium.ui.theme.glassChrome
 import app.aryan447.mpvium.ui.theme.glassFrostColor
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.glassMenuContainerColor
 import app.aryan447.mpvium.ui.theme.glassRimColor
@@ -430,6 +431,10 @@ object StreamingHomeScreen : Screen {
                     val interaction = remember { MutableInteractionSource() }
                     val isFocused by interaction.collectIsFocusedAsState()
                     val scheme = MaterialTheme.colorScheme
+                    val isGlassPill = LocalGlass.current && !isFocused
+                    val tvPillBackdrop = rememberGlassBackdrop()
+                    val tvPillStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
+                    val tvPillShape = RoundedCornerShape(50)
                     Box(
                       modifier = Modifier
                         .fillMaxWidth()
@@ -441,14 +446,26 @@ object StreamingHomeScreen : Screen {
                           MediaUtils.playFile(resumeCandidate.video, context, "tv_now_playing_pill")
                         },
                         interactionSource = interaction,
-                        shape = RoundedCornerShape(50),
-                        color = if (isFocused) scheme.primaryContainer else scheme.surfaceContainerHigh,
+                        shape = tvPillShape,
+                        color = when {
+                          isFocused -> scheme.primaryContainer
+                          isGlassPill -> Color.Transparent
+                          else -> scheme.surfaceContainerHigh
+                        },
                         contentColor = if (isFocused) scheme.onPrimaryContainer else scheme.onSurface,
-                        border = BorderStroke(
-                          width = if (isFocused) 2.5.dp else 1.dp,
-                          color = if (isFocused) scheme.primary else scheme.outlineVariant.copy(alpha = 0.4f),
+                        border = when {
+                          isFocused -> BorderStroke(2.5.dp, scheme.primary)
+                          isGlassPill -> null
+                          else -> BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.4f))
+                        },
+                        tonalElevation = if (isGlassPill) 0.dp else 4.dp,
+                        modifier = Modifier.glassChrome(
+                          state = tvPillBackdrop,
+                          style = tvPillStyle,
+                          shape = tvPillShape,
+                          enabled = isGlassPill,
+                          rim = true,
                         ),
-                        tonalElevation = 4.dp,
                       ) {
                         Row(
                           verticalAlignment = Alignment.CenterVertically,
@@ -1031,13 +1048,28 @@ object StreamingHomeScreen : Screen {
             }
 
             Box {
+              val isGlassMenu = LocalGlass.current
+              val menuBackdrop = rememberGlassBackdrop()
+              val menuGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
               FilledTonalIconButton(
                 onClick = { homeMenuExpanded = true },
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
-                  containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f),
+                  containerColor = if (isGlassMenu) {
+                    Color.Transparent
+                  } else {
+                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f)
+                  },
                   contentColor = MaterialTheme.colorScheme.onSurface,
                 ),
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier
+                  .size(42.dp)
+                  .glassChrome(
+                    state = menuBackdrop,
+                    style = menuGlassStyle,
+                    shape = CircleShape,
+                    enabled = isGlassMenu,
+                    rim = true,
+                  ),
               ) {
                 Icon(
                   Icons.Filled.MoreVert,
