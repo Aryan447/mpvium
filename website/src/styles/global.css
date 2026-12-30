@@ -7,84 +7,86 @@
 @property --bg {
   syntax: "<color>";
   inherits: true;
-  initial-value: #121316;
+  initial-value: #0d131a;
 }
 @property --surface {
   syntax: "<color>";
   inherits: true;
-  initial-value: #1a1c21;
+  initial-value: #141d27;
 }
 @property --surface2 {
   syntax: "<color>";
   inherits: true;
-  initial-value: #232630;
-}
-@property --primary {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #c2c7d6;
-}
-@property --secondary {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #c3c7cc;
-}
-@property --tertiary {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #d7c1cf;
+  initial-value: #1c2836;
 }
 @property --border {
   syntax: "<color>";
   inherits: true;
-  initial-value: #33373f;
+  initial-value: #28384a;
+}
+@property --primary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #82cfff;
+}
+@property --secondary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #a8c7de;
+}
+@property --tertiary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b8c4ff;
 }
 
+/* Mimics mpvium's Aura theme: smoothly breathes through distinct Material 3
+   artwork-inspired dark palettes (sky blue -> orchid -> amber -> mint -> rose). */
 @keyframes aura-cycle {
   0%, 100% {
-    --bg: #121316;
-    --surface: #1a1c21;
-    --surface2: #232630;
-    --primary: #c2c7d6;
-    --secondary: #c3c7cc;
-    --tertiary: #d7c1cf;
-    --border: #33373f;
+    --bg: #0d131a;
+    --surface: #141d27;
+    --surface2: #1c2836;
+    --border: #28384a;
+    --primary: #82cfff;
+    --secondary: #a8c7de;
+    --tertiary: #b8c4ff;
   }
   20% {
-    --bg: #141118;
-    --surface: #1d1823;
-    --surface2: #272030;
-    --primary: #d8b8f0;
-    --secondary: #cbbcd6;
-    --tertiary: #f0b8c8;
-    --border: #393044;
+    --bg: #15101b;
+    --surface: #201829;
+    --surface2: #2b2138;
+    --border: #3d2e4e;
+    --primary: #e0a8ff;
+    --secondary: #cbb8dc;
+    --tertiary: #ffaed4;
   }
   40% {
-    --bg: #15110e;
-    --surface: #1e1814;
-    --surface2: #29211b;
-    --primary: #f2cf8d;
-    --secondary: #e0b992;
-    --tertiary: #f2a680;
-    --border: #3c3128;
+    --bg: #16110b;
+    --surface: #221a11;
+    --surface2: #2e2317;
+    --border: #423322;
+    --primary: #ffc478;
+    --secondary: #dec09e;
+    --tertiary: #ff9c7a;
   }
   60% {
-    --bg: #0e1416;
-    --surface: #141e21;
-    --surface2: #1c292e;
-    --primary: #8fd6e1;
-    --secondary: #a7c9cf;
-    --tertiary: #acc7ff;
-    --border: #2a3a40;
+    --bg: #0c1510;
+    --surface: #132119;
+    --surface2: #1a2e23;
+    --border: #264232;
+    --primary: #7ee4a8;
+    --secondary: #a8d4bc;
+    --tertiary: #d8d47e;
   }
   80% {
-    --bg: #161113;
-    --surface: #20181b;
-    --surface2: #2b2024;
-    --primary: #f0b4c0;
-    --secondary: #d9bab3;
-    --tertiary: #e6c48a;
-    --border: #3e2f35;
+    --bg: #170f13;
+    --surface: #24171d;
+    --surface2: #311f27;
+    --border: #462d38;
+    --primary: #ff9eb8;
+    --secondary: #dfb8c4;
+    --tertiary: #f2c48d;
   }
 }
 
@@ -126,19 +128,26 @@ html[data-theme="dynamic"] {
 
 :root,
 html[data-theme="aura"] {
-  --bg: #080a0f;
-  --surface: #10141e;
-  --surface2: #171d2b;
-  --primary: #69e2f5;
-  --secondary: #a8b7f5;
-  --tertiary: #f7bfa6;
-  --text: #eef2f8;
-  --muted: #9aa7bd;
-  --border: #263044;
+  --bg: #121316;
+  --surface: #1a1c21;
+  --surface2: #232630;
+  --primary: #c2c7d6;
+  --secondary: #c3c7cc;
+  --tertiary: #d7c1cf;
+  --text: #eef0f4;
+  --muted: #a8adb9;
+  --border: #33373f;
 }
 
 html[data-theme="aura"] {
-  animation: aura-cycle 28s ease-in-out infinite;
+  --glow: color-mix(in oklab, var(--primary) 28%, transparent);
+  --glow-soft: color-mix(in oklab, var(--primary) 12%, transparent);
+  --aura-bg: var(--bg);
+  --aura-surface: var(--surface2);
+  --aura-primary: var(--primary);
+  --aura-secondary: var(--secondary);
+  --aura-tertiary: var(--tertiary);
+  animation: aura-cycle 10s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -314,7 +323,7 @@ html {
 
 body {
   font-family:
-    "Inter Variable", "Inter", system-ui, "Segoe UI", Roboto,
+    "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto,
     "Noto Sans", sans-serif;
   background: var(--bg);
   color: var(--text);
@@ -323,24 +332,6 @@ body {
   transition:
     background 0.4s,
     color 0.4s;
-}
-
-.prism-ium {
-  background: linear-gradient(
-    135deg,
-    #eaeaf0 0%,
-    #d9ccf0 22%,
-    #a8b7f5 42%,
-    #69e2f5 62%,
-    #b5e8ae 80%,
-    #f7bfa6 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-stroke: 0.6px rgba(255, 255, 255, 0.35);
-  filter: drop-shadow(0 0 18px rgba(105, 226, 245, 0.28))
-    drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
 }
 
 ::selection {

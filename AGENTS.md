@@ -151,6 +151,48 @@ SDK, NDK, CMake, or network access. Push the project and inspect the workflow
 under the repository's **Actions** tab. Download generated APKs from the
 workflow's **Artifacts** section.
 
+## Automated showcase screenshots
+
+Release, website, README, and Google Play screenshots are generated
+automatically using **Roborazzi** + **Robolectric** on GitHub Actions — never
+via a headless Android Emulator on GitHub Actions (emulator `37.3.10` silently
+dies with `Connection refused` on port `5554` when `MainActivity` opens Home on
+`ubuntu-latest`, even with Vulkan disabled).
+
+- **Test suite & fixtures:**
+  - `app/src/test/java/app/aryan447/mpvium/screenshots/ShowcaseScreenshotsTest.kt`
+  - `app/src/test/java/app/aryan447/mpvium/screenshots/ShowcaseFixtures.kt`
+  - Uses optional `previewArtwork` / `previewLogo` hooks (default `null`, zero
+    runtime behavior change) on the real production composables (`StreamingHeroCarousel`,
+    `ImmersiveDetailHero`, `MoviePosterCard`, `SeriesPosterCard`,
+    `ModernPlayerControlsPreviewLayout`, `MainBottomBarPreviewLayout`, etc.).
+- **Triggering on CI:**
+  ```bash
+  gh workflow run screenshots.yml --ref <branch>
+  ```
+  `.github/workflows/screenshots.yml` runs
+  `./gradlew recordRoborazziStandardDebug --tests "app.aryan447.mpvium.screenshots.*"`
+  on `ubuntu-latest` (JDK 17) and uploads `app/build/outputs/roborazzi/*.png` as
+  the **`showcase-screenshots`** artifact.
+- **Sample media assets (CC BY):**
+  - Committed Blender Foundation open movie backdrops, 2:3 posters, and verified
+    Metahub transparent title logos live in `app/src/test/resources/screenshots/`
+    (`big-buck-bunny`, `wing-it`, `sprite-fright`, `cosmos-laundromat`,
+    `tears-of-steel`, `sintel`, `glass-half`, `elephants-dream`).
+  - Do not fetch Metahub logos for `wing-it` (`tt28023328`) or `glass-half`
+    (`tt8868978`) — those IDs belong to unrelated movies.
+  - Keep attribution (*"Sample media courtesy of the Blender Foundation (CC BY)."*)
+    in `README.md` and `CHANGELOG.md`.
+- **Publishing & Play Store sync:**
+  - Keep `README.md` and `CHANGELOG.md` screenshots raw and unedited, and mirror
+    every published screenshot across `docs/screenshots/` and
+    `website/public/screenshots/` (reusing existing filenames when refreshing).
+  - For Google Play Store listings, copy numbered shots into
+    `fastlane/metadata/android/en-US/images/phoneScreenshots/` (up to 8) and
+    `tvScreenshots/` (up to 8), then trigger `.github/workflows/sync-playstore-screenshots.yml`
+    (`gh workflow run sync-playstore-screenshots.yml --ref main`) to upload and
+    commit them via the Google Play Developer API (`PLAY_SERVICE_ACCOUNT_JSON`).
+
 
 # What's New
 
