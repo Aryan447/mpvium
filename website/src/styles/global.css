@@ -4,43 +4,89 @@
    Tailwind utilities reference these via arbitrary values,
    e.g. bg-[var(--surface)] text-[var(--muted)]. */
 
+@property --bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0d131a;
+}
+@property --surface {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #141d27;
+}
+@property --surface2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1c2836;
+}
+@property --border {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #28384a;
+}
 @property --primary {
   syntax: "<color>";
   inherits: true;
-  initial-value: #c4cad8;
+  initial-value: #82cfff;
 }
 @property --secondary {
   syntax: "<color>";
   inherits: true;
-  initial-value: #bfc5cf;
+  initial-value: #a8c7de;
 }
 @property --tertiary {
   syntax: "<color>";
   inherits: true;
-  initial-value: #d0c4d4;
+  initial-value: #b8c4ff;
 }
 
-/* Keep surfaces rock-steady for comfortable reading; drift only the muted accent + ambient glow. */
+/* Mimics mpvium's Aura theme: smoothly breathes through distinct Material 3
+   artwork-inspired dark palettes (sky blue -> orchid -> amber -> mint -> rose). */
 @keyframes aura-cycle {
   0%, 100% {
-    --primary: #c4cad8;
-    --secondary: #bfc5cf;
-    --tertiary: #d0c4d4;
+    --bg: #0d131a;
+    --surface: #141d27;
+    --surface2: #1c2836;
+    --border: #28384a;
+    --primary: #82cfff;
+    --secondary: #a8c7de;
+    --tertiary: #b8c4ff;
   }
-  25% {
-    --primary: #cbbfe0;
-    --secondary: #c2b9cf;
-    --tertiary: #d8c2ce;
+  20% {
+    --bg: #15101b;
+    --surface: #201829;
+    --surface2: #2b2138;
+    --border: #3d2e4e;
+    --primary: #e0a8ff;
+    --secondary: #cbb8dc;
+    --tertiary: #ffaed4;
   }
-  50% {
-    --primary: #d8cab2;
-    --secondary: #c9bfb0;
-    --tertiary: #d4bfa8;
+  40% {
+    --bg: #16110b;
+    --surface: #221a11;
+    --surface2: #2e2317;
+    --border: #423322;
+    --primary: #ffc478;
+    --secondary: #dec09e;
+    --tertiary: #ff9c7a;
   }
-  75% {
-    --primary: #a8cbd4;
-    --secondary: #b0c4ca;
-    --tertiary: #b8c6de;
+  60% {
+    --bg: #0c1510;
+    --surface: #132119;
+    --surface2: #1a2e23;
+    --border: #264232;
+    --primary: #7ee4a8;
+    --secondary: #a8d4bc;
+    --tertiary: #d8d47e;
+  }
+  80% {
+    --bg: #170f13;
+    --surface: #24171d;
+    --surface2: #311f27;
+    --border: #462d38;
+    --primary: #ff9eb8;
+    --secondary: #dfb8c4;
+    --tertiary: #f2c48d;
   }
 }
 
@@ -94,7 +140,14 @@ html[data-theme="aura"] {
 }
 
 html[data-theme="aura"] {
-  animation: aura-cycle 16s ease-in-out infinite;
+  --glow: color-mix(in oklab, var(--primary) 28%, transparent);
+  --glow-soft: color-mix(in oklab, var(--primary) 12%, transparent);
+  --aura-bg: var(--bg);
+  --aura-surface: var(--surface2);
+  --aura-primary: var(--primary);
+  --aura-secondary: var(--secondary);
+  --aura-tertiary: var(--tertiary);
+  animation: aura-cycle 28s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
