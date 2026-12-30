@@ -1,7 +1,6 @@
 package app.aryan447.mpvium.utils.media
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
@@ -38,13 +37,11 @@ class DefaultSubtitleFontTest {
     val config = DefaultSubtitleFont.preferBundledFont(libraryConfig, "/data/app/default-fonts")
 
     assertEquals(listOf("/data/app/default-fonts", "/system/fonts/"), texts(config, "dir"))
-    assertEquals(listOf("Droid Sans Fallback", "Roboto"), texts(config, "prefer"))
+    assertEquals(listOf("mpvium Subtitles", "Roboto"), texts(config, "prefer"))
   }
 
   @Test
-  fun `system font sharing the bundled family name is ignored`() {
-    val config = DefaultSubtitleFont.preferBundledFont(libraryConfig, "/data/app/default-fonts")
-
-    assertTrue("/system/fonts/DroidSansFallback*" in texts(config, "glob"))
+  fun `config without the expected root is left alone`() {
+    assertEquals("", DefaultSubtitleFont.preferBundledFont("", "/data/app/default-fonts"))
   }
 }

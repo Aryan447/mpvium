@@ -51,3 +51,10 @@ under their own licenses.
    respective licenses (Apache-2.0, MIT, BSD and similar). The full
    list with licenses is shown in the app under
    Settings > About > Libraries.
+
+9. mpvium Subtitles font (app/src/main/assets/subtitle-fonts/)
+   Copyright 2011 The Roboto Project Authors
+   (https://github.com/googlefonts/roboto-classic)
+   License: SIL Open Font License, Version 1.1 (see OFL.txt next to the
+   font files). A modified, renamed version of Roboto, used as the
+   default subtitle font.

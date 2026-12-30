@@ -15,8 +15,10 @@ import java.io.IOException
  */
 object DefaultSubtitleFont {
   private const val TAG = "DefaultSubtitleFont"
-  private const val ASSET_NAME = "subfont.ttf" // shipped by mpv-android-lib
-  private const val FAMILY = "Droid Sans Fallback"
+  private const val ASSET_DIR = "subtitle-fonts"
+
+  // A renamed Roboto Medium, so it never clashes with the phone's own "Roboto".
+  private const val FAMILY = "mpvium Subtitles"
   private const val ROOT_TAG = "<fontconfig>"
 
   // Separate from "fonts", which holds the user's own fonts and can be cleared in settings.
@@ -26,7 +28,7 @@ object DefaultSubtitleFont {
   fun install(context: Context) {
     try {
       val fontDir = File(context.filesDir, FONT_DIR)
-      copyFont(context, fontDir)
+      copyFonts(context, fontDir)
       val config = File(context.filesDir, "fonts.conf")
       config.writeText(preferBundledFont(config.readText(), fontDir.path))
     } catch (e: IOException) {
@@ -34,16 +36,20 @@ object DefaultSubtitleFont {
     }
   }
 
-  private fun copyFont(
+  private fun copyFonts(
     context: Context,
     fontDir: File,
   ) {
-    val target = File(fontDir, ASSET_NAME)
-    context.assets.open(ASSET_NAME).use { input ->
-      // available() is the full size for asset streams, as in Utils.copyAssets
-      if (target.length() == input.available().toLong()) return
-      fontDir.mkdirs()
-      target.outputStream().use { input.copyTo(it) }
+    fontDir.mkdirs()
+    val names = context.assets.list(ASSET_DIR).orEmpty().filter { it.endsWith(".ttf") }
+    for (name in names) {
+      val target = File(fontDir, name)
+      context.assets.open("$ASSET_DIR/$name").use { input ->
+        // available() is the full size for asset streams, as in Utils.copyAssets
+        if (target.length() != input.available().toLong()) {
+          target.outputStream().use { input.copyTo(it) }
+        }
+      }
     }
   }
 
@@ -55,8 +61,6 @@ object DefaultSubtitleFont {
     val rules =
       """
       <dir>$fontDir</dir>
-      <!-- Phones may ship a different font under the same family name -->
-      <selectfont><rejectfont><glob>/system/fonts/DroidSansFallback*</glob></rejectfont></selectfont>
       <alias><family>sans-serif</family><prefer><family>$FAMILY</family></prefer></alias>
       """.trimIndent()
     return config.replaceFirst(ROOT_TAG, "$ROOT_TAG\n$rules")
