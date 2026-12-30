@@ -189,7 +189,7 @@ private fun extractPreviewKeyframes(
     val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
       ?.toLongOrNull()
       ?.takeIf { it > 0L }
-      ?: (video.duration * 1000L).coerceAtLeast(10_000L)
+      ?: video.duration.coerceAtLeast(10_000L)
 
     val fractions = listOf(0.15, 0.35, 0.55, 0.75)
     fractions.mapNotNull { fraction ->

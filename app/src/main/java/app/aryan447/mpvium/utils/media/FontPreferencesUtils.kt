@@ -31,11 +31,16 @@ fun copyFontsFromDirectory(
       fileManager.listFiles(sourceDir).forEach { file ->
         if (fileManager.isFile(file)) {
           val fileName = fileManager.getName(file)
-          if (fileName.lowercase().matches(".*\\.[ot]tf$".toRegex())) {
-            val inputStream = fileManager.getInputStream(file) ?: return@forEach
-            val outputFile = File(destinationPath, fileName)
-            outputFile.outputStream().use { outputStream ->
-              inputStream.use { it.copyTo(outputStream) }
+          val safeName = fileName.replace('\\', '/').substringAfterLast('/')
+          if (safeName.isNotBlank() && !safeName.contains("..") && safeName.lowercase().matches(".*\\.[ot]tf$".toRegex())) {
+            val destDir = File(destinationPath)
+            val outputFile = File(destDir, safeName)
+            if (outputFile.canonicalPath.startsWith(destDir.canonicalPath + File.separator)) {
+              fileManager.getInputStream(file)?.use { inputStream ->
+                outputFile.outputStream().use { outputStream ->
+                  inputStream.copyTo(outputStream)
+                }
+              }
             }
           }
         }

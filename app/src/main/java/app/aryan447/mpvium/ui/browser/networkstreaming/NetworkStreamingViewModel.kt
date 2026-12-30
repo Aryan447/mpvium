@@ -90,8 +90,8 @@ class NetworkStreamingViewModel(
 
   override fun onCleared() {
     super.onCleared()
-    // Clean up all connections when ViewModel is destroyed
-    viewModelScope.launch {
+    // viewModelScope is already cancelled in onCleared(); run cleanup on an IO scope.
+    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO).launch {
       repository.disconnectAll()
     }
   }
