@@ -20,8 +20,10 @@ import java.util.Locale
 object TreeViewScanner {
     private const val TAG = "TreeViewScanner"
 
-    // Smart cache with short TTL (30 seconds)
+    // Smart cache with short TTL (10 seconds)
+    @Volatile
     private var cachedTreeViewData: Map<String, FolderData>? = null
+    @Volatile
     private var cacheTimestamp: Long = 0
     private const val CACHE_TTL_MS = 10_000L // 10 seconds for faster refresh
 
@@ -219,30 +221,52 @@ object TreeViewScanner {
                     )
                 }
 
-                // Build folder data with recursive counts
-                for ((folderPath, _) in videosByFolder) {
-                    var totalCount = 0
-                    var totalSize = 0L
-                    var totalDuration = 0L
-                    var lastModified = 0L
-                    var hasSubfolders = false
+                // Build folder data with recursive counts in O(F * depth) instead of O(F^2)
+                val aggregatedCount = mutableMapOf<String, Int>()
+                val aggregatedSize = mutableMapOf<String, Long>()
+                val aggregatedDuration = mutableMapOf<String, Long>()
+                val aggregatedLastModified = mutableMapOf<String, Long>()
+                val folderHasSubfolders = mutableSetOf<String>()
 
-                    // Count all videos in this folder and subdirectories
-                    for ((otherPath, videos) in videosByFolder) {
-                        if (otherPath == folderPath || otherPath.startsWith("$folderPath${File.separator}")) {
-                            totalCount += videos.size
-                            for (video in videos) {
-                                totalSize += video.size
-                                totalDuration += video.duration
-                                if (video.dateModified > lastModified) {
-                                    lastModified = video.dateModified
-                                }
-                            }
-                            if (otherPath != folderPath) {
-                                hasSubfolders = true
-                            }
+                for ((folderPath, videos) in videosByFolder) {
+                    val count = videos.size
+                    var size = 0L
+                    var duration = 0L
+                    var lastModified = 0L
+                    for (video in videos) {
+                        size += video.size
+                        duration += video.duration
+                        if (video.dateModified > lastModified) {
+                            lastModified = video.dateModified
                         }
                     }
+
+                    var current: String? = folderPath
+                    var isDescendant = false
+                    while (current != null) {
+                        if (current in videosByFolder) {
+                            aggregatedCount[current] = (aggregatedCount[current] ?: 0) + count
+                            aggregatedSize[current] = (aggregatedSize[current] ?: 0L) + size
+                            aggregatedDuration[current] = (aggregatedDuration[current] ?: 0L) + duration
+                            val prevModified = aggregatedLastModified[current] ?: 0L
+                            if (lastModified > prevModified) {
+                                aggregatedLastModified[current] = lastModified
+                            }
+                            if (isDescendant) {
+                                folderHasSubfolders.add(current)
+                            }
+                        }
+                        current = File(current).parent
+                        isDescendant = true
+                    }
+                }
+
+                for (folderPath in videosByFolder.keys) {
+                    val totalCount = aggregatedCount[folderPath] ?: 0
+                    val totalSize = aggregatedSize[folderPath] ?: 0L
+                    val totalDuration = aggregatedDuration[folderPath] ?: 0L
+                    val lastModified = aggregatedLastModified[folderPath] ?: 0L
+                    val hasSubfolders = folderPath in folderHasSubfolders
 
                     if (totalCount > 0) {
                         folders[folderPath] = FolderData(

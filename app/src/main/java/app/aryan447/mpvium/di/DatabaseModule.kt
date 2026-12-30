@@ -352,6 +352,7 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
  * with secondarySubDelay column instead of externalSubtitles.
  *
  * Changes:
+ * - Creates `library_index` table for persistent library snapshots
  * - Ensures PlaybackStateEntity has the correct schema by recreating the table
  * - Preserves all existing data during the migration
  */

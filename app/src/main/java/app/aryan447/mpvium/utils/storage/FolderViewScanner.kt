@@ -22,7 +22,9 @@ object FolderViewScanner {
     private const val TAG = "FolderViewScanner"
 
     // Smart cache with short TTL (10 seconds)
+    @Volatile
     private var cachedFolderList: List<VideoFolder>? = null
+    @Volatile
     private var cacheTimestamp: Long = 0
     private const val CACHE_TTL_MS = 10_000L // 10 seconds for faster refresh
 

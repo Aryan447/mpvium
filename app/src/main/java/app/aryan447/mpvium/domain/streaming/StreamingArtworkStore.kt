@@ -42,6 +42,7 @@ class StreamingArtworkStore(
 
     /** Default decode cap (long edge, px) for cards, rows and episode stills. */
     const val DEFAULT_MAX_DIMENSION = 2048
+    private const val MAX_ARTWORK_BYTES = 15 * 1024 * 1024
   }
 
   private val appContext = context.applicationContext ?: context
@@ -112,7 +113,21 @@ class StreamingArtworkStore(
         val request = Request.Builder().url(url).build()
         client.newCall(request).execute().use { response ->
           if (!response.isSuccessful) return@withLock null
-          val bytes = response.body.bytes()
+          val contentLength = response.body.contentLength()
+          if (contentLength > MAX_ARTWORK_BYTES) return@withLock null
+          val bytes = response.body.byteStream().use { input ->
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(8192)
+            var total = 0
+            while (true) {
+              val read = input.read(buf)
+              if (read == -1) break
+              total += read
+              if (total > MAX_ARTWORK_BYTES) return@withLock null
+              out.write(buf, 0, read)
+            }
+            out.toByteArray()
+          }
           if (bytes.isEmpty()) return@withLock null
 
           val bitmap = decodeSampledBytes(bytes, dimension) ?: return@withLock null
