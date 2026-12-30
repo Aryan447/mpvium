@@ -63,6 +63,7 @@ import app.aryan447.mpvium.ui.player.controls.PlayerControls
 import app.aryan447.mpvium.ui.theme.MpviumTheme
 import app.aryan447.mpvium.ui.widget.ContinueWatchingWidgetProvider
 import app.aryan447.mpvium.utils.history.RecentlyPlayedOps
+import app.aryan447.mpvium.utils.media.DefaultSubtitleFont
 import app.aryan447.mpvium.utils.media.HttpUtils
 import app.aryan447.mpvium.utils.media.YouTubeExtractor
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
@@ -1291,6 +1292,7 @@ class PlayerActivity :
     // Copy essential files FIRST, before MPV initialization
     runCatching {
       Utils.copyAssets(this@PlayerActivity)
+      DefaultSubtitleFont.install(this@PlayerActivity)
       syncFromUserMpvDirectory()
       Log.d(TAG, "MPV config and scripts prepared successfully")
     }.onFailure { e ->
