@@ -4,7 +4,46 @@
    Tailwind utilities reference these via arbitrary values,
    e.g. bg-[var(--surface)] text-[var(--muted)]. */
 
-:root,
+@property --primary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #c4cad8;
+}
+@property --secondary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #bfc5cf;
+}
+@property --tertiary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d0c4d4;
+}
+
+/* Keep surfaces rock-steady for comfortable reading; drift only the muted accent + ambient glow. */
+@keyframes aura-cycle {
+  0%, 100% {
+    --primary: #c4cad8;
+    --secondary: #bfc5cf;
+    --tertiary: #d0c4d4;
+  }
+  25% {
+    --primary: #cbbfe0;
+    --secondary: #c2b9cf;
+    --tertiary: #d8c2ce;
+  }
+  50% {
+    --primary: #d8cab2;
+    --secondary: #c9bfb0;
+    --tertiary: #d4bfa8;
+  }
+  75% {
+    --primary: #a8cbd4;
+    --secondary: #b0c4ca;
+    --tertiary: #b8c6de;
+  }
+}
+
 html[data-theme="cinema"] {
   --bg: #0f0607;
   --surface: #1a0e10;
@@ -41,6 +80,7 @@ html[data-theme="dynamic"] {
   --border: #3e3a48;
 }
 
+:root,
 html[data-theme="aura"] {
   --bg: #121316;
   --surface: #1a1c21;
@@ -51,6 +91,16 @@ html[data-theme="aura"] {
   --text: #eef0f4;
   --muted: #a8adb9;
   --border: #33373f;
+}
+
+html[data-theme="aura"] {
+  animation: aura-cycle 16s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="aura"] {
+    animation: none;
+  }
 }
 
 html[data-theme="noir"] {
