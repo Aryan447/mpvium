@@ -340,11 +340,14 @@ class RecentlyPlayedViewModel(application: Application) : AndroidViewModel(appli
                 failCount++
               } else {
                 Log.d("RecentlyPlayedViewModel", "Deleted file: ${video.path}")
+                successCount++
               }
+            } else {
+              successCount++
             }
+          } else {
+            successCount++
           }
-
-          successCount++
         } catch (e: Exception) {
           Log.e("RecentlyPlayedViewModel", "Error deleting video from history: ${video.path}", e)
           failCount++

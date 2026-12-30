@@ -10,7 +10,12 @@ object ChapterOrdering {
    * distinct trackNumber, otherwise falling back to natural alphanumeric comparison on title/displayName.
    */
   fun compare(trackA: LocalAudioTrack, trackB: LocalAudioTrack): Int {
-    if (trackA.trackNumber > 0 && trackB.trackNumber > 0 && trackA.trackNumber != trackB.trackNumber) {
+    val hasNumA = trackA.trackNumber > 0
+    val hasNumB = trackB.trackNumber > 0
+    if (hasNumA != hasNumB) {
+      return if (hasNumA) -1 else 1
+    }
+    if (hasNumA && trackA.trackNumber != trackB.trackNumber) {
       return trackA.trackNumber.compareTo(trackB.trackNumber)
     }
 

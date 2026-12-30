@@ -59,7 +59,7 @@ fun VideoZoomSheet(
   val currentOnSetVideoZoom by rememberUpdatedState(onSetVideoZoom)
 
   LaunchedEffect(Unit) {
-    val mpvZoom = MpvPlayer.mpv.getPropertyDouble("video-zoom")?.toFloat() ?: videoZoom
+    val mpvZoom = MpvPlayer.mpvOrNull?.getPropertyDouble("video-zoom")?.toFloat() ?: videoZoom
     zoom = mpvZoom
   }
 

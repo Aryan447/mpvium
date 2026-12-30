@@ -72,13 +72,13 @@ interface PlaylistDao {
   @Query("DELETE FROM PlaylistItemEntity WHERE playlistId = :playlistId")
   suspend fun deleteAllItemsFromPlaylist(playlistId: Int)
 
-  @Query("UPDATE PlaylistItemEntity SET position = :newPosition WHERE id = :itemId")
-  suspend fun updateItemPosition(itemId: Int, newPosition: Int)
+  @Query("UPDATE PlaylistItemEntity SET position = :newPosition WHERE id = :itemId AND playlistId = :playlistId")
+  suspend fun updateItemPosition(playlistId: Int, itemId: Int, newPosition: Int)
 
   @Transaction
   suspend fun reorderPlaylistItems(playlistId: Int, newOrder: List<Int>) {
     newOrder.forEachIndexed { index, itemId ->
-      updateItemPosition(itemId, index)
+      updateItemPosition(playlistId, itemId, index)
     }
   }
 
@@ -98,7 +98,7 @@ interface PlaylistDao {
   @Query(
     """
     SELECT * FROM PlaylistItemEntity
-    WHERE playlistId = :playlistId
+    WHERE playlistId = :playlistId AND lastPlayedAt > 0
     ORDER BY lastPlayedAt DESC
     LIMIT :limit
     """,
@@ -108,7 +108,7 @@ interface PlaylistDao {
   @Query(
     """
     SELECT * FROM PlaylistItemEntity
-    WHERE playlistId = :playlistId
+    WHERE playlistId = :playlistId AND lastPlayedAt > 0
     ORDER BY lastPlayedAt DESC
     LIMIT :limit
     """,

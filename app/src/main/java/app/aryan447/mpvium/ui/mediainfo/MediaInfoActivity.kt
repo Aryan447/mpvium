@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -967,10 +968,10 @@ class MediaInfoActivity : ComponentActivity() {
       ),
       verticalArrangement = Arrangement.spacedBy(spacing.small),
     ) {
-      items(
+      itemsIndexed(
         items = sections,
-        key = { "${it.name}_${it.properties.size}" },
-      ) { section ->
+        key = { index, it -> "${index}_${it.name}" },
+      ) { _, section ->
         MediaInfoSection(section = section, isDarkMode = isDarkMode)
       }
       item(key = "tech_footer") {
@@ -1220,7 +1221,10 @@ class MediaInfoActivity : ComponentActivity() {
   private suspend fun shareMediaInfo(content: String, fileName: String) {
     withContext(Dispatchers.IO) {
       try {
-        val safeName = fileName.substringBeforeLast('.').ifBlank { "media" }
+        val safeName = fileName.substringBeforeLast('.')
+          .replace(Regex("[^a-zA-Z0-9._-]"), "_")
+          .trim('_', '.')
+          .ifBlank { "media" }
         val textFileName = "mediainfo_$safeName.txt"
         val file = File(cacheDir, textFileName)
         file.writeText(content)

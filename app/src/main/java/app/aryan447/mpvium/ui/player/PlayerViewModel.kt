@@ -724,10 +724,10 @@ class PlayerViewModel(
   val externalSubtitles: List<String> get() = _externalSubtitles.toList()
 
   // Friendly labels for downloaded external subtitles, keyed by source URI.
-  private val externalSubtitleLabels = mutableMapOf<String, String>()
+  private val externalSubtitleLabels = java.util.concurrent.ConcurrentHashMap<String, String>()
 
   // Mapping from mpv internal path/URI to the original source URI (resolves deletion issues)
-  private val mpvPathToUriMap = mutableMapOf<String, String>()
+  private val mpvPathToUriMap = java.util.concurrent.ConcurrentHashMap<String, String>()
 
   // Repeat and Shuffle state
   private val _repeatMode = MutableStateFlow(RepeatMode.OFF)
@@ -2138,7 +2138,13 @@ class PlayerViewModel(
     if (transientPause) {
       pauseFadeJob?.cancel()
       viewModelScope.launch(Dispatchers.IO) {
-        MpvPlayer.mpv.setPropertyBoolean("pause", true)
+        MpvPlayer.mpvOrNull?.let { mpv ->
+          mpv.setPropertyBoolean("pause", true)
+          preFadePauseVolume?.let { restoreVol ->
+            mpv.setPropertyInt("volume", restoreVol)
+            preFadePauseVolume = null
+          }
+        }
       }
       return
     }

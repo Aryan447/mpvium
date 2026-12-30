@@ -208,12 +208,16 @@ class VideoListViewModel(
         val progress = if (playbackState != null && video.duration > 0) {
           // Duration is in milliseconds, convert to seconds
           val durationSeconds = video.duration / 1000
-          val timeRemaining = playbackState.timeRemaining.toLong()
-          val watched = durationSeconds - timeRemaining
-          val progressValue = (watched.toFloat() / durationSeconds.toFloat()).coerceIn(0f, 1f)
+          if (durationSeconds <= 0L) {
+            null
+          } else {
+            val timeRemaining = playbackState.timeRemaining.toLong()
+            val watched = durationSeconds - timeRemaining
+            val progressValue = (watched.toFloat() / durationSeconds.toFloat()).coerceIn(0f, 1f)
 
-          // Only show progress for videos that are 1-99% complete
-          if (progressValue in 0.01f..0.99f) progressValue else null
+            // Only show progress for videos that are 1-99% complete
+            if (progressValue in 0.01f..0.99f) progressValue else null
+          }
         } else {
           null
         }

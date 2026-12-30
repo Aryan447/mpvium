@@ -161,16 +161,16 @@ fun PlayerSheets(
           track.externalFilename?.let(viewModel::externalSubtitleLabelFor)
         },
         onForgetSubtitleSettings = {
-          val mediaTitle = viewModel.currentMediaTitle.ifBlank { MpvPlayer.mpv.getPropertyString("media-title") ?: "" }
-          val filePath = viewModel.currentFilePath ?: MpvPlayer.mpv.getPropertyString("path")
+          val mediaTitle = viewModel.currentMediaTitle.ifBlank { MpvPlayer.mpvOrNull?.getPropertyString("media-title") ?: "" }
+          val filePath = viewModel.currentFilePath ?: MpvPlayer.mpvOrNull?.getPropertyString("path")
           val key = subtitleProfileRepository.resolveKey(mediaTitle, filePath)
           coroutineScope.launch(Dispatchers.IO) {
             subtitleProfileRepository.deleteProfile(key)
             val defaultPos = subtitlesPreferences.subPos.get()
             val defaultScale = subtitlesPreferences.subScale.get()
-            MpvPlayer.mpv.setPropertyInt("sub-pos", defaultPos)
-            MpvPlayer.mpv.setPropertyInt("secondary-sub-pos", (defaultPos - 10).coerceIn(0, 110))
-            MpvPlayer.mpv.setPropertyFloat("sub-scale", defaultScale)
+            MpvPlayer.mpvOrNull?.setPropertyInt("sub-pos", defaultPos)
+            MpvPlayer.mpvOrNull?.setPropertyInt("secondary-sub-pos", (defaultPos - 10).coerceIn(0, 110))
+            MpvPlayer.mpvOrNull?.setPropertyFloat("sub-scale", defaultScale)
             withContext(Dispatchers.Main) {
               android.widget.Toast.makeText(
                 context,

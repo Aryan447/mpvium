@@ -375,6 +375,7 @@ class PlayerActivity :
    * Callback to restore audio focus after it's been lost and regained.
    */
   private var restoreAudioFocus: () -> Unit = {}
+  private var isAudioFocusDucked: Boolean = false
 
   // ==================== Broadcast Receivers ====================
 
@@ -414,10 +415,28 @@ class PlayerActivity :
         }
 
         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-          // Lower volume temporarily
-          MpvPlayer.mpv.command("multiply", "volume", "0.5")
-          restoreAudioFocus = {
-            MpvPlayer.mpv.command("multiply", "volume", "2")
+          // Lower volume temporarily (avoid compounding on repeated duck events)
+          if (!isAudioFocusDucked) {
+            isAudioFocusDucked = true
+            val oldRestore = restoreAudioFocus
+            if (isMedia3Engine) {
+              val prevVol = media3Player.exoPlayer?.volume ?: 1f
+              media3Player.exoPlayer?.volume = (prevVol * 0.5f).coerceIn(0f, 1f)
+              restoreAudioFocus = {
+                isAudioFocusDucked = false
+                media3Player.exoPlayer?.volume = prevVol
+                oldRestore()
+              }
+            } else if (MpvPlayer.isReady) {
+              MpvPlayer.mpv.command("multiply", "volume", "0.5")
+              restoreAudioFocus = {
+                isAudioFocusDucked = false
+                MpvPlayer.mpvOrNull?.command("multiply", "volume", "2")
+                oldRestore()
+              }
+            } else {
+              isAudioFocusDucked = false
+            }
           }
         }
 
@@ -815,12 +834,10 @@ class PlayerActivity :
       cleanupAudio()
       cleanupReceivers()
       releaseMediaSession()
-
-      if (isFinishing || isUserFinishing) {
-        onTaskRemovedCheckpoint = null
-      }
     }.onFailure { e ->
       Log.e(TAG, "Error during onDestroy", e)
+    } finally {
+      onTaskRemovedCheckpoint = null
     }
 
     super.onDestroy()
@@ -2176,6 +2193,7 @@ class PlayerActivity :
   }
 
   private fun handleEndFileEvent(data: MPVNode?) {
+    if (isFinishing || isDestroyed || player.isExiting) return
     val reason = runCatching { data?.get("reason")?.asInt() }.getOrNull()
     val error = runCatching { data?.get("error")?.asInt() }.getOrNull()
     val isError = reason == 4L || (error != null && error < 0L)
@@ -2684,18 +2702,25 @@ class PlayerActivity :
         val duration = snapshotDuration
         val timeRemaining = if (duration > lastPosition) duration - lastPosition else 0
 
+        val finalSid = if (isMedia3Engine) (oldState?.sid ?: snapshotSid) else snapshotSid
+        val finalSecondarySid = if (isMedia3Engine) (oldState?.secondarySid ?: snapshotSecondarySid) else snapshotSecondarySid
+        val finalSubDelay = if (isMedia3Engine) (oldState?.subDelay ?: snapshotSubDelay) else snapshotSubDelay
+        val finalSubSpeed = if (isMedia3Engine) (oldState?.subSpeed ?: snapshotSubSpeed) else snapshotSubSpeed
+        val finalAid = if (isMedia3Engine) (oldState?.aid ?: snapshotAid) else snapshotAid
+        val finalAudioDelay = if (isMedia3Engine) (oldState?.audioDelay ?: snapshotAudioDelay) else snapshotAudioDelay
+
         playbackStateRepository.upsert(
           PlaybackStateEntity(
             mediaTitle = snapshotIdentifier,
             lastPosition = lastPosition,
             playbackSpeed = snapshotSpeed,
             videoZoom = snapshotVideoZoom,
-            sid = snapshotSid,
-            secondarySid = snapshotSecondarySid,
-            subDelay = snapshotSubDelay,
-            subSpeed = snapshotSubSpeed,
-            aid = snapshotAid,
-            audioDelay = snapshotAudioDelay,
+            sid = finalSid,
+            secondarySid = finalSecondarySid,
+            subDelay = finalSubDelay,
+            subSpeed = finalSubSpeed,
+            aid = finalAid,
+            audioDelay = finalAudioDelay,
             timeRemaining = timeRemaining,
             externalSubtitles = snapshotExternalSubs,
             hasBeenWatched = run {
@@ -3438,7 +3463,7 @@ class PlayerActivity :
           if (!startedPlayback) {
             startedPlayback = true
             playlistIndex = 0
-            resolveAndPlayYouTube(playlist[0].toString(), isInitialPlay = true)
+            resolveAndPlayYouTube(playlist[0].toString(), isInitialPlay = isInitialPlay)
           }
 
           viewModel.refreshPlaylistItems()

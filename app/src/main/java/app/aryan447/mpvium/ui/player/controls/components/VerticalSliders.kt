@@ -49,12 +49,20 @@ import kotlin.math.roundToInt
 fun percentage(
   value: Float,
   range: ClosedFloatingPointRange<Float>,
-): Float = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+): Float {
+  val span = range.endInclusive - range.start
+  if (span <= 0f) return 0f
+  return ((value - range.start) / span).coerceIn(0f, 1f)
+}
 
 fun percentage(
   value: Int,
   range: ClosedRange<Int>,
-): Float = ((value - range.start - 0f) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+): Float {
+  val span = range.endInclusive - range.start
+  if (span <= 0) return 0f
+  return ((value - range.start - 0f) / span).coerceIn(0f, 1f)
+}
 
 @Composable
 fun VerticalSlider(

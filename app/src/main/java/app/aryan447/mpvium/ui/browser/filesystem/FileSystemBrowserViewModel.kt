@@ -495,6 +495,7 @@ class FileSystemBrowserViewModel(
 
         if (playbackState != null && video.duration > 0) {
           val durationSeconds = video.duration / 1000
+          if (durationSeconds <= 0L) return@forEach
           val timeRemaining = playbackState.timeRemaining.toLong()
           val watched = durationSeconds - timeRemaining
           val progressValue = (watched.toFloat() / durationSeconds.toFloat()).coerceIn(0f, 1f)

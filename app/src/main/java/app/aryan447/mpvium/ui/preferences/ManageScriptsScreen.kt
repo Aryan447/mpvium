@@ -114,8 +114,11 @@ object ManageScriptsScreen : Screen {
               }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: continue
             val targetName = ScriptFileHelper.normalizeScriptName(name) ?: continue
             runCatching {
-              context.contentResolver.openInputStream(uri)?.use { input ->
-                File(dir, targetName).outputStream().use { output -> input.copyTo(output) }
+              val dest = File(dir, targetName)
+              if (!dest.canonicalPath.startsWith(dir.canonicalPath + File.separator)) return@runCatching
+              val stream = context.contentResolver.openInputStream(uri) ?: return@runCatching
+              stream.use { input ->
+                dest.outputStream().use { output -> input.copyTo(output) }
               }
               imported++
             }
