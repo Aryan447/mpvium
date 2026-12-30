@@ -2,6 +2,7 @@ package app.aryan447.mpvium.ui.splash
 
 import app.aryan447.mpvium.BuildConfig
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -19,8 +20,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -45,14 +48,22 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.pow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Indicates whether the launch splash overlay has finished and unmounted.
- * Home screen image loaders defer heavy disk/network decoding until true
- * so the BlendMode.Clear zoom runs without main-thread contention.
  */
 val LocalSplashFinished = compositionLocalOf { true }
+
+/**
+ * True only during the active shrink + zoom-through motion (~380ms).
+ * Image loaders can populate cached artwork during the static hold phase so
+ * the home screen is already visible through the mask as it opens, while still
+ * avoiding decode contention during the zoom animation itself.
+ */
+val LocalSplashAnimating = compositionLocalOf { false }
 
 /**
  * Flagship X (Twitter)-style "zoom-through" mask reveal splash screen for mpvium.
@@ -61,16 +72,23 @@ val LocalSplashFinished = compositionLocalOf { true }
  * 1. System Splash Handoff: Matches the exact pixel bounds and background color of
  *    Theme.SplashScreen's iconView and removes the system splash view on the first
  *    rendered Compose frame.
- * 2. Immediate Zoom-Through Phase (400ms): Starts immediately once the first Compose
- *    frame renders, animating progress linearly (0f -> 1f) and computing scale with
- *    a smooth power curve (`1f + (targetScale - 1f) * progress.pow(2.4f)`), pivoted
- *    at the inner cutout's centroid until the stroke clears all four viewport corners.
- * 3. Cleanup: Unmounts completely once progress >= 1f.
+ * 2. Static Hold Phase (350ms min, up to 750ms max while waiting for content):
+ *    Pauses cleanly at 1.0x after the launcher window opens so the logo registers
+ *    and the underlying library/artwork populates before reveal.
+ * 3. Anticipation Dip (120ms): Subtle elastic pull-back from 1.0x -> 0.84x.
+ * 4. Explosive Zoom-Through (260ms): Rapid power-curve expansion (`pow(3.2f)`)
+ *    from 0.84x -> targetScale pivoted at the inner cutout's centroid until the
+ *    stroke clears all four viewport corners.
+ * 5. Cleanup: Unmounts completely once progress >= 1f.
  */
-private const val INITIAL_HOLD_MS = 24L
-private const val ZOOM_DURATION_MS = 400
+private const val MIN_HOLD_MS = 350L
+private const val MAX_EXTRA_WAIT_MS = 400L
+private const val ANTICIPATION_SCALE = 0.84f
+private const val ANTICIPATION_DURATION_MS = 120
+private const val ZOOM_DURATION_MS = 260
 private const val SKIP_DURATION_MS = 120
 private const val PORTAL_ADAPTIVE_SCALE = 0.58f
+private val AnticipationEasing = CubicBezierEasing(0.33f, 0.0f, 0.2f, 1.0f)
 
 @Composable
 fun MpviumSplashGate(
@@ -83,6 +101,7 @@ fun MpviumSplashGate(
   content: @Composable () -> Unit,
 ) {
   var splashDone by rememberSaveable { mutableStateOf(false) }
+  var splashAnimating by remember { mutableStateOf(false) }
 
   // Safety guard: if splashDone was restored (e.g. config change) while a system
   // splash view is pending, dismiss it immediately.
@@ -92,7 +111,10 @@ fun MpviumSplashGate(
     }
   }
 
-  CompositionLocalProvider(LocalSplashFinished provides splashDone) {
+  CompositionLocalProvider(
+    LocalSplashFinished provides splashDone,
+    LocalSplashAnimating provides (!splashDone && splashAnimating),
+  ) {
     Box(modifier = Modifier.fillMaxSize()) {
       // Underlying live UI initializes beneath the splash overlay
       content()
@@ -105,7 +127,11 @@ fun MpviumSplashGate(
           hasPendingSystemSplash = hasPendingSystemSplash,
           onSystemSplashFirstFrame = onSystemSplashFirstFrame,
           isContentReady = isContentReady,
-          onFinished = { splashDone = true },
+          onAnimatingChanged = { splashAnimating = it },
+          onFinished = {
+            splashAnimating = false
+            splashDone = true
+          },
         )
       }
     }
@@ -120,6 +146,7 @@ private fun MpviumSplashScreen(
   hasPendingSystemSplash: Boolean,
   onSystemSplashFirstFrame: () -> Unit,
   isContentReady: Boolean,
+  onAnimatingChanged: (Boolean) -> Unit,
   onFinished: () -> Unit,
 ) {
   // Remove the system splash view after the first Compose frame with the
@@ -160,48 +187,78 @@ private fun MpviumSplashScreen(
       (hypot(canvasW, canvasH) / innerInradiusPx) * 1.35f
     }
 
-    val progressAnim = remember { Animatable(0f) }
+    val currentIsContentReady by rememberUpdatedState(isContentReady)
+    val anticipationScaleAnim = remember { Animatable(1f) }
+    val zoomProgressAnim = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    var isZoomPhase by remember { mutableStateOf(false) }
     var isSkipping by remember { mutableStateOf(false) }
 
-    LaunchedEffect(targetScale) {
-      // Start zoom immediately once the first Compose frame renders (no long hold delay)
+    LaunchedEffect(Unit) {
+      // Wait for the first Compose frame so system splash handoff is 1:1
       withFrameNanos { }
-      delay(INITIAL_HOLD_MS)
+
+      // Phase 1: Confident static hold at 1.0x (min 350ms, up to 750ms waiting for content)
+      delay(MIN_HOLD_MS)
+      if (!isSkipping && !currentIsContentReady) {
+        withTimeoutOrNull(MAX_EXTRA_WAIT_MS) {
+          snapshotFlow { currentIsContentReady }.first { it }
+        }
+      }
 
       if (!isSkipping) {
-        progressAnim.animateTo(
+        onAnimatingChanged(true)
+
+        // Phase 2: Subtle elastic pull-back (1.0x -> 0.84x)
+        anticipationScaleAnim.animateTo(
+          targetValue = ANTICIPATION_SCALE,
+          animationSpec = tween(
+            durationMillis = ANTICIPATION_DURATION_MS,
+            easing = AnticipationEasing,
+          ),
+        )
+      }
+
+      if (!isSkipping) {
+        // Phase 3: Explosive zoom-through (0.84x -> targetScale)
+        isZoomPhase = true
+        zoomProgressAnim.animateTo(
           targetValue = 1f,
           animationSpec = tween(
             durationMillis = ZOOM_DURATION_MS,
             easing = LinearEasing,
           ),
         )
-        if (progressAnim.value >= 1f) {
+        if (zoomProgressAnim.value >= 1f) {
           onFinished()
         }
       }
     }
 
     val skipToFinish: () -> Unit = {
-      if (!isSkipping && progressAnim.value < 1f) {
+      if (!isSkipping && zoomProgressAnim.value < 1f) {
         isSkipping = true
+        isZoomPhase = true
+        onAnimatingChanged(true)
         scope.launch {
-          progressAnim.animateTo(
+          zoomProgressAnim.animateTo(
             targetValue = 1f,
             animationSpec = tween(durationMillis = SKIP_DURATION_MS, easing = LinearEasing),
           )
-          if (progressAnim.value >= 1f) {
+          if (zoomProgressAnim.value >= 1f) {
             onFinished()
           }
         }
       }
     }
 
-    // Smoothly grows from 1.0f -> ~2.2f in the first half so the eye tracks the opening,
-    // then accelerates cleanly past the screen edges to targetScale in the second half:
-    val progress = progressAnim.value.coerceIn(0f, 1f)
-    val currentScale = 1f + (targetScale - 1f) * progress.pow(2.4f)
+    val currentScale = if (!isZoomPhase) {
+      anticipationScaleAnim.value
+    } else {
+      val startScale = anticipationScaleAnim.value
+      val progress = zoomProgressAnim.value.coerceIn(0f, 1f)
+      startScale + (targetScale - startScale) * progress.pow(3.2f)
+    }
 
     MpviumSplashCanvas(
       appIcon = appIcon,
@@ -212,6 +269,7 @@ private fun MpviumSplashScreen(
       innerCentroid = innerCentroid,
       currentScale = currentScale,
       targetScale = targetScale,
+      revealCutout = isZoomPhase,
       onTap = skipToFinish,
     )
   }
@@ -227,6 +285,7 @@ private fun MpviumSplashCanvas(
   innerCentroid: Offset,
   currentScale: Float,
   targetScale: Float,
+  revealCutout: Boolean,
   onTap: () -> Unit,
 ) {
   // Classic fades solid fill 1.0f -> 0.0f during the first 40% of the zoom curve
@@ -268,6 +327,7 @@ private fun MpviumSplashCanvas(
             unit = unit,
             isDark = backgroundColor.luminance() < 0.5f,
             strokeAlpha = 1.0f,
+            revealCutout = revealCutout,
           )
         }
         AppIcon.CLASSIC -> {
@@ -333,26 +393,31 @@ private fun DrawScope.drawPortalSplash(
   unit: Float,
   isDark: Boolean,
   strokeAlpha: Float,
+  revealCutout: Boolean,
 ) {
-  // 1. Inner Triangular Cutout Path (bridges top-left gap cleanly along outer contour)
-  val cutoutPath = Path().apply {
-    // Inner vertical leg starts just inside left stroke
-    moveTo(cx - 11.5f * unit, cy - 9.5f * unit)
-    // Bridge top-left gap across to top diagonal leg cap
-    lineTo(cx - 15.5f * unit, cy - 26.5f * unit)
-    // Down-right along top diagonal to apex
-    lineTo(cx + 20.5f * unit, cy)
-    // Down-left along bottom diagonal to bottom-left corner
-    lineTo(cx - 11.5f * unit, cy + 18.5f * unit)
-    close()
-  }
+  // 1. Inner Triangular Cutout Path (bridges top-left gap cleanly along outer contour).
+  // Only punch transparent once the zoom-through starts so the static hold and
+  // anticipation dip stay solid like the system splash (matching X's launch).
+  if (revealCutout) {
+    val cutoutPath = Path().apply {
+      // Inner vertical leg starts just inside left stroke
+      moveTo(cx - 11.5f * unit, cy - 9.5f * unit)
+      // Bridge top-left gap across to top diagonal leg cap
+      lineTo(cx - 15.5f * unit, cy - 26.5f * unit)
+      // Down-right along top diagonal to apex
+      lineTo(cx + 20.5f * unit, cy)
+      // Down-left along bottom diagonal to bottom-left corner
+      lineTo(cx - 11.5f * unit, cy + 18.5f * unit)
+      close()
+    }
 
-  // Punch transparent window in the offscreen layer
-  drawPath(
-    path = cutoutPath,
-    color = Color.Black,
-    blendMode = BlendMode.Clear,
-  )
+    // Punch transparent window in the offscreen layer
+    drawPath(
+      path = cutoutPath,
+      color = Color.Black,
+      blendMode = BlendMode.Clear,
+    )
+  }
 
   // 2. Open-Stroke Foreground Logo Path matching ic_launcher_portal_foreground.xml
   val strokePath = Path().apply {

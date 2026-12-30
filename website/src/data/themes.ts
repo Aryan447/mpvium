@@ -12,7 +12,7 @@ export interface Theme {
 
 export const themes: Theme[] = [
   { id: "aura", name: "Aura", primary: "#69E2F5", secondary: "#A8B7F5", bg: "#080A0F", surface: "#171D2B", tertiary: "#F7BFA6" },
-  { id: "default", name: "Default", primary: "#E8B5EF", secondary: "#D6C0D6", bg: "#161217", surface: "#2C2430", tertiary: "#F5B7B0" },
+  { id: "default", name: "Orchid", primary: "#E8B5EF", secondary: "#D6C0D6", bg: "#161217", surface: "#2C2430", tertiary: "#F5B7B0" },
   { id: "dynamic", name: "Dynamic", primary: "#D0BCFF", secondary: "#CCC2DC", bg: "#1C1B1F", surface: "#2F2C37", tertiary: "#EFB8C8" },
   { id: "cinema", name: "Cinema", primary: "#FFD27A", secondary: "#FF5147", bg: "#0F0607", surface: "#241114", tertiary: "#FFB64D" },
   { id: "noir", name: "Noir Cinema", primary: "#E6E1D5", secondary: "#9AA3AB", bg: "#0A0B0D", surface: "#1B1E23", tertiary: "#D9A940" },
@@ -29,4 +29,4 @@ export const themes: Theme[] = [
   { id: "rosepine", name: "Rosé Pine", primary: "#EBBCBA", secondary: "#9CCFD8", bg: "#191724", surface: "#26233A", tertiary: "#C4A7E7" },
 ];
 
-export const defaultTheme = "cinema";
+export const defaultTheme = "aura";

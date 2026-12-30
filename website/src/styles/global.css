@@ -4,7 +4,90 @@
    Tailwind utilities reference these via arbitrary values,
    e.g. bg-[var(--surface)] text-[var(--muted)]. */
 
-:root,
+@property --bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #121316;
+}
+@property --surface {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1a1c21;
+}
+@property --surface2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #232630;
+}
+@property --primary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #c2c7d6;
+}
+@property --secondary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #c3c7cc;
+}
+@property --tertiary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d7c1cf;
+}
+@property --border {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #33373f;
+}
+
+@keyframes aura-cycle {
+  0%, 100% {
+    --bg: #121316;
+    --surface: #1a1c21;
+    --surface2: #232630;
+    --primary: #c2c7d6;
+    --secondary: #c3c7cc;
+    --tertiary: #d7c1cf;
+    --border: #33373f;
+  }
+  20% {
+    --bg: #141118;
+    --surface: #1d1823;
+    --surface2: #272030;
+    --primary: #d8b8f0;
+    --secondary: #cbbcd6;
+    --tertiary: #f0b8c8;
+    --border: #393044;
+  }
+  40% {
+    --bg: #15110e;
+    --surface: #1e1814;
+    --surface2: #29211b;
+    --primary: #f2cf8d;
+    --secondary: #e0b992;
+    --tertiary: #f2a680;
+    --border: #3c3128;
+  }
+  60% {
+    --bg: #0e1416;
+    --surface: #141e21;
+    --surface2: #1c292e;
+    --primary: #8fd6e1;
+    --secondary: #a7c9cf;
+    --tertiary: #acc7ff;
+    --border: #2a3a40;
+  }
+  80% {
+    --bg: #161113;
+    --surface: #20181b;
+    --surface2: #2b2024;
+    --primary: #f0b4c0;
+    --secondary: #d9bab3;
+    --tertiary: #e6c48a;
+    --border: #3e2f35;
+  }
+}
+
 html[data-theme="cinema"] {
   --bg: #0f0607;
   --surface: #1a0e10;
@@ -41,6 +124,7 @@ html[data-theme="dynamic"] {
   --border: #3e3a48;
 }
 
+:root,
 html[data-theme="aura"] {
   --bg: #080a0f;
   --surface: #10141e;
@@ -51,6 +135,16 @@ html[data-theme="aura"] {
   --text: #eef2f8;
   --muted: #9aa7bd;
   --border: #263044;
+}
+
+html[data-theme="aura"] {
+  animation: aura-cycle 28s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="aura"] {
+    animation: none;
+  }
 }
 
 html[data-theme="noir"] {

@@ -1,4 +1,4 @@
-name: Preview Build & Deploy
+name: Internal Testing Build & Deploy
 
 permissions:
   contents: read
