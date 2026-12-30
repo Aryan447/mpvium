@@ -64,6 +64,7 @@ import app.aryan447.mpvium.ui.theme.MpviumTheme
 import app.aryan447.mpvium.ui.widget.ContinueWatchingWidgetProvider
 import app.aryan447.mpvium.utils.history.RecentlyPlayedOps
 import app.aryan447.mpvium.utils.media.DefaultSubtitleFont
+import app.aryan447.mpvium.utils.media.HttpHeaderResolver
 import app.aryan447.mpvium.utils.media.HttpUtils
 import app.aryan447.mpvium.utils.media.YouTubeExtractor
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
@@ -224,7 +225,17 @@ class PlayerActivity :
 
   private var currentRawUri: Uri? = null
   private var currentPlayableUri: String? = null
-  private val pendingMedia3Headers = mutableMapOf<String, String>()
+
+  /** Headers sent by the launching app, kept for every item of the session. */
+  private var intentHttpHeaders: Map<String, String> = emptyMap()
+
+  /** Referer detected from the current stream URL, used only when nothing else sets one. */
+  private var autoReferer: String? = null
+
+  // Network options read from mpv.conf right after libmpv starts, before mpvium changes them.
+  private var mpvConfHeaderFields: List<String> = emptyList()
+  private var mpvConfUserAgent = ""
+  private var mpvConfHasReferrer = false
 
   // ==================== State Management ====================
 
@@ -1133,13 +1144,7 @@ class PlayerActivity :
     if (!mpvInitialized) {
       setupMPV()
     }
-    if (pendingMedia3Headers.isNotEmpty()) {
-      val headersString = pendingMedia3Headers
-        .map { "${it.key}: ${it.value.replace(",", "\\,")}" }
-        .joinToString(",")
-      MpvConfigWriter.setPropertyString("http-header-fields", headersString)
-      pendingMedia3Headers["User-Agent"]?.let { MpvConfigWriter.setPropertyString("user-agent", it) }
-    }
+    applyHttpHeadersToMpv()
     if (subtitlesPreferences.subtitleScope.get() == SubtitleScope.PER_TITLE && fileName.isNotBlank()) {
       val key = subtitleProfileRepository.resolveKey(fileName, intent.data?.path ?: intent.data?.toString())
       val profile = subtitleProfileRepository.getProfile(key)
@@ -1158,7 +1163,7 @@ class PlayerActivity :
     isMedia3Engine = true
     binding.player.visibility = View.GONE
     binding.media3Player.visibility = View.VISIBLE
-    media3Player.initialize(pendingMedia3Headers)
+    media3Player.initialize(HttpHeaderResolver.resolve(intentHttpHeaders, autoReferer))
     viewModel.attachMedia3Backend(media3Player)
 
     media3Player.onFirstFrameRendered = {
@@ -1303,6 +1308,7 @@ class PlayerActivity :
     MpvPlayer.attach(player.mpv)
     player.initialize(filesDir.path, cacheDir.path)
     mpvInitialized = true
+    readHttpOptionsFromMpvConf()
     isMedia3Engine = false
     viewModel.attachMpvBackend()
     Log.d(TAG, "MPV initialized")
@@ -1609,13 +1615,14 @@ class PlayerActivity :
   }
 
   /**
-   * Processes intent extras to set initial playback position, subtitles, and HTTP headers.
+   * Processes intent extras to set initial playback position and subtitles.
    *
    * This method checks the intent extras for the following keys:
    * - "position": The initial playback position in seconds.
    * - "subs": A list of subtitle URIs to add.
    * - "subs.enable": A list of subtitle URIs to enable.
-   * - "headers": A list of HTTP headers to set for network playback.
+   *
+   * The "headers" extra is handled by [setHttpHeadersFromExtras] before the file is loaded.
    *
    * @param extras Bundle containing intent extras
    */
@@ -1627,7 +1634,6 @@ class PlayerActivity :
     }
 
     addSubtitlesFromExtras(extras)
-    setHttpHeadersFromExtras(extras)
   }
 
   /**
@@ -1657,92 +1663,54 @@ class PlayerActivity :
   }
 
   /**
-   * Sets HTTP headers from intent extras for network playback.
+   * Sets HTTP headers for the stream in the current intent.
    *
-   * This method checks the intent extras for the "headers" key, which contains a list
-   * of HTTP headers to set. It sets the User-Agent header and any additional headers
-   * specified in the list.
-   *
-   * Also automatically adds Referer header based on the URL origin if not already provided.
+   * Reads the "headers" extra, a flat list of alternating header names and values.
+   * See [HttpHeaderResolver] for how these combine with mpv.conf and the detected Referer.
    *
    * @param extras Bundle containing HTTP headers
    */
   private fun setHttpHeadersFromExtras(extras: Bundle?) {
-    // Build header map starting with auto-detected referer
-    val headerMap = mutableMapOf<String, String>()
-
-    // Automatically extract and set referer domain from the URL
-    val uri = extractUriFromIntent(intent)
-    if (uri != null && HttpUtils.isNetworkStream(uri)) {
-      HttpUtils.extractRefererDomain(uri)?.let { referer ->
-        headerMap["Referer"] = referer
-        Log.d(TAG, "Auto-detected Referer: $referer")
-      }
-    }
-
-    // Process headers from extras (these can override the auto-detected referer)
-    extras?.getStringArray("headers")?.let { headers ->
-      if (headers.isEmpty()) return@let
-
-      if (headers[0].startsWith("User-Agent", ignoreCase = true)) {
-        pendingMedia3Headers["User-Agent"] = headers[1]
-        if (mpvInitialized && !isMedia3Engine) {
-          MpvPlayer.mpv.setPropertyString("user-agent", headers[1])
-        }
-      }
-
-      if (headers.size > 2) {
-        headers
-          .asSequence()
-          .drop(2)
-          .chunked(2)
-          .filter { it.size == 2 }
-          .forEach { (key, value) ->
-            headerMap[key] = value
-          }
-      }
-    }
-
-    pendingMedia3Headers.clear()
-    pendingMedia3Headers.putAll(headerMap)
-
-    // Set all headers in MPV if already initialized
-    if (headerMap.isNotEmpty() && mpvInitialized && !isMedia3Engine) {
-      val headersString = headerMap
-        .map { "${it.key}: ${it.value.replace(",", "\\,")}" }
-        .joinToString(",")
-
-      MpvPlayer.mpv.setPropertyString("http-header-fields", headersString)
-      Log.d(TAG, "Set HTTP headers: $headersString")
-    }
+    intentHttpHeaders = HttpHeaderResolver.parseIntentHeaders(extras?.getStringArray("headers"))
+    setHttpHeadersForUri(extractUriFromIntent(intent))
   }
 
   /**
-   * Sets HTTP headers for a specific URI (used for playlist items).
-   * Automatically extracts and sets the Referer header based on the URI origin.
+   * Sets HTTP headers for a specific URI, on whichever engine is active.
+   * An engine that is not running yet picks them up when it starts.
    *
-   * @param uri The URI to extract referer from and set headers for
+   * @param uri The URI to detect the Referer from
    */
-  private fun setHttpHeadersForUri(uri: Uri) {
-    if (!HttpUtils.isNetworkStream(uri)) return
-
-    val headerMap = mutableMapOf<String, String>()
-
-    // Automatically extract and set referer domain from the URI
-    HttpUtils.extractRefererDomain(uri)?.let { referer ->
-      headerMap["Referer"] = referer
-      Log.d(TAG, "Auto-detected Referer for playlist item: $referer")
+  private fun setHttpHeadersForUri(uri: Uri?) {
+    autoReferer = uri?.takeIf { HttpUtils.isNetworkStream(it) }?.let { HttpUtils.extractRefererDomain(it) }
+    if (isMedia3Engine) {
+      media3Player.setHttpHeaders(HttpHeaderResolver.resolve(intentHttpHeaders, autoReferer))
+    } else {
+      applyHttpHeadersToMpv()
     }
+  }
 
-    // Set all headers in MPV
-    if (headerMap.isNotEmpty()) {
-      val headersString = headerMap
-        .map { "${it.key}: ${it.value.replace(",", "\\,")}" }
-        .joinToString(",")
+  private fun readHttpOptionsFromMpvConf() {
+    mpvConfHeaderFields = runCatching {
+      MpvPlayer.mpv.getPropertyNode("http-header-fields")?.asArray()?.mapNotNull { it.asString() }
+    }.onFailure { Log.e(TAG, "Failed to read http-header-fields from mpv.conf", it) }
+      .getOrNull().orEmpty()
+    mpvConfUserAgent = MpvPlayer.mpv.getPropertyString("user-agent").orEmpty()
+    mpvConfHasReferrer = !MpvPlayer.mpv.getPropertyString("referrer").isNullOrBlank()
+  }
 
-      MpvPlayer.mpv.setPropertyString("http-header-fields", headersString)
-      Log.d(TAG, "Set HTTP headers for playlist item: $headersString")
-    }
+  private fun applyHttpHeadersToMpv() {
+    if (!mpvInitialized) return
+    val fields = HttpHeaderResolver.resolveMpvFields(
+      configuredFields = mpvConfHeaderFields,
+      intentHeaders = intentHttpHeaders,
+      autoReferer = autoReferer.takeUnless { mpvConfHasReferrer },
+    )
+    MpvConfigWriter.setPropertyString("http-header-fields", HttpHeaderResolver.toMpvOptionValue(fields))
+    MpvConfigWriter.setPropertyString(
+      "user-agent",
+      intentHttpHeaders[HttpHeaderResolver.USER_AGENT] ?: mpvConfUserAgent,
+    )
   }
 
   /**
@@ -5101,7 +5069,7 @@ class PlayerActivity :
           val isDv = DolbyVisionDetector.isDolbyVision(
             this@PlayerActivity,
             probeUri,
-            pendingMedia3Headers.takeIf { it.isNotEmpty() },
+            HttpHeaderResolver.resolve(intentHttpHeaders, autoReferer).takeIf { it.isNotEmpty() },
           )
           if (isFinishing || isDestroyed) return@launch
           if (isDv) {
