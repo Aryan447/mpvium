@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.domain.media.model.Video
 import app.aryan447.mpvium.domain.streaming.StreamingArtworkStore
 import app.aryan447.mpvium.domain.thumbnail.ThumbnailRepository
+import app.aryan447.mpvium.ui.splash.LocalSplashAnimating
 import app.aryan447.mpvium.ui.splash.LocalSplashFinished
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -74,6 +75,7 @@ fun StreamingImage(
   val thumbnailRepository = koinInject<ThumbnailRepository>()
   val cappedDimension = maxDimensionPx.coerceAtLeast(1)
   val isSplashFinished = LocalSplashFinished.current
+  val isSplashAnimating = LocalSplashAnimating.current
 
   var bitmap by remember(url, cappedDimension) {
     mutableStateOf(url?.let { artworkStore.getFromMemory(it, cappedDimension) })
@@ -84,8 +86,8 @@ fun StreamingImage(
     bitmap?.let { onBitmapLoaded?.invoke(it) }
   }
 
-  LaunchedEffect(url, cappedDimension, fallbackVideo, isSplashFinished) {
-    if (!isSplashFinished) return@LaunchedEffect
+  LaunchedEffect(url, cappedDimension, fallbackVideo, isSplashAnimating) {
+    if (isSplashAnimating) return@LaunchedEffect
 
     if (bitmap != null) {
       isLoading = false

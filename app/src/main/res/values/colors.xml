@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Light mode adaptive background -->
-    <color name="splash_background">#FAF8FD</color>
+    <!-- Pure white splash backdrop matching the light Portal adaptive icon -->
+    <color name="splash_background">#FFFFFF</color>
     <color name="ic_launcher_portal_background">#F5F2FA</color>
 </resources>
