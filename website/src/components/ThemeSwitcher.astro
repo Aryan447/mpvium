@@ -16,32 +16,32 @@ import { themes, defaultTheme } from "../data/themes";
           style={
             t.isGlass
               ? `background:linear-gradient(180deg, rgba(255,255,255,0.16), rgba(0,0,0,0.45), rgba(255,255,255,0.22))`
-              : `background:${t.surface}`
+              : `background:${t.id === "aura" ? "var(--aura-surface, " + t.surface + ")" : t.surface}`
           }
           aria-hidden="true"
         >
           <span
             class="flex h-full w-full flex-col justify-between rounded-[11px] p-2.5"
-            style={`background:${t.bg}`}
+            style={`background:${t.id === "aura" ? "var(--aura-bg, " + t.bg + ")" : t.bg}`}
           >
             {/* Top bar simulation */}
-            <span class="block h-3.5 w-full rounded-[4px]" style={`background:${t.surface}`} />
+            <span class="block h-3.5 w-full rounded-[4px]" style={`background:${t.id === "aura" ? "var(--aura-surface, " + t.surface + ")" : t.surface}`} />
 
             {/* Middle card with toggle pill + tertiary accent dot */}
             <span
               class="flex h-8 w-full items-center justify-between rounded-[6px] px-1.5"
-              style={`background:${t.surface}`}
+              style={`background:${t.id === "aura" ? "var(--aura-surface, " + t.surface + ")" : t.surface}`}
             >
-              <span class="h-3 w-6 rounded-full" style={`background:${t.primary}`} />
-              <span class="h-2.5 w-2.5 rounded-full" style={`background:${t.tertiary}`} />
+              <span class="h-3 w-6 rounded-full" style={`background:${t.id === "aura" ? "var(--aura-primary, " + t.primary + ")" : t.primary}`} />
+              <span class="h-2.5 w-2.5 rounded-full" style={`background:${t.id === "aura" ? "var(--aura-tertiary, " + t.tertiary + ")" : t.tertiary}`} />
             </span>
 
             {/* Bottom button simulation */}
-            <span class="block h-3 w-full rounded-[4px]" style={`background:${t.surface}`} />
+            <span class="block h-3 w-full rounded-[4px]" style={`background:${t.id === "aura" ? "var(--aura-surface, " + t.surface + ")" : t.surface}`} />
 
             {/* Bottom secondary accent dot */}
             <span class="flex w-full justify-center">
-              <span class="h-2.5 w-2.5 rounded-full" style={`background:${t.secondary}`} />
+              <span class="h-2.5 w-2.5 rounded-full" style={`background:${t.id === "aura" ? "var(--aura-secondary, " + t.secondary + ")" : t.secondary}`} />
             </span>
           </span>
         </span>
