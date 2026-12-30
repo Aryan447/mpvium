@@ -119,11 +119,12 @@ class UpdateManager(
 
     private suspend fun getLatestRelease(url: String): Release = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url).build()
-        val response = client.newCall(request).execute()
-        if (!response.isSuccessful) throw IOException("Unexpected code $response")
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("Unexpected code $response")
 
-        val responseBody = response.body?.string() ?: throw IOException("Empty body")
-        json.decodeFromString<Release>(responseBody)
+            val responseBody = response.body?.string() ?: throw IOException("Empty body")
+            json.decodeFromString<Release>(responseBody)
+        }
     }
 
     private fun isNewerVersion(remote: String, current: String): Boolean {
@@ -147,6 +148,13 @@ class UpdateManager(
 
         val asset = selectBestApkAsset(release.assets)
             ?: throw Exception("No compatible APK asset found")
+
+        val downloadHost = runCatching { java.net.URI(asset.downloadUrl).host?.lowercase() }.getOrNull()
+        val allowedHosts = setOf("github.com", "objects.githubusercontent.com")
+        val isHttps = asset.downloadUrl.startsWith("https://", ignoreCase = true)
+        if (!isHttps || downloadHost == null || downloadHost !in allowedHosts) {
+            throw SecurityException("Refusing APK download from untrusted URL host: ${downloadHost ?: "unknown"}")
+        }
 
         val destination = File(context.externalCacheDir, asset.name)
         return downloadApk(asset.downloadUrl, destination)

@@ -1212,6 +1212,7 @@ class PlayerActivity :
   }
 
   private fun onMedia3FileLoaded(uri: Uri) {
+    if (!isMedia3Engine) return
     startBackgroundPlayback()
     viewModel.clearABLoop()
     viewModel.setMediaTitle(fileName, uri.path ?: uri.toString())

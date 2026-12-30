@@ -34,13 +34,34 @@ data class ParsedPipeUrl(
         val kidRaw = pair.substring(0, colonIdx).trim()
         val keyRaw = pair.substring(colonIdx + 1).trim()
         if (kidRaw.isEmpty() || keyRaw.isEmpty()) return@mapNotNull null
-        val kidB64 = toBase64Url(kidRaw)
-        val keyB64 = toBase64Url(keyRaw)
+        val kidB64 = escapeJsonString(toBase64Url(kidRaw))
+        val keyB64 = escapeJsonString(toBase64Url(keyRaw))
         """{"kty":"oct","k":"$keyB64","kid":"$kidB64"}"""
       }
 
     if (keyObjects.isEmpty()) return null
     return """{"keys":[${keyObjects.joinToString(",")}],"type":"temporary"}"""
+  }
+
+  private fun escapeJsonString(value: String): String = buildString(value.length) {
+    for (ch in value) {
+      when (ch) {
+        '"' -> append("\\\"")
+        '\\' -> append("\\\\")
+        '\b' -> append("\\b")
+        '\u000C' -> append("\\f")
+        '\n' -> append("\\n")
+        '\r' -> append("\\r")
+        '\t' -> append("\\t")
+        else -> {
+          if (ch.code < 0x20) {
+            append("\\u%04x".format(ch.code))
+          } else {
+            append(ch)
+          }
+        }
+      }
+    }
   }
 
   private fun toBase64Url(value: String): String {

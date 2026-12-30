@@ -20,9 +20,9 @@ class NetworkStreamingProvider : ContentProvider() {
     private const val TAG = "NetworkStreamingProvider"
 
     // Cache for active connections
-    private val connectionCache = mutableMapOf<Long, NetworkConnection>()
+    private val connectionCache = java.util.concurrent.ConcurrentHashMap<Long, NetworkConnection>()
     private val clientCache =
-      mutableMapOf<Long, app.aryan447.mpvium.ui.browser.networkstreaming.clients.NetworkClient>()
+      java.util.concurrent.ConcurrentHashMap<Long, app.aryan447.mpvium.ui.browser.networkstreaming.clients.NetworkClient>()
 
     fun getUri(context: android.content.Context, connectionId: Long, filePath: String): Uri {
       val authority = "${context.packageName}.networkstreaming"

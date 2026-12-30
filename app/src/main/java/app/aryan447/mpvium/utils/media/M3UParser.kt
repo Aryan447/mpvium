@@ -44,20 +44,23 @@ object M3UParser {
     runCatching { Log.e(TAG, message, throwable) }
   }
   private const val TIMEOUT_MS = 15000
+  private const val MAX_PLAYLIST_BYTES = 10 * 1024 * 1024
 
   /**
    * Parse an M3U/M3U8 playlist from a URL
    */
   suspend fun parseFromUrl(url: String): M3UParseResult = withContext(Dispatchers.IO) {
+    var connection: HttpURLConnection? = null
     try {
       Log.d(TAG, "Parsing M3U playlist from URL: $url")
 
       val urlObj = URL(url)
-      val connection = urlObj.openConnection() as HttpURLConnection
-      connection.connectTimeout = TIMEOUT_MS
-      connection.readTimeout = TIMEOUT_MS
-      connection.requestMethod = "GET"
-      connection.setRequestProperty("User-Agent", "mpvium/1.0")
+      connection = (urlObj.openConnection() as HttpURLConnection).apply {
+        connectTimeout = TIMEOUT_MS
+        readTimeout = TIMEOUT_MS
+        requestMethod = "GET"
+        setRequestProperty("User-Agent", "mpvium/1.0")
+      }
 
       val responseCode = connection.responseCode
       if (responseCode != HttpURLConnection.HTTP_OK) {
@@ -65,15 +68,27 @@ object M3UParser {
       }
 
       val content = BufferedReader(InputStreamReader(connection.inputStream, "UTF-8")).use { reader ->
-        reader.readText()
+        val sb = StringBuilder()
+        val buffer = CharArray(8192)
+        var totalChars = 0
+        while (true) {
+          val read = reader.read(buffer)
+          if (read == -1) break
+          totalChars += read
+          if (totalChars > MAX_PLAYLIST_BYTES) {
+            return@withContext M3UParseResult.Error("Playlist exceeds maximum supported size")
+          }
+          sb.append(buffer, 0, read)
+        }
+        sb.toString()
       }
-
-      connection.disconnect()
 
       parseContent(content, url)
     } catch (e: Exception) {
       Log.e(TAG, "Error parsing M3U playlist", e)
       M3UParseResult.Error("Failed to parse playlist: ${e.message}", e)
+    } finally {
+      connection?.disconnect()
     }
   }
 

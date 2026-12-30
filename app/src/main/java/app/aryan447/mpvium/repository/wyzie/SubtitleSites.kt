@@ -194,14 +194,21 @@ internal object SubtitleSiteText {
       }
       .build()
 
-  /** Rejects loopback, link-local, and RFC 1918 addresses. */
-  private val PRIVATE_V4 = Regex("""^(?:127\.|10\.|192\.168\.|169\.254\.|0\.|172\.(?:1[6-9]|2\d|3[01])\.)""")
+  /** Rejects loopback, link-local, CGNAT, and RFC 1918 addresses. */
+  private val PRIVATE_V4 = Regex("""^(?:127\.|10\.|192\.168\.|169\.254\.|0\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|172\.(?:1[6-9]|2\d|3[01])\.)""")
 
   fun isPrivateHost(host: String): Boolean {
     val lower = host.lowercase().removeSurrounding("[", "]")
     if (lower == "localhost" || lower.endsWith(".localhost") || lower.endsWith(".local")) return true
     if (lower.contains(':')) {
-      return lower == "::1" || lower.startsWith("fe80:") || lower.startsWith("fc") || lower.startsWith("fd")
+      if (lower == "::1" || lower == "::" || lower.startsWith("fe80:") || lower.startsWith("fc") || lower.startsWith("fd")) {
+        return true
+      }
+      if (lower.startsWith("::ffff:")) {
+        val mapped = lower.removePrefix("::ffff:")
+        return PRIVATE_V4.containsMatchIn(mapped)
+      }
+      return false
     }
     return PRIVATE_V4.containsMatchIn(lower)
   }

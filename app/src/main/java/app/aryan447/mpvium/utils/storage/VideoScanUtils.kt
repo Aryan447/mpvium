@@ -82,8 +82,12 @@ object VideoScanUtils {
             MediaStore.Video.Media.HEIGHT
         )
 
-        val selection = "${MediaStore.Video.Media.DATA} LIKE ?"
-        val selectionArgs = arrayOf("$folderPath/%")
+        val escapedFolderPath = folderPath
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        val selection = "${MediaStore.Video.Media.DATA} LIKE ? ESCAPE '\\'"
+        val selectionArgs = arrayOf("$escapedFolderPath/%")
 
         try {
             context.contentResolver.query(
@@ -105,7 +109,7 @@ object VideoScanUtils {
                 val heightColumn = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.HEIGHT)
 
                 while (cursor.moveToNext()) {
-                    val path = cursor.getString(dataColumn)
+                    val path = cursor.getString(dataColumn) ?: continue
                     val file = File(path)
 
                     // Only direct children

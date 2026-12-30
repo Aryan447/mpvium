@@ -82,7 +82,7 @@ class CrashActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     lifecycle.coroutineScope.launch {
-      logcat = collectLogcat()
+      logcat = withContext(Dispatchers.IO) { collectLogcat() }
     }
     setContent {
       val dark by appearancePreferences.darkMode.collectAsState()

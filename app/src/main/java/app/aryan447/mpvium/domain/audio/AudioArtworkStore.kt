@@ -64,7 +64,7 @@ class AudioArtworkStore(
     private const val TAG = "AudioArtworkStore"
     private const val DISK_DIR_NAME = "audio_art"
     private const val DISK_FILE_EXTENSION = "img"
-    private const val USER_AGENT = "Mpvium/1.4.0 ( https://github.com/Aryan447/mpvium )"
+    private const val USER_AGENT = "Mpvium/${app.aryan447.mpvium.BuildConfig.VERSION_NAME} ( https://github.com/Aryan447/mpvium )"
 
     const val DEFAULT_MAX_DIMENSION = 1080
   }

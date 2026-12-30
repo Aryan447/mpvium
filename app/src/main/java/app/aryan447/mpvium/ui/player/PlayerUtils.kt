@@ -206,8 +206,16 @@ fun sanitizeJsonString(jsonString: String): String {
     val char = jsonString[i]
 
     when {
-      // Track if we're inside a string literal
-      char == '"' && (i == 0 || jsonString[i - 1] != '\\') -> {
+      // Track if we're inside a string literal (ignore quotes escaped by an odd number of backslashes)
+      char == '"' && run {
+        var backslashes = 0
+        var j = i - 1
+        while (j >= 0 && jsonString[j] == '\\') {
+          backslashes++
+          j--
+        }
+        backslashes % 2 == 0
+      } -> {
         inString = !inString
         result.append(char)
         i++
