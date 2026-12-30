@@ -137,7 +137,7 @@ object MainScreen : Screen {
    * Movies filter preselected.
    */
   fun requestTab(index: Int) {
-    val clamped = index.coerceIn(0, 5)
+    val clamped = index.coerceIn(0, 6)
     persistentSelectedTab = clamped
     _tabRequest.value = clamped
   }

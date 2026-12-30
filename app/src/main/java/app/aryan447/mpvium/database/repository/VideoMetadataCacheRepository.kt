@@ -274,21 +274,20 @@ class VideoMetadataCacheRepository(
 
       val existingPaths = cachedPaths.filter { path ->
         File(path).exists()
-      }
+      }.toSet()
 
-      val staleCount = cachedPaths.size - existingPaths.size
-      if (staleCount > 0) {
-        // Delete entries for non-existent files
+      val stalePaths = cachedPaths.filterNot { it in existingPaths }
+      if (stalePaths.isNotEmpty()) {
         if (existingPaths.isNotEmpty()) {
-          // SQLite has a limit on IN clause size, so chunk if needed
-          existingPaths.chunked(999).forEach { chunk ->
-            dao.deleteStaleEntries(chunk)
+          // SQLite limits bound parameters in IN clauses to 999
+          stalePaths.chunked(999).forEach { chunk ->
+            dao.deleteByPaths(chunk)
           }
         } else {
           // All cached files are gone, clear everything
           dao.clearAll()
         }
-        Log.d(TAG, "Removed $staleCount stale cache entries (deleted/moved/renamed videos)")
+        Log.d(TAG, "Removed ${stalePaths.size} stale cache entries (deleted/moved/renamed videos)")
       } else {
         Log.d(TAG, "No stale entries found")
       }
@@ -311,7 +310,9 @@ class VideoMetadataCacheRepository(
   suspend fun invalidateVideos(paths: List<String>) {
     withContext(Dispatchers.IO) {
       if (paths.isEmpty()) return@withContext
-      dao.deleteByPaths(paths)
+      paths.chunked(999).forEach { chunk ->
+        dao.deleteByPaths(chunk)
+      }
       Log.d(TAG, "Invalidated cache for ${paths.size} videos")
     }
   }
@@ -364,8 +365,10 @@ class VideoMetadataCacheRepository(
 
   private fun formatSize(bytes: Long): String {
     if (bytes <= 0) return "0 B"
-    val units = arrayOf("B", "KB", "MB", "GB")
-    val digitGroups = (kotlin.math.log10(bytes.toDouble()) / kotlin.math.log10(1024.0)).toInt()
+    val units = arrayOf("B", "KB", "MB", "GB", "TB", "PB")
+    val digitGroups = (kotlin.math.log10(bytes.toDouble()) / kotlin.math.log10(1024.0))
+      .toInt()
+      .coerceIn(0, units.lastIndex)
     val value = bytes / 1024.0.pow(digitGroups.toDouble())
     return "%.1f %s".format(value, units[digitGroups])
   }

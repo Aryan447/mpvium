@@ -719,7 +719,8 @@ class WyzieSearchRepository(
                 if (response.code == 401) {
                     throw IOException("Wyzie API key required or invalid. Get a free key at https://store.wyzie.io/redeem and set it in Settings > Subtitles, or use the default keyless Stremio provider.")
                 }
-                val errorMsg = "Search failed: HTTP ${response.code} for URL: $url | Body: $responseBodyString"
+                val sanitizedUrl = url.replace(Regex("([?&]key=)[^&]*", RegexOption.IGNORE_CASE), "$1REDACTED")
+                val errorMsg = "Search failed: HTTP ${response.code} for URL: $sanitizedUrl | Body: $responseBodyString"
                 Log.e("WyzieSearchRepository", errorMsg)
                 throw IOException(errorMsg)
             }

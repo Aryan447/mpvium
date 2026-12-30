@@ -139,15 +139,15 @@ class AudioCollectionsRepository(
       )
 
       val recentPlayedMap = try {
-        database?.recentlyPlayedDao()?.getAllRecentlyPlayed()?.associate { it.fileName to it.timestamp } ?: emptyMap()
+        database?.recentlyPlayedDao()?.getAllRecentlyPlayed()?.associate { it.filePath to it.timestamp } ?: emptyMap()
       } catch (e: Exception) {
         Log.w(TAG, "Error fetching recently played for collections", e)
         emptyMap()
       }
 
       val getTimestamp: (LocalAudioTrack) -> Long = { track ->
-        recentPlayedMap[track.displayName]
-          ?: recentPlayedMap[track.path]
+        recentPlayedMap[track.path]
+          ?: recentPlayedMap[track.displayName]
           ?: (track.dateModified * 1000L).takeIf { it > 0L }
           ?: (track.dateAdded * 1000L)
       }

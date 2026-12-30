@@ -3189,6 +3189,11 @@ class PlayerActivity :
       }
     }
 
+    // Ignore empty re-delivery intents (e.g. tapping the foreground notification)
+    if (incomingPath == null && intent.data == null && !hasPlaylistExtras && playlistFromIntent.isEmpty()) {
+      return
+    }
+
     // Extract the new fileName before loading the file
     fileName = getFileName(intent)
     if (fileName.isBlank()) {
@@ -3217,6 +3222,8 @@ class PlayerActivity :
       } catch (e: Exception) {
         Log.e(TAG, "Failed to show system bars in onNewIntent", e)
       }
+    } else {
+      viewModel.setAudioMode(false)
     }
 
     // Set HTTP headers (including referer) BEFORE loading the new file
@@ -3228,16 +3235,46 @@ class PlayerActivity :
         Toast.makeText(this, R.string.youtube_not_supported_playstore, Toast.LENGTH_LONG).show()
         return@let
       }
-      applyDecoderOptionsBeforeLoadfile()
       if (incomingPlaylistUrl != null) {
-        loadYouTubePlaylist(
-          playlistUrl = incomingPlaylistUrl,
-          currentVideoUrl = incomingVideoUrl,
-          isInitialPlay = false,
-        )
+        if (isMedia3Engine) {
+          media3Player.release()
+          isMedia3Engine = false
+          startWithMpv(uri)
+        } else {
+          applyDecoderOptionsBeforeLoadfile()
+          loadYouTubePlaylist(
+            playlistUrl = incomingPlaylistUrl,
+            currentVideoUrl = incomingVideoUrl,
+            isInitialPlay = false,
+          )
+        }
       } else if (YouTubeExtractor.isYouTubeUrl(uri)) {
+        if (isMedia3Engine) {
+          media3Player.release()
+          isMedia3Engine = false
+        }
+        if (!mpvInitialized) {
+          setupMPV()
+        }
         resetYouTubePlaylistStateIfNeeded()
+        applyDecoderOptionsBeforeLoadfile()
         resolveAndPlayYouTube(uri, isInitialPlay = false)
+      } else if (isMedia3Engine) {
+        resetYouTubePlaylistStateIfNeeded()
+        youtubeResolveJob?.cancel()
+        pendingYouTubeAudioUrl = null
+        isCurrentStreamYouTube = false
+        currentYouTubeUrl = null
+        pendingYouTubeResumePaused = null
+        val mediaUri = intent.data ?: Uri.parse(uri)
+        currentRawUri = mediaUri
+        currentPlayableUri = uri
+        viewModel.updateStreamSourceState(
+          isYouTube = false,
+          isNetwork = HttpUtils.isNetworkStream(mediaUri),
+        )
+        media3Player.setHttpHeaders(HttpHeaderResolver.resolve(intentHttpHeaders, autoReferer))
+        media3Player.playUri(mediaUri, title = fileName.ifBlank { null })
       } else {
         resetYouTubePlaylistStateIfNeeded()
         youtubeResolveJob?.cancel()
@@ -3249,6 +3286,7 @@ class PlayerActivity :
           isYouTube = false,
           isNetwork = HttpUtils.isNetworkStream(Uri.parse(uri)),
         )
+        applyDecoderOptionsBeforeLoadfile()
         applySeekCacheOptionsBeforeLoadfile(uri)
         // Avoid blocking UI thread while mpv opens network streams (e.g., HLS).
         lifecycleScope.launch(Dispatchers.Default) {
@@ -4525,6 +4563,15 @@ class PlayerActivity :
     if (app.aryan447.mpvium.utils.media.PipeUrlParser.hasPipeParams(uri.toString()) &&
       decoderPreferences.playbackEngine.get() != PlaybackEngine.MPV
     ) {
+      if (mpvInitialized) {
+        runCatching {
+          MpvPlayer.mpv.removeObserver(playerObserver)
+          MpvPlayer.mpv.setPropertyBoolean("pause", true)
+          MpvPlayer.mpv.command("stop")
+          MpvPlayer.detach(player.mpv)
+          mpvInitialized = false
+        }
+      }
       currentRawUri = uri
       currentPlayableUri = playableUri
       startWithMedia3(uri)

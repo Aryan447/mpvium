@@ -720,7 +720,7 @@ class PlayerViewModel(
   private var preFadePauseVolume: Int? = null
 
   // External subtitle tracking
-  private val _externalSubtitles = mutableListOf<String>()
+  private val _externalSubtitles = java.util.concurrent.CopyOnWriteArrayList<String>()
   val externalSubtitles: List<String> get() = _externalSubtitles.toList()
 
   // Friendly labels for downloaded external subtitles, keyed by source URI.
