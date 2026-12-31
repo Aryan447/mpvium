@@ -75,6 +75,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -86,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.palette.graphics.Palette
 import app.aryan447.mpvium.domain.media.model.Video
+import app.aryan447.mpvium.domain.streaming.StreamingArtworkStore
 import app.aryan447.mpvium.ui.components.IconTooltipBox
 import app.aryan447.mpvium.ui.theme.glassButtonContainerColor
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
@@ -95,6 +97,7 @@ import app.aryan447.mpvium.ui.utils.sharedHeroBounds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 
 /**
  * Full-bleed color-matched detail hero for Movies and TV Shows.
@@ -638,7 +641,12 @@ internal fun HeroTitleOrLogo(
   modifier: Modifier = Modifier,
   previewLogo: ImageBitmap? = null,
 ) {
-  var logoLoaded by remember(logoUrl) { mutableStateOf(false) }
+  val artworkStore = if (LocalInspectionMode.current) null else koinInject<StreamingArtworkStore>()
+  var logoLoaded by remember(logoUrl) {
+    mutableStateOf(
+      !logoUrl.isNullOrBlank() && artworkStore?.getFromMemory(logoUrl, 600) != null,
+    )
+  }
 
   Box(
     modifier = modifier.fillMaxWidth(),

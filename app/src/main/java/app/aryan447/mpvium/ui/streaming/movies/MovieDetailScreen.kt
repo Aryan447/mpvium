@@ -438,13 +438,20 @@ data class MovieDetailScreen(
         var showTechPreview by remember { mutableStateOf(false) }
         val listState = rememberLazyListState()
         var alternatePortraitPoster by remember(videoId, currentMovie.detailPosterUrl) {
-          mutableStateOf(currentMovie.detailPosterUrl)
+          mutableStateOf(
+            currentMovie.detailPosterUrl ?: metadataRepository.getCachedDetailPoster(
+              title = currentMovie.originalTitle ?: currentMovie.title,
+              year = currentMovie.originalYear ?: currentMovie.year,
+              isTv = false,
+              tmdbId = currentMovie.tmdbId,
+            ),
+          )
         }
         LaunchedEffect(currentMovie.title, currentMovie.tmdbId, currentMovie.posterUrl, useClassicLandscapePoster) {
           if (!useClassicLandscapePoster && alternatePortraitPoster.isNullOrBlank()) {
             alternatePortraitPoster = metadataRepository.fetchAlternateDetailPoster(
-              title = currentMovie.title,
-              year = currentMovie.year,
+              title = currentMovie.originalTitle ?: currentMovie.title,
+              year = currentMovie.originalYear ?: currentMovie.year,
               isTv = false,
               tmdbId = currentMovie.tmdbId,
               currentPosterUrl = currentMovie.posterUrl ?: initialPosterUrl,
@@ -452,7 +459,14 @@ data class MovieDetailScreen(
           }
         }
         var titleLogoUrl by remember(videoId, currentMovie.logoUrl) {
-          mutableStateOf(currentMovie.logoUrl)
+          mutableStateOf(
+            currentMovie.logoUrl ?: metadataRepository.getCachedTitleLogo(
+              title = currentMovie.originalTitle ?: currentMovie.title,
+              year = currentMovie.originalYear ?: currentMovie.year,
+              isTv = false,
+              tmdbId = currentMovie.tmdbId,
+            ),
+          )
         }
         LaunchedEffect(currentMovie.title, currentMovie.tmdbId, currentMovie.logoUrl) {
           if (titleLogoUrl.isNullOrBlank()) {
@@ -695,10 +709,11 @@ data class MovieDetailScreen(
         onConfirm = {
             coroutineScope.launch {
               val deletedTitle = movie?.title
+              val deletedOriginalTitle = movie?.originalTitle
               PermissionUtils.StorageOps.deleteVideos(context, listOf(video))
               // Movie file is gone: drop its cached TMDB entry immediately.
               if (deletedTitle != null) {
-                runCatching { metadataRepository.clearMovieMetadata(deletedTitle) }
+                runCatching { metadataRepository.clearMovieMetadata(deletedTitle, deletedOriginalTitle) }
               }
               // Movie file is gone: drop its cached intro/recap windows too.
               runCatching { introSkipRepository.evictAll(listOfNotNull(video.displayName, deletedTitle)) }

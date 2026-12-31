@@ -9,6 +9,8 @@ import app.aryan447.mpvium.repository.wyzie.WyzieMediaMatcher
 import app.aryan447.mpvium.repository.wyzie.WyzieSearchRepository
 import app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -308,9 +310,81 @@ class StreamingMetadataRepository(
   private fun artworkUrls(metadata: CachedMediaMetadata): List<String> = buildList {
     metadata.posterUrl?.let(::add)
     metadata.backdropUrl?.let(::add)
+    metadata.detailPosterUrl?.let(::add)
+    metadata.logoUrl?.let(::add)
     metadata.customPosterPath?.let(::add)
     addAll(metadata.episodeStills.values)
   }
+
+  private suspend fun cacheArtworkToDisk(vararg urls: String?) = coroutineScope {
+    urls.filterNotNull().distinct().forEach { url ->
+      if (url.isNotBlank()) {
+        launch { artworkStore.cacheToDisk(url) }
+      }
+    }
+  }
+
+  private val logoFetchLocks = ConcurrentHashMap<String, Mutex>()
+  private val detailPosterFetchLocks = ConcurrentHashMap<String, Mutex>()
+
+  private fun findCachedEntry(
+    title: String,
+    year: String?,
+    isTv: Boolean,
+    tmdbId: Int?,
+    seriesId: String? = null,
+  ): Map.Entry<String, CachedMediaMetadata>? {
+    if (isTv && !seriesId.isNullOrBlank()) {
+      val key = seriesKeyFor(seriesId)
+      memoryCache[key]?.let { return java.util.AbstractMap.SimpleImmutableEntry(key, it) }
+    }
+    val primaryKey = if (isTv) "series_${normalizeKey(title)}" else movieKeyFor(title, year)
+    memoryCache[primaryKey]?.let { return java.util.AbstractMap.SimpleImmutableEntry(primaryKey, it) }
+
+    if (!isTv) {
+      val fallbackMovieKey = "movie_${normalizeKey(title)}"
+      memoryCache[fallbackMovieKey]?.let {
+        return java.util.AbstractMap.SimpleImmutableEntry(fallbackMovieKey, it)
+      }
+    }
+
+    val prefix = if (isTv) SERIES_KEY_PREFIX else MOVIE_KEY_PREFIX
+    if (tmdbId != null) {
+      memoryCache.entries.firstOrNull { (k, v) -> k.startsWith(prefix) && v.tmdbId == tmdbId }
+        ?.let { return it }
+    }
+
+    val normalizedTitle = normalizeKey(title)
+    if (normalizedTitle.isNotBlank()) {
+      memoryCache.entries.firstOrNull { (k, v) ->
+        k.startsWith(prefix) && normalizeKey(v.title) == normalizedTitle
+      }?.let { return it }
+    }
+
+    return null
+  }
+
+  fun getCachedTitleLogo(
+    title: String,
+    year: String? = null,
+    isTv: Boolean,
+    tmdbId: Int? = null,
+    seriesId: String? = null,
+  ): String? = findCachedEntry(title, year, isTv, tmdbId, seriesId)
+    ?.value
+    ?.logoUrl
+    ?.takeIf { it.isNotBlank() }
+
+  fun getCachedDetailPoster(
+    title: String,
+    year: String? = null,
+    isTv: Boolean,
+    tmdbId: Int? = null,
+    seriesId: String? = null,
+  ): String? = findCachedEntry(title, year, isTv, tmdbId, seriesId)
+    ?.value
+    ?.detailPosterUrl
+    ?.takeIf { it.isNotBlank() }
 
   suspend fun enrichSeries(
     series: LocalSeries,
@@ -392,11 +466,25 @@ class StreamingMetadataRepository(
           }
         }
 
+        val sameMatch = cached?.tmdbId != null && cached.tmdbId == match.id
+        val preservedDetailPoster = if (sameMatch) cached?.detailPosterUrl else null
+        val preservedLogo = if (sameMatch) cached?.logoUrl else null
+        val resolvedLogo = preservedLogo ?: runCatching {
+          wyzieRepository.getTitleLogo(
+            title = match.title.ifBlank { series.originalTitle ?: series.title },
+            year = year,
+            isTv = true,
+            tmdbId = match.id,
+          )
+        }.getOrNull()
+
         val cachedMetadata = CachedMediaMetadata(
           tmdbId = match.id,
           title = match.title.ifBlank { series.originalTitle ?: series.title },
           posterUrl = poster,
           backdropUrl = backdrop,
+          detailPosterUrl = preservedDetailPoster,
+          logoUrl = resolvedLogo,
           rating = rating,
           overview = overview,
           year = year,
@@ -415,6 +503,8 @@ class StreamingMetadataRepository(
           cachedMetadata.copy(
             posterUrl = poster ?: cached?.posterUrl,
             backdropUrl = backdrop ?: cached?.backdropUrl,
+            detailPosterUrl = preservedDetailPoster ?: cached?.detailPosterUrl,
+            logoUrl = resolvedLogo ?: cached?.logoUrl,
             overview = overview ?: cached?.overview,
             rating = rating ?: cached?.rating,
           )
@@ -425,6 +515,7 @@ class StreamingMetadataRepository(
         memoryCache[cacheKey] = mergedMetadata
         deleteReplacedArtwork(cached, mergedMetadata)
         persistCache()
+        cacheArtworkToDisk(mergedMetadata.posterUrl, mergedMetadata.backdropUrl, mergedMetadata.logoUrl)
         return@withContext applyMetadataToSeries(series, mergedMetadata)
       } catch (e: Exception) {
         Log.w(TAG, "Error fetching metadata for series: ${series.title}", e)
@@ -449,9 +540,27 @@ class StreamingMetadataRepository(
    */
   suspend fun clearSeriesMetadata(seriesId: String) {
     ensureCacheLoaded()
-    val removed = memoryCache.remove(seriesKeyFor(seriesId))
-    if (removed != null) {
-      withContext(Dispatchers.IO) { deleteArtwork(removed) }
+    val removedEntries = mutableListOf<CachedMediaMetadata>()
+    val primaryKey = seriesKeyFor(seriesId)
+    val primary = memoryCache.remove(primaryKey)
+    if (primary != null) {
+      removedEntries.add(primary)
+      val primaryNormalizedTitle = normalizeKey(primary.title)
+      val iterator = memoryCache.entries.iterator()
+      while (iterator.hasNext()) {
+        val (key, value) = iterator.next()
+        if (!key.startsWith(SERIES_KEY_PREFIX)) continue
+        val matchesTmdb = primary.tmdbId != null && value.tmdbId == primary.tmdbId
+        val matchesTitle = primaryNormalizedTitle.isNotBlank() &&
+          normalizeKey(value.title) == primaryNormalizedTitle
+        if (matchesTmdb || matchesTitle) {
+          removedEntries.add(value)
+          iterator.remove()
+        }
+      }
+    }
+    if (removedEntries.isNotEmpty()) {
+      withContext(Dispatchers.IO) { removedEntries.forEach(::deleteArtwork) }
       persistCache()
     }
   }
@@ -618,16 +727,26 @@ class StreamingMetadataRepository(
    * Forgets the cached metadata (including any manual match) for a movie so the next
    * enrichment runs automatic detection again. Called when the movie file is deleted.
    */
-  suspend fun clearMovieMetadata(movieTitle: String) {
+  suspend fun clearMovieMetadata(movieTitle: String, originalTitle: String? = null) {
     ensureCacheLoaded()
-    val baseKey = movieKeyFor(movieTitle)
+    val baseKeys = buildSet {
+      add(movieKeyFor(movieTitle))
+      originalTitle?.takeIf { it.isNotBlank() }?.let { add(movieKeyFor(it)) }
+    }
+    val normalizedTitles = buildSet {
+      normalizeKey(movieTitle).takeIf { it.isNotBlank() }?.let(::add)
+      originalTitle?.let(::normalizeKey)?.takeIf { it.isNotBlank() }?.let(::add)
+    }
     var changed = false
     val removedEntries = mutableListOf<CachedMediaMetadata>()
-    val iterator = memoryCache.keys.iterator()
+    val iterator = memoryCache.entries.iterator()
     while (iterator.hasNext()) {
-      val key = iterator.next()
-      if (key == baseKey || key.startsWith("$baseKey@")) {
-        memoryCache[key]?.let(removedEntries::add)
+      val (key, value) = iterator.next()
+      if (!key.startsWith(MOVIE_KEY_PREFIX)) continue
+      val matchesKey = baseKeys.any { base -> key == base || key.startsWith("$base@") }
+      val matchesTitle = normalizedTitles.isNotEmpty() && normalizeKey(value.title) in normalizedTitles
+      if (matchesKey || matchesTitle) {
+        removedEntries.add(value)
         iterator.remove()
         changed = true
       }
@@ -693,11 +812,25 @@ class StreamingMetadataRepository(
           val year = match.releaseYear ?: rawMovieYear
           val rating = wyzieRepository.getTmdbRating(match.id, isTv = false) ?: match.voteAverage?.takeIf { it > 0f }
 
+          val sameMatch = cached?.tmdbId != null && cached.tmdbId == match.id
+          val preservedDetailPoster = if (sameMatch) cached?.detailPosterUrl else null
+          val preservedLogo = if (sameMatch) cached?.logoUrl else null
+          val resolvedLogo = preservedLogo ?: runCatching {
+            wyzieRepository.getTitleLogo(
+              title = match.title.ifBlank { rawMovieTitle },
+              year = year,
+              isTv = false,
+              tmdbId = match.id,
+            )
+          }.getOrNull()
+
           val cachedMetadata = CachedMediaMetadata(
             tmdbId = match.id,
             title = match.title.ifBlank { rawMovieTitle },
             posterUrl = poster,
             backdropUrl = backdrop,
+            detailPosterUrl = preservedDetailPoster,
+            logoUrl = resolvedLogo,
             rating = rating,
             overview = overview,
             year = year,
@@ -711,6 +844,8 @@ class StreamingMetadataRepository(
             cachedMetadata.copy(
               posterUrl = poster ?: cached?.posterUrl,
               backdropUrl = backdrop ?: cached?.backdropUrl,
+              detailPosterUrl = preservedDetailPoster ?: cached?.detailPosterUrl,
+              logoUrl = resolvedLogo ?: cached?.logoUrl,
               overview = overview ?: cached?.overview,
               rating = rating ?: cached?.rating,
             )
@@ -724,6 +859,7 @@ class StreamingMetadataRepository(
           }
           deleteReplacedArtwork(cached, mergedMetadata)
           persistCache()
+          cacheArtworkToDisk(mergedMetadata.posterUrl, mergedMetadata.backdropUrl, mergedMetadata.logoUrl)
 
           return@withContext applyMetadataToMovie(movie, mergedMetadata)
         }
@@ -1003,55 +1139,102 @@ class StreamingMetadataRepository(
     isTv: Boolean,
     tmdbId: Int?,
     currentPosterUrl: String?,
+    seriesId: String? = null,
   ): String? {
     ensureCacheLoaded()
-    val cacheKey = if (isTv) "series_${normalizeKey(title)}" else movieKeyFor(title, year)
-    val cached = memoryCache[cacheKey]
-      ?: if (!isTv) memoryCache["movie_${normalizeKey(title)}"] else null
-    cached?.detailPosterUrl?.takeIf { it.isNotBlank() }?.let { return it }
-
-    val fetched = wyzieRepository.getAlternatePortraitPoster(
-      tmdbId = tmdbId ?: cached?.tmdbId,
-      title = title,
-      isTv = isTv,
-      currentPosterUrl = currentPosterUrl ?: cached?.posterUrl,
-    ) ?: return null
-
-    val formatted = formatImageUrl(fetched, posterBase)
-    if (cached != null) {
-      memoryCache[cacheKey] = cached.copy(detailPosterUrl = formatted)
-      persistCache()
+    val existing = findCachedEntry(title, year, isTv, tmdbId, seriesId)
+    existing?.value?.detailPosterUrl?.takeIf { it.isNotBlank() }?.let { cachedUrl ->
+      artworkStore.cacheToDisk(cachedUrl)
+      return cachedUrl
     }
-    return formatted
+
+    val targetKey = existing?.key
+      ?: if (isTv && !seriesId.isNullOrBlank()) seriesKeyFor(seriesId)
+      else if (isTv) "series_${normalizeKey(title)}"
+      else movieKeyFor(title, year)
+
+    val lock = detailPosterFetchLocks.computeIfAbsent(targetKey) { Mutex() }
+    return lock.withLock {
+      val rechecked = findCachedEntry(title, year, isTv, tmdbId, seriesId)
+      rechecked?.value?.detailPosterUrl?.takeIf { it.isNotBlank() }?.let { cachedUrl ->
+        artworkStore.cacheToDisk(cachedUrl)
+        return@withLock cachedUrl
+      }
+
+      val fetched = wyzieRepository.getAlternatePortraitPoster(
+        tmdbId = tmdbId ?: rechecked?.value?.tmdbId,
+        title = title,
+        isTv = isTv,
+        currentPosterUrl = currentPosterUrl ?: rechecked?.value?.posterUrl,
+      ) ?: return@withLock null
+
+      val formatted = formatImageUrl(fetched, posterBase)
+      val writeKey = rechecked?.key ?: targetKey
+      val updated = rechecked?.value?.copy(detailPosterUrl = formatted)
+        ?: CachedMediaMetadata(
+          tmdbId = tmdbId,
+          title = title,
+          year = year,
+          detailPosterUrl = formatted,
+        )
+      memoryCache[writeKey] = updated
+      persistCache()
+      artworkStore.cacheToDisk(formatted)
+      formatted
+    }
   }
 
   /**
-   * Fetches and caches the official transparent title logo (clearlogo) URL for a movie or series.
+   * Fetches and caches the official transparent title logo (clearlogo) URL for a movie or series,
+   * persisting both the URL in metadata cache and the image bytes in app storage.
    */
   suspend fun fetchTitleLogo(
     title: String,
     year: String? = null,
     isTv: Boolean,
     tmdbId: Int?,
+    seriesId: String? = null,
   ): String? {
     ensureCacheLoaded()
-    val cacheKey = if (isTv) "series_${normalizeKey(title)}" else movieKeyFor(title, year)
-    val cached = memoryCache[cacheKey]
-      ?: if (!isTv) memoryCache["movie_${normalizeKey(title)}"] else null
-    cached?.logoUrl?.takeIf { it.isNotBlank() }?.let { return it }
-
-    val logo = wyzieRepository.getTitleLogo(
-      title = title,
-      year = year,
-      isTv = isTv,
-      tmdbId = tmdbId ?: cached?.tmdbId,
-    ) ?: return null
-
-    if (cached != null) {
-      memoryCache[cacheKey] = cached.copy(logoUrl = logo)
-      persistCache()
+    val existing = findCachedEntry(title, year, isTv, tmdbId, seriesId)
+    existing?.value?.logoUrl?.takeIf { it.isNotBlank() }?.let { cachedLogo ->
+      artworkStore.cacheToDisk(cachedLogo)
+      return cachedLogo
     }
-    return logo
+
+    val targetKey = existing?.key
+      ?: if (isTv && !seriesId.isNullOrBlank()) seriesKeyFor(seriesId)
+      else if (isTv) "series_${normalizeKey(title)}"
+      else movieKeyFor(title, year)
+
+    val lock = logoFetchLocks.computeIfAbsent(targetKey) { Mutex() }
+    return lock.withLock {
+      val rechecked = findCachedEntry(title, year, isTv, tmdbId, seriesId)
+      rechecked?.value?.logoUrl?.takeIf { it.isNotBlank() }?.let { cachedLogo ->
+        artworkStore.cacheToDisk(cachedLogo)
+        return@withLock cachedLogo
+      }
+
+      val logo = wyzieRepository.getTitleLogo(
+        title = title,
+        year = year,
+        isTv = isTv,
+        tmdbId = tmdbId ?: rechecked?.value?.tmdbId,
+      ) ?: return@withLock null
+
+      val writeKey = rechecked?.key ?: targetKey
+      val updated = rechecked?.value?.copy(logoUrl = logo)
+        ?: CachedMediaMetadata(
+          tmdbId = tmdbId,
+          title = title,
+          year = year,
+          logoUrl = logo,
+        )
+      memoryCache[writeKey] = updated
+      persistCache()
+      artworkStore.cacheToDisk(logo)
+      logo
+    }
   }
 
   internal fun formatImageUrl(pathOrUrl: String, baseUrl: String): String =

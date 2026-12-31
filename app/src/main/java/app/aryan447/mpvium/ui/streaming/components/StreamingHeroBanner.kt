@@ -383,6 +383,7 @@ fun StreamingHeroBanner(
 
 sealed interface FeaturedHeroItem {
   val key: String
+  val seriesId: String?
   val title: String
   val originalTitle: String?
   val year: String?
@@ -398,6 +399,7 @@ sealed interface FeaturedHeroItem {
 
   data class Series(val series: LocalSeries) : FeaturedHeroItem {
     override val key: String get() = "series_${series.id}"
+    override val seriesId: String get() = series.id
     override val title: String get() = series.title
     override val originalTitle: String? get() = series.originalTitle
     override val year: String? get() = series.year
@@ -422,6 +424,7 @@ sealed interface FeaturedHeroItem {
 
   data class Movie(val movie: LocalMovie) : FeaturedHeroItem {
     override val key: String get() = "movie_${movie.video.id}"
+    override val seriesId: String? get() = null
     override val title: String get() = movie.title
     override val originalTitle: String? get() = movie.originalTitle
     override val year: String? get() = movie.year
@@ -663,14 +666,25 @@ fun StreamingHeroCarousel(
             },
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          val titleLogoUrl = remember(item.key, item.logoUrl) { mutableStateOf(item.logoUrl) }
+          val titleLogoUrl = remember(item.key, item.logoUrl) {
+            mutableStateOf(
+              item.logoUrl ?: metadataRepository?.getCachedTitleLogo(
+                title = item.originalTitle ?: item.title,
+                year = item.originalYear ?: item.year,
+                isTv = item.isSeries,
+                tmdbId = item.tmdbId,
+                seriesId = item.seriesId,
+              ),
+            )
+          }
           LaunchedEffect(item.key, item.tmdbId, item.logoUrl) {
-            if (titleLogoUrl.value == null && !isInspection && metadataRepository != null) {
+            if (titleLogoUrl.value.isNullOrBlank() && !isInspection && metadataRepository != null) {
               titleLogoUrl.value = metadataRepository.fetchTitleLogo(
                 title = item.originalTitle ?: item.title,
                 year = item.originalYear ?: item.year,
                 isTv = item.isSeries,
                 tmdbId = item.tmdbId,
+                seriesId = item.seriesId,
               )
             }
           }
