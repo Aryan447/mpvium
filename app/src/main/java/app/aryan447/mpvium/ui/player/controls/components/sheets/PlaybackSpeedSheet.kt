@@ -274,7 +274,7 @@ fun PlaybackSpeedSheet(
                 .clickable {
                     val newValue = !pitchCorrection
                     audioPreferences.audioPitchCorrection.set(newValue)
-                    MpvPlayer.mpv.setPropertyBoolean("audio-pitch-correction", newValue)
+                    MpvPlayer.mpvOrNull?.setPropertyBoolean("audio-pitch-correction", newValue)
                 }
                 .padding(horizontal = MaterialTheme.spacing.medium, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -296,7 +296,7 @@ fun PlaybackSpeedSheet(
                 checked = pitchCorrection,
                 onCheckedChange = {
                     audioPreferences.audioPitchCorrection.set(it)
-                    MpvPlayer.mpv.setPropertyBoolean("audio-pitch-correction", it)
+                    MpvPlayer.mpvOrNull?.setPropertyBoolean("audio-pitch-correction", it)
                 },
                 modifier = Modifier.scale(0.8f) // Make switch slightly smaller
             )

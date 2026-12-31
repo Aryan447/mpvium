@@ -141,11 +141,11 @@ fun AudioTracksSheet(
               onClick = {
                 audioPreferences.audioChannels.set(it)
                 if (it == AudioChannels.ReverseStereo) {
-                  MpvPlayer.mpv.setPropertyString(AudioChannels.AutoSafe.property, AudioChannels.AutoSafe.value)
+                  MpvPlayer.mpvOrNull?.setPropertyString(AudioChannels.AutoSafe.property, AudioChannels.AutoSafe.value)
                 } else {
-                  MpvPlayer.mpv.setPropertyString(AudioChannels.ReverseStereo.property, "")
+                  MpvPlayer.mpvOrNull?.setPropertyString(AudioChannels.ReverseStereo.property, "")
                 }
-                MpvPlayer.mpv.setPropertyString(it.property, it.value)
+                MpvPlayer.mpvOrNull?.setPropertyString(it.property, it.value)
               },
               label = { Text(text = stringResource(id = it.title)) },
               leadingIcon = null,

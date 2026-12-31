@@ -55,7 +55,8 @@ internal object SubtitleArchive {
           guard++
           try {
             if (!entry.isDirectory) {
-              val data = readEntry(zip, MAX_ENTRY_BYTES)
+              val remaining = MAX_TOTAL_BYTES - totalBytes
+              val data = readEntry(zip, minOf(MAX_ENTRY_BYTES, remaining))
               if (data != null && data.isNotEmpty()) {
                 totalBytes += data.size
                 entries.add(entry.name to data)
@@ -108,7 +109,7 @@ internal object SubtitleArchive {
   ): Pair<String, ByteArray>? {
     if (entries.isEmpty()) return null
     if (season != null && episode != null) {
-      val target = Regex("""(?i)[Ss]0*${Regex.escape(season.toString())}[\s._-]*[Ee]0*${Regex.escape(episode.toString())}""")
+      val target = Regex("""(?i)(?<![A-Za-z0-9])[Ss]0*${Regex.escape(season.toString())}[\s._-]*[Ee]0*${Regex.escape(episode.toString())}(?![0-9])""")
       entries.firstOrNull { (name, _) -> target.containsMatchIn(name) }?.let { return it }
     }
     // Prefer entries whose extension the player supports, in preference order.

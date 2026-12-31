@@ -151,10 +151,9 @@ object SortUtils {
 
         when {
           numA != null && numB != null -> {
-            // Both numeric
-            val cmp = numA.value.compareTo(numB.value)
+            // Compare arbitrary-length digit runs without Int overflow (preserves TimSort transitivity)
+            val cmp = compareDigits(numA.digits, numB.digits)
             if (cmp != 0) return cmp
-            // Numbers equal => advance past them and continue
             ia = numA.exclusiveEndIndex
             ib = numB.exclusiveEndIndex
           }
@@ -171,31 +170,26 @@ object SortUtils {
       }
     }
 
-    private data class ParsedNumber(val value: Int, val exclusiveEndIndex: Int)
+    private data class ParsedNumber(val digits: String, val exclusiveEndIndex: Int)
+
+    private fun compareDigits(a: String, b: String): Int {
+      val trimmedA = a.trimStart('0').ifEmpty { "0" }
+      val trimmedB = b.trimStart('0').ifEmpty { "0" }
+      if (trimmedA.length != trimmedB.length) {
+        return trimmedA.length.compareTo(trimmedB.length)
+      }
+      return trimmedA.compareTo(trimmedB)
+    }
 
     private fun parseNumber(s: String, start: Int): ParsedNumber? {
       var i = start
 
-      var hasDigit = false
-
-      while (i < s.length) {
-        val c = s[i]
-        if (c.isDigit()) {
-          hasDigit = true
-          i++
-        } else {
-          break
-        }
+      while (i < s.length && s[i].isDigit()) {
+        i++
       }
 
-      if (!hasDigit) return null
-
-      val numStr = s.substring(start, i)
-      return try {
-        ParsedNumber(numStr.toInt(), i)
-      } catch (_: Exception) {
-        null
-      }
+      if (i == start) return null
+      return ParsedNumber(s.substring(start, i), i)
     }
   }
 }

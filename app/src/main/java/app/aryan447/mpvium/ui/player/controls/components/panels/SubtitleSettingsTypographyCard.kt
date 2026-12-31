@@ -117,13 +117,19 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
       val isItalic by MpvPlayer.mpv.propFlow<Boolean>("sub-italic").collectAsState()
       val mpvJustify by MpvPlayer.mpv.propFlow<String>("sub-justify").collectAsState()
       val justify by remember {
-        derivedStateOf { SubtitleJustification.entries.first { it.value == mpvJustify } }
+        derivedStateOf {
+          SubtitleJustification.entries.firstOrNull { it.value == mpvJustify }
+            ?: preferences.justification.get()
+        }
       }
       val font by MpvPlayer.mpv.propFlow<String>("sub-font").collectAsState()
       val fontSize by MpvPlayer.mpv.propFlow<Int>("sub-font-size").collectAsState()
       val mpvBorderStyle by MpvPlayer.mpv.propFlow<String>("sub-border-style").collectAsState()
       val borderStyle by remember {
-        derivedStateOf { SubtitlesBorderStyle.entries.first { it.value == mpvBorderStyle } }
+        derivedStateOf {
+          SubtitlesBorderStyle.entries.firstOrNull { it.value == mpvBorderStyle }
+            ?: preferences.borderStyle.get()
+        }
       }
       val borderSize by MpvPlayer.mpv.propFlow<Int>("sub-outline-size").collectAsState()
       val shadowOffset by MpvPlayer.mpv.propFlow<Int>("sub-shadow-offset").collectAsState()
@@ -201,7 +207,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
           modifier = Modifier.size(32.dp),
         )
         ExposedTextDropDownMenu(
-          selectedValue = font!!.ifEmpty { "Default" },
+          selectedValue = font.orEmpty().ifEmpty { "Default" },
           options = fonts.toImmutableList(),
           label = stringResource(R.string.player_sheets_sub_typography_font),
           onValueChangedEvent = {
@@ -218,7 +224,7 @@ fun SubtitleSettingsTypographyCard(modifier: Modifier = Modifier) {
         max = 100,
         min = 1,
         value = fontSize ?: preferences.fontSize.get(),
-        valueText = fontSize.toString(),
+        valueText = (fontSize ?: preferences.fontSize.get()).toString(),
         onChange = {
           preferences.fontSize.set(it)
           MpvPlayer.mpv.setPropertyInt("sub-font-size", it)
@@ -277,7 +283,7 @@ fun resetTypography(preferences: SubtitlesPreferences) {
   MpvPlayer.mpv.setPropertyString("sub-font", preferences.font.deleteAndGet())
   MpvPlayer.mpv.setPropertyString("secondary-sub-font", preferences.font.get())
   MpvPlayer.mpv.setPropertyInt("sub-font-size", preferences.fontSize.deleteAndGet())
-  MpvPlayer.mpv.setPropertyInt("sub-border-size", preferences.borderSize.deleteAndGet())
+  MpvPlayer.mpv.setPropertyInt("sub-outline-size", preferences.borderSize.deleteAndGet())
   MpvPlayer.mpv.setPropertyInt("sub-shadow-offset", preferences.shadowOffset.deleteAndGet())
   MpvPlayer.mpv.setPropertyString("sub-border-style", preferences.borderStyle.deleteAndGet().value)
 }

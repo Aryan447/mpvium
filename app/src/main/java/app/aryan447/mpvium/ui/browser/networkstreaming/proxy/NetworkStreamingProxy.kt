@@ -261,7 +261,23 @@ class NetworkStreamingProxy private constructor() : NanoHTTPD("127.0.0.1", 0) {
     }
 
     val fileSize = streamInfo.fileSize
-    val rangeEnd = end ?: (fileSize - 1)
+    if (fileSize <= 0L) {
+      return newFixedLengthResponse(
+        Response.Status.INTERNAL_ERROR,
+        MIME_PLAINTEXT,
+        "Unable to determine file size",
+      )
+    }
+    if (start < 0L || start >= fileSize) {
+      return newFixedLengthResponse(
+        Response.Status.RANGE_NOT_SATISFIABLE,
+        MIME_PLAINTEXT,
+        "Requested range not satisfiable",
+      ).apply {
+        addHeader("Content-Range", "bytes */$fileSize")
+      }
+    }
+    val rangeEnd = (end ?: (fileSize - 1)).coerceIn(start, fileSize - 1)
     val contentLength = rangeEnd - start + 1
 
     // Get stream with offset

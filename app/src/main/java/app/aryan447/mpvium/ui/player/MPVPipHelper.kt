@@ -133,6 +133,9 @@ class MPVPipHelper(
   private fun calculateSourceRect(aspectRatio: Rational): Rect {
     val viewWidth = mpvView.width.toFloat()
     val viewHeight = mpvView.height.toFloat()
+    if (viewWidth <= 0f || viewHeight <= 0f) {
+      return Rect(0, 0, 0, 0)
+    }
     val videoAspect = aspectRatio.toFloat()
     val viewAspect = viewWidth / viewHeight
 

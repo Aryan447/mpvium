@@ -209,8 +209,8 @@ val scope = rememberCoroutineScope()
               )
             },
             onClick = {
-              if ((page == 0) xor (statisticsPage == 0)) MpvPlayer.mpv.command("script-binding", "stats/display-stats-toggle")
-              if (page != 0) MpvPlayer.mpv.command("script-binding", "stats/display-page-$page")
+              if ((page == 0) xor (statisticsPage == 0)) MpvPlayer.mpvOrNull?.command("script-binding", "stats/display-stats-toggle")
+              if (page != 0) MpvPlayer.mpvOrNull?.command("script-binding", "stats/display-page-$page")
               advancedPreferences.enabledStatisticsPage.set(page)
             },
             selected = statisticsPage == page,
@@ -223,8 +223,8 @@ val scope = rememberCoroutineScope()
       // Shaders Controls
       if (enableAnime4K && (!gpuNext || useVulkan)) {
         // Auto-detect resolution to disable for 4K+
-        val width = MpvPlayer.mpv.getPropertyInt("video-params/w") ?: 0
-        val height = MpvPlayer.mpv.getPropertyInt("video-params/h") ?: 0
+        val width = MpvPlayer.mpvOrNull?.getPropertyInt("video-params/w") ?: 0
+        val height = MpvPlayer.mpvOrNull?.getPropertyInt("video-params/h") ?: 0
         val isHighRes = width >= 3840 || height >= 2160
 
         // Presets (Mode) - Now on Top
@@ -274,7 +274,7 @@ val scope = rememberCoroutineScope()
                     val shaderChain = anime4kManager.getShaderChain(currentMode, quality)
 
                     // Use setPropertyString for runtime changes
-                    MpvPlayer.mpv.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
+                    MpvPlayer.mpvOrNull?.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
                     onAnime4KChanged()
                   }
                 }
@@ -319,7 +319,7 @@ val scope = rememberCoroutineScope()
                     val shaderChain = anime4kManager.getShaderChain(modeEnum, currentQuality)
 
                     // Use setPropertyString for runtime changes
-                    MpvPlayer.mpv.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
+                    MpvPlayer.mpvOrNull?.setPropertyString("glsl-shaders", if (shaderChain.isNotEmpty()) shaderChain else "")
                     onAnime4KChanged()
                   }
                 }

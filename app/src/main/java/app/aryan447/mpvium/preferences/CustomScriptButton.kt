@@ -36,8 +36,15 @@ data class CustomScriptButton(
     fun fromXml(xml: String): List<CustomScriptButton> =
       runCatching {
         if (xml.isBlank()) return emptyList()
-        val factory = DocumentBuilderFactory.newInstance()
-        factory.isNamespaceAware = false
+        val factory = DocumentBuilderFactory.newInstance().apply {
+          isNamespaceAware = false
+          isXIncludeAware = false
+          isExpandEntityReferences = false
+          runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
+          runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
+          runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+          runCatching { setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false) }
+        }
         val doc = factory.newDocumentBuilder().parse(ByteArrayInputStream(xml.toByteArray(StandardCharsets.UTF_8)))
         val buttonNodes = doc.getElementsByTagName("button")
         val buttons = mutableListOf<CustomScriptButton>()
@@ -90,11 +97,11 @@ data class CustomScriptButton(
           btn.appendChild(enabled)
 
           val content = doc.createElement("content")
-          content.appendChild(doc.createCDATASection(button.code))
+          content.appendChild(doc.createCDATASection(button.code.replace("]]>", "]]]]><![CDATA[>")))
           btn.appendChild(content)
 
           val longPress = doc.createElement("longPressContent")
-          longPress.appendChild(doc.createCDATASection(button.longPressCode))
+          longPress.appendChild(doc.createCDATASection(button.longPressCode.replace("]]>", "]]]]><![CDATA[>")))
           btn.appendChild(longPress)
 
           val onStartup = doc.createElement("onStartup")
@@ -139,12 +146,14 @@ object ScriptFileHelper {
 
   fun normalizeScriptName(name: String?): String? {
     if (name.isNullOrBlank()) return null
-    val trimmed = name.trim()
-    val ext = trimmed.substringAfterLast('.', "").lowercase()
-    return when {
-      ext in SUPPORTED_EXTENSIONS -> trimmed
+    val leaf = name.trim().replace('\\', '/').substringAfterLast('/')
+    if (leaf.isBlank() || leaf == "." || leaf == ".." || leaf.contains("..")) return null
+    val ext = leaf.substringAfterLast('.', "").lowercase()
+    val normalized = when {
+      ext in SUPPORTED_EXTENSIONS -> leaf
       ext == "txt" -> {
-        val base = trimmed.substringBeforeLast('.')
+        val base = leaf.substringBeforeLast('.')
+        if (base.isBlank() || base.startsWith('.')) return null
         val innerExt = base.substringAfterLast('.', "").lowercase()
         if (innerExt in SUPPORTED_EXTENSIONS) {
           base
@@ -154,5 +163,6 @@ object ScriptFileHelper {
       }
       else -> null
     }
+    return normalized?.takeUnless { it.startsWith('.') }
   }
 }

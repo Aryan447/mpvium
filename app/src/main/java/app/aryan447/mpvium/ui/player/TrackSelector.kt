@@ -65,12 +65,14 @@ class TrackSelector(
     val maxAttempts = 20
 
     while (attempts < maxAttempts) {
+      if (!MpvPlayer.isReady) return
       val count = MpvPlayer.mpv.getPropertyInt("track-list/count") ?: 0
       if (count > 0) break
       delay(50)
       attempts++
     }
 
+    if (!MpvPlayer.isReady) return
     val trackCount = MpvPlayer.mpv.getPropertyInt("track-list/count") ?: 0
     if (trackCount == 0) return
 

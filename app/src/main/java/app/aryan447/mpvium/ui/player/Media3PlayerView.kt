@@ -81,7 +81,7 @@ class Media3PlayerView @JvmOverloads constructor(
   private val audioPreferences: AudioPreferences by inject()
   private val subtitlesPreferences: SubtitlesPreferences by inject()
 
-  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+  private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
   private val aspectRatioLayout = AspectRatioFrameLayout(context).apply {
     layoutParams = LayoutParams(
@@ -187,6 +187,9 @@ class Media3PlayerView @JvmOverloads constructor(
 
   fun initialize(httpHeaders: Map<String, String> = emptyMap()) {
     if (exoPlayer != null) return
+    if (!scope.isActive) {
+      scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    }
 
     val okHttpClient = OkHttpClient.Builder()
       .connectTimeout(15, TimeUnit.SECONDS)

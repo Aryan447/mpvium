@@ -375,6 +375,7 @@ class PlayerActivity :
    * Callback to restore audio focus after it's been lost and regained.
    */
   private var restoreAudioFocus: () -> Unit = {}
+  private var isAudioFocusDucked: Boolean = false
 
   // ==================== Broadcast Receivers ====================
 
@@ -414,10 +415,28 @@ class PlayerActivity :
         }
 
         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-          // Lower volume temporarily
-          MpvPlayer.mpv.command("multiply", "volume", "0.5")
-          restoreAudioFocus = {
-            MpvPlayer.mpv.command("multiply", "volume", "2")
+          // Lower volume temporarily (avoid compounding on repeated duck events)
+          if (!isAudioFocusDucked) {
+            isAudioFocusDucked = true
+            val oldRestore = restoreAudioFocus
+            if (isMedia3Engine) {
+              val prevVol = media3Player.exoPlayer?.volume ?: 1f
+              media3Player.exoPlayer?.volume = (prevVol * 0.5f).coerceIn(0f, 1f)
+              restoreAudioFocus = {
+                isAudioFocusDucked = false
+                media3Player.exoPlayer?.volume = prevVol
+                oldRestore()
+              }
+            } else if (MpvPlayer.isReady) {
+              MpvPlayer.mpv.command("multiply", "volume", "0.5")
+              restoreAudioFocus = {
+                isAudioFocusDucked = false
+                MpvPlayer.mpvOrNull?.command("multiply", "volume", "2")
+                oldRestore()
+              }
+            } else {
+              isAudioFocusDucked = false
+            }
           }
         }
 
@@ -815,12 +834,10 @@ class PlayerActivity :
       cleanupAudio()
       cleanupReceivers()
       releaseMediaSession()
-
-      if (isFinishing || isUserFinishing) {
-        onTaskRemovedCheckpoint = null
-      }
     }.onFailure { e ->
       Log.e(TAG, "Error during onDestroy", e)
+    } finally {
+      onTaskRemovedCheckpoint = null
     }
 
     super.onDestroy()
@@ -1212,6 +1229,7 @@ class PlayerActivity :
   }
 
   private fun onMedia3FileLoaded(uri: Uri) {
+    if (!isMedia3Engine) return
     startBackgroundPlayback()
     viewModel.clearABLoop()
     viewModel.setMediaTitle(fileName, uri.path ?: uri.toString())
@@ -2175,6 +2193,7 @@ class PlayerActivity :
   }
 
   private fun handleEndFileEvent(data: MPVNode?) {
+    if (isFinishing || isDestroyed || player.isExiting) return
     val reason = runCatching { data?.get("reason")?.asInt() }.getOrNull()
     val error = runCatching { data?.get("error")?.asInt() }.getOrNull()
     val isError = reason == 4L || (error != null && error < 0L)
@@ -2683,18 +2702,25 @@ class PlayerActivity :
         val duration = snapshotDuration
         val timeRemaining = if (duration > lastPosition) duration - lastPosition else 0
 
+        val finalSid = if (isMedia3Engine) (oldState?.sid ?: snapshotSid) else snapshotSid
+        val finalSecondarySid = if (isMedia3Engine) (oldState?.secondarySid ?: snapshotSecondarySid) else snapshotSecondarySid
+        val finalSubDelay = if (isMedia3Engine) (oldState?.subDelay ?: snapshotSubDelay) else snapshotSubDelay
+        val finalSubSpeed = if (isMedia3Engine) (oldState?.subSpeed ?: snapshotSubSpeed) else snapshotSubSpeed
+        val finalAid = if (isMedia3Engine) (oldState?.aid ?: snapshotAid) else snapshotAid
+        val finalAudioDelay = if (isMedia3Engine) (oldState?.audioDelay ?: snapshotAudioDelay) else snapshotAudioDelay
+
         playbackStateRepository.upsert(
           PlaybackStateEntity(
             mediaTitle = snapshotIdentifier,
             lastPosition = lastPosition,
             playbackSpeed = snapshotSpeed,
             videoZoom = snapshotVideoZoom,
-            sid = snapshotSid,
-            secondarySid = snapshotSecondarySid,
-            subDelay = snapshotSubDelay,
-            subSpeed = snapshotSubSpeed,
-            aid = snapshotAid,
-            audioDelay = snapshotAudioDelay,
+            sid = finalSid,
+            secondarySid = finalSecondarySid,
+            subDelay = finalSubDelay,
+            subSpeed = finalSubSpeed,
+            aid = finalAid,
+            audioDelay = finalAudioDelay,
             timeRemaining = timeRemaining,
             externalSubtitles = snapshotExternalSubs,
             hasBeenWatched = run {
@@ -3189,6 +3215,11 @@ class PlayerActivity :
       }
     }
 
+    // Ignore empty re-delivery intents (e.g. tapping the foreground notification)
+    if (incomingPath == null && intent.data == null && !hasPlaylistExtras && playlistFromIntent.isEmpty()) {
+      return
+    }
+
     // Extract the new fileName before loading the file
     fileName = getFileName(intent)
     if (fileName.isBlank()) {
@@ -3217,6 +3248,8 @@ class PlayerActivity :
       } catch (e: Exception) {
         Log.e(TAG, "Failed to show system bars in onNewIntent", e)
       }
+    } else {
+      viewModel.setAudioMode(false)
     }
 
     // Set HTTP headers (including referer) BEFORE loading the new file
@@ -3228,16 +3261,46 @@ class PlayerActivity :
         Toast.makeText(this, R.string.youtube_not_supported_playstore, Toast.LENGTH_LONG).show()
         return@let
       }
-      applyDecoderOptionsBeforeLoadfile()
       if (incomingPlaylistUrl != null) {
-        loadYouTubePlaylist(
-          playlistUrl = incomingPlaylistUrl,
-          currentVideoUrl = incomingVideoUrl,
-          isInitialPlay = false,
-        )
+        if (isMedia3Engine) {
+          media3Player.release()
+          isMedia3Engine = false
+          startWithMpv(uri)
+        } else {
+          applyDecoderOptionsBeforeLoadfile()
+          loadYouTubePlaylist(
+            playlistUrl = incomingPlaylistUrl,
+            currentVideoUrl = incomingVideoUrl,
+            isInitialPlay = false,
+          )
+        }
       } else if (YouTubeExtractor.isYouTubeUrl(uri)) {
+        if (isMedia3Engine) {
+          media3Player.release()
+          isMedia3Engine = false
+        }
+        if (!mpvInitialized) {
+          setupMPV()
+        }
         resetYouTubePlaylistStateIfNeeded()
+        applyDecoderOptionsBeforeLoadfile()
         resolveAndPlayYouTube(uri, isInitialPlay = false)
+      } else if (isMedia3Engine) {
+        resetYouTubePlaylistStateIfNeeded()
+        youtubeResolveJob?.cancel()
+        pendingYouTubeAudioUrl = null
+        isCurrentStreamYouTube = false
+        currentYouTubeUrl = null
+        pendingYouTubeResumePaused = null
+        val mediaUri = intent.data ?: Uri.parse(uri)
+        currentRawUri = mediaUri
+        currentPlayableUri = uri
+        viewModel.updateStreamSourceState(
+          isYouTube = false,
+          isNetwork = HttpUtils.isNetworkStream(mediaUri),
+        )
+        media3Player.setHttpHeaders(HttpHeaderResolver.resolve(intentHttpHeaders, autoReferer))
+        media3Player.playUri(mediaUri, title = fileName.ifBlank { null })
       } else {
         resetYouTubePlaylistStateIfNeeded()
         youtubeResolveJob?.cancel()
@@ -3249,6 +3312,7 @@ class PlayerActivity :
           isYouTube = false,
           isNetwork = HttpUtils.isNetworkStream(Uri.parse(uri)),
         )
+        applyDecoderOptionsBeforeLoadfile()
         applySeekCacheOptionsBeforeLoadfile(uri)
         // Avoid blocking UI thread while mpv opens network streams (e.g., HLS).
         lifecycleScope.launch(Dispatchers.Default) {
@@ -3399,7 +3463,7 @@ class PlayerActivity :
           if (!startedPlayback) {
             startedPlayback = true
             playlistIndex = 0
-            resolveAndPlayYouTube(playlist[0].toString(), isInitialPlay = true)
+            resolveAndPlayYouTube(playlist[0].toString(), isInitialPlay = isInitialPlay)
           }
 
           viewModel.refreshPlaylistItems()
@@ -4525,6 +4589,15 @@ class PlayerActivity :
     if (app.aryan447.mpvium.utils.media.PipeUrlParser.hasPipeParams(uri.toString()) &&
       decoderPreferences.playbackEngine.get() != PlaybackEngine.MPV
     ) {
+      if (mpvInitialized) {
+        runCatching {
+          MpvPlayer.mpv.removeObserver(playerObserver)
+          MpvPlayer.mpv.setPropertyBoolean("pause", true)
+          MpvPlayer.mpv.command("stop")
+          MpvPlayer.detach(player.mpv)
+          mpvInitialized = false
+        }
+      }
       currentRawUri = uri
       currentPlayableUri = playableUri
       startWithMedia3(uri)
