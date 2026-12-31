@@ -78,6 +78,7 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.outlined.Forward10
 import androidx.compose.material.icons.outlined.GraphicEq
@@ -98,6 +99,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -127,6 +129,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import app.aryan447.mpvium.R
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -216,6 +220,7 @@ fun ModernPlayerControls(
   showSystemStatusBar: Boolean = false,
   showSystemNavigationBar: Boolean = false,
   reduceBottomPadding: Boolean = false,
+  useSkipButtons: Boolean = false,
   tabletBottomOffset: Dp = 0.dp,
   isSpeedNonOne: Boolean = false,
   playbackSpeed: Float = 1f,
@@ -263,6 +268,18 @@ fun ModernPlayerControls(
   val accidentalSeekUndo by viewModel.accidentalSeekUndo.collectAsState()
   val nextEpisodePrompt by viewModel.nextEpisodePrompt.collectAsState()
   val nextEpisodeRemaining by viewModel.nextEpisodeRemaining.collectAsState()
+
+  // Playlist position is not observable state; keying on these keeps the buttons current
+  // when shuffle or repeat changes while playback is paused.
+  val shuffleEnabled by viewModel.shuffleEnabled.collectAsState()
+  val repeatMode by viewModel.repeatMode.collectAsState()
+  val (hasPlaylist, hasPrevious, hasNext) = key(shuffleEnabled, repeatMode) {
+    if (useSkipButtons) {
+      Triple(viewModel.hasPlaylistSupport(), viewModel.hasPrevious(), viewModel.hasNext())
+    } else {
+      Triple(false, false, false)
+    }
+  }
   val topCustomButtons = remember(customButtons) {
     customButtons.filter { it.position.equals("top", ignoreCase = true) }
   }
@@ -458,7 +475,7 @@ fun ModernPlayerControls(
     }
 
     // -------------------------------------------------------------
-    // CENTER TRANSPORT CONTROLS: [ ↺10 ]  [ ▶ / ⏸ ]  [ ↻10 ]
+    // CENTER TRANSPORT CONTROLS: [ ↺10 | ⏮ ]  [ ▶ / ⏸ ]  [ ↻10 | ⏭ ]
     // -------------------------------------------------------------
     AnimatedVisibility(
       visible = controlsShown && !areControlsLocked,
@@ -476,16 +493,20 @@ fun ModernPlayerControls(
         onRewind = {
           haptic.performHapticFeedback(HapticFeedbackType.LongPress)
           resetControlsTimestamp()
-          viewModel.handleMediaPrevious()
+          if (useSkipButtons) viewModel.playPrevious() else viewModel.handleMediaPrevious()
         },
         onForward = {
           haptic.performHapticFeedback(HapticFeedbackType.LongPress)
           resetControlsTimestamp()
-          viewModel.handleMediaNext()
+          if (useSkipButtons) viewModel.playNext() else viewModel.handleMediaNext()
         },
         surfaceColor = surfaceColor,
         borderStroke = borderStroke,
         showBackground = showButtonsBackground,
+        useSkipButtons = useSkipButtons,
+        showSideButtons = !useSkipButtons || hasPlaylist,
+        previousEnabled = !useSkipButtons || hasPrevious,
+        nextEnabled = !useSkipButtons || hasNext,
         playPauseFocusRequester = playPauseFocusRequester,
       )
     }
@@ -1366,7 +1387,7 @@ fun ModernVolumePill(
 
 /**
  * Center floating circular glass transport controls:
- * [ Rewind 10s | Hero Play/Pause | Forward 10s ]
+ * [ Rewind 10s | Hero Play/Pause | Forward 10s ], or previous / next with [useSkipButtons].
  */
 @Composable
 fun ModernCenterTransportControls(
@@ -1377,19 +1398,15 @@ fun ModernCenterTransportControls(
   surfaceColor: Color,
   borderStroke: BorderStroke,
   showBackground: Boolean = false,
+  useSkipButtons: Boolean = false,
+  showSideButtons: Boolean = true,
+  previousEnabled: Boolean = true,
+  nextEnabled: Boolean = true,
   playPauseFocusRequester: FocusRequester? = null,
   modifier: Modifier = Modifier,
 ) {
   val haptic = LocalHapticFeedback.current
   val primary = MaterialTheme.colorScheme.primary
-
-  val rewindInteraction = remember { MutableInteractionSource() }
-  val isRewindFocused by rewindInteraction.collectIsFocusedAsState()
-  val rewindScale by animateFloatAsState(
-    targetValue = if (isRewindFocused) 1.12f else 1f,
-    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-    label = "rewindFocusScale",
-  )
 
   val playPauseInteraction = remember { MutableInteractionSource() }
   val isPlayPauseFocused by playPauseInteraction.collectIsFocusedAsState()
@@ -1399,57 +1416,23 @@ fun ModernCenterTransportControls(
     label = "playPauseFocusScale",
   )
 
-  val forwardInteraction = remember { MutableInteractionSource() }
-  val isForwardFocused by forwardInteraction.collectIsFocusedAsState()
-  val forwardScale by animateFloatAsState(
-    targetValue = if (isForwardFocused) 1.12f else 1f,
-    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-    label = "forwardFocusScale",
-  )
-
   Row(
     modifier = modifier,
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(22.dp),
   ) {
-    // Replay 10s
-    Surface(
-      modifier = Modifier
-        .size(52.dp)
-        .graphicsLayer {
-          scaleX = rewindScale
-          scaleY = rewindScale
-        }
-        .clip(CircleShape)
-        .focusable(interactionSource = rewindInteraction)
-        .clickable(
-          interactionSource = rewindInteraction,
-          indication = ripple(bounded = true, radius = 26.dp),
-          onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            onRewind()
-          },
-        )
-        .then(
-          if (isRewindFocused) {
-            Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
-          } else if (showBackground) {
-            Modifier.border(borderStroke, CircleShape)
-          } else {
-            Modifier.background(brush = transportShadow, shape = CircleShape)
-          }
+    if (showSideButtons) {
+      ModernTransportSideButton(
+        icon = if (useSkipButtons) Icons.Default.SkipPrevious else Icons.Outlined.Replay10,
+        contentDescription = stringResource(
+          if (useSkipButtons) R.string.pref_gesture_media_previous else R.string.player_rewind_10_seconds,
         ),
-      shape = CircleShape,
-      color = if (isRewindFocused) primary.copy(alpha = 0.25f) else if (showBackground) surfaceColor else Color.Transparent,
-    ) {
-      Box(contentAlignment = Alignment.Center) {
-        Icon(
-          imageVector = Icons.Outlined.Replay10,
-          contentDescription = "Rewind 10 seconds",
-          tint = Color.White,
-          modifier = Modifier.size(if (showBackground) 25.dp else 28.dp),
-        )
-      }
+        enabled = previousEnabled,
+        onClick = onRewind,
+        surfaceColor = surfaceColor,
+        borderStroke = borderStroke,
+        showBackground = showBackground,
+      )
     }
 
     // Play / Pause (Hero button)
@@ -1493,44 +1476,85 @@ fun ModernCenterTransportControls(
       }
     }
 
-    // Forward 10s
-    Surface(
-      modifier = Modifier
-        .size(52.dp)
-        .graphicsLayer {
-          scaleX = forwardScale
-          scaleY = forwardScale
-        }
-        .clip(CircleShape)
-        .focusable(interactionSource = forwardInteraction)
-        .clickable(
-          interactionSource = forwardInteraction,
-          indication = ripple(bounded = true, radius = 26.dp),
-          onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            onForward()
-          },
-        )
-        .then(
-          if (isForwardFocused) {
-            Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
-          } else if (showBackground) {
-            Modifier.border(borderStroke, CircleShape)
-          } else {
-            Modifier.background(brush = transportShadow, shape = CircleShape)
-          }
+    if (showSideButtons) {
+      ModernTransportSideButton(
+        icon = if (useSkipButtons) Icons.Default.SkipNext else Icons.Outlined.Forward10,
+        contentDescription = stringResource(
+          if (useSkipButtons) R.string.pref_gesture_media_next else R.string.player_forward_10_seconds,
         ),
-      shape = CircleShape,
-      color = if (isForwardFocused) primary.copy(alpha = 0.25f) else if (showBackground) surfaceColor else Color.Transparent,
-    ) {
-      Box(contentAlignment = Alignment.Center) {
-        Icon(
-          imageVector = Icons.Outlined.Forward10,
-          contentDescription = "Forward 10 seconds",
-          tint = Color.White,
-          modifier = Modifier.size(if (showBackground) 25.dp else 28.dp),
-        )
+        enabled = nextEnabled,
+        onClick = onForward,
+        surfaceColor = surfaceColor,
+        borderStroke = borderStroke,
+        showBackground = showBackground,
+      )
+    }
+  }
+}
+
+/**
+ * Circular button flanking play/pause. A disabled button stays focusable, so a remote
+ * does not lose its focus ring when the last playlist item is reached.
+ */
+@Composable
+private fun ModernTransportSideButton(
+  icon: ImageVector,
+  contentDescription: String,
+  enabled: Boolean,
+  onClick: () -> Unit,
+  surfaceColor: Color,
+  borderStroke: BorderStroke,
+  showBackground: Boolean,
+) {
+  val haptic = LocalHapticFeedback.current
+  val primary = MaterialTheme.colorScheme.primary
+  val interaction = remember { MutableInteractionSource() }
+  val isFocused by interaction.collectIsFocusedAsState()
+  val scale by animateFloatAsState(
+    targetValue = if (isFocused) 1.12f else 1f,
+    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    label = "transportSideFocusScale",
+  )
+
+  Surface(
+    modifier = Modifier
+      .size(52.dp)
+      .graphicsLayer {
+        scaleX = scale
+        scaleY = scale
       }
+      .clip(CircleShape)
+      .focusable(interactionSource = interaction)
+      .semantics { if (!enabled) disabled() }
+      .clickable(
+        interactionSource = interaction,
+        indication = if (enabled) ripple(bounded = true, radius = 26.dp) else null,
+        onClick = {
+          if (enabled) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            onClick()
+          }
+        },
+      )
+      .then(
+        if (isFocused) {
+          Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
+        } else if (showBackground) {
+          Modifier.border(borderStroke, CircleShape)
+        } else {
+          Modifier.background(brush = transportShadow, shape = CircleShape)
+        }
+      ),
+    shape = CircleShape,
+    color = if (isFocused) primary.copy(alpha = 0.25f) else if (showBackground) surfaceColor else Color.Transparent,
+  ) {
+    Box(contentAlignment = Alignment.Center) {
+      Icon(
+        imageVector = icon,
+        contentDescription = contentDescription,
+        tint = if (enabled) Color.White else Color.White.copy(alpha = 0.38f),
+        modifier = Modifier.size(if (showBackground) 25.dp else 28.dp),
+      )
     }
   }
 }

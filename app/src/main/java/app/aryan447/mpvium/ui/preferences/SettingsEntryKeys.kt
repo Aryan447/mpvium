@@ -11,6 +11,7 @@ object SettingsEntryKeys {
     const val COLORS = "player.controls.colors"
     const val BUTTONS_BACKGROUND = "player.controls.buttons_background"
     const val REDUCE_BOTTOM_PADDING = "player.controls.reduce_bottom_padding"
+    const val SKIP_BUTTONS = "player.controls.skip_buttons"
     const val HIDE_DELAY = "player.controls.hide_delay"
     const val THUMB_ARC = "player.controls.thumb_arc"
   }

@@ -148,6 +148,11 @@
   <!-- Keep summary_on and summary_off roughly the same length to prevent UI layout shifts when toggling -->
   <string name="pref_appearance_reduce_bottom_padding_summary_on">Place the seekbar closer to the bottom edge. Seeking may trigger system gestures on some devices.</string>
   <string name="pref_appearance_reduce_bottom_padding_summary_off">Keep standard bottom spacing to add extra room and prevent seeking from triggering system gestures</string>
+  <string name="pref_appearance_skip_buttons_title">Previous and next buttons</string>
+  <string name="pref_appearance_skip_buttons_summary_on">Play the previous or next video with the buttons beside play/pause</string>
+  <string name="pref_appearance_skip_buttons_summary_off">Seek backward or forward with the buttons beside play/pause</string>
+  <string name="player_rewind_10_seconds">Rewind 10 seconds</string>
+  <string name="player_forward_10_seconds">Forward 10 seconds</string>
   <string name="pref_player_colors_title">Full player colors</string>
   <string name="pref_player_colors_summary_on">Player icons use the theme accent on neutral controls; the seekbar and sliders match too</string>
   <string name="pref_player_colors_summary_off">Icons stay neutral; only the seekbar, volume and brightness sliders use the theme accent</string>

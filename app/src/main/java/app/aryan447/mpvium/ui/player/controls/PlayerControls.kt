@@ -187,6 +187,7 @@ fun PlayerControls(
   val playerLayout by appearancePreferences.playerLayout.collectAsState()
   val isModern = playerLayout == PlayerLayout.MODERN
   val showButtonsBackground by appearancePreferences.playerButtonsBackground.collectAsState()
+  val modernSkipButtons by appearancePreferences.modernSkipButtons.collectAsState()
   val hideBackground = !showButtonsBackground
   val amoledMode by appearancePreferences.amoledMode.collectAsState()
   val playerFullColors by appearancePreferences.playerFullColors.collectAsState()
@@ -1035,6 +1036,7 @@ fun PlayerControls(
             showSystemStatusBar = showSystemStatusBar,
             showSystemNavigationBar = showSystemNavigationBar,
             reduceBottomPadding = reduceBottomPadding,
+            useSkipButtons = modernSkipButtons,
             tabletBottomOffset = tabletBottomOffset,
             isSpeedNonOne = isSpeedNonOne,
             playbackSpeed = playbackSpeed ?: 1f,
