@@ -2,7 +2,7 @@ package app.aryan447.mpvium.ui.splash
 
 import app.aryan447.mpvium.BuildConfig
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -17,13 +17,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -47,6 +48,8 @@ import app.aryan447.mpvium.preferences.AppIcon
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.pow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -58,37 +61,63 @@ import kotlinx.coroutines.withTimeoutOrNull
 val LocalSplashFinished = compositionLocalOf { true }
 
 /**
- * True only during the active shrink + zoom-through motion (~380ms).
- * Image loaders can populate cached artwork during the static hold phase so
- * the home screen is already visible through the mask as it opens, while still
- * avoiding decode contention during the zoom animation itself.
+ * True only while the splash logo is moving (~510ms). Artwork loads start during
+ * the static hold and pause here so decodes never compete with the animation.
  */
 val LocalSplashAnimating = compositionLocalOf { false }
 
-/**
- * Flagship X (Twitter)-style "zoom-through" mask reveal splash screen for mpvium.
- *
- * Choreographed launch sequence:
- * 1. System Splash Handoff: Matches the exact pixel bounds and background color of
- *    Theme.SplashScreen's iconView and removes the system splash view on the first
- *    rendered Compose frame.
- * 2. Static Hold Phase (350ms min, up to 750ms max while waiting for content):
- *    Pauses cleanly at 1.0x after the launcher window opens so the logo registers
- *    and the underlying library/artwork populates before reveal.
- * 3. Anticipation Dip (120ms): Subtle elastic pull-back from 1.0x -> 0.84x.
- * 4. Explosive Zoom-Through (260ms): Rapid power-curve expansion (`pow(3.2f)`)
- *    from 0.84x -> targetScale pivoted at the inner cutout's centroid until the
- *    stroke clears all four viewport corners.
- * 5. Cleanup: Unmounts completely once progress >= 1f.
+/** Lets artwork behind the splash hold back the reveal until it has loaded. */
+val LocalSplashArtworkTracker = staticCompositionLocalOf<SplashArtworkTracker?> { null }
+
+class SplashArtworkTracker {
+  private var pending by mutableIntStateOf(0)
+  val isIdle: Boolean get() = pending == 0
+
+  suspend fun <T> track(block: suspend () -> T): T {
+    pending++
+    try {
+      return block()
+    } finally {
+      pending--
+    }
+  }
+}
+
+/*
+ * X-style zoom-through launch, timed from a 120fps recording of the X app:
+ * 1. Hold at 1.0x until the launcher's opening animation has settled, plus a beat.
+ * 2. Dip to 0.78x over 270ms.
+ * 3. Grow exponentially for 240ms while the content fades in through the cutout.
  */
-private const val MIN_HOLD_MS = 350L
-private const val MAX_EXTRA_WAIT_MS = 400L
-private const val ANTICIPATION_SCALE = 0.84f
-private const val ANTICIPATION_DURATION_MS = 120
-private const val ZOOM_DURATION_MS = 260
-private const val SKIP_DURATION_MS = 120
-private const val PORTAL_ADAPTIVE_SCALE = 0.58f
-private val AnticipationEasing = CubicBezierEasing(0.33f, 0.0f, 0.2f, 1.0f)
+private const val MIN_HOLD_MS = 650L
+private const val SETTLED_HOLD_MS = 300L
+private const val MAX_HOLD_MS = 1000L
+private const val ARTWORK_START_GRACE_MS = 100L
+private const val DIP_SCALE = 0.78f
+private const val DIP_DURATION_MS = 270f
+private const val ZOOM_DURATION_MS = 240f
+private const val REVEAL_DELAY_MS = 75f
+private const val MOTION_DURATION_MS = DIP_DURATION_MS + ZOOM_DURATION_MS
+
+// Must match the group scale in ic_splash_portal_icon.xml.
+private const val PORTAL_ADAPTIVE_SCALE = 0.84f
+
+/** Logo scale [elapsedMs] after the motion starts. */
+internal fun splashScaleAt(elapsedMs: Float, targetScale: Float): Float {
+  if (elapsedMs <= DIP_DURATION_MS) {
+    val dip = FastOutSlowInEasing.transform((elapsedMs / DIP_DURATION_MS).coerceIn(0f, 1f))
+    return 1f + (DIP_SCALE - 1f) * dip
+  }
+  // Interpolating the exponent keeps the growth rate smooth at every size.
+  val zoom = ((elapsedMs - DIP_DURATION_MS) / ZOOM_DURATION_MS).coerceIn(0f, 1f)
+  return DIP_SCALE * (targetScale / DIP_SCALE).pow(zoom * zoom)
+}
+
+/** Opacity of the content inside the cutout [elapsedMs] after the motion starts. */
+internal fun splashRevealAt(elapsedMs: Float): Float {
+  val sinceZoom = elapsedMs - DIP_DURATION_MS
+  return ((sinceZoom - REVEAL_DELAY_MS) / (ZOOM_DURATION_MS - REVEAL_DELAY_MS)).coerceIn(0f, 1f)
+}
 
 @Composable
 fun MpviumSplashGate(
@@ -98,10 +127,12 @@ fun MpviumSplashGate(
   hasPendingSystemSplash: Boolean = false,
   onSystemSplashFirstFrame: () -> Unit = {},
   isContentReady: Boolean = true,
+  isEnterAnimationComplete: Boolean = true,
   content: @Composable () -> Unit,
 ) {
   var splashDone by rememberSaveable { mutableStateOf(false) }
   var splashAnimating by remember { mutableStateOf(false) }
+  val artworkTracker = remember { SplashArtworkTracker() }
 
   // Safety guard: if splashDone was restored (e.g. config change) while a system
   // splash view is pending, dismiss it immediately.
@@ -114,6 +145,7 @@ fun MpviumSplashGate(
   CompositionLocalProvider(
     LocalSplashFinished provides splashDone,
     LocalSplashAnimating provides (!splashDone && splashAnimating),
+    LocalSplashArtworkTracker provides artworkTracker,
   ) {
     Box(modifier = Modifier.fillMaxSize()) {
       // Underlying live UI initializes beneath the splash overlay
@@ -127,6 +159,8 @@ fun MpviumSplashGate(
           hasPendingSystemSplash = hasPendingSystemSplash,
           onSystemSplashFirstFrame = onSystemSplashFirstFrame,
           isContentReady = isContentReady,
+          isEnterAnimationComplete = isEnterAnimationComplete,
+          artworkTracker = artworkTracker,
           onAnimatingChanged = { splashAnimating = it },
           onFinished = {
             splashAnimating = false
@@ -146,6 +180,8 @@ private fun MpviumSplashScreen(
   hasPendingSystemSplash: Boolean,
   onSystemSplashFirstFrame: () -> Unit,
   isContentReady: Boolean,
+  isEnterAnimationComplete: Boolean,
+  artworkTracker: SplashArtworkTracker,
   onAnimatingChanged: (Boolean) -> Unit,
   onFinished: () -> Unit,
 ) {
@@ -188,76 +224,44 @@ private fun MpviumSplashScreen(
     }
 
     val currentIsContentReady by rememberUpdatedState(isContentReady)
-    val anticipationScaleAnim = remember { Animatable(1f) }
-    val zoomProgressAnim = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
-    var isZoomPhase by remember { mutableStateOf(false) }
-    var isSkipping by remember { mutableStateOf(false) }
+    val currentIsEnterComplete by rememberUpdatedState(isEnterAnimationComplete)
+    val motionMs = remember { Animatable(0f) }
+    var holdJob by remember { mutableStateOf<Job?>(null) }
 
     LaunchedEffect(Unit) {
       // Wait for the first Compose frame so system splash handoff is 1:1
       withFrameNanos { }
 
-      // Phase 1: Confident static hold at 1.0x (min 350ms, up to 750ms waiting for content)
-      delay(MIN_HOLD_MS)
-      if (!isSkipping && !currentIsContentReady) {
-        withTimeoutOrNull(MAX_EXTRA_WAIT_MS) {
-          snapshotFlow { currentIsContentReady }.first { it }
-        }
-      }
-
-      if (!isSkipping) {
-        onAnimatingChanged(true)
-
-        // Phase 2: Subtle elastic pull-back (1.0x -> 0.84x)
-        anticipationScaleAnim.animateTo(
-          targetValue = ANTICIPATION_SCALE,
-          animationSpec = tween(
-            durationMillis = ANTICIPATION_DURATION_MS,
-            easing = AnticipationEasing,
-          ),
-        )
-      }
-
-      if (!isSkipping) {
-        // Phase 3: Explosive zoom-through (0.84x -> targetScale)
-        isZoomPhase = true
-        zoomProgressAnim.animateTo(
-          targetValue = 1f,
-          animationSpec = tween(
-            durationMillis = ZOOM_DURATION_MS,
-            easing = LinearEasing,
-          ),
-        )
-        if (zoomProgressAnim.value >= 1f) {
-          onFinished()
-        }
-      }
-    }
-
-    val skipToFinish: () -> Unit = {
-      if (!isSkipping && zoomProgressAnim.value < 1f) {
-        isSkipping = true
-        isZoomPhase = true
-        onAnimatingChanged(true)
-        scope.launch {
-          zoomProgressAnim.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = SKIP_DURATION_MS, easing = LinearEasing),
-          )
-          if (zoomProgressAnim.value >= 1f) {
-            onFinished()
+      val hold = launch {
+        withTimeoutOrNull(MAX_HOLD_MS) {
+          coroutineScope {
+            launch { delay(MIN_HOLD_MS) }
+            launch {
+              snapshotFlow { currentIsEnterComplete }.first { it }
+              delay(SETTLED_HOLD_MS)
+            }
+            launch {
+              snapshotFlow { currentIsContentReady }.first { it }
+              // Give the freshly composed screen time to request its artwork.
+              delay(ARTWORK_START_GRACE_MS)
+              snapshotFlow { artworkTracker.isIdle }.first { it }
+            }
           }
         }
       }
-    }
+      holdJob = hold
+      hold.join()
 
-    val currentScale = if (!isZoomPhase) {
-      anticipationScaleAnim.value
-    } else {
-      val startScale = anticipationScaleAnim.value
-      val progress = zoomProgressAnim.value.coerceIn(0f, 1f)
-      startScale + (targetScale - startScale) * progress.pow(3.2f)
+      onAnimatingChanged(true)
+      // Let that recomposition land before the first moving frame.
+      withFrameNanos { }
+
+      // One clock for the dip and the zoom, so there is no stall between them.
+      motionMs.animateTo(
+        targetValue = MOTION_DURATION_MS,
+        animationSpec = tween(durationMillis = MOTION_DURATION_MS.toInt(), easing = LinearEasing),
+      )
+      onFinished()
     }
 
     MpviumSplashCanvas(
@@ -267,10 +271,9 @@ private fun MpviumSplashScreen(
       cy = cy,
       unit = unit,
       innerCentroid = innerCentroid,
-      currentScale = currentScale,
       targetScale = targetScale,
-      revealCutout = isZoomPhase,
-      onTap = skipToFinish,
+      motionMs = { motionMs.value },
+      onTap = { holdJob?.cancel() },
     )
   }
 }
@@ -283,17 +286,10 @@ private fun MpviumSplashCanvas(
   cy: Float,
   unit: Float,
   innerCentroid: Offset,
-  currentScale: Float,
   targetScale: Float,
-  revealCutout: Boolean,
+  motionMs: () -> Float,
   onTap: () -> Unit,
 ) {
-  // Classic fades solid fill 1.0f -> 0.0f during the first 40% of the zoom curve
-  val classicAlpha = remember(currentScale, targetScale) {
-    val normalizedZoom = ((currentScale - 1.0f) / (targetScale - 1.0f).coerceAtLeast(1f)).coerceIn(0f, 1f)
-    (1f - (normalizedZoom / 0.08f)).coerceIn(0f, 1f)
-  }
-
   Canvas(
     modifier = Modifier
       .fillMaxSize()
@@ -303,11 +299,16 @@ private fun MpviumSplashCanvas(
         onClick = onTap,
       )
       .graphicsLayer {
-        // Essential: offscreen compositing buffer allows BlendMode.Clear to punch
+        // Essential: offscreen compositing buffer allows BlendMode.DstOut to fade
         // transparent holes revealing the underlying live UI
         compositingStrategy = CompositingStrategy.Offscreen
       },
   ) {
+    // Read the clock here so each frame only redraws instead of recomposing.
+    val elapsedMs = motionMs()
+    val currentScale = splashScaleAt(elapsedMs, targetScale)
+    val reveal = splashRevealAt(elapsedMs)
+
     // 1. Fill entire offscreen canvas with adaptive background
     drawRect(color = backgroundColor)
 
@@ -327,15 +328,19 @@ private fun MpviumSplashCanvas(
             unit = unit,
             isDark = backgroundColor.luminance() < 0.5f,
             strokeAlpha = 1.0f,
-            revealCutout = revealCutout,
+            reveal = reveal,
           )
         }
         AppIcon.CLASSIC -> {
+          // Classic fades its solid fill early in the zoom
+          val normalizedZoom = ((currentScale - 1f) / (targetScale - 1f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+          val classicAlpha = (1f - (normalizedZoom / 0.08f)).coerceIn(0f, 1f)
           drawClassicSplash(
             cx = cx,
             cy = cy,
             unit = unit,
             classicAlpha = classicAlpha,
+            reveal = reveal,
           )
         }
       }
@@ -383,7 +388,7 @@ private fun computeInnerCutoutMetrics(
 
 /**
  * Draws the Portal (Default) open-stroke logo and inner cutout:
- * - Inner triangular cutout punched with BlendMode.Clear (bridges top-left gap along outer contour).
+ * - Inner triangular cutout faded open with BlendMode.DstOut (bridges top-left gap along outer contour).
  * - Full-color pink-purple-blue glossy open-stroke logo drawn directly over the cutout border.
  * - Keeps 1.0f alpha until the cutout clears all viewport corners.
  */
@@ -393,12 +398,11 @@ private fun DrawScope.drawPortalSplash(
   unit: Float,
   isDark: Boolean,
   strokeAlpha: Float,
-  revealCutout: Boolean,
+  reveal: Float,
 ) {
   // 1. Inner Triangular Cutout Path (bridges top-left gap cleanly along outer contour).
-  // Only punch transparent once the zoom-through starts so the static hold and
-  // anticipation dip stay solid like the system splash (matching X's launch).
-  if (revealCutout) {
+  // Stays solid through the hold and dip, then fades open during the zoom.
+  if (reveal > 0f) {
     val cutoutPath = Path().apply {
       // Inner vertical leg starts just inside left stroke
       moveTo(cx - 11.5f * unit, cy - 9.5f * unit)
@@ -411,11 +415,11 @@ private fun DrawScope.drawPortalSplash(
       close()
     }
 
-    // Punch transparent window in the offscreen layer
     drawPath(
       path = cutoutPath,
       color = Color.Black,
-      blendMode = BlendMode.Clear,
+      alpha = reveal,
+      blendMode = BlendMode.DstOut,
     )
   }
 
@@ -506,11 +510,11 @@ private fun DrawScope.drawPortalSplash(
     center = prismCenter,
   )
 
-  if (isDark) {
-    // Crisp outer glass edge rim in dark mode
+  if (isDark && reveal < 1f) {
+    // Crisp outer glass edge rim in dark mode; fades out so the zoom has no gray outline
     drawPath(
       path = strokePath,
-      color = Color(0x66FFFFFF).copy(alpha = 0.4f * strokeAlpha),
+      color = Color(0x66FFFFFF).copy(alpha = 0.4f * strokeAlpha * (1f - reveal)),
       style = Stroke(
         width = 9.0f * unit,
         cap = StrokeCap.Round,
@@ -532,7 +536,7 @@ private fun DrawScope.drawPortalSplash(
 
 /**
  * Draws the Classic solid rounded-triangle logo and zoom portal:
- * - Solid rounded triangle punched with BlendMode.Clear.
+ * - Solid rounded triangle faded open with BlendMode.DstOut.
  * - Solid vibrant glossy gradient triangle drawn on top at 1.0f alpha initially.
  * - Alpha fades 1.0f -> 0.0f during first 40% of zoom-through, revealing the underlying UI.
  */
@@ -541,6 +545,7 @@ private fun DrawScope.drawClassicSplash(
   cy: Float,
   unit: Float,
   classicAlpha: Float,
+  reveal: Float,
 ) {
   // Solid rounded play triangle path relative to optical centroid
   val classicTrianglePath = Path().apply {
@@ -573,7 +578,8 @@ private fun DrawScope.drawClassicSplash(
   drawPath(
     path = classicTrianglePath,
     color = Color.Black,
-    blendMode = BlendMode.Clear,
+    alpha = reveal,
+    blendMode = BlendMode.DstOut,
   )
 
   // Draw solid glossy gradient triangle over the cutout when classicAlpha > 0f
