@@ -415,9 +415,11 @@ class PlayerActivity :
 
         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
           // Lower volume temporarily
-          MpvPlayer.mpv.command("multiply", "volume", "0.5")
-          restoreAudioFocus = {
-            MpvPlayer.mpv.command("multiply", "volume", "2")
+          if (!isMedia3Engine) {
+            MpvPlayer.mpvOrNull?.command("multiply", "volume", "0.5")
+            restoreAudioFocus = {
+              MpvPlayer.mpvOrNull?.command("multiply", "volume", "2")
+            }
           }
         }
 
@@ -3754,7 +3756,9 @@ class PlayerActivity :
       }
 
       KeyEvent.KEYCODE_VOLUME_MUTE -> {
-        MpvPlayer.mpv.command("cycle", "mute")
+        if (!isMedia3Engine) {
+          MpvPlayer.mpvOrNull?.command("cycle", "mute")
+        }
         return true
       }
 
@@ -4578,9 +4582,9 @@ class PlayerActivity :
    * For m3u/m3u8 streams, returns the raw media-title from MPV instead of parsing.
    */
   fun getTitleForControls(): String {
-    // For m3u/m3u8 streams, use MPV's raw media-title directly
-    if (isCurrentStreamM3U()) {
-      val rawTitle = MpvPlayer.mpv.getPropertyString("media-title")
+    // For m3u/m3u8 streams, use MPV's raw media-title directly when MPV is active and initialized
+    if (isCurrentStreamM3U() && !isMedia3Engine) {
+      val rawTitle = MpvPlayer.mpvOrNull?.getPropertyString("media-title")
       if (!rawTitle.isNullOrBlank()) {
         return rawTitle
       }
