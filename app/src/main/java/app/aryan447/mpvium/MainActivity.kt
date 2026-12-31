@@ -80,6 +80,7 @@ class MainActivity : AppCompatActivity() {
   private val libraryIndexRepository by inject<LibraryIndexRepository>()
 
   private var pendingSplashScreenView by mutableStateOf<SplashScreenViewProvider?>(null)
+  private var isEnterAnimationComplete by mutableStateOf(false)
   private var systemSplashIconSizePx by mutableStateOf<Int?>(null)
 
   // Create a coroutine scope tied to the activity lifecycle
@@ -164,6 +165,7 @@ class MainActivity : AppCompatActivity() {
                 pendingSplashScreenView = null
               },
               isContentReady = detectedLibrary != null,
+              isEnterAnimationComplete = isEnterAnimationComplete,
             ) {
               Navigator()
             }
@@ -171,6 +173,11 @@ class MainActivity : AppCompatActivity() {
         }
       }
     }
+  }
+
+  override fun onEnterAnimationComplete() {
+    super.onEnterAnimationComplete()
+    isEnterAnimationComplete = true
   }
 
   override fun onDestroy() {
