@@ -95,6 +95,10 @@ concrete, checkable outcome.
 
 ## Pull requests
 
+- **Labels (required):** Every PR must have at least one repository label (`bug`, `enhancement`,
+  `performance`, `documentation`, `dependencies`, `accessibility`, `tablet`, or
+  `github_actions`). Always pass `--label` with `gh pr create` (or add one via
+  `gh pr edit <number> --add-label ...`) before finishing.
 - Title: same rule as a subject — best quantified outcome, ≤ 72 characters.
 - Body order: `Summary` → `Before / After` → `How measured` → `Verification` → `Changelog` →
   `Risks`.
