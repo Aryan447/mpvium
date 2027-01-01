@@ -1,6 +1,10 @@
 package app.aryan447.mpvium.ui.streaming.series
 
+import android.Manifest
 import android.content.res.Configuration
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
@@ -150,6 +154,7 @@ import app.aryan447.mpvium.ui.utils.LocalDetailPaneBack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.ui.utils.SharedHeroKeys
 import app.aryan447.mpvium.ui.utils.sharedHeroBounds
+import app.aryan447.mpvium.utils.announcement.AnnouncementNotificationHelper
 import app.aryan447.mpvium.utils.announcement.EpisodeReleaseChecker
 import app.aryan447.mpvium.utils.announcement.EpisodeSubscription
 import app.aryan447.mpvium.repository.wyzie.WyzieEpisode
@@ -178,6 +183,9 @@ data class SeriesDetailScreen(
   @Composable
   override fun Content() {
     val context = LocalContext.current
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+      ActivityResultContracts.RequestPermission(),
+    ) { _ -> }
     val backstack = LocalBackStack.current
     val paneBack = LocalDetailPaneBack.current
     val libraryIndexRepository = koinInject<LibraryIndexRepository>()
@@ -511,6 +519,13 @@ data class SeriesDetailScreen(
                             lastNotifiedEpisode = maxEpisode,
                           ),
                         )
+                        if (!isTv &&
+                          Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                          !AnnouncementNotificationHelper.hasNotificationPermission(context)
+                        ) {
+                          appearancePreferences.notificationPermissionPrompted.set(true)
+                          notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
                         android.widget.Toast.makeText(
                           context,
                           context.getString(R.string.series_notify_subscribed_toast, currentSeries.title),

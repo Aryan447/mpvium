@@ -67,6 +67,7 @@ class AppearancePreferences(
   val onboardingCompleted = preferenceStore.getBoolean("onboarding_completed", false)
   val lastSeenChangelogVersion = preferenceStore.getString("last_seen_changelog_version", "")
   val announcementsEnabled = preferenceStore.getBoolean("announcements_enabled", true)
+  val notificationPermissionPrompted = preferenceStore.getBoolean("notification_permission_prompted", false)
   val notificationCheckInterval = preferenceStore.getEnum(
     "notification_check_interval",
     NotificationCheckInterval.Every6Hours,

@@ -1,5 +1,6 @@
 package app.aryan447.mpvium
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -8,6 +9,7 @@ import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -275,7 +277,27 @@ class MainActivity : AppCompatActivity() {
     val isTv = remember { app.aryan447.mpvium.utils.DeviceUtils.isTv(context) }
     val announcementsEnabled by appearancePreferences.announcementsEnabled.collectAsState()
     val notificationInterval by appearancePreferences.notificationCheckInterval.collectAsState()
+    val notificationPermissionPrompted by appearancePreferences.notificationPermissionPrompted.collectAsState()
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+      ActivityResultContracts.RequestPermission(),
+    ) { _ -> }
     var pendingAnnouncements by remember { mutableStateOf<List<Announcement>>(emptyList()) }
+
+    LaunchedEffect(onboardingCompleted, announcementsEnabled, notificationInterval, notificationPermissionPrompted) {
+      if (
+        onboardingCompleted &&
+        !isTv &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        announcementsEnabled &&
+        notificationInterval != NotificationCheckInterval.Never &&
+        !notificationPermissionPrompted
+      ) {
+        appearancePreferences.notificationPermissionPrompted.set(true)
+        if (!AnnouncementNotificationHelper.hasNotificationPermission(context)) {
+          notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+      }
+    }
 
     LaunchedEffect(onboardingCompleted, announcementsEnabled, notificationInterval) {
       if (!onboardingCompleted || !announcementsEnabled || notificationInterval == NotificationCheckInterval.Never) {

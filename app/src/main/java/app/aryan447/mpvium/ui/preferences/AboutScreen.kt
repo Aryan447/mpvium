@@ -560,6 +560,7 @@ object AboutScreen : Screen {
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     !AnnouncementNotificationHelper.hasNotificationPermission(context)
                   ) {
+                    appearancePreferences.notificationPermissionPrompted.set(true)
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                   }
                 } else {
@@ -606,6 +607,7 @@ object AboutScreen : Screen {
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     !AnnouncementNotificationHelper.hasNotificationPermission(context)
                   ) {
+                    appearancePreferences.notificationPermissionPrompted.set(true)
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                   }
                 }
