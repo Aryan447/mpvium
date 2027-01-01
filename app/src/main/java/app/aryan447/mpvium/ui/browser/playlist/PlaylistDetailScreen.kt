@@ -40,7 +40,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassSearchBarColors
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -194,6 +201,9 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
     Scaffold(
       topBar = {
         if (isSearching) {
+          val isGlassSearch = LocalGlass.current
+          val searchBackdrop = rememberGlassBackdrop()
+          val searchGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Bar)
           // Search mode - show search bar
           SearchBar(
             inputField = {
@@ -230,10 +240,21 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
             onExpandedChange = { },
             modifier = Modifier
               .fillMaxWidth()
-              .padding(horizontal = 16.dp, vertical = 8.dp),
-            colors = glassSearchBarColors(),
+              .padding(horizontal = 16.dp, vertical = 8.dp)
+              .glassChrome(
+                state = searchBackdrop,
+                style = searchGlassStyle,
+                shape = RoundedCornerShape(28.dp),
+                enabled = isGlassSearch,
+                rim = true,
+              ),
+            colors = if (isGlassSearch) {
+              SearchBarDefaults.colors(containerColor = Color.Transparent)
+            } else {
+              glassSearchBarColors()
+            },
             shape = RoundedCornerShape(28.dp),
-            tonalElevation = 6.dp,
+            tonalElevation = if (isGlassSearch) 0.dp else 6.dp,
           ) {
             // Empty content for SearchBar
           }

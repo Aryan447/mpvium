@@ -47,10 +47,15 @@ import app.aryan447.mpvium.domain.streaming.model.LocalMovie
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.ui.theme.AppTheme
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.cinemaFilmStrip
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassRimBrush
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -69,7 +74,10 @@ fun MovieListRow(
 
   val isCinema = LocalAppTheme.current == AppTheme.Cinema
   val isGlass = LocalGlass.current
-  val dark = isSystemInDarkTheme()
+  val dark = glassIsDark()
+  val rowBackdrop = rememberGlassBackdrop()
+  val rowGlassStyle = glassSurfaceStyle(isDark = dark, kind = GlassKind.Card)
+  val rowShape = RoundedCornerShape(14.dp)
   val haptic = LocalHapticFeedback.current
   val interactionSource = remember { MutableInteractionSource() }
 
@@ -77,11 +85,18 @@ fun MovieListRow(
     modifier = modifier
       .fillMaxWidth()
       .tvFocusHighlight(
-        shape = RoundedCornerShape(14.dp),
+        shape = rowShape,
         interactionSource = interactionSource,
         scale = 1.02f,
       )
-      .clip(RoundedCornerShape(14.dp))
+      .glassChrome(
+        state = rowBackdrop,
+        style = rowGlassStyle,
+        shape = rowShape,
+        enabled = isGlass,
+        rim = true,
+      )
+      .clip(rowShape)
       .combinedClickable(
         interactionSource = interactionSource,
         indication = ripple(),
@@ -91,7 +106,7 @@ fun MovieListRow(
         },
         onLongClick = onLongClick,
       )
-      .padding(horizontal = 4.dp, vertical = 6.dp),
+      .padding(horizontal = if (isGlass) 8.dp else 4.dp, vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     // Poster thumbnail with identical corner radius (14.dp) and aspect ratio (2:3) as MoviePosterCard

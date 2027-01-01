@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -48,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -60,7 +62,13 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.BuildConfig
 import app.aryan447.mpvium.R
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 
 @SuppressLint("UseKtx")
 @Composable
@@ -144,13 +152,27 @@ fun PermissionDeniedState(
         Spacer(modifier = Modifier.height(16.dp))
 
         // Description Card
+        val isGlass = LocalGlass.current
+        val isDark = glassIsDark()
+        val permBackdrop = rememberGlassBackdrop()
+        val cardGlassStyle = glassSurfaceStyle(isDark = isDark, kind = GlassKind.Card)
+        val chipGlassStyle = glassSurfaceStyle(isDark = isDark, kind = GlassKind.Chip)
+        val descShape = RoundedCornerShape(20.dp)
         Card(
-          modifier = Modifier.fillMaxWidth(),
+          modifier = Modifier
+            .fillMaxWidth()
+            .glassChrome(
+              state = permBackdrop,
+              style = cardGlassStyle,
+              shape = descShape,
+              enabled = isGlass,
+              rim = true,
+            ),
           colors =
             CardDefaults.cardColors(
-              containerColor = MaterialTheme.colorScheme.surfaceContainer,
+              containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
             ),
-          shape = RoundedCornerShape(20.dp),
+          shape = descShape,
         ) {
           Column(
             modifier = Modifier.padding(20.dp),
@@ -176,6 +198,7 @@ fun PermissionDeniedState(
         Spacer(modifier = Modifier.height(32.dp))
 
         // Allow Access Button
+        val allowShape = RoundedCornerShape(16.dp)
         FilledTonalButton(
           onClick = {
             if (useScopedOrRuntimePermission) {
@@ -206,8 +229,23 @@ fun PermissionDeniedState(
           modifier =
             Modifier
               .fillMaxWidth()
-              .height(56.dp),
-          shape = RoundedCornerShape(16.dp),
+              .height(56.dp)
+              .glassChrome(
+                state = permBackdrop,
+                style = chipGlassStyle,
+                shape = allowShape,
+                enabled = isGlass,
+                rim = true,
+              ),
+          shape = allowShape,
+          colors = if (isGlass) {
+            ButtonDefaults.filledTonalButtonColors(
+              containerColor = Color.Transparent,
+              contentColor = MaterialTheme.colorScheme.onSurface,
+            )
+          } else {
+            ButtonDefaults.filledTonalButtonColors()
+          },
         ) {
           Text(
             text = "ALLOW ACCESS",
