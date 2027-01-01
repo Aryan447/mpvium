@@ -56,6 +56,7 @@ import app.aryan447.mpvium.utils.update.UpdateViewModel
 import app.aryan447.mpvium.ui.browser.MainScreen
 import app.aryan447.mpvium.ui.onboarding.OnboardingScreen
 import app.aryan447.mpvium.ui.splash.MpviumSplashGate
+import app.aryan447.mpvium.ui.splash.drawnSplashIconSize
 import app.aryan447.mpvium.ui.theme.DarkMode
 import app.aryan447.mpvium.ui.theme.MpviumTheme
 import app.aryan447.mpvium.ui.theme.themeGlow
@@ -102,7 +103,7 @@ class MainActivity : AppCompatActivity() {
       val measuredSize = minOf(iconView.width, iconView.height).takeIf { it > 0 }
         ?: maxOf(iconView.measuredWidth, iconView.measuredHeight).takeIf { it > 0 }
       if (measuredSize != null) {
-        systemSplashIconSizePx = measuredSize
+        systemSplashIconSizePx = drawnSplashIconSize(measuredSize, android.os.Build.VERSION.SDK_INT)
       }
       pendingSplashScreenView = splashScreenViewProvider
     }

@@ -1,5 +1,6 @@
 package app.aryan447.mpvium.ui.splash
 
+import android.os.Build
 import app.aryan447.mpvium.BuildConfig
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -48,6 +49,7 @@ import app.aryan447.mpvium.preferences.AppIcon
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -100,7 +102,15 @@ private const val REVEAL_DELAY_MS = 75f
 private const val MOTION_DURATION_MS = DIP_DURATION_MS + ZOOM_DURATION_MS
 
 // Must match the group scale in ic_splash_portal_icon.xml.
-private const val PORTAL_ADAPTIVE_SCALE = 0.84f
+internal const val PORTAL_ADAPTIVE_SCALE = 0.56f
+private const val CLASSIC_ADAPTIVE_SCALE = 2f / 3f
+
+// Android 12+ draws the splash icon 1.5x larger than its view and masks the overflow.
+private const val PLATFORM_ICON_OVERDRAW = 1.5f
+
+/** Size the splash icon is actually drawn at, given the size of its view. */
+internal fun drawnSplashIconSize(iconViewSizePx: Int, sdkInt: Int): Int =
+  if (sdkInt >= Build.VERSION_CODES.S) (iconViewSizePx * PLATFORM_ICON_OVERDRAW).roundToInt() else iconViewSizePx
 
 /** Logo scale [elapsedMs] after the motion starts. */
 internal fun splashScaleAt(elapsedMs: Float, targetScale: Float): Float {
@@ -199,7 +209,7 @@ private fun MpviumSplashScreen(
     val canvasH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
     val density = LocalDensity.current
 
-    // Match Android 12+ SplashScreen iconView bounds (typically 288dp unmasked or 160-192dp masked)
+    // Match the size the system splash draws its icon at (288dp without an icon background)
     val emblemSizeDp = remember(systemIconSizePx, density) {
       if (systemIconSizePx != null && systemIconSizePx > 0) {
         with(density) { systemIconSizePx.toDp() }
@@ -209,7 +219,10 @@ private fun MpviumSplashScreen(
     }
     val baseEmblemSizePx = with(density) { emblemSizeDp.toPx() }
     val viewportUnit = baseEmblemSizePx / 108f
-    val unit = if (appIcon == AppIcon.PORTAL) viewportUnit * PORTAL_ADAPTIVE_SCALE else viewportUnit
+    val unit = viewportUnit * when (appIcon) {
+      AppIcon.PORTAL -> PORTAL_ADAPTIVE_SCALE
+      AppIcon.CLASSIC -> CLASSIC_ADAPTIVE_SCALE
+    }
 
     val cx = canvasW / 2f
     val cy = canvasH / 2f
