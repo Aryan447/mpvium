@@ -1,11 +1,30 @@
 package app.aryan447.mpvium.ui.splash
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SplashMotionTest {
   private val targetScale = 74f
+
+  @Test
+  fun `system splash icon is drawn larger than its view from Android 12`() {
+    assertEquals(288, drawnSplashIconSize(iconViewSizePx = 192, sdkInt = 31))
+    assertEquals(288, drawnSplashIconSize(iconViewSizePx = 288, sdkInt = 30))
+  }
+
+  @Test
+  fun `system splash icon artwork uses the same scale as the in-app logo`() {
+    val icons = listOf("main", "playstore").flatMap { flavor ->
+      listOf("drawable", "drawable-night").map { File("src/$flavor/res/$it/ic_splash_portal_icon.xml") }
+    }
+    icons.forEach { icon ->
+      val scales = Regex("""android:scale[XY]="([\d.]+)"""").findAll(icon.readText())
+        .map { it.groupValues[1].toFloat() }.toList()
+      assertEquals(icon.path, listOf(PORTAL_ADAPTIVE_SCALE, PORTAL_ADAPTIVE_SCALE), scales)
+    }
+  }
 
   @Test
   fun `logo size follows the X app recording`() {
