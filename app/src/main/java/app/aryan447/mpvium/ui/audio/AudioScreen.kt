@@ -156,6 +156,7 @@ object AudioScreen : Screen {
                 style = glassStyle,
                 shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
                 enabled = isGlass,
+                glint = false,
               ),
             colors = SearchBarDefaults.colors(
               containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -170,6 +171,7 @@ object AudioScreen : Screen {
               style = glassStyle,
               shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
               enabled = isGlass,
+              glint = false,
             ),
             title = {
               Text(

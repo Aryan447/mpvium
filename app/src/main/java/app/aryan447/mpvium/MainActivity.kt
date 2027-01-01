@@ -139,7 +139,12 @@ class MainActivity : AppCompatActivity() {
         // The glow paints on its own layer beneath the content so Glass
         // surfaces anywhere in the app can sample it as their backdrop.
         val backgroundBackdrop = rememberGlassBackdrop()
-        Surface(color = Color.Transparent) {
+        // Transparent has no paired content color, so name one: otherwise every
+        // transparent container below (glass buttons, scaffolds) inherits black.
+        Surface(
+          color = Color.Transparent,
+          contentColor = MaterialTheme.colorScheme.onBackground,
+        ) {
           Box(modifier = Modifier.fillMaxSize()) {
             Box(
               modifier = Modifier

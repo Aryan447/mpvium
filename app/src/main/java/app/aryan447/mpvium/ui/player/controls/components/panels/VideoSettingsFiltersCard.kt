@@ -26,6 +26,7 @@ import app.aryan447.mpvium.presentation.components.SliderItem
 import app.aryan447.mpvium.ui.player.VideoFilters
 import app.aryan447.mpvium.ui.player.controls.CARDS_MAX_WIDTH
 import app.aryan447.mpvium.ui.player.controls.panelCardsColors
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.spacing
 import `is`.xyz.mpv.MPV
 import me.zhanghai.compose.preference.FooterPreference
@@ -50,6 +51,7 @@ fun VideoSettingsFiltersCard(modifier: Modifier = Modifier) {
       }
     },
     colors = panelCardsColors(),
+    glassKind = GlassKind.Sheet,
     modifier = modifier.widthIn(max = CARDS_MAX_WIDTH),
   ) {
     ProvidePreferenceLocals {

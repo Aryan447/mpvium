@@ -2,7 +2,6 @@ package app.aryan447.mpvium.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +54,7 @@ import com.kyant.backdrop.shadow.Shadow
  *   on top of the app background: light blur and boosted saturation
  *   (Android 12+), edge refraction with a faint colour split (Android 13+).
  * - Anywhere else in an Activity that provides [LocalGlassBackdrop], it
- *   refracts the app background glow without the blur.
+ *   refracts the app background without the blur.
  * - With nothing to sample (the player, whose video lives on a separate
  *   surface the app cannot capture; other windows; below Android 12) it is a
  *   tinted pane with the same rim and shadow.
@@ -100,8 +99,16 @@ object GlassTokens {
   // Player chrome over video: no backdrop can be sampled there, so the tint
   // carries legibility for white glyphs over bright scenes.
   val playerTint: Color = Color(0xFF16181D)
-  const val playerTintAlpha: Float = 0.40f
-  const val playerAmoledTintAlpha: Float = 0.55f
+  // There is no vignette behind it either, so the tint alone has to keep
+  // white glyphs above 3:1 on a pure white frame.
+  const val playerTintAlpha: Float = 0.50f
+  const val playerAmoledTintAlpha: Float = 0.60f
+
+  // Light caught inside a player pane: a soft top lip and a faint bottom
+  // bounce stand in for the refraction video cannot provide.
+  const val playerSheenTopAlpha: Float = 0.16f
+  const val playerSheenMidAlpha: Float = 0.03f
+  const val playerSheenBottomAlpha: Float = 0.07f
 
   // Soft drop shadow under floating panes (bars, chips).
   val shadowRadius: Dp = 24.dp
@@ -147,7 +154,7 @@ val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { null }
 
 /**
  * Whether the resolved colour scheme is dark. Honours the app's Light/Dark
- * and AMOLED choice, unlike the OS-only [isSystemInDarkTheme].
+ * and AMOLED choice, unlike the OS-only `isSystemInDarkTheme`.
  */
 @Composable
 @ReadOnlyComposable
@@ -281,6 +288,8 @@ fun glassSurfaceStyle(
  * source, the app background alone otherwise, or nothing (tinted pane).
  * The specular rim is drawn when the shape is rounded ([glint]) or [rim] is
  * set; floating kinds (bars, chips) with a rounded shape also cast a shadow.
+ * Bars attached to a screen edge pass `glint = false`: a rim there reads as an
+ * outline around the status bar. [sheen] is painted over the tint.
  */
 fun Modifier.glassChrome(
   state: GlassBackdrop?,
@@ -289,6 +298,7 @@ fun Modifier.glassChrome(
   enabled: Boolean,
   rim: Boolean = false,
   glint: Boolean = shape != RoundedCornerShape(0.dp),
+  sheen: Brush? = null,
 ): Modifier {
   if (!enabled) return this
   // Read during composition, so attaching or removing a source recomposes
@@ -309,6 +319,7 @@ fun Modifier.glassChrome(
     shape = shape,
     highlight = rim || glint,
     floating = glint && (style.kind == GlassKind.Bar || style.kind == GlassKind.Chip),
+    sheen = sheen,
   )
 }
 
@@ -326,8 +337,9 @@ fun playerGlassTint(): Color = playerGlassTint(
 
 /**
  * Player chrome over video. The video renders on its own surface, which the
- * app cannot sample, so this is a clear [tint]ed pane with the glass rim and
- * shadow rather than refraction. Pair it with a transparent container.
+ * app cannot sample, so this is a clear [tint]ed pane with the glass rim, an
+ * inner sheen, and a shadow rather than refraction. It clips its content.
+ * Pair it with a transparent container.
  */
 fun Modifier.playerGlass(
   shape: CornerBasedShape,
@@ -339,6 +351,14 @@ fun Modifier.playerGlass(
   shape = shape,
   enabled = enabled,
   rim = true,
+  sheen = playerSheenBrush,
+)
+
+private val playerSheenBrush: Brush = Brush.verticalGradient(
+  0.0f to Color.White.copy(alpha = GlassTokens.playerSheenTopAlpha),
+  0.35f to Color.White.copy(alpha = GlassTokens.playerSheenMidAlpha),
+  0.70f to Color.Transparent,
+  1.0f to Color.White.copy(alpha = GlassTokens.playerSheenBottomAlpha),
 )
 
 private fun Modifier.glassSurface(
@@ -348,6 +368,7 @@ private fun Modifier.glassSurface(
   shape: CornerBasedShape,
   highlight: Boolean,
   floating: Boolean,
+  sheen: Brush?,
 ): Modifier {
   val isDark = style.isDark
   val tint = if (backdrop != null) liveGlassTint(isDark = isDark, kind = style.kind) else style.backgroundColor
@@ -363,8 +384,8 @@ private fun Modifier.glassSurface(
           brightness = if (isDark) GlassTokens.darkBackdropBrightness else GlassTokens.lightBackdropBrightness,
           saturation = GlassTokens.backdropSaturation,
         )
-        // The app background is a soft glow; blurring it costs GPU time for
-        // no visible change, so only sampled content is blurred.
+        // The app background is flat; blurring it costs GPU time for no
+        // visible change, so only sampled content is blurred.
         if (blurContent) blur(glassBlurRadius(style.kind).toPx())
         val height = minOf(GlassTokens.refractionHeight.toPx(), minCornerRadius(shape))
         if (height > 0f) {
@@ -387,7 +408,10 @@ private fun Modifier.glassSurface(
     } else {
       null
     },
-    onDrawSurface = { drawRect(tint) },
+    onDrawSurface = {
+      drawRect(tint)
+      if (sheen != null) drawRect(sheen)
+    },
   )
 }
 
@@ -438,7 +462,7 @@ fun Modifier.glassSheen(
   enabled: Boolean,
 ): Modifier = composed {
   if (!enabled) return@composed this
-  val isDark = isSystemInDarkTheme()
+  val isDark = glassIsDark()
   clip(shape)
     .drawWithContent {
       drawContent()
@@ -502,7 +526,7 @@ fun glassRimColor(isDark: Boolean): Color =
 @Composable
 fun glassCardColors(kind: GlassKind = GlassKind.Card): androidx.compose.material3.CardColors {
   val isGlass = LocalGlass.current
-  val dark = isSystemInDarkTheme()
+  val dark = glassIsDark()
   // Non-glass themes keep their default opaque card colors.
   if (!isGlass) return androidx.compose.material3.CardDefaults.cardColors()
   val frost = glassFrostColor(isDark = dark, kind = kind)
@@ -542,7 +566,7 @@ fun glassMenuContainerColor(fallback: Color): Color = fallback
 @Composable
 fun glassButtonContainerColor(fallback: Color): Color {
   if (!LocalGlass.current) return fallback
-  val dark = isSystemInDarkTheme()
+  val dark = glassIsDark()
   return glassFrostColor(isDark = dark, kind = GlassKind.Chip)
 }
 
@@ -554,7 +578,7 @@ fun glassButtonContainerColor(fallback: Color): Color {
 @Composable
 fun glassButtonContentColor(fallback: Color): Color {
   if (!LocalGlass.current) return fallback
-  return if (androidx.compose.foundation.isSystemInDarkTheme()) Color.White else Color.Black
+  return if (glassIsDark()) Color.White else Color.Black
 }
 
 /**
@@ -579,7 +603,7 @@ fun glassFilterChipColors(
       selectedLabelColor = selectedLabelColor,
     )
   }
-  val dark = androidx.compose.foundation.isSystemInDarkTheme()
+  val dark = glassIsDark()
   val glassContainer = if (containerColor == Color.Transparent) {
     glassFrostColor(isDark = dark, kind = GlassKind.Chip)
   } else {
@@ -602,7 +626,7 @@ fun glassFilterChipColors(
 @Composable
 fun glassAssistChipColors(): androidx.compose.material3.ChipColors {
   if (!LocalGlass.current) return androidx.compose.material3.AssistChipDefaults.assistChipColors()
-  val dark = androidx.compose.foundation.isSystemInDarkTheme()
+  val dark = glassIsDark()
   return androidx.compose.material3.AssistChipDefaults.assistChipColors(
     containerColor = glassFrostColor(isDark = dark, kind = GlassKind.Chip),
     labelColor = glassButtonContentColor(
@@ -619,7 +643,7 @@ fun glassAssistChipColors(): androidx.compose.material3.ChipColors {
 @Composable
 fun glassShortNavigationBarItemColors(): androidx.compose.material3.NavigationItemColors {
   if (!LocalGlass.current) return androidx.compose.material3.ShortNavigationBarItemDefaults.colors()
-  val dark = isSystemInDarkTheme()
+  val dark = glassIsDark()
   return androidx.compose.material3.ShortNavigationBarItemDefaults.colors(
     selectedIconColor = glassButtonContentColor(
       androidx.compose.material3.MaterialTheme.colorScheme.onSecondaryContainer,
@@ -638,7 +662,7 @@ fun glassShortNavigationBarItemColors(): androidx.compose.material3.NavigationIt
 @Composable
 fun glassNavigationRailItemColors(): androidx.compose.material3.NavigationRailItemColors {
   if (!LocalGlass.current) return androidx.compose.material3.NavigationRailItemDefaults.colors()
-  val dark = isSystemInDarkTheme()
+  val dark = glassIsDark()
   return androidx.compose.material3.NavigationRailItemDefaults.colors(
     selectedIconColor = glassButtonContentColor(
       androidx.compose.material3.MaterialTheme.colorScheme.onSecondaryContainer,
@@ -658,7 +682,7 @@ fun glassNavigationRailItemColors(): androidx.compose.material3.NavigationRailIt
 @Composable
 fun glassSegmentedButtonColors(): androidx.compose.material3.SegmentedButtonColors {
   if (!LocalGlass.current) return androidx.compose.material3.SegmentedButtonDefaults.colors()
-  val dark = androidx.compose.foundation.isSystemInDarkTheme()
+  val dark = glassIsDark()
   return androidx.compose.material3.SegmentedButtonDefaults.colors(
     activeContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer.copy(
       alpha = 0.55f,
@@ -683,7 +707,7 @@ fun glassToggleButtonColors(): androidx.compose.material3.ToggleButtonColors {
   if (!LocalGlass.current) {
     return androidx.compose.material3.ToggleButtonDefaults.colors()
   }
-  val dark = androidx.compose.foundation.isSystemInDarkTheme()
+  val dark = glassIsDark()
   return androidx.compose.material3.ToggleButtonDefaults.colors(
     containerColor = glassFrostColor(isDark = dark, kind = GlassKind.Chip),
     contentColor = glassButtonContentColor(
@@ -705,7 +729,7 @@ fun glassToggleButtonColors(): androidx.compose.material3.ToggleButtonColors {
 @Composable
 fun glassSliderColors(): androidx.compose.material3.SliderColors {
   if (!LocalGlass.current) return androidx.compose.material3.SliderDefaults.colors()
-  val dark = androidx.compose.foundation.isSystemInDarkTheme()
+  val dark = glassIsDark()
   val content = glassButtonContentColor(
     androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
   )
@@ -721,7 +745,7 @@ fun glassSliderColors(): androidx.compose.material3.SliderColors {
 @Composable
 fun glassSearchBarColors(): androidx.compose.material3.SearchBarColors {
   if (!LocalGlass.current) return androidx.compose.material3.SearchBarDefaults.colors()
-  val dark = androidx.compose.foundation.isSystemInDarkTheme()
+  val dark = glassIsDark()
   return androidx.compose.material3.SearchBarDefaults.colors(
     containerColor = glassFrostColor(isDark = dark, kind = GlassKind.Bar),
   )

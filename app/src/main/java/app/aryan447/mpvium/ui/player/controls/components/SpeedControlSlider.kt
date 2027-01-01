@@ -45,7 +45,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.aryan447.mpvium.ui.theme.glassPlayerAlpha
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.playerGlass
+import app.aryan447.mpvium.ui.theme.playerGlassTint
 import app.aryan447.mpvium.ui.theme.spacing
 import kotlinx.coroutines.delay
 
@@ -70,19 +72,27 @@ fun SpeedControlSlider(
   }.coerceIn(0, speedPresets.size - 1)
 
   val primaryColor = MaterialTheme.colorScheme.primary
-  val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-  // Use a Surface with less rounded corners instead of CircleShape
+  val isGlass = LocalGlass.current
+  val onSurfaceColor = if (isGlass) Color.White else MaterialTheme.colorScheme.onSurface
+  // Less rounded corners instead of CircleShape
+  val overlayShape = RoundedCornerShape(12.dp)
   Surface(
-    shape = RoundedCornerShape(12.dp),
-    color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = glassPlayerAlpha()),
-    contentColor = MaterialTheme.colorScheme.onSurface,
+    shape = overlayShape,
+    color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
+    contentColor = onSurfaceColor,
     tonalElevation = 0.dp,
     shadowElevation = 0.dp,
-    border = BorderStroke(
-      1.dp,
-      MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-    ),
-    modifier = modifier.animateContentSize(),
+    border = if (isGlass) {
+      null
+    } else {
+      BorderStroke(
+        1.dp,
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+      )
+    },
+    modifier = modifier
+      .playerGlass(overlayShape, enabled = isGlass, tint = playerGlassTint())
+      .animateContentSize(),
   ) {
     Box(
       modifier = Modifier.padding(
@@ -196,17 +206,27 @@ fun CompactSpeedIndicator(
   currentSpeed: Float,
   modifier: Modifier = Modifier,
 ) {
+  val isGlass = LocalGlass.current
+  val contentColor = if (isGlass) Color.White else MaterialTheme.colorScheme.onSurface
+  val pillShape = RoundedCornerShape(100.dp)
   Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.Center,
     modifier = modifier
-      .background(
-        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = glassPlayerAlpha()),
-        shape = RoundedCornerShape(100.dp)
-      )
-      .border(
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(100.dp)
+      .then(
+        if (isGlass) {
+          Modifier.playerGlass(pillShape, enabled = true, tint = playerGlassTint())
+        } else {
+          Modifier
+            .background(
+              color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
+              shape = pillShape,
+            )
+            .border(
+              BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+              shape = pillShape,
+            )
+        },
       )
       .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small)
   ) {
@@ -214,7 +234,7 @@ fun CompactSpeedIndicator(
       imageVector = Icons.Filled.FastForward,
       contentDescription = null,
       modifier = Modifier.size(16.dp),
-      tint = MaterialTheme.colorScheme.onSurface
+      tint = contentColor,
     )
     Text(
       text = "${currentSpeed.format()}x",
@@ -222,7 +242,7 @@ fun CompactSpeedIndicator(
       fontWeight = FontWeight.Bold,
       style = MaterialTheme.typography.bodyLarge,
       modifier = Modifier.padding(start = 4.dp),
-      color = MaterialTheme.colorScheme.onSurface // Explicitly set color
+      color = contentColor,
     )
   }
 }

@@ -45,6 +45,7 @@ import app.aryan447.mpvium.presentation.components.ExpandableCard
 import app.aryan447.mpvium.presentation.components.TintedSliderItem
 import app.aryan447.mpvium.ui.player.controls.CARDS_MAX_WIDTH
 import app.aryan447.mpvium.ui.player.controls.panelCardsColors
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.spacing
 import `is`.xyz.mpv.MPV
 import org.koin.compose.koinInject
@@ -67,6 +68,7 @@ fun SubtitleSettingsColorsCard(modifier: Modifier = Modifier) {
     },
     modifier = modifier.widthIn(max = CARDS_MAX_WIDTH),
     colors = panelCardsColors(),
+    glassKind = GlassKind.Sheet,
   ) {
     Column {
       var currentColorType by remember { mutableStateOf(SubColorType.Text) }

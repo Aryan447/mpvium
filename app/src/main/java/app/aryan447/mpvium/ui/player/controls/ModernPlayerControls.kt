@@ -573,10 +573,21 @@ fun ModernPlayerControls(
             Modifier
           }
 
+          // Glass has no vignette to hold the title, so it gets its own pane.
+          val titlePane = if (isGlass) {
+            Modifier
+              .padding(end = if (bottomCustomButtons.isEmpty()) 12.dp else 0.dp)
+              .playerGlass(RoundedCornerShape(21.dp), enabled = true, tint = surfaceColor)
+              .heightIn(min = 42.dp)
+              .padding(horizontal = 14.dp, vertical = 6.dp)
+          } else {
+            Modifier
+          }
+
           if (showTwoLines && cleanTitle != null && cleanTitle.subtitle != null) {
             Column(
-              verticalArrangement = Arrangement.spacedBy(2.dp),
-              modifier = Modifier.weight(1f, fill = false),
+              verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+              modifier = Modifier.weight(1f, fill = false).then(titlePane),
             ) {
               Text(
                 text = cleanTitle.subtitle,
@@ -624,7 +635,8 @@ fun ModernPlayerControls(
               else -> cleanTitle.title
             }
             Column(
-              modifier = Modifier.weight(1f, fill = false),
+              verticalArrangement = Arrangement.Center,
+              modifier = Modifier.weight(1f, fill = false).then(titlePane),
             ) {
               Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -726,6 +738,15 @@ fun ModernPlayerControls(
         androidx.compose.foundation.layout.Box(
           modifier = Modifier.onSizeChanged { seekbarSectionHeightPx = it.height },
         ) {
+          // Sibling pane, not a modifier: glass clips, and the scrub-rate
+          // popup floats above the track.
+          if (isGlass) {
+            Box(
+              modifier = Modifier
+                .matchParentSize()
+                .playerGlass(RoundedCornerShape(21.dp), enabled = true, tint = surfaceColor),
+            )
+          }
           ModernSeekbarSection(
           position = position,
           duration = duration,
@@ -752,6 +773,7 @@ fun ModernPlayerControls(
             showEndTime = showEndTime,
             playbackSpeed = playbackSpeed,
             onToggleInvertDuration = onToggleInvertDuration,
+            modifier = if (isGlass) Modifier.padding(horizontal = 14.dp, vertical = 8.dp) else Modifier,
           )
         }
       }
@@ -1394,6 +1416,10 @@ fun ModernCenterTransportControls(
 ) {
   val haptic = LocalHapticFeedback.current
   val primary = MaterialTheme.colorScheme.primary
+  // Glass always seats the transport on panes, like Modern's other pills:
+  // without a vignette, bare glyphs would wash out over bright scenes.
+  val isGlass = LocalGlass.current
+  val hasBackground = showBackground || isGlass
 
   val rewindInteraction = remember { MutableInteractionSource() }
   val isRewindFocused by rewindInteraction.collectIsFocusedAsState()
@@ -1432,6 +1458,7 @@ fun ModernCenterTransportControls(
           scaleX = rewindScale
           scaleY = rewindScale
         }
+        .playerGlass(CircleShape, enabled = isGlass, tint = surfaceColor)
         .clip(CircleShape)
         .focusable(interactionSource = rewindInteraction)
         .clickable(
@@ -1445,25 +1472,23 @@ fun ModernCenterTransportControls(
         .then(
           if (isRewindFocused) {
             Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
+          } else if (isGlass) {
+            Modifier
           } else if (showBackground) {
-            if (LocalGlass.current) {
-              Modifier.playerGlass(CircleShape, enabled = true, tint = surfaceColor)
-            } else {
-              Modifier.border(borderStroke, CircleShape)
-            }
+            Modifier.border(borderStroke, CircleShape)
           } else {
             Modifier.background(brush = transportShadow, shape = CircleShape)
           }
         ),
       shape = CircleShape,
-      color = if (isRewindFocused) primary.copy(alpha = 0.25f) else if (showBackground && !LocalGlass.current) surfaceColor else Color.Transparent,
+      color = if (isRewindFocused) primary.copy(alpha = 0.25f) else if (showBackground && !isGlass) surfaceColor else Color.Transparent,
     ) {
       Box(contentAlignment = Alignment.Center) {
         Icon(
           imageVector = Icons.Outlined.Replay10,
           contentDescription = "Rewind 10 seconds",
           tint = Color.White,
-          modifier = Modifier.size(if (showBackground) 25.dp else 28.dp),
+          modifier = Modifier.size(if (hasBackground) 25.dp else 28.dp),
         )
       }
     }
@@ -1477,6 +1502,7 @@ fun ModernCenterTransportControls(
           scaleY = playPauseScale
         }
         .then(if (playPauseFocusRequester != null) Modifier.focusRequester(playPauseFocusRequester) else Modifier)
+        .playerGlass(CircleShape, enabled = isGlass, tint = surfaceColor)
         .clip(CircleShape)
         .focusable(interactionSource = playPauseInteraction)
         .clickable(
@@ -1490,25 +1516,23 @@ fun ModernCenterTransportControls(
         .then(
           if (isPlayPauseFocused) {
             Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
+          } else if (isGlass) {
+            Modifier
           } else if (showBackground) {
-            if (LocalGlass.current) {
-              Modifier.playerGlass(CircleShape, enabled = true, tint = surfaceColor)
-            } else {
-              Modifier.border(borderStroke, CircleShape)
-            }
+            Modifier.border(borderStroke, CircleShape)
           } else {
             Modifier.background(brush = transportShadow, shape = CircleShape)
           }
         ),
       shape = CircleShape,
-      color = if (isPlayPauseFocused) primary.copy(alpha = 0.25f) else if (showBackground && !LocalGlass.current) surfaceColor else Color.Transparent,
+      color = if (isPlayPauseFocused) primary.copy(alpha = 0.25f) else if (showBackground && !isGlass) surfaceColor else Color.Transparent,
     ) {
       Box(contentAlignment = Alignment.Center) {
         Icon(
           imageVector = if (paused) Icons.Default.PlayArrow else Icons.Default.Pause,
           contentDescription = if (paused) "Play" else "Pause",
           tint = Color.White,
-          modifier = Modifier.size(if (showBackground) 36.dp else 42.dp),
+          modifier = Modifier.size(if (hasBackground) 36.dp else 42.dp),
         )
       }
     }
@@ -1521,6 +1545,7 @@ fun ModernCenterTransportControls(
           scaleX = forwardScale
           scaleY = forwardScale
         }
+        .playerGlass(CircleShape, enabled = isGlass, tint = surfaceColor)
         .clip(CircleShape)
         .focusable(interactionSource = forwardInteraction)
         .clickable(
@@ -1534,25 +1559,23 @@ fun ModernCenterTransportControls(
         .then(
           if (isForwardFocused) {
             Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
+          } else if (isGlass) {
+            Modifier
           } else if (showBackground) {
-            if (LocalGlass.current) {
-              Modifier.playerGlass(CircleShape, enabled = true, tint = surfaceColor)
-            } else {
-              Modifier.border(borderStroke, CircleShape)
-            }
+            Modifier.border(borderStroke, CircleShape)
           } else {
             Modifier.background(brush = transportShadow, shape = CircleShape)
           }
         ),
       shape = CircleShape,
-      color = if (isForwardFocused) primary.copy(alpha = 0.25f) else if (showBackground && !LocalGlass.current) surfaceColor else Color.Transparent,
+      color = if (isForwardFocused) primary.copy(alpha = 0.25f) else if (showBackground && !isGlass) surfaceColor else Color.Transparent,
     ) {
       Box(contentAlignment = Alignment.Center) {
         Icon(
           imageVector = Icons.Outlined.Forward10,
           contentDescription = "Forward 10 seconds",
           tint = Color.White,
-          modifier = Modifier.size(if (showBackground) 25.dp else 28.dp),
+          modifier = Modifier.size(if (hasBackground) 25.dp else 28.dp),
         )
       }
     }
