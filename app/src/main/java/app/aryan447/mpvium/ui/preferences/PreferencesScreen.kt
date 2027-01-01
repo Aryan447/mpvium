@@ -114,10 +114,12 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.presentation.Screen
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
-import app.aryan447.mpvium.ui.theme.glassCardColors
-import app.aryan447.mpvium.ui.theme.glassRimStroke
-import app.aryan447.mpvium.ui.theme.glassSheen
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import kotlinx.coroutines.launch
@@ -581,7 +583,8 @@ private fun DashboardTile(
   val haptic = LocalHapticFeedback.current
   val scheme = MaterialTheme.colorScheme
   val isGlass = LocalGlass.current
-  val dark = androidx.compose.foundation.isSystemInDarkTheme()
+  val glassBackdrop = rememberGlassBackdrop()
+  val glassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Card)
   val interaction = remember { MutableInteractionSource() }
   val pressed by interaction.collectIsPressedAsState()
   val isFocused by interaction.collectIsFocusedAsState()
@@ -609,7 +612,13 @@ private fun DashboardTile(
     modifier = modifier
       .heightIn(min = 168.dp)
       .graphicsLayer(scaleX = scale, scaleY = scale)
-      .glassSheen(tileShape, isGlass)
+      .glassChrome(
+        state = glassBackdrop,
+        style = glassStyle,
+        shape = tileShape,
+        enabled = isGlass,
+        rim = true,
+      )
       .clip(tileShape)
       .clickable(
         interactionSource = interaction,
@@ -621,7 +630,7 @@ private fun DashboardTile(
       ),
     shape = tileShape,
     colors = if (isGlass) {
-      glassCardColors()
+      CardDefaults.cardColors(containerColor = Color.Transparent)
     } else {
       CardDefaults.cardColors(
         containerColor = if (isFocused) scheme.surfaceContainerHighest else scheme.surfaceContainer,
@@ -629,7 +638,7 @@ private fun DashboardTile(
     },
     border = when {
       isFocused -> BorderStroke(2.5.dp, scheme.primary)
-      isGlass -> glassRimStroke(dark)
+      isGlass -> null
       else -> BorderStroke(
         1.dp,
         scheme.outlineVariant.copy(alpha = 0.45f),

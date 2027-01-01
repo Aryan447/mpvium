@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -38,7 +39,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
@@ -72,17 +78,30 @@ fun TvChapterPreviewStrip(
     listState.animateScrollToItem(target)
   }
 
+  val stripShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+  val isGlass = LocalGlass.current
+  val isDark = glassIsDark()
+  val stripGlassStyle = glassSurfaceStyle(isDark = isDark, kind = GlassKind.Sheet)
+  val cardGlassStyle = glassSurfaceStyle(isDark = isDark, kind = GlassKind.Card)
+
   Surface(
-    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-    color = glassSheetContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)),
+    shape = stripShape,
+    color = if (isGlass) Color.Transparent else glassSheetContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)),
     contentColor = MaterialTheme.colorScheme.onSurface,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-    tonalElevation = 6.dp,
-    shadowElevation = 10.dp,
+    border = if (isGlass) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+    tonalElevation = if (isGlass) 0.dp else 6.dp,
+    shadowElevation = if (isGlass) 0.dp else 10.dp,
     modifier = modifier
       .fillMaxWidth()
       .windowInsetsPadding(safeInsets)
-      .padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.smaller),
+      .padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.smaller)
+      .glassChrome(
+        state = null,
+        style = stripGlassStyle,
+        shape = stripShape,
+        enabled = isGlass,
+        rim = true,
+      ),
   ) {
     Column(
       modifier = Modifier.padding(vertical = MaterialTheme.spacing.small),
@@ -119,15 +138,18 @@ fun TvChapterPreviewStrip(
           val isSelected = index == selectedIndex
           val isCurrent = index == currentChapterIndex
           val scheme = MaterialTheme.colorScheme
+          val cardShape = RoundedCornerShape(12.dp)
+          val useGlassCard = isGlass && !isSelected
 
           Surface(
             onClick = {
               haptic.performHapticFeedback(HapticFeedbackType.LongPress)
               onSelectChapter(index)
             },
-            shape = RoundedCornerShape(12.dp),
+            shape = cardShape,
             color = when {
               isSelected -> scheme.primaryContainer
+              useGlassCard -> Color.Transparent
               isCurrent -> scheme.surfaceContainerHighest
               else -> scheme.surfaceContainer.copy(alpha = 0.7f)
             },
@@ -135,7 +157,14 @@ fun TvChapterPreviewStrip(
             border = if (isSelected) BorderStroke(2.dp, scheme.primary) else null,
             modifier = Modifier
               .width(196.dp)
-              .clip(RoundedCornerShape(12.dp)),
+              .glassChrome(
+                state = null,
+                style = cardGlassStyle,
+                shape = cardShape,
+                enabled = useGlassCard,
+                rim = true,
+              )
+              .clip(cardShape),
           ) {
             Column(
               modifier = Modifier.padding(MaterialTheme.spacing.small),

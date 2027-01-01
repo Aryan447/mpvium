@@ -41,8 +41,12 @@ import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
 import app.aryan447.mpvium.ui.theme.glassFrostColor
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassSearchBarColors
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
@@ -255,16 +259,34 @@ object PlaylistScreen : Screen {
         floatingActionButton = {
           val navigationBarHeight = app.aryan447.mpvium.ui.browser.LocalNavigationBarHeight.current
           if (!selectionManager.isInSelectionMode && isFabVisible.value) {
+            val isGlassFab = LocalGlass.current
+            val fabBackdrop = rememberGlassBackdrop()
+            val fabGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
+            val fabShape = RoundedCornerShape(16.dp)
             ExtendedFloatingActionButton(
               onClick = { showPlaylistActionSheet = true },
               icon = { Icon(Icons.Filled.Add, contentDescription = null) },
               text = { Text(stringResource(R.string.create_playlist)) },
-              modifier = Modifier.padding(bottom = navigationBarHeight),
-            containerColor = if (LocalGlass.current) {
-              glassFrostColor(isDark = isSystemInDarkTheme(), kind = GlassKind.Chip)
-            } else {
-              FloatingActionButtonDefaults.containerColor
-            },
+              shape = fabShape,
+              modifier = Modifier
+                .padding(bottom = navigationBarHeight)
+                .glassChrome(
+                  state = fabBackdrop,
+                  style = fabGlassStyle,
+                  shape = fabShape,
+                  enabled = isGlassFab,
+                  rim = true,
+                ),
+              containerColor = if (isGlassFab) {
+                Color.Transparent
+              } else {
+                FloatingActionButtonDefaults.containerColor
+              },
+              elevation = if (isGlassFab) {
+                FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
+              } else {
+                FloatingActionButtonDefaults.elevation()
+              },
             )
           }
         }

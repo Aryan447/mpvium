@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
@@ -61,6 +62,9 @@ import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.ui.player.ThumbArcAction
 import app.aryan447.mpvium.ui.player.ThumbArcCorner
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.playerGlass
+import app.aryan447.mpvium.ui.theme.playerGlassTint
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import kotlin.math.PI
@@ -90,6 +94,8 @@ fun ThumbArcMenu(
   var expanded by remember { mutableStateOf(initialExpanded) }
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
+  val isGlass = LocalGlass.current
+  val glassTint = playerGlassTint()
   val density = LocalDensity.current
 
   LaunchedEffect(controlsVisible) {
@@ -189,16 +195,17 @@ fun ThumbArcMenu(
                 onAction(action)
               },
               shape = CircleShape,
-              color = colors.chipFill,
-              contentColor = colors.chipIconContent,
-              tonalElevation = 6.dp,
-              shadowElevation = 4.dp,
-              border = BorderStroke(1.dp, colors.controlBorder),
+              color = if (isGlass) Color.Transparent else colors.chipFill,
+              contentColor = if (isGlass) Color.White else colors.chipIconContent,
+              tonalElevation = if (isGlass) 0.dp else 6.dp,
+              shadowElevation = if (isGlass) 0.dp else 4.dp,
+              border = if (isGlass) null else BorderStroke(1.dp, colors.controlBorder),
               modifier = Modifier
                 .absoluteOffset { IntOffset(dx, dy) }
                 .scale(0.5f + 0.5f * progress)
                 .alpha(progress.coerceIn(0f, 1f))
                 .size(44.dp)
+                .playerGlass(CircleShape, enabled = isGlass, tint = glassTint)
                 .clip(CircleShape),
             ) {
               Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
@@ -213,6 +220,7 @@ fun ThumbArcMenu(
         }
 
         // Trigger button
+        val useGlassTrigger = isGlass && !expanded
         Surface(
           onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -220,13 +228,22 @@ fun ThumbArcMenu(
             expanded = !expanded
           },
           shape = CircleShape,
-          color = if (expanded) colors.activeFill else colors.controlFill,
-          contentColor = if (expanded) colors.activeContent else colors.controlIconContent,
-          tonalElevation = 4.dp,
-          shadowElevation = 3.dp,
-          border = BorderStroke(1.dp, colors.controlBorder),
+          color = when {
+            expanded -> colors.activeFill
+            useGlassTrigger -> Color.Transparent
+            else -> colors.controlFill
+          },
+          contentColor = when {
+            expanded -> colors.activeContent
+            useGlassTrigger -> Color.White
+            else -> colors.controlIconContent
+          },
+          tonalElevation = if (useGlassTrigger) 0.dp else 4.dp,
+          shadowElevation = if (useGlassTrigger) 0.dp else 3.dp,
+          border = if (useGlassTrigger) null else BorderStroke(1.dp, colors.controlBorder),
           modifier = Modifier
             .size(42.dp)
+            .playerGlass(CircleShape, enabled = useGlassTrigger, tint = glassTint)
             .clip(CircleShape),
         ) {
           Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {

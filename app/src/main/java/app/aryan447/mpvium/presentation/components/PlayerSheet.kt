@@ -64,7 +64,9 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
-import app.aryan447.mpvium.ui.theme.glassFrostColor
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -150,6 +152,10 @@ fun PlayerSheet(
         },
     contentAlignment = Alignment.BottomCenter,
   ) {
+    val isGlass = LocalGlass.current
+    val useGlassSheet = isGlass && surfaceColor == null
+    val sheetShape = MaterialTheme.shapes.extraLarge.copy(bottomEnd = ZeroCornerSize, bottomStart = ZeroCornerSize)
+    val sheetGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Sheet)
     Surface(
       modifier =
         Modifier
@@ -179,17 +185,17 @@ fun PlayerSheet(
           ).windowInsetsPadding(
             WindowInsets.systemBars
               .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-          ).imePadding(),
-      shape = MaterialTheme.shapes.extraLarge.copy(bottomEnd = ZeroCornerSize, bottomStart = ZeroCornerSize),
-      color = surfaceColor ?: run {
-        val isGlass = LocalGlass.current
-        if (!isGlass) return@run MaterialTheme.colorScheme.surface
-        val dark = androidx.compose.foundation.isSystemInDarkTheme()
-        // Clear frost over video; sheets float above playback so the
-        // translucency shows real content behind.
-        glassFrostColor(isDark = dark, kind = GlassKind.Sheet).copy(alpha = 0.5f)
-      },
-      tonalElevation = tonalElevation,
+          ).imePadding()
+          .glassChrome(
+            state = null,
+            style = sheetGlassStyle,
+            shape = sheetShape,
+            enabled = useGlassSheet,
+            rim = true,
+          ),
+      shape = sheetShape,
+      color = surfaceColor ?: if (useGlassSheet) Color.Transparent else MaterialTheme.colorScheme.surface,
+      tonalElevation = if (useGlassSheet) 0.dp else tonalElevation,
       content = {
         val sheetFocusRequester = remember { FocusRequester() }
         BackHandler(

@@ -53,8 +53,13 @@ import app.aryan447.mpvium.domain.audio.AudioRepository
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.ui.audio.components.AlbumArtImage
 import app.aryan447.mpvium.ui.audio.components.TrackRow
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassRimBrush
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
@@ -198,6 +203,9 @@ data class AlbumDetailScreen(
         }
 
         item {
+          val actionBackdrop = rememberGlassBackdrop()
+          val actionGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
+          val pillShape = RoundedCornerShape(32.dp)
           Row(
             modifier = Modifier
               .fillMaxWidth()
@@ -209,8 +217,24 @@ data class AlbumDetailScreen(
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 AudioPlayerLauncher.playAlbum(context, album, 0)
               },
-              modifier = Modifier.weight(1f),
-              shape = RoundedCornerShape(32.dp),
+              modifier = Modifier
+                .weight(1f)
+                .glassChrome(
+                  state = actionBackdrop,
+                  style = actionGlassStyle,
+                  shape = pillShape,
+                  enabled = isGlass,
+                  rim = true,
+                ),
+              shape = pillShape,
+              colors = if (isGlass) {
+                ButtonDefaults.buttonColors(
+                  containerColor = Color.Transparent,
+                  contentColor = MaterialTheme.colorScheme.onSurface,
+                )
+              } else {
+                ButtonDefaults.buttonColors()
+              },
             ) {
               Icon(Icons.Filled.PlayArrow, contentDescription = null)
               Spacer(modifier = Modifier.width(6.dp))
@@ -224,8 +248,24 @@ data class AlbumDetailScreen(
                 val start = shuffledIndices.firstOrNull() ?: 0
                 AudioPlayerLauncher.playAlbum(context, album, start)
               },
-              modifier = Modifier.weight(1f),
-              shape = RoundedCornerShape(32.dp),
+              modifier = Modifier
+                .weight(1f)
+                .glassChrome(
+                  state = actionBackdrop,
+                  style = actionGlassStyle,
+                  shape = pillShape,
+                  enabled = isGlass,
+                  rim = true,
+                ),
+              shape = pillShape,
+              colors = if (isGlass) {
+                ButtonDefaults.filledTonalButtonColors(
+                  containerColor = Color.Transparent,
+                  contentColor = MaterialTheme.colorScheme.onSurface,
+                )
+              } else {
+                ButtonDefaults.filledTonalButtonColors()
+              },
             ) {
               Icon(Icons.Filled.Shuffle, contentDescription = null)
               Spacer(modifier = Modifier.width(6.dp))

@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +61,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -79,8 +79,14 @@ import app.aryan447.mpvium.ui.audio.components.AlbumArtImage
 import app.aryan447.mpvium.ui.player.PlayerActivity
 import app.aryan447.mpvium.ui.player.PlayerViewModel
 import app.aryan447.mpvium.ui.player.RepeatMode
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassBackdropSource
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassRimBrush
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import `is`.xyz.mpv.MPV
 import java.util.Locale
 import app.aryan447.mpvium.ui.player.MpvPlayer
@@ -96,7 +102,10 @@ fun AudioPlayerSurface(
   val context = LocalContext.current
   val haptic = LocalHapticFeedback.current
   val isGlass = LocalGlass.current
-  val dark = isSystemInDarkTheme()
+  val dark = glassIsDark()
+  val glassBackdrop = rememberGlassBackdrop()
+  val chipGlassStyle = glassSurfaceStyle(isDark = dark, kind = GlassKind.Chip)
+  val barGlassStyle = glassSurfaceStyle(isDark = dark, kind = GlassKind.Bar)
 
   val title by viewModel.audioTitle.collectAsState()
   val artist by viewModel.audioArtist.collectAsState()
@@ -133,18 +142,47 @@ fun AudioPlayerSurface(
     modifier = modifier.fillMaxSize(),
     color = MaterialTheme.colorScheme.surface,
   ) {
-    Box(
-      modifier = Modifier
-        .fillMaxSize()
-        .background(
-          Brush.verticalGradient(
-            listOf(
-              MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
-              MaterialTheme.colorScheme.surface,
-            )
+    Box(modifier = Modifier.fillMaxSize()) {
+      // Background layer captured as live backdrop for glass pills and transport bar.
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .glassBackdropSource(glassBackdrop, enabled = isGlass)
+          .background(
+            Brush.verticalGradient(
+              listOf(
+                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
+                MaterialTheme.colorScheme.surface,
+              ),
+            ),
+          ),
+      ) {
+        if (isGlass && artworkUri != null) {
+          AlbumArtImage(
+            albumTitle = album,
+            artistName = artist,
+            artworkUri = artworkUri,
+            contentDescription = null,
+            modifier = Modifier
+              .fillMaxSize()
+              .alpha(if (dark) 0.28f else 0.22f),
+            targetSizePx = 128,
           )
-        ),
-    ) {
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .background(
+                Brush.verticalGradient(
+                  listOf(
+                    MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+                    MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                  ),
+                ),
+              ),
+          )
+        }
+      }
+
       Column(
         modifier = Modifier
           .fillMaxSize()
@@ -164,10 +202,19 @@ fun AudioPlayerSurface(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-          IconButton(onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            onBackPress()
-          }) {
+          IconButton(
+            onClick = {
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              onBackPress()
+            },
+            modifier = Modifier.glassChrome(
+              state = glassBackdrop,
+              style = chipGlassStyle,
+              shape = CircleShape,
+              enabled = isGlass,
+              rim = true,
+            ),
+          ) {
             Icon(
               imageVector = Icons.AutoMirrored.Filled.ArrowBack,
               contentDescription = stringResource(R.string.back),
@@ -181,10 +228,19 @@ fun AudioPlayerSurface(
             color = MaterialTheme.colorScheme.onSurface,
           )
 
-          IconButton(onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            showQueueSheet = true
-          }) {
+          IconButton(
+            onClick = {
+              haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+              showQueueSheet = true
+            },
+            modifier = Modifier.glassChrome(
+              state = glassBackdrop,
+              style = chipGlassStyle,
+              shape = CircleShape,
+              enabled = isGlass,
+              rim = true,
+            ),
+          ) {
             Icon(
               imageVector = Icons.AutoMirrored.Filled.QueueMusic,
               contentDescription = stringResource(R.string.audio_queue),
@@ -314,10 +370,21 @@ fun AudioPlayerSurface(
         Spacer(modifier = Modifier.height(16.dp))
 
         // Controls Row: Shuffle | Prev | Play/Pause | Next | Repeat
+        val transportShape = RoundedCornerShape(36.dp)
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 24.dp),
+            .padding(bottom = 24.dp)
+            .glassChrome(
+              state = glassBackdrop,
+              style = barGlassStyle,
+              shape = transportShape,
+              enabled = isGlass,
+              rim = true,
+            )
+            .then(
+              if (isGlass) Modifier.padding(vertical = 8.dp, horizontal = 8.dp) else Modifier,
+            ),
           horizontalArrangement = Arrangement.SpaceEvenly,
           verticalAlignment = Alignment.CenterVertically,
         ) {

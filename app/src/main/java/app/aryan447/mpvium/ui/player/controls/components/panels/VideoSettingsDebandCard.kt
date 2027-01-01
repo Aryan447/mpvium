@@ -37,6 +37,7 @@ import app.aryan447.mpvium.ui.player.DebandSettings
 import app.aryan447.mpvium.ui.player.Debanding
 import app.aryan447.mpvium.ui.player.controls.CARDS_MAX_WIDTH
 import app.aryan447.mpvium.ui.player.controls.panelCardsColors
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.spacing
 import `is`.xyz.mpv.MPV
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
@@ -60,6 +61,7 @@ fun VideoSettingsDebandCard(modifier: Modifier = Modifier) {
     onExpand = { isExpanded = !isExpanded },
     modifier.widthIn(max = CARDS_MAX_WIDTH),
     colors = panelCardsColors(),
+    glassKind = GlassKind.Sheet,
   ) {
     ProvidePreferenceLocals {
       Column {

@@ -25,6 +25,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.rotate
 import app.aryan447.mpvium.preferences.PlayerButton
 import app.aryan447.mpvium.preferences.getPlayerButtonLabel
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 
 /**
  * A simple "Quick Settings" style chip for a player button.
@@ -39,21 +45,32 @@ fun PlayerButtonChip(
   badgeColor: Color? = null,
 ) {
   val label = getPlayerButtonLabel(button) // Kept for accessibility
+  val isGlass = LocalGlass.current
+  val useGlassChip = isGlass && enabled
+  val chipBackdrop = rememberGlassBackdrop()
+  val chipGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
+  val chipShape = MaterialTheme.shapes.medium
 
   Box(
     modifier = Modifier.padding(4.dp), // Padding for the badge
   ) {
     Card(
-      modifier = Modifier, // Let the card wrap its content
-      shape = MaterialTheme.shapes.medium,
-      elevation = CardDefaults.cardElevation(defaultElevation = if (enabled) 1.dp else 0.dp),
+      modifier = Modifier.glassChrome(
+        state = chipBackdrop,
+        style = chipGlassStyle,
+        shape = chipShape,
+        enabled = useGlassChip,
+        rim = true,
+      ), // Let the card wrap its content
+      shape = chipShape,
+      elevation = CardDefaults.cardElevation(defaultElevation = if (enabled && !useGlassChip) 1.dp else 0.dp),
       colors =
         CardDefaults.cardColors(
           containerColor =
-            if (enabled) {
-              MaterialTheme.colorScheme.surfaceVariant
-            } else {
-              MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            when {
+              useGlassChip -> Color.Transparent
+              enabled -> MaterialTheme.colorScheme.surfaceVariant
+              else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
             },
           contentColor =
             if (enabled) {

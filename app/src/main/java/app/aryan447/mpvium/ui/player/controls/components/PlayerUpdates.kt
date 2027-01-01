@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DoubleArrow
@@ -42,12 +43,16 @@ import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.runtime.getValue
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.ui.player.HoldControlTarget
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.playerGlass
+import app.aryan447.mpvium.ui.theme.playerGlassTint
 import app.aryan447.mpvium.ui.theme.spacing
 
 @Composable
@@ -57,18 +62,31 @@ fun PlayerUpdate(
   content: @Composable () -> Unit = {},
 ) {
   val colors = LocalPlayerColors.current
+  val isGlass = LocalGlass.current
+  val glassShape = (shape as? CornerBasedShape)?.takeIf { isGlass }
   Surface(
     shape = shape,
-    color = colors.controlFill,
-    contentColor = colors.controlContent,
+    color = if (glassShape != null) Color.Transparent else colors.controlFill,
+    contentColor = if (glassShape != null) Color.White else colors.controlContent,
     tonalElevation = 0.dp,
     shadowElevation = 0.dp,
-    border = BorderStroke(
-      1.dp,
-      colors.controlBorder,
-    ),
+    border = if (glassShape != null) {
+      null
+    } else {
+      BorderStroke(
+        1.dp,
+        colors.controlBorder,
+      )
+    },
     modifier = modifier
       .heightIn(min = 45.dp)
+      .then(
+        if (glassShape != null) {
+          Modifier.playerGlass(glassShape, enabled = true, tint = playerGlassTint())
+        } else {
+          Modifier
+        },
+      )
       .animateContentSize(),
   ) {
     Box(

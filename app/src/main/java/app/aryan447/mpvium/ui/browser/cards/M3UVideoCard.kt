@@ -33,6 +33,12 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.remember
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 import org.koin.compose.koinInject
 
@@ -56,15 +62,27 @@ fun M3UVideoCard(
 
   val thumbSizeDp = 64.dp
   val cardInteraction = remember { MutableInteractionSource() }
+  val isGlass = LocalGlass.current
+  val useGlassCard = isGlass && !isSelected
+  val cardBackdrop = rememberGlassBackdrop()
+  val cardGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Card)
+  val cardShape = RoundedCornerShape(12.dp)
 
   Card(
     modifier =
       modifier
         .fillMaxWidth()
         .tvFocusHighlight(
-          shape = RoundedCornerShape(12.dp),
+          shape = cardShape,
           interactionSource = cardInteraction,
           scale = 1.02f,
+        )
+        .glassChrome(
+          state = cardBackdrop,
+          style = cardGlassStyle,
+          shape = cardShape,
+          enabled = useGlassCard,
+          rim = true,
         )
         .combinedClickable(
           interactionSource = cardInteraction,
@@ -72,8 +90,10 @@ fun M3UVideoCard(
           onClick = onClick,
           onLongClick = onLongClick,
         ),
-    shape = RoundedCornerShape(12.dp),
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    shape = cardShape,
+    colors = CardDefaults.cardColors(
+      containerColor = if (useGlassCard) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
+    ),
   ) {
     Row(
       modifier =

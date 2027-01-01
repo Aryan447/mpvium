@@ -46,10 +46,16 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.remember
 import app.aryan447.mpvium.domain.streaming.model.LocalMovie
 import app.aryan447.mpvium.ui.theme.AppTheme
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.cinemaFilmStrip
+import app.aryan447.mpvium.ui.theme.glassBackdropSource
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassRimBrush
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 
@@ -106,45 +112,61 @@ fun MoviePosterCard(
           }
         ),
     ) {
-      if (previewArtwork != null) {
-        Image(
-          bitmap = previewArtwork,
-          contentDescription = null,
-          contentScale = ContentScale.Crop,
-          modifier = Modifier.fillMaxSize(),
-        )
-      } else {
-        StreamingImage(
-          url = movie.posterUrl,
-          fallbackVideo = movie.video,
-          isSeries = false,
-          contentScale = ContentScale.Crop,
-          modifier = Modifier.fillMaxSize(),
-        )
-      }
+      val posterBackdrop = rememberGlassBackdrop()
+      val badgeGlassStyle = glassSurfaceStyle(isDark = true, kind = GlassKind.Chip)
+      val badgeShape = RoundedCornerShape(6.dp)
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .glassBackdropSource(posterBackdrop, enabled = isGlass),
+      ) {
+        if (previewArtwork != null) {
+          Image(
+            bitmap = previewArtwork,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+          )
+        } else {
+          StreamingImage(
+            url = movie.posterUrl,
+            fallbackVideo = movie.video,
+            isSeries = false,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+          )
+        }
 
-      // Gradient overlay at the bottom: removed in Glass theme
-      if (!isGlass) {
-        Box(
-          modifier = Modifier
-            .fillMaxSize()
-            .background(
-              Brush.verticalGradient(
-                0.65f to Color.Transparent,
-                1.0f to Color.Black.copy(alpha = 0.75f),
+        // Gradient overlay at the bottom: removed in Glass theme
+        if (!isGlass) {
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .background(
+                Brush.verticalGradient(
+                  0.65f to Color.Transparent,
+                  1.0f to Color.Black.copy(alpha = 0.75f),
+                )
               )
-            )
-        )
+          )
+        }
       }
 
       // Rating Badge (Top-End)
       if (showRating && movie.rating != null && movie.rating > 0f) {
         Surface(
-          color = Color.Black.copy(alpha = 0.65f),
-          shape = RoundedCornerShape(4.dp),
+          color = if (isGlass) Color.Transparent else Color.Black.copy(alpha = 0.65f),
+          shape = if (isGlass) badgeShape else RoundedCornerShape(4.dp),
           modifier = Modifier
             .align(Alignment.TopEnd)
-            .padding(6.dp),
+            .padding(6.dp)
+            .glassChrome(
+              state = posterBackdrop,
+              style = badgeGlassStyle,
+              shape = badgeShape,
+              enabled = isGlass,
+              rim = true,
+            ),
         ) {
           Text(
             text = String.format(java.util.Locale.US, "%.1f", movie.rating),
@@ -161,11 +183,18 @@ fun MoviePosterCard(
       // Duration Badge (Bottom-Start)
       if (movie.video.durationFormatted.isNotBlank() && movie.video.durationFormatted != "0s") {
         Surface(
-          color = Color.Black.copy(alpha = 0.65f),
-          shape = RoundedCornerShape(4.dp),
+          color = if (isGlass) Color.Transparent else Color.Black.copy(alpha = 0.65f),
+          shape = if (isGlass) badgeShape else RoundedCornerShape(4.dp),
           modifier = Modifier
             .align(Alignment.BottomStart)
-            .padding(6.dp),
+            .padding(6.dp)
+            .glassChrome(
+              state = posterBackdrop,
+              style = badgeGlassStyle,
+              shape = badgeShape,
+              enabled = isGlass,
+              rim = true,
+            ),
         ) {
           Text(
             text = movie.video.durationFormatted,

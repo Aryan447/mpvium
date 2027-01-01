@@ -53,9 +53,13 @@ import androidx.compose.material3.SearchBarDefaults
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
+import app.aryan447.mpvium.ui.theme.glassChrome
 import app.aryan447.mpvium.ui.theme.glassFrostColor
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassMenuContainerColor
 import app.aryan447.mpvium.ui.theme.glassSearchBarColors
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
@@ -478,17 +482,27 @@ object FolderListScreen : Screen {
               },
               state = rememberTooltipState(),
             ) {
-              val toggleFrost = glassFrostColor(isDark = isSystemInDarkTheme(), kind = GlassKind.Chip)
+              val isGlassFab = LocalGlass.current
+              val fabBackdrop = rememberGlassBackdrop()
+              val fabGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
               val defaultToggleContainer = ToggleFloatingActionButtonDefaults.containerColor()
               ToggleFloatingActionButton(
-                modifier = Modifier.animateFloatingActionButton(
-                  visible = !selectionManager.isInSelectionMode && isFabVisible.value && !isPermissionDenied,
-                  alignment = Alignment.BottomEnd,
-                ),
+                modifier = Modifier
+                  .animateFloatingActionButton(
+                    visible = !selectionManager.isInSelectionMode && isFabVisible.value && !isPermissionDenied,
+                    alignment = Alignment.BottomEnd,
+                  )
+                  .glassChrome(
+                    state = fabBackdrop,
+                    style = fabGlassStyle,
+                    shape = RoundedCornerShape(16.dp),
+                    enabled = isGlassFab,
+                    rim = true,
+                  ),
                 checked = isFabExpanded.value,
                 onCheckedChange = { isFabExpanded.value = !isFabExpanded.value },
-                containerColor = if (LocalGlass.current) {
-                  { _ -> toggleFrost }
+                containerColor = if (isGlassFab) {
+                  { _ -> Color.Transparent }
                 } else {
                   defaultToggleContainer
                 },
@@ -501,7 +515,17 @@ object FolderListScreen : Screen {
                 Icon(
                   painter = rememberVectorPainter(imageVector),
                   contentDescription = null,
-                  modifier = Modifier.animateIcon({ checkedProgress }),
+                  modifier = Modifier.animateIcon(
+                    checkedProgress = { checkedProgress },
+                    color = if (isGlassFab) {
+                      ToggleFloatingActionButtonDefaults.iconColor(
+                        initialColor = MaterialTheme.colorScheme.onSurface,
+                        finalColor = MaterialTheme.colorScheme.onSurface,
+                      )
+                    } else {
+                      ToggleFloatingActionButtonDefaults.iconColor()
+                    },
+                  ),
                 )
               }
             }

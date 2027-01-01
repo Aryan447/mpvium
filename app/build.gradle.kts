@@ -289,7 +289,7 @@ dependencies {
   "githubImplementation"(libs.newpipe.extractor)
   implementation(libs.lazycolumnscrollbar)
   implementation(libs.reorderable)
-  implementation(libs.haze)
+  implementation(libs.backdrop)
 
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)

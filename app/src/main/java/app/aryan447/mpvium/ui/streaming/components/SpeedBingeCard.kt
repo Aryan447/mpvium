@@ -49,8 +49,13 @@ import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.cinemaFilmStrip
+import app.aryan447.mpvium.ui.theme.glassBackdropSource
+import app.aryan447.mpvium.ui.theme.glassChrome
 import app.aryan447.mpvium.ui.theme.glassFrostColor
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassRimBrush
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 
 /**
  * Items displayable in the Speed Binge home grid dial.
@@ -116,7 +121,9 @@ fun SpeedBingeCard(
   val haptic = LocalHapticFeedback.current
   val isCinema = LocalAppTheme.current == AppTheme.Cinema
   val isGlass = LocalGlass.current
-  val dark = isSystemInDarkTheme()
+  val dark = glassIsDark()
+  val posterBackdrop = rememberGlassBackdrop()
+  val chipGlassStyle = glassSurfaceStyle(isDark = true, kind = GlassKind.Chip)
   val isLastPlayed = item is SpeedBingeItem.LastPlayed
   val interactionSource = remember { MutableInteractionSource() }
 
@@ -154,38 +161,52 @@ fun SpeedBingeCard(
       ),
   ) {
     // Poster Artwork Image
-    StreamingImage(
-      url = item.posterUrl,
-      fallbackVideo = item.fallbackVideo,
-      isSeries = item.isSeries,
-      contentScale = ContentScale.Crop,
-      modifier = Modifier.fillMaxSize(),
-    )
-
-    // Gradient overlay for clean, readable title typography
-    if (!isGlass) {
-      Box(
-        modifier = Modifier
-          .fillMaxSize()
-          .background(
-            Brush.verticalGradient(
-              0.4f to Color.Transparent,
-              0.7f to Color.Black.copy(alpha = 0.6f),
-              1.0f to Color.Black.copy(alpha = 0.9f),
-            )
-          )
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .glassBackdropSource(posterBackdrop, enabled = isGlass),
+    ) {
+      StreamingImage(
+        url = item.posterUrl,
+        fallbackVideo = item.fallbackVideo,
+        isSeries = item.isSeries,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize(),
       )
+
+      // Gradient overlay for clean, readable title typography
+      if (!isGlass) {
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .background(
+              Brush.verticalGradient(
+                0.4f to Color.Transparent,
+                0.7f to Color.Black.copy(alpha = 0.6f),
+                1.0f to Color.Black.copy(alpha = 0.9f),
+              )
+            )
+        )
+      }
     }
 
     // Top-Start Badge: "RESUME" tag for 1st grid item (Last Played)
     if (isLastPlayed) {
+      val resumeShape = RoundedCornerShape(6.dp)
       Surface(
-        color = MaterialTheme.colorScheme.primary,
-        shape = RoundedCornerShape(6.dp),
+        color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.primary,
+        shape = resumeShape,
         modifier = Modifier
           .align(Alignment.TopStart)
-          .padding(6.dp),
-        shadowElevation = 2.dp,
+          .padding(6.dp)
+          .glassChrome(
+            state = posterBackdrop,
+            style = chipGlassStyle,
+            shape = resumeShape,
+            enabled = isGlass,
+            rim = true,
+          ),
+        shadowElevation = if (isGlass) 0.dp else 2.dp,
       ) {
         Row(
           modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
@@ -195,7 +216,7 @@ fun SpeedBingeCard(
           Icon(
             imageVector = Icons.Filled.PlayArrow,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimary,
+            tint = if (isGlass) Color.White else MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(9.dp),
           )
           Text(
@@ -205,25 +226,36 @@ fun SpeedBingeCard(
               fontSize = 8.5.sp,
               letterSpacing = 0.3.sp,
             ),
-            color = MaterialTheme.colorScheme.onPrimary,
+            color = if (isGlass) Color.White else MaterialTheme.colorScheme.onPrimary,
           )
         }
       }
 
-      // Frosted Play Button in Center for Last Played item
+      // Live-refracting Play Button in Center for Last Played item
       Box(
         modifier = Modifier
           .align(Alignment.Center)
           .size(34.dp)
-          .clip(CircleShape)
-          .background(
-            if (isGlass) glassFrostColor(isDark = dark, kind = GlassKind.Chip)
-            else Color.Black.copy(alpha = 0.55f)
+          .glassChrome(
+            state = posterBackdrop,
+            style = chipGlassStyle,
+            shape = CircleShape,
+            enabled = isGlass,
+            rim = true,
           )
-          .border(
-            1.dp,
-            if (isGlass) glassRimBrush(dark) else Brush.linearGradient(listOf(Color.White.copy(alpha = 0.4f), Color.White.copy(alpha = 0.1f))),
-            CircleShape,
+          .clip(CircleShape)
+          .then(
+            if (isGlass) {
+              Modifier
+            } else {
+              Modifier
+                .background(Color.Black.copy(alpha = 0.55f))
+                .border(
+                  1.dp,
+                  Brush.linearGradient(listOf(Color.White.copy(alpha = 0.4f), Color.White.copy(alpha = 0.1f))),
+                  CircleShape,
+                )
+            }
           ),
         contentAlignment = Alignment.Center,
       ) {

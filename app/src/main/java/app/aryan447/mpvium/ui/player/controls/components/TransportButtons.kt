@@ -44,6 +44,9 @@ import app.aryan447.mpvium.preferences.PlayerLayout
 import app.aryan447.mpvium.ui.player.controls.ModernChrome
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerLayout
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.playerGlass
+import app.aryan447.mpvium.ui.theme.playerGlassTint
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 
@@ -71,10 +74,13 @@ fun PlayerTransportButton(
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
   val isModern = LocalPlayerLayout.current == PlayerLayout.MODERN
+  val isGlass = LocalGlass.current
+  val useGlassButton = isGlass && !hideBackground && !isModern
   val interactionSource = remember { MutableInteractionSource() }
   val contentColor =
     when {
       isModern -> ModernChrome.glyph
+      useGlassButton -> Color.White
       hideBackground -> colors.onVideoIconContent
       else -> colors.controlIconContent
     }
@@ -88,6 +94,7 @@ fun PlayerTransportButton(
           scale = 1.12f,
           borderWidth = 2.dp,
         )
+        .playerGlass(CircleShape, enabled = useGlassButton, tint = playerGlassTint())
         .clip(CircleShape)
         .clickable(
           enabled = enabled,
@@ -108,7 +115,7 @@ fun PlayerTransportButton(
     shape = CircleShape,
     color =
       when {
-        hideBackground || isModern -> Color.Transparent
+        hideBackground || isModern || useGlassButton -> Color.Transparent
         else -> colors.controlFill
       },
     contentColor = contentColor,
@@ -116,7 +123,7 @@ fun PlayerTransportButton(
     shadowElevation = 0.dp,
     border =
       when {
-        hideBackground || isModern -> null
+        hideBackground || isModern || useGlassButton -> null
         else -> BorderStroke(1.dp, colors.controlBorder)
       },
   ) {
@@ -155,18 +162,21 @@ fun PlayerPillButton(
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
   val isModern = LocalPlayerLayout.current == PlayerLayout.MODERN
+  val isGlass = LocalGlass.current
+  val useGlassPill = isGlass && !isModern && !hideBackground
+  val pillShape = RoundedCornerShape(50)
   val interactionSource = remember { MutableInteractionSource() }
   Surface(
-    shape = RoundedCornerShape(50),
+    shape = pillShape,
     color =
       when {
-        isModern -> Color.Transparent
-        hideBackground -> Color.Transparent
+        isModern || hideBackground || useGlassPill -> Color.Transparent
         else -> colors.controlFill
       },
     contentColor =
       when {
         isModern -> ModernChrome.glyph
+        useGlassPill -> Color.White
         hideBackground -> colors.onVideoContent
         else -> colors.controlContent
       },
@@ -174,20 +184,20 @@ fun PlayerPillButton(
     shadowElevation = 0.dp,
     border =
       when {
-        isModern -> null
-        hideBackground -> null
+        isModern || hideBackground || useGlassPill -> null
         else -> BorderStroke(1.dp, colors.controlBorder)
       },
     modifier =
       modifier
         .height(height)
         .tvFocusHighlight(
-          shape = RoundedCornerShape(50),
+          shape = pillShape,
           interactionSource = interactionSource,
           scale = 1.05f,
           borderWidth = 2.dp,
         )
-        .clip(RoundedCornerShape(50))
+        .playerGlass(pillShape, enabled = useGlassPill, tint = playerGlassTint())
+        .clip(pillShape)
         .combinedClickable(
           enabled = enabled,
           interactionSource = interactionSource,
@@ -242,6 +252,8 @@ fun PlayerPlayPauseButton(
   val haptic = LocalHapticFeedback.current
   val colors = LocalPlayerColors.current
   val isModern = LocalPlayerLayout.current == PlayerLayout.MODERN
+  val isGlass = LocalGlass.current
+  val useGlassPlayPause = isGlass && !hideBackground && !isModern
 
   Surface(
     modifier =
@@ -253,6 +265,7 @@ fun PlayerPlayPauseButton(
           scale = 1.12f,
           borderWidth = 2.5.dp,
         )
+        .playerGlass(CircleShape, enabled = useGlassPlayPause, tint = playerGlassTint())
         .clip(CircleShape)
         .clickable(
           interaction,
@@ -272,13 +285,14 @@ fun PlayerPlayPauseButton(
     shape = CircleShape,
     color =
       when {
-        hideBackground -> Color.Transparent
+        hideBackground || useGlassPlayPause -> Color.Transparent
         isModern -> ModernChrome.heroFill
         else -> colors.playPauseFill
       },
     contentColor =
       when {
         hideBackground -> if (isModern) ModernChrome.glyph else colors.onVideoIconContent
+        useGlassPlayPause -> Color.White
         isModern -> ModernChrome.heroContent
         else -> colors.playPauseContent
       },
@@ -286,7 +300,7 @@ fun PlayerPlayPauseButton(
     shadowElevation = 0.dp,
     border =
       when {
-        hideBackground -> null
+        hideBackground || useGlassPlayPause -> null
         isModern -> BorderStroke(1.dp, Color.Black.copy(alpha = 0.10f))
         else -> BorderStroke(1.dp, colors.controlBorder)
       },

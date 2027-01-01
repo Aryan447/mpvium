@@ -53,9 +53,14 @@ import app.aryan447.mpvium.domain.audio.model.ContinueListeningItem
 import app.aryan447.mpvium.ui.audio.components.AlbumArtImage
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassBackdropSource
+import app.aryan447.mpvium.ui.theme.glassChrome
 import app.aryan447.mpvium.ui.theme.glassFrostColor
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassRimBrush
 import app.aryan447.mpvium.ui.theme.glassSheen
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 
 @Composable
 fun ContinueListeningRow(
@@ -134,6 +139,10 @@ fun ContinueListeningCard(
         ),
     ) {
       // Artwork with Progress Bar
+      val isGlass = LocalGlass.current
+      val dark = glassIsDark()
+      val thumbBackdrop = rememberGlassBackdrop()
+      val playGlassStyle = glassSurfaceStyle(isDark = dark, kind = GlassKind.Chip)
       Box(
         modifier = Modifier
           .fillMaxWidth()
@@ -141,27 +150,31 @@ fun ContinueListeningCard(
           .clip(RoundedCornerShape(14.dp))
           .background(MaterialTheme.colorScheme.surfaceContainerHigh),
       ) {
-        AlbumArtImage(
-          artworkUri = item.artworkUri,
-          albumTitle = item.title,
-          artistName = item.subtitle,
-          contentDescription = item.title,
-          modifier = Modifier.fillMaxSize(),
-        )
-
-        val isGlass = LocalGlass.current
-        val dark = isSystemInDarkTheme()
-        if (!isGlass) {
-          Box(
-            modifier = Modifier
-              .fillMaxSize()
-              .background(
-                Brush.verticalGradient(
-                  0.5f to Color.Transparent,
-                  1.0f to Color.Black.copy(alpha = 0.7f),
-                )
-              )
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .glassBackdropSource(thumbBackdrop, enabled = isGlass),
+        ) {
+          AlbumArtImage(
+            artworkUri = item.artworkUri,
+            albumTitle = item.title,
+            artistName = item.subtitle,
+            contentDescription = item.title,
+            modifier = Modifier.fillMaxSize(),
           )
+
+          if (!isGlass) {
+            Box(
+              modifier = Modifier
+                .fillMaxSize()
+                .background(
+                  Brush.verticalGradient(
+                    0.5f to Color.Transparent,
+                    1.0f to Color.Black.copy(alpha = 0.7f),
+                  )
+                )
+            )
+          }
         }
 
         // Center Play Icon Button
@@ -169,22 +182,21 @@ fun ContinueListeningCard(
           modifier = Modifier
             .align(Alignment.Center)
             .size(36.dp)
-            .clip(CircleShape)
-            .background(
-              if (isGlass) {
-                glassFrostColor(isDark = dark, kind = GlassKind.Chip)
-              } else {
-                Color.Black.copy(alpha = 0.55f)
-              }
+            .glassChrome(
+              state = thumbBackdrop,
+              style = playGlassStyle,
+              shape = CircleShape,
+              enabled = isGlass,
+              rim = true,
             )
+            .clip(CircleShape)
             .then(
               if (isGlass) {
-                Modifier.border(1.dp, glassRimBrush(dark), CircleShape)
-              } else {
                 Modifier
+              } else {
+                Modifier.background(Color.Black.copy(alpha = 0.55f))
               }
-            )
-            .glassSheen(CircleShape, isGlass),
+            ),
           contentAlignment = Alignment.Center,
         ) {
           Icon(

@@ -63,8 +63,13 @@ import app.aryan447.mpvium.domain.audio.AudioCollectionsRepository
 import app.aryan447.mpvium.domain.audio.model.LocalAudiobook
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.ui.audio.components.AlbumArtImage
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassRimBrush
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -220,6 +225,9 @@ data class AudiobookDetailScreen(
               Spacer(modifier = Modifier.height(16.dp))
 
               // Action Buttons: Resume & Playback Speed
+              val actionBackdrop = rememberGlassBackdrop()
+              val actionGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
+              val pillShape = RoundedCornerShape(32.dp)
               Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -229,9 +237,19 @@ data class AudiobookDetailScreen(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     AudioPlayerLauncher.playAudiobook(context, book, book.currentPartIndex)
                   },
-                  modifier = Modifier.weight(1f),
+                  shape = pillShape,
+                  modifier = Modifier
+                    .weight(1f)
+                    .glassChrome(
+                      state = actionBackdrop,
+                      style = actionGlassStyle,
+                      shape = pillShape,
+                      enabled = isGlass,
+                      rim = true,
+                    ),
                   colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.primary,
+                    contentColor = if (isGlass) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary,
                   ),
                 ) {
                   Icon(
@@ -257,7 +275,24 @@ data class AudiobookDetailScreen(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     showSpeedSheet = true
                   },
-                  modifier = Modifier.weight(0.7f),
+                  shape = pillShape,
+                  modifier = Modifier
+                    .weight(0.7f)
+                    .glassChrome(
+                      state = actionBackdrop,
+                      style = actionGlassStyle,
+                      shape = pillShape,
+                      enabled = isGlass,
+                      rim = true,
+                    ),
+                  colors = if (isGlass) {
+                    ButtonDefaults.filledTonalButtonColors(
+                      containerColor = Color.Transparent,
+                      contentColor = MaterialTheme.colorScheme.onSurface,
+                    )
+                  } else {
+                    ButtonDefaults.filledTonalButtonColors()
+                  },
                 ) {
                   Icon(
                     imageVector = Icons.Filled.Speed,

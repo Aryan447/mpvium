@@ -47,10 +47,16 @@ import androidx.compose.runtime.remember
 import app.aryan447.mpvium.domain.streaming.model.LocalEpisode
 import app.aryan447.mpvium.domain.streaming.model.LocalSeries
 import app.aryan447.mpvium.ui.theme.AppTheme
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.cinemaFilmStrip
+import app.aryan447.mpvium.ui.theme.glassBackdropSource
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassRimBrush
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 
@@ -128,7 +134,10 @@ private fun SeriesPosterCard(
   ) {
     // Poster (2:3 Aspect Ratio)
     val isGlass = LocalGlass.current
-    val dark = isSystemInDarkTheme()
+    val dark = glassIsDark()
+    val posterBackdrop = rememberGlassBackdrop()
+    val badgeGlassStyle = glassSurfaceStyle(isDark = true, kind = GlassKind.Chip)
+    val badgeShape = RoundedCornerShape(6.dp)
     Box(
       modifier = Modifier
         .fillMaxWidth()
@@ -144,30 +153,43 @@ private fun SeriesPosterCard(
           }
         ),
     ) {
-      image()
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .glassBackdropSource(posterBackdrop, enabled = isGlass),
+      ) {
+        image()
 
-      // Gradient overlay at the bottom of the poster: removed in Glass theme
-      if (!isGlass) {
-        Box(
-          modifier = Modifier
-            .fillMaxSize()
-            .background(
-              Brush.verticalGradient(
-                0.65f to Color.Transparent,
-                1.0f to Color.Black.copy(alpha = 0.75f),
+        // Gradient overlay at the bottom of the poster: removed in Glass theme
+        if (!isGlass) {
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .background(
+                Brush.verticalGradient(
+                  0.65f to Color.Transparent,
+                  1.0f to Color.Black.copy(alpha = 0.75f),
+                )
               )
-            )
-        )
+          )
+        }
       }
 
       // Rating Badge (Top-End)
       if (showRating && series.rating != null && series.rating > 0f) {
         Surface(
-          color = Color.Black.copy(alpha = 0.65f),
-          shape = RoundedCornerShape(4.dp),
+          color = if (isGlass) Color.Transparent else Color.Black.copy(alpha = 0.65f),
+          shape = if (isGlass) badgeShape else RoundedCornerShape(4.dp),
           modifier = Modifier
             .align(Alignment.TopEnd)
-            .padding(6.dp),
+            .padding(6.dp)
+            .glassChrome(
+              state = posterBackdrop,
+              style = badgeGlassStyle,
+              shape = badgeShape,
+              enabled = isGlass,
+              rim = true,
+            ),
         ) {
           Text(
             text = String.format(java.util.Locale.US, "%.1f", series.rating),
@@ -183,11 +205,18 @@ private fun SeriesPosterCard(
 
       // Season Count Pill (Bottom-Start)
       Surface(
-        color = Color.Black.copy(alpha = 0.65f),
-        shape = RoundedCornerShape(4.dp),
+        color = if (isGlass) Color.Transparent else Color.Black.copy(alpha = 0.65f),
+        shape = if (isGlass) badgeShape else RoundedCornerShape(4.dp),
         modifier = Modifier
           .align(Alignment.BottomStart)
-          .padding(6.dp),
+          .padding(6.dp)
+          .glassChrome(
+            state = posterBackdrop,
+            style = badgeGlassStyle,
+            shape = badgeShape,
+            enabled = isGlass,
+            rim = true,
+          ),
       ) {
         Text(
           text = "${series.seasonCount}S • ${series.totalEpisodes}Ep",
