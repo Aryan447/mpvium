@@ -66,6 +66,9 @@ class AppearancePreferences(
   val playerButtonsBackground = preferenceStore.getBoolean("player_buttons_background", false)
   val reduceBottomPadding = preferenceStore.getString("reduce_bottom_padding", "")
 
+  // Modern layout: previous/next beside play/pause instead of the 10-second seek buttons.
+  val modernSkipButtons = preferenceStore.getBoolean("modern_skip_buttons", false)
+
   @Deprecated("Use playerButtonsBackground instead")
   val hidePlayerButtonsBackground = preferenceStore.getBoolean("hide_player_buttons_background", false)
   val showUnplayedOldVideoLabel = preferenceStore.getBoolean("show_unplayed_old_video_label", true)

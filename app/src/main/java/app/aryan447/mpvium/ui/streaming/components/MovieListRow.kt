@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ripple
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +64,7 @@ fun MovieListRow(
   modifier: Modifier = Modifier,
   thumbWidth: Dp = 80.dp,
   showRating: Boolean = false,
+  isSelected: Boolean = false,
 ) {
   val appearancePreferences = koinInject<AppearancePreferences>()
   val unlimitedNameLines by appearancePreferences.unlimitedNameLines.collectAsState()
@@ -82,6 +85,13 @@ fun MovieListRow(
         scale = 1.02f,
       )
       .clip(RoundedCornerShape(14.dp))
+      .background(
+        if (isSelected) {
+          MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f)
+        } else {
+          Color.Transparent
+        },
+      )
       .combinedClickable(
         interactionSource = interactionSource,
         indication = ripple(),
@@ -89,7 +99,12 @@ fun MovieListRow(
           haptic.performHapticFeedback(HapticFeedbackType.LongPress)
           onClick()
         },
-        onLongClick = onLongClick,
+        onLongClick = onLongClick?.let { callback ->
+          {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            callback()
+          }
+        },
       )
       .padding(horizontal = 4.dp, vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
@@ -103,7 +118,9 @@ fun MovieListRow(
         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         .then(if (isCinema) Modifier.cinemaFilmStrip(enabled = true) else Modifier)
         .then(
-          if (isGlass) {
+          if (isSelected) {
+            Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
+          } else if (isGlass) {
             Modifier.border(1.dp, glassRimBrush(dark), RoundedCornerShape(14.dp))
           } else {
             Modifier
@@ -188,6 +205,31 @@ fun MovieListRow(
               .fillMaxWidth(movie.progressPercentage)
               .background(MaterialTheme.colorScheme.primary),
           )
+        }
+      }
+
+      if (isSelected) {
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
+        )
+        Surface(
+          color = MaterialTheme.colorScheme.primary,
+          shape = CircleShape,
+          modifier = Modifier
+            .align(Alignment.TopStart)
+            .padding(4.dp)
+            .size(20.dp),
+        ) {
+          Box(contentAlignment = Alignment.Center) {
+            Icon(
+              imageVector = Icons.Filled.Check,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onPrimary,
+              modifier = Modifier.size(14.dp),
+            )
+          }
         }
       }
     }

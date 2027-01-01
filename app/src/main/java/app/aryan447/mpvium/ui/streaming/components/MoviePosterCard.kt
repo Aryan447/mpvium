@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +66,7 @@ fun MoviePosterCard(
   showRating: Boolean = false,
   enableSharedTransition: Boolean = false,
   previewArtwork: ImageBitmap? = null,
+  isSelected: Boolean = false,
 ) {
   val isCinema = LocalAppTheme.current == AppTheme.Cinema
   val haptic = LocalHapticFeedback.current
@@ -85,7 +88,12 @@ fun MoviePosterCard(
           haptic.performHapticFeedback(HapticFeedbackType.LongPress)
           onClick()
         },
-        onLongClick = onLongClick,
+        onLongClick = onLongClick?.let { callback ->
+          {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            callback()
+          }
+        },
       ),
   ) {
     // Poster (2:3 Aspect Ratio)
@@ -99,7 +107,9 @@ fun MoviePosterCard(
         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         .then(if (isCinema) Modifier.cinemaFilmStrip(enabled = true) else Modifier)
         .then(
-          if (isGlass) {
+          if (isSelected) {
+            Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
+          } else if (isGlass) {
             Modifier.border(1.dp, glassRimBrush(dark), RoundedCornerShape(14.dp))
           } else {
             Modifier
@@ -194,6 +204,31 @@ fun MoviePosterCard(
               .fillMaxWidth(movie.progressPercentage)
               .background(MaterialTheme.colorScheme.primary),
           )
+        }
+      }
+
+      if (isSelected) {
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
+        )
+        Surface(
+          color = MaterialTheme.colorScheme.primary,
+          shape = CircleShape,
+          modifier = Modifier
+            .align(Alignment.TopStart)
+            .padding(6.dp)
+            .size(24.dp),
+        ) {
+          Box(contentAlignment = Alignment.Center) {
+            Icon(
+              imageVector = Icons.Filled.Check,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onPrimary,
+              modifier = Modifier.size(16.dp),
+            )
+          }
         }
       }
     }
