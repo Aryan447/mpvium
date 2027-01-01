@@ -39,8 +39,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.graphics.Color
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassBackdropSource
 import app.aryan447.mpvium.ui.theme.glassChrome
-import app.aryan447.mpvium.ui.theme.glassHazeStyle
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.glassSearchBarColors
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -99,7 +100,7 @@ import app.aryan447.mpvium.ui.streaming.components.MoviePosterCard
 import app.aryan447.mpvium.ui.streaming.components.ScrollToTopPill
 import app.aryan447.mpvium.ui.streaming.components.MovieWatchFilter
 import app.aryan447.mpvium.ui.streaming.components.SortOption
-import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalDetailPaneBack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
@@ -276,8 +277,8 @@ object MoviesGridScreen : Screen {
       containerColor = Color.Transparent,
       topBar = {
         val isGlass = LocalGlass.current
-        val glassHaze = rememberGlassHazeState()
-        val glassStyle = glassHazeStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
+        val glassBackdrop = rememberGlassBackdrop()
+        val glassStyle = glassSurfaceStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
         if (isSearching) {
           SearchBar(
             inputField = {
@@ -303,10 +304,21 @@ object MoviesGridScreen : Screen {
             onExpandedChange = {},
             modifier = Modifier
               .fillMaxWidth()
-              .padding(horizontal = 16.dp, vertical = 6.dp),
-            colors = glassSearchBarColors(),
+              .padding(horizontal = 16.dp, vertical = 6.dp)
+              .glassChrome(
+                state = glassBackdrop,
+                style = glassStyle,
+                shape = RoundedCornerShape(28.dp),
+                enabled = isGlass,
+                rim = true,
+              ),
+            colors = if (isGlass) {
+              SearchBarDefaults.colors(containerColor = Color.Transparent)
+            } else {
+              glassSearchBarColors()
+            },
             shape = RoundedCornerShape(28.dp),
-            tonalElevation = 6.dp,
+            tonalElevation = if (isGlass) 0.dp else 6.dp,
           ) {}
         } else {
           TopAppBar(
@@ -344,7 +356,7 @@ object MoviesGridScreen : Screen {
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             modifier = Modifier.glassChrome(
-              state = glassHaze,
+              state = glassBackdrop,
               style = glassStyle,
               shape = RoundedCornerShape(0.dp),
               enabled = isGlass,
@@ -540,11 +552,15 @@ private fun MoviesGridContent(
     ) {
       val appearancePreferences = koinInject<AppearancePreferences>()
       val showPosterRatings by appearancePreferences.showPosterRatings.collectAsState()
+      val isGlass = LocalGlass.current
+      val scrollPillBackdrop = rememberGlassBackdrop()
       if (layoutMode == MediaLayoutMode.GRID) {
         LazyVerticalGrid(
           columns = GridCells.Fixed(columns),
           state = gridState,
-          modifier = Modifier.fillMaxSize(),
+          modifier = Modifier
+            .fillMaxSize()
+            .glassBackdropSource(scrollPillBackdrop, enabled = isGlass),
           contentPadding = PaddingValues(
             start = 12.dp,
             end = 12.dp,
@@ -591,7 +607,9 @@ private fun MoviesGridContent(
       } else {
         LazyColumn(
           state = listState,
-          modifier = Modifier.fillMaxSize(),
+          modifier = Modifier
+            .fillMaxSize()
+            .glassBackdropSource(scrollPillBackdrop, enabled = isGlass),
           contentPadding = PaddingValues(
             start = 12.dp,
             end = 12.dp,
@@ -638,6 +656,7 @@ private fun MoviesGridContent(
         gridState = if (layoutMode == MediaLayoutMode.GRID) gridState else null,
         listState = if (layoutMode != MediaLayoutMode.GRID) listState else null,
         bottomPadding = navigationBarHeight + 16.dp,
+        glassBackdrop = scrollPillBackdrop,
       )
     }
   }

@@ -91,11 +91,16 @@ import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.cinemaFilmStrip
+import app.aryan447.mpvium.ui.theme.glassBackdropSource
 import app.aryan447.mpvium.ui.theme.glassButtonContainerColor
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
+import app.aryan447.mpvium.ui.theme.glassChrome
 import app.aryan447.mpvium.ui.theme.glassFrostColor
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassRimColor
 import app.aryan447.mpvium.ui.theme.glassSheen
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.SharedHeroKeys
 import app.aryan447.mpvium.ui.utils.sharedHeroBounds
 
@@ -133,7 +138,7 @@ fun StreamingHeroBanner(
       modifier = Modifier.fillMaxSize(),
     )
 
-    // Gradient Scrim overlays: in Glass theme, vignettes are replaced with clear liquid glass
+    // Gradient Scrim overlays: in Glass theme, vignettes are replaced with clear glass
     Box(
       modifier = Modifier
         .fillMaxSize()
@@ -545,6 +550,8 @@ fun StreamingHeroCarousel(
   }
   val backgroundColor = MaterialTheme.colorScheme.background
   val isDark = backgroundColor.luminance() < 0.5f
+  val isGlass = LocalGlass.current
+  val chipGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
   val heroTextColor = if (isDark) Color.White else Color(0xFF111114)
   val pillContainerColor = glassButtonContainerColor(MaterialTheme.colorScheme.primary)
   val pillContentColor = glassButtonContentColor(MaterialTheme.colorScheme.onPrimary)
@@ -577,6 +584,8 @@ fun StreamingHeroCarousel(
         label = "HomeHeroAmbientColor",
       )
 
+      val heroBackdrop = rememberGlassBackdrop()
+
       Box(
         modifier = Modifier
           .fillMaxSize()
@@ -591,7 +600,8 @@ fun StreamingHeroCarousel(
               zIndexInOverlay = 0f,
             )
             .fillMaxSize()
-            .clipToBounds(),
+            .clipToBounds()
+            .glassBackdropSource(heroBackdrop, enabled = isGlass),
         ) {
           if (previewArtwork != null) {
             Image(
@@ -734,7 +744,7 @@ fun StreamingHeroCarousel(
               },
               shape = CircleShape,
               colors = ButtonDefaults.buttonColors(
-                containerColor = pillContainerColor,
+                containerColor = if (isGlass) Color.Transparent else pillContainerColor,
                 contentColor = pillContentColor,
               ),
               contentPadding = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
@@ -745,7 +755,14 @@ fun StreamingHeroCarousel(
                   zIndexInOverlay = 2f,
                 )
                 .height(48.dp)
-                .widthIn(min = 180.dp, max = 250.dp),
+                .widthIn(min = 180.dp, max = 250.dp)
+                .glassChrome(
+                  state = heroBackdrop,
+                  style = chipGlassStyle,
+                  shape = CircleShape,
+                  enabled = isGlass,
+                  rim = true,
+                ),
             ) {
               Icon(
                 imageVector = Icons.Filled.PlayArrow,
@@ -768,10 +785,18 @@ fun StreamingHeroCarousel(
                   onDetailsClick(item)
                 },
                 shape = CircleShape,
-                color = heroTextColor.copy(alpha = 0.16f),
+                color = if (isGlass) Color.Transparent else heroTextColor.copy(alpha = 0.16f),
                 contentColor = heroTextColor,
-                border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.18f)),
-                modifier = Modifier.size(48.dp),
+                border = if (isGlass) null else BorderStroke(1.dp, heroTextColor.copy(alpha = 0.18f)),
+                modifier = Modifier
+                  .size(48.dp)
+                  .glassChrome(
+                    state = heroBackdrop,
+                    style = chipGlassStyle,
+                    shape = CircleShape,
+                    enabled = isGlass,
+                    rim = true,
+                  ),
               ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                   Icon(
@@ -789,10 +814,21 @@ fun StreamingHeroCarousel(
 
     // Anchored capsule + dot page indicator
     if (items.size > 1) {
+      val indicatorBackdrop = rememberGlassBackdrop()
       Row(
         modifier = Modifier
           .align(Alignment.BottomCenter)
-          .padding(bottom = 14.dp),
+          .padding(bottom = 14.dp)
+          .glassChrome(
+            state = indicatorBackdrop,
+            style = chipGlassStyle,
+            shape = CircleShape,
+            enabled = isGlass,
+            rim = true,
+          )
+          .then(
+            if (isGlass) Modifier.padding(horizontal = 10.dp, vertical = 5.dp) else Modifier,
+          ),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {

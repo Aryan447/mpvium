@@ -62,15 +62,20 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.cinemaFilmStrip
 import app.aryan447.mpvium.ui.theme.glassButtonContainerColor
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassMenuContainerColor
 import app.aryan447.mpvium.ui.theme.glassRimBrush
 import app.aryan447.mpvium.ui.theme.glassRimColor
 import app.aryan447.mpvium.ui.theme.glassSheen
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -309,6 +314,9 @@ data class MovieDetailScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
           ) {
+            val isGlassTop = LocalGlass.current
+            val topBarBackdrop = rememberGlassBackdrop()
+            val topBarGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
             FilledTonalIconButton(
               onClick = {
                 if (paneBack != null) {
@@ -320,10 +328,22 @@ data class MovieDetailScreen(
                 }
               },
               colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f),
+                containerColor = if (isGlassTop) {
+                  Color.Transparent
+                } else {
+                  MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f)
+                },
                 contentColor = MaterialTheme.colorScheme.onSurface,
               ),
-              modifier = Modifier.size(42.dp),
+              modifier = Modifier
+                .size(42.dp)
+                .glassChrome(
+                  state = topBarBackdrop,
+                  style = topBarGlassStyle,
+                  shape = CircleShape,
+                  enabled = isGlassTop,
+                  rim = true,
+                ),
             ) {
               Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
@@ -335,10 +355,22 @@ data class MovieDetailScreen(
               FilledTonalIconButton(
                 onClick = { menuExpanded = true },
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
-                  containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f),
+                  containerColor = if (isGlassTop) {
+                    Color.Transparent
+                  } else {
+                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.78f)
+                  },
                   contentColor = MaterialTheme.colorScheme.onSurface,
                 ),
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier
+                  .size(42.dp)
+                  .glassChrome(
+                    state = topBarBackdrop,
+                    style = topBarGlassStyle,
+                    shape = CircleShape,
+                    enabled = isGlassTop,
+                    rim = true,
+                  ),
               ) {
                 Icon(
                   Icons.Filled.MoreVert,

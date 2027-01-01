@@ -765,7 +765,6 @@ class ShowcaseScreenshotsTest {
           labelMode = BottomNavLabels.Selected,
           pillNavigationBar = true,
           compactNavigationBar = true,
-          isDark = true,
         )
       }
     }

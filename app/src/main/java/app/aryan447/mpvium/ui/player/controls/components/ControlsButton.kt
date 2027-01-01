@@ -38,6 +38,9 @@ import app.aryan447.mpvium.ui.player.controls.ModernChrome
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerButtonsClickEvent
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerLayout
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.playerGlass
+import app.aryan447.mpvium.ui.theme.playerGlassTint
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 import org.koin.compose.koinInject
@@ -70,6 +73,8 @@ fun ControlsButton(
   val playerLayout = LocalPlayerLayout.current
   val isModern = playerLayout == PlayerLayout.MODERN
   val effectiveHideBackground = hideBackground ?: (!playerButtonsBackground || isModern)
+  val isGlass = LocalGlass.current
+  val useGlassButton = isGlass && !isModern && !effectiveHideBackground && !active
   val colors = LocalPlayerColors.current
 
   val clickEvent = LocalPlayerButtonsClickEvent.current
@@ -78,6 +83,7 @@ fun ControlsButton(
       ?: when {
         isModern && active -> colors.accent
         isModern -> ModernChrome.glyph
+        useGlassButton -> Color.White
         active && effectiveHideBackground -> colors.activeOnVideoContent
         active -> colors.activeContent
         effectiveHideBackground -> colors.onVideoIconContent
@@ -97,6 +103,7 @@ fun ControlsButton(
           scale = 1.15f,
           borderWidth = 2.dp,
         )
+        .playerGlass(CircleShape, enabled = useGlassButton, tint = playerGlassTint())
         .clip(CircleShape)
         .combinedClickable(
           onClick = {
@@ -120,6 +127,7 @@ fun ControlsButton(
         // Modern controls are bare glyphs; only the active dot marks state.
         isModern -> Color.Transparent
         effectiveHideBackground -> Color.Transparent
+        useGlassButton -> Color.Transparent
         active -> colors.activeFill
         else -> colors.controlFill
       },
@@ -130,6 +138,7 @@ fun ControlsButton(
       when {
         isModern -> null
         effectiveHideBackground -> null
+        useGlassButton -> null
         else -> BorderStroke(1.dp, colors.controlBorder)
       },
   ) {

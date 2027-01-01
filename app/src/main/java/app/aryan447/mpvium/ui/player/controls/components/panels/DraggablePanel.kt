@@ -22,6 +22,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import app.aryan447.mpvium.ui.player.controls.panelCardsColors
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -30,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -75,14 +81,24 @@ fun DraggablePanel(
         val panelMaxHeight = if (isPortrait) maxHeight * 0.5f else maxHeight
 
         val colors = panelCardsColors()
+        val isGlass = LocalGlass.current
+        val panelShape = MaterialTheme.shapes.extraLarge
+        val glassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Sheet)
         Surface(
             modifier = Modifier
                 .offset { IntOffset(offsetX.roundToInt(), 0) }
                 .onSizeChanged { panelWidth = it.width }
                 .widthIn(max = 380.dp)
-                .heightIn(max = panelMaxHeight),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = colors.containerColor,
+                .heightIn(max = panelMaxHeight)
+                .glassChrome(
+                    state = null,
+                    style = glassStyle,
+                    shape = panelShape,
+                    enabled = isGlass,
+                    rim = true,
+                ),
+            shape = panelShape,
+            color = if (isGlass) Color.Transparent else colors.containerColor,
             contentColor = colors.contentColor,
             tonalElevation = 0.dp,
         ) {

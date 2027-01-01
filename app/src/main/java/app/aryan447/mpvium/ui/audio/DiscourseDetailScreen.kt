@@ -62,8 +62,13 @@ import app.aryan447.mpvium.domain.media.model.LocalAudioTrack
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.ui.audio.components.AlbumArtImage
 import app.aryan447.mpvium.ui.audio.components.PartChaptersSheet
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassRimBrush
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -221,14 +226,27 @@ data class DiscourseDetailScreen(
               Spacer(modifier = Modifier.height(16.dp))
 
               // Resume Button (resumes across parts)
+              val actionBackdrop = rememberGlassBackdrop()
+              val actionGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
+              val pillShape = RoundedCornerShape(32.dp)
               Button(
                 onClick = {
                   haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                   AudioPlayerLauncher.playDiscourse(context, discourse, discourse.currentPartIndex)
                 },
-                modifier = Modifier.fillMaxWidth(),
+                shape = pillShape,
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .glassChrome(
+                    state = actionBackdrop,
+                    style = actionGlassStyle,
+                    shape = pillShape,
+                    enabled = isGlass,
+                    rim = true,
+                  ),
                 colors = ButtonDefaults.buttonColors(
-                  containerColor = MaterialTheme.colorScheme.primary,
+                  containerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.primary,
+                  contentColor = if (isGlass) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary,
                 ),
               ) {
                 Icon(

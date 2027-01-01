@@ -160,6 +160,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.playerGlass
+import app.aryan447.mpvium.ui.theme.playerGlassTint
 
 /**
  * Modern player layout: unobstructed video with floating glass controls.
@@ -258,8 +261,14 @@ fun ModernPlayerControls(
   val startSafeInset = maxOf(navBarLeft, if (isPortrait) 16.dp else 24.dp)
   val endSafeInset = maxOf(navBarRight, if (isPortrait) 16.dp else 24.dp)
 
-  val surfaceColor = if (amoledMode) Color(0xCC0A0B0E) else Color(0x9916181D)
-  val borderStroke = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
+  // Glass swaps the solid pills for clear panes; the rim light replaces the border.
+  val isGlass = LocalGlass.current
+  val surfaceColor = when {
+    isGlass -> playerGlassTint(amoled = amoledMode)
+    amoledMode -> Color(0xCC0A0B0E)
+    else -> Color(0x9916181D)
+  }
+  val borderStroke = BorderStroke(1.dp, if (isGlass) Color.Transparent else Color.White.copy(alpha = 0.16f))
   val accidentalSeekUndo by viewModel.accidentalSeekUndo.collectAsState()
   val nextEpisodePrompt by viewModel.nextEpisodePrompt.collectAsState()
   val nextEpisodeRemaining by viewModel.nextEpisodeRemaining.collectAsState()
@@ -308,9 +317,11 @@ fun ModernPlayerControls(
             listOf(PlayerButton.BACK_ARROW, PlayerButton.PICTURE_IN_PICTURE)
           }
           Surface(
-            modifier = Modifier.height(42.dp),
+            modifier = Modifier
+              .height(42.dp)
+              .playerGlass(RoundedCornerShape(21.dp), enabled = isGlass, tint = surfaceColor),
             shape = RoundedCornerShape(21.dp),
-            color = surfaceColor,
+            color = if (LocalGlass.current) Color.Transparent else surfaceColor,
             border = borderStroke,
           ) {
             Row(
@@ -423,6 +434,7 @@ fun ModernPlayerControls(
                   height = 42.dp,
                   shape = RoundedCornerShape(21.dp),
                   containerColor = surfaceColor,
+                  glass = isGlass,
                   contentColor = Color.White,
                   borderStroke = borderStroke,
                 )
@@ -440,6 +452,7 @@ fun ModernPlayerControls(
             resetControlsTimestamp = resetControlsTimestamp,
             surfaceColor = surfaceColor,
             borderStroke = borderStroke,
+            glass = isGlass,
             modifier = Modifier.weight(1f, fill = false),
           )
           Spacer(modifier = Modifier.width(12.dp))
@@ -534,6 +547,7 @@ fun ModernPlayerControls(
                 height = 42.dp,
                 shape = RoundedCornerShape(21.dp),
                 containerColor = surfaceColor,
+                glass = isGlass,
                 contentColor = Color.White,
                 borderStroke = borderStroke,
               )
@@ -657,6 +671,7 @@ fun ModernPlayerControls(
               resetControlsTimestamp = resetControlsTimestamp,
               surfaceColor = surfaceColor,
               borderStroke = borderStroke,
+              glass = isGlass,
               modifier = Modifier.weight(1f, fill = false),
             )
             Spacer(modifier = Modifier.width(12.dp))
@@ -765,6 +780,7 @@ fun ModernPlayerControls(
           height = 42.dp,
           shape = RoundedCornerShape(21.dp),
           containerColor = surfaceColor,
+          glass = isGlass,
           contentColor = Color.White,
           borderStroke = borderStroke,
         )
@@ -810,6 +826,7 @@ fun ModernPlayerControls(
           height = 42.dp,
           shape = RoundedCornerShape(21.dp),
           containerColor = surfaceColor,
+          glass = isGlass,
           contentColor = Color.White,
           borderStroke = borderStroke,
         )
@@ -983,6 +1000,7 @@ fun ModernTopRightControls(
       modifier = Modifier
         .width(volumeWidth)
         .height(42.dp)
+        .playerGlass(RoundedCornerShape(21.dp), enabled = LocalGlass.current, tint = surfaceColor)
         .clip(RoundedCornerShape(21.dp))
         .then(
           if (!isVolumeExpanded) {
@@ -1002,7 +1020,7 @@ fun ModernTopRightControls(
           }
         ),
       shape = RoundedCornerShape(21.dp),
-      color = surfaceColor,
+      color = if (LocalGlass.current) Color.Transparent else surfaceColor,
       border = borderStroke,
     ) {
       Crossfade(
@@ -1180,6 +1198,7 @@ fun ModernTopRightControls(
       modifier = Modifier
         .width(brightnessWidth)
         .height(42.dp)
+        .playerGlass(RoundedCornerShape(21.dp), enabled = LocalGlass.current, tint = surfaceColor)
         .clip(RoundedCornerShape(21.dp))
         .then(
           if (!isBrightnessExpanded) {
@@ -1199,7 +1218,7 @@ fun ModernTopRightControls(
           }
         ),
       shape = RoundedCornerShape(21.dp),
-      color = surfaceColor,
+      color = if (LocalGlass.current) Color.Transparent else surfaceColor,
       border = borderStroke,
     ) {
       Crossfade(
@@ -1434,13 +1453,17 @@ fun ModernCenterTransportControls(
           if (isRewindFocused) {
             Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
           } else if (showBackground) {
-            Modifier.border(borderStroke, CircleShape)
+            if (LocalGlass.current) {
+              Modifier.playerGlass(CircleShape, enabled = true, tint = surfaceColor)
+            } else {
+              Modifier.border(borderStroke, CircleShape)
+            }
           } else {
             Modifier.background(brush = transportShadow, shape = CircleShape)
           }
         ),
       shape = CircleShape,
-      color = if (isRewindFocused) primary.copy(alpha = 0.25f) else if (showBackground) surfaceColor else Color.Transparent,
+      color = if (isRewindFocused) primary.copy(alpha = 0.25f) else if (showBackground && !LocalGlass.current) surfaceColor else Color.Transparent,
     ) {
       Box(contentAlignment = Alignment.Center) {
         Icon(
@@ -1475,13 +1498,17 @@ fun ModernCenterTransportControls(
           if (isPlayPauseFocused) {
             Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
           } else if (showBackground) {
-            Modifier.border(borderStroke, CircleShape)
+            if (LocalGlass.current) {
+              Modifier.playerGlass(CircleShape, enabled = true, tint = surfaceColor)
+            } else {
+              Modifier.border(borderStroke, CircleShape)
+            }
           } else {
             Modifier.background(brush = transportShadow, shape = CircleShape)
           }
         ),
       shape = CircleShape,
-      color = if (isPlayPauseFocused) primary.copy(alpha = 0.25f) else if (showBackground) surfaceColor else Color.Transparent,
+      color = if (isPlayPauseFocused) primary.copy(alpha = 0.25f) else if (showBackground && !LocalGlass.current) surfaceColor else Color.Transparent,
     ) {
       Box(contentAlignment = Alignment.Center) {
         Icon(
@@ -1515,13 +1542,17 @@ fun ModernCenterTransportControls(
           if (isForwardFocused) {
             Modifier.border(BorderStroke(2.5.dp, primary), CircleShape)
           } else if (showBackground) {
-            Modifier.border(borderStroke, CircleShape)
+            if (LocalGlass.current) {
+              Modifier.playerGlass(CircleShape, enabled = true, tint = surfaceColor)
+            } else {
+              Modifier.border(borderStroke, CircleShape)
+            }
           } else {
             Modifier.background(brush = transportShadow, shape = CircleShape)
           }
         ),
       shape = CircleShape,
-      color = if (isForwardFocused) primary.copy(alpha = 0.25f) else if (showBackground) surfaceColor else Color.Transparent,
+      color = if (isForwardFocused) primary.copy(alpha = 0.25f) else if (showBackground && !LocalGlass.current) surfaceColor else Color.Transparent,
     ) {
       Box(contentAlignment = Alignment.Center) {
         Icon(
@@ -1663,9 +1694,11 @@ fun ModernBottomActionsPill(
   val showMedia3QualityButton = isMedia3Active && videoTracks.size > 1 && PlayerButton.STREAM_QUALITY !in displayButtons
 
   Surface(
-    modifier = modifier.height(42.dp),
+    modifier = modifier
+      .height(42.dp)
+      .playerGlass(RoundedCornerShape(21.dp), enabled = LocalGlass.current, tint = surfaceColor),
     shape = RoundedCornerShape(21.dp),
-    color = surfaceColor,
+    color = if (LocalGlass.current) Color.Transparent else surfaceColor,
     border = borderStroke,
   ) {
     Row(

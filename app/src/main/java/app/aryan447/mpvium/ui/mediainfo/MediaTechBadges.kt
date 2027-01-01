@@ -2,7 +2,6 @@ package app.aryan447.mpvium.ui.mediainfo
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -31,8 +30,12 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
-import app.aryan447.mpvium.ui.theme.glassRimStroke
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.theme.spacing
 
 /**
@@ -157,15 +160,24 @@ private fun TechBadgeChip(
   trailing: (@Composable (Color) -> Unit)? = null,
 ) {
   val isGlass = LocalGlass.current
-  val dark = isSystemInDarkTheme()
+  val chipShape = RoundedCornerShape(8.dp)
+  val backdrop = rememberGlassBackdrop()
+  val chipGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
   Surface(
-    shape = RoundedCornerShape(8.dp),
-    color = containerColor,
+    shape = chipShape,
+    color = if (isGlass) Color.Transparent else containerColor,
     border = if (isGlass) {
-      glassRimStroke(dark)
+      null
     } else {
       BorderStroke(0.75.dp, contentColor.copy(alpha = 0.16f))
     },
+    modifier = Modifier.glassChrome(
+      state = backdrop,
+      style = chipGlassStyle,
+      shape = chipShape,
+      enabled = isGlass,
+      rim = true,
+    ),
   ) {
     Row(
       modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),

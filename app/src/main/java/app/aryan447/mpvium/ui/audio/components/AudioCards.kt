@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -42,8 +43,13 @@ import app.aryan447.mpvium.R
 import app.aryan447.mpvium.domain.media.model.LocalAlbum
 import app.aryan447.mpvium.domain.media.model.LocalAudioArtist
 import app.aryan447.mpvium.domain.media.model.LocalAudioTrack
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassRimBrush
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 
 @Composable
 fun AlbumCard(
@@ -294,10 +300,21 @@ fun ArtistRow(
       .padding(horizontal = 8.dp, vertical = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
+    val isGlass = LocalGlass.current
+    val backdrop = rememberGlassBackdrop()
+    val chipStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
     Surface(
       shape = CircleShape,
-      color = MaterialTheme.colorScheme.secondaryContainer,
-      modifier = Modifier.size(48.dp),
+      color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer,
+      modifier = Modifier
+        .size(48.dp)
+        .glassChrome(
+          state = backdrop,
+          style = chipStyle,
+          shape = CircleShape,
+          enabled = isGlass,
+          rim = true,
+        ),
     ) {
       Box(contentAlignment = Alignment.Center) {
         Icon(

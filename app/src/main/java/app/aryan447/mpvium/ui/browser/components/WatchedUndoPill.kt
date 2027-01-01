@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -40,6 +41,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.domain.playbackstate.repository.PlaybackStateRepository
+import app.aryan447.mpvium.ui.theme.GlassBackdrop
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.utils.media.MediaLibraryEvents
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +63,7 @@ import org.koin.compose.koinInject
 @Composable
 fun WatchedUndoPill(
   modifier: Modifier = Modifier,
+  glassBackdrop: GlassBackdrop? = null,
   onUndone: () -> Unit = {},
 ) {
   val event by MediaLibraryEvents.recentlyMarkedWatched.collectAsState()
@@ -64,6 +73,11 @@ fun WatchedUndoPill(
   val interactionSource = remember { MutableInteractionSource() }
   val isFocused by interactionSource.collectIsFocusedAsState()
   val scheme = MaterialTheme.colorScheme
+  val isGlass = LocalGlass.current
+  val resolvedBackdrop = glassBackdrop ?: rememberGlassBackdrop()
+  val pillShape = RoundedCornerShape(50)
+  val glassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
+  val useGlassPill = isGlass && !isFocused
 
   LaunchedEffect(event) {
     if (event != null) {
@@ -104,16 +118,29 @@ fun WatchedUndoPill(
           onUndone()
         },
         interactionSource = interactionSource,
-        shape = RoundedCornerShape(50),
-        color = if (isFocused) scheme.primaryContainer else scheme.surfaceContainerHigh,
+        shape = pillShape,
+        color = when {
+          isFocused -> scheme.primaryContainer
+          useGlassPill -> Color.Transparent
+          else -> scheme.surfaceContainerHigh
+        },
         contentColor = if (isFocused) scheme.onPrimaryContainer else scheme.onSurface,
-        border = BorderStroke(
-          width = if (isFocused) 2.dp else 1.dp,
-          color = if (isFocused) scheme.primary else scheme.outlineVariant.copy(alpha = 0.4f),
-        ),
-        tonalElevation = 6.dp,
-        shadowElevation = 6.dp,
-        modifier = Modifier.clip(RoundedCornerShape(50)),
+        border = when {
+          isFocused -> BorderStroke(2.dp, scheme.primary)
+          useGlassPill -> null
+          else -> BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.4f))
+        },
+        tonalElevation = if (useGlassPill) 0.dp else 6.dp,
+        shadowElevation = if (useGlassPill) 0.dp else 6.dp,
+        modifier = Modifier
+          .glassChrome(
+            state = resolvedBackdrop,
+            style = glassStyle,
+            shape = pillShape,
+            enabled = useGlassPill,
+            rim = true,
+          )
+          .clip(pillShape),
       ) {
         Row(
           verticalAlignment = Alignment.CenterVertically,

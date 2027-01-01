@@ -54,6 +54,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
 import app.aryan447.mpvium.presentation.Screen
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import kotlinx.serialization.Serializable
 
@@ -90,10 +96,15 @@ object SettingsSearchScreen : Screen {
         }
 
         Scaffold(
+            containerColor = Color.Transparent,
             topBar = {
                 SettingsTopBar(title = stringResource(R.string.settings_search_title))
             },
         ) { padding ->
+            val isGlass = LocalGlass.current
+            val searchBackdrop = rememberGlassBackdrop()
+            val searchGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Bar)
+            val searchShape = RoundedCornerShape(28.dp)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -110,14 +121,27 @@ object SettingsSearchScreen : Screen {
                         .focusRequester(focusRequester)
                         .onFocusChanged { focused = it.isFocused }
                         .tvTextFieldControl(tvState)
-                        .border(
-                            width = 1.5.dp,
-                            color = if (focused || searchQuery.isNotEmpty()) {
-                                MaterialTheme.colorScheme.primary
+                        .glassChrome(
+                            state = searchBackdrop,
+                            style = searchGlassStyle,
+                            shape = searchShape,
+                            enabled = isGlass,
+                            rim = true,
+                        )
+                        .then(
+                            if (isGlass && !focused && searchQuery.isEmpty()) {
+                                Modifier
                             } else {
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                Modifier.border(
+                                    width = 1.5.dp,
+                                    color = if (focused || searchQuery.isNotEmpty()) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                    },
+                                    shape = searchShape,
+                                )
                             },
-                            shape = RoundedCornerShape(28.dp),
                         ),
                     placeholder = {
                         Text(
@@ -152,11 +176,11 @@ object SettingsSearchScreen : Screen {
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(28.dp),
+                    shape = searchShape,
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        focusedContainerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest,
+                        unfocusedContainerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        disabledContainerColor = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                         disabledIndicatorColor = Color.Transparent,

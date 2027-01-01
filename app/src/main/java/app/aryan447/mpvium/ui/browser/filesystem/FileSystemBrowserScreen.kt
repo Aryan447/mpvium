@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.AccountTree
@@ -58,10 +59,12 @@ import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
-import app.aryan447.mpvium.ui.theme.glassBackdrop
-import app.aryan447.mpvium.ui.theme.glassHazeStyle
+import app.aryan447.mpvium.ui.theme.glassBackdropSource
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.glassSearchBarColors
-import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
@@ -245,12 +248,12 @@ fun FileSystemBrowserScreen(path: String? = null) {
   // Animation duration for responsive slide animations
   val animationDuration = 200
 
-  // Shared glass state for live floating-bar blur (Step 5e): the browser
-  // content below is marked as the haze source, the BrowserBottomBar
-  // overlay samples it. Falls back to frost on non-glass themes (no-op).
+  // Shared glass backdrop for the floating selection bar: the browser
+  // content below is the backdrop source, and the BrowserBottomBar
+  // overlay refracts it. A no-op on non-glass themes.
   val isGlass = LocalGlass.current
-  val bottomBarHaze = rememberGlassHazeState()
-  val bottomBarHazeStyle = glassHazeStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
+  val bottomBarBackdrop = rememberGlassBackdrop()
+  val bottomBarGlassStyle = glassSurfaceStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
 
   // Selection managers - separate for folders and videos
   val folders = items.filterIsInstance<FileSystemItem.Folder>()
@@ -759,21 +762,28 @@ fun FileSystemBrowserScreen(path: String? = null) {
                 },
                 state = rememberTooltipState(),
               ) {
-                val toggleFrost = glassFrostColor(isDark = isSystemInDarkTheme(), kind = GlassKind.Chip)
+                val fabGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
                 val defaultToggleContainer = ToggleFloatingActionButtonDefaults.containerColor()
                 ToggleFloatingActionButton(
                   modifier = Modifier
                     .animateFloatingActionButton(
                       visible = !isInSelectionMode && isFabVisible.value && !isPermissionDenied,
                       alignment = Alignment.BottomEnd,
+                    )
+                    .glassChrome(
+                      state = bottomBarBackdrop,
+                      style = fabGlassStyle,
+                      shape = RoundedCornerShape(16.dp),
+                      enabled = isGlass,
+                      rim = true,
                     ),
                   checked = isFabExpanded.value,
                   onCheckedChange = { isFabExpanded.value = !isFabExpanded.value },
-                containerColor = if (LocalGlass.current) {
-                  { _ -> toggleFrost }
-                } else {
-                  defaultToggleContainer
-                },
+                  containerColor = if (isGlass) {
+                    { _ -> Color.Transparent }
+                  } else {
+                    defaultToggleContainer
+                  },
                 ) {
                   val imageVector by remember {
                     derivedStateOf {
@@ -825,7 +835,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
         }
       },
     ) { padding ->
-      Box(modifier = Modifier.padding(padding).glassBackdrop(state = bottomBarHaze, enabled = isGlass)) {
+      Box(modifier = Modifier.padding(padding).glassBackdropSource(state = bottomBarBackdrop, enabled = isGlass)) {
         when (permissionState.status) {
           PermissionStatus.Granted -> {
             if (isSearching) {
@@ -978,8 +988,8 @@ fun FileSystemBrowserScreen(path: String? = null) {
         onAddToSeriesClick = { addToSeriesDialogOpen.value = true },
         showAddToSeries = videoSelectionManager.isInSelectionMode && !folderSelectionManager.isInSelectionMode,
         showRename = videoSelectionManager.isSingleSelection,
-        hazeState = bottomBarHaze,
-        hazeStyle = bottomBarHazeStyle,
+        backdrop = bottomBarBackdrop,
+        glassStyle = bottomBarGlassStyle,
         modifier = Modifier.padding(bottom = 0.dp) // Zero bottom padding - absolute bottom
       )
     }

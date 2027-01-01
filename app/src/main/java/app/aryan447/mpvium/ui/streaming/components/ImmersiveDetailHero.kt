@@ -44,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -87,8 +88,16 @@ import androidx.compose.ui.unit.sp
 import androidx.palette.graphics.Palette
 import app.aryan447.mpvium.domain.media.model.Video
 import app.aryan447.mpvium.ui.components.IconTooltipBox
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.LocalGlassBackdrop
+import app.aryan447.mpvium.ui.theme.glassBackdropSource
 import app.aryan447.mpvium.ui.theme.glassButtonContainerColor
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.SharedHeroKeys
 import app.aryan447.mpvium.ui.utils.renderInHeroOverlay
 import app.aryan447.mpvium.ui.utils.sharedHeroBounds
@@ -164,6 +173,9 @@ fun ImmersiveDetailHero(
   )
   onAmbientColorResolved?.invoke(ambientColor)
 
+  val isGlass = LocalGlass.current
+  val heroBackdrop = rememberGlassBackdrop()
+  val chipGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
   val heroTextColor = if (isDark) Color.White else Color(0xFF111114)
   val pillContainerColor = glassButtonContainerColor(MaterialTheme.colorScheme.primary)
   val pillContentColor = glassButtonContentColor(MaterialTheme.colorScheme.onPrimary)
@@ -187,7 +199,8 @@ fun ImmersiveDetailHero(
             zIndexInOverlay = 0f,
           )
           .fillMaxSize()
-          .clipToBounds(),
+          .clipToBounds()
+          .glassBackdropSource(heroBackdrop, enabled = isGlass),
       ) {
         if (previewArtwork != null) {
           Image(
@@ -235,12 +248,13 @@ fun ImmersiveDetailHero(
         )
       }
 
-      topBar(
-        Modifier
-          .align(Alignment.TopCenter)
-          .renderInHeroOverlay(enabled = sharedHeroKey != null, zIndexInOverlay = 1f),
-      )
-
+      CompositionLocalProvider(LocalGlassBackdrop provides heroBackdrop) {
+        topBar(
+          Modifier
+            .align(Alignment.TopCenter)
+            .renderInHeroOverlay(enabled = sharedHeroKey != null, zIndexInOverlay = 1f),
+        )
+      }
       Column(
         modifier = Modifier
           .align(Alignment.BottomCenter)
@@ -300,7 +314,7 @@ fun ImmersiveDetailHero(
             },
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
-              containerColor = pillContainerColor,
+              containerColor = if (isGlass) Color.Transparent else pillContainerColor,
               contentColor = pillContentColor,
             ),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
@@ -312,7 +326,14 @@ fun ImmersiveDetailHero(
                 zIndexInOverlay = 2f,
               )
               .height(48.dp)
-              .widthIn(min = 140.dp, max = 260.dp),
+              .widthIn(min = 140.dp, max = 260.dp)
+              .glassChrome(
+                state = heroBackdrop,
+                style = chipGlassStyle,
+                shape = CircleShape,
+                enabled = isGlass,
+                rim = true,
+              ),
           ) {
             Icon(
               imageVector = Icons.Filled.PlayArrow,
@@ -339,10 +360,18 @@ fun ImmersiveDetailHero(
                   onLeadingActionClick()
                 },
                 shape = CircleShape,
-                color = sideButtonColor,
+                color = if (isGlass) Color.Transparent else sideButtonColor,
                 contentColor = heroTextColor,
-                border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.16f)),
-                modifier = Modifier.requiredSize(48.dp),
+                border = if (isGlass) null else BorderStroke(1.dp, heroTextColor.copy(alpha = 0.16f)),
+                modifier = Modifier
+                  .requiredSize(48.dp)
+                  .glassChrome(
+                    state = heroBackdrop,
+                    style = chipGlassStyle,
+                    shape = CircleShape,
+                    enabled = isGlass,
+                    rim = true,
+                  ),
               ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                   Icon(
@@ -363,10 +392,18 @@ fun ImmersiveDetailHero(
                   onTrailingActionClick()
                 },
                 shape = CircleShape,
-                color = sideButtonColor,
+                color = if (isGlass) Color.Transparent else sideButtonColor,
                 contentColor = heroTextColor,
-                border = BorderStroke(1.dp, heroTextColor.copy(alpha = 0.16f)),
-                modifier = Modifier.requiredSize(48.dp),
+                border = if (isGlass) null else BorderStroke(1.dp, heroTextColor.copy(alpha = 0.16f)),
+                modifier = Modifier
+                  .requiredSize(48.dp)
+                  .glassChrome(
+                    state = heroBackdrop,
+                    style = chipGlassStyle,
+                    shape = CircleShape,
+                    enabled = isGlass,
+                    rim = true,
+                  ),
               ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                   Icon(
@@ -426,9 +463,17 @@ fun ImmersiveDetailHero(
               Surface(
                 onClick = { isExpanded = false },
                 shape = CircleShape,
-                color = heroTextColor.copy(alpha = 0.18f),
+                color = if (isGlass) Color.Transparent else heroTextColor.copy(alpha = 0.18f),
                 contentColor = heroTextColor,
-                modifier = Modifier.align(Alignment.End),
+                modifier = Modifier
+                  .align(Alignment.End)
+                  .glassChrome(
+                    state = heroBackdrop,
+                    style = chipGlassStyle,
+                    shape = CircleShape,
+                    enabled = isGlass,
+                    rim = true,
+                  ),
               ) {
                 Text(
                   text = "LESS",
@@ -468,11 +513,18 @@ fun ImmersiveDetailHero(
                 Surface(
                   onClick = { isExpanded = true },
                   shape = CircleShape,
-                  color = heroTextColor.copy(alpha = 0.18f),
+                  color = if (isGlass) Color.Transparent else heroTextColor.copy(alpha = 0.18f),
                   contentColor = heroTextColor,
                   modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .onSizeChanged { morePillWidthPx = it.width },
+                    .onSizeChanged { morePillWidthPx = it.width }
+                    .glassChrome(
+                      state = heroBackdrop,
+                      style = chipGlassStyle,
+                      shape = CircleShape,
+                      enabled = isGlass,
+                      rim = true,
+                    ),
                 ) {
                   Text(
                     text = "MORE",

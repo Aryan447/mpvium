@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -29,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -37,9 +39,15 @@ import app.aryan447.mpvium.R
 import app.aryan447.mpvium.presentation.components.ExpressiveChoiceRow
 import app.aryan447.mpvium.ui.streaming.titles.TitleWatchFilter
 import app.aryan447.mpvium.ui.streaming.titles.TitlesTypeFilter
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassButtonContainerColor
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassMenuContainerColor
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 
 /**
  * Generic option type for [LibraryFilterBar] dropdown sorts.
@@ -105,11 +113,26 @@ private fun <S> SortMenuButton(
       tooltipText = sortTooltip,
       anchorPosition = TooltipAnchorPosition.Below,
     ) {
+      val isGlass = LocalGlass.current
+      val backdrop = rememberGlassBackdrop()
+      val glassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
       FilledTonalIconButton(
         onClick = { sortExpanded = true },
-        modifier = Modifier.padding(start = 8.dp),
+        modifier = Modifier
+          .padding(start = 8.dp)
+          .glassChrome(
+            state = backdrop,
+            style = glassStyle,
+            shape = CircleShape,
+            enabled = isGlass,
+            rim = true,
+          ),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
-          containerColor = glassButtonContainerColor(MaterialTheme.colorScheme.secondaryContainer),
+          containerColor = if (isGlass) {
+            Color.Transparent
+          } else {
+            glassButtonContainerColor(MaterialTheme.colorScheme.secondaryContainer)
+          },
           contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSecondaryContainer),
         ),
       ) {
@@ -208,17 +231,32 @@ fun MovieDurationFilterButton(
       tooltipText = durationTooltip,
       anchorPosition = TooltipAnchorPosition.Below,
     ) {
+      val isGlass = LocalGlass.current
+      val backdrop = rememberGlassBackdrop()
+      val glassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
       FilledTonalIconButton(
         onClick = { expanded = true },
-        modifier = modifier.padding(start = 8.dp),
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-          containerColor = glassButtonContainerColor(
-            if (isFiltering) {
-              MaterialTheme.colorScheme.primaryContainer
-            } else {
-              MaterialTheme.colorScheme.secondaryContainer
-            },
+        modifier = modifier
+          .padding(start = 8.dp)
+          .glassChrome(
+            state = backdrop,
+            style = glassStyle,
+            shape = CircleShape,
+            enabled = isGlass,
+            rim = true,
           ),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+          containerColor = if (isGlass) {
+            Color.Transparent
+          } else {
+            glassButtonContainerColor(
+              if (isFiltering) {
+                MaterialTheme.colorScheme.primaryContainer
+              } else {
+                MaterialTheme.colorScheme.secondaryContainer
+              },
+            )
+          },
           contentColor = glassButtonContentColor(
             if (isFiltering) {
               MaterialTheme.colorScheme.onPrimaryContainer
@@ -295,17 +333,32 @@ fun TitleWatchFilterButton(
       tooltipText = watchTooltip,
       anchorPosition = TooltipAnchorPosition.Below,
     ) {
+      val isGlass = LocalGlass.current
+      val backdrop = rememberGlassBackdrop()
+      val glassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
       FilledTonalIconButton(
         onClick = { expanded = true },
-        modifier = modifier.padding(start = 8.dp),
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-          containerColor = glassButtonContainerColor(
-            if (isFiltering) {
-              MaterialTheme.colorScheme.primaryContainer
-            } else {
-              MaterialTheme.colorScheme.secondaryContainer
-            },
+        modifier = modifier
+          .padding(start = 8.dp)
+          .glassChrome(
+            state = backdrop,
+            style = glassStyle,
+            shape = CircleShape,
+            enabled = isGlass,
+            rim = true,
           ),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+          containerColor = if (isGlass) {
+            Color.Transparent
+          } else {
+            glassButtonContainerColor(
+              if (isFiltering) {
+                MaterialTheme.colorScheme.primaryContainer
+              } else {
+                MaterialTheme.colorScheme.secondaryContainer
+              },
+            )
+          },
           contentColor = glassButtonContentColor(
             if (isFiltering) {
               MaterialTheme.colorScheme.onPrimaryContainer

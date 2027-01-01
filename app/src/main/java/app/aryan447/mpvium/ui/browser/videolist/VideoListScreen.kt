@@ -70,6 +70,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -119,10 +120,12 @@ import app.aryan447.mpvium.utils.media.VideoWatchStatusOps
 import app.aryan447.mpvium.utils.sort.SortUtils
 import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
-import app.aryan447.mpvium.ui.theme.glassBackdrop
-import app.aryan447.mpvium.ui.theme.glassHazeStyle
+import app.aryan447.mpvium.ui.theme.glassBackdropSource
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
-import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -245,12 +248,12 @@ data class VideoListScreen(
     var showFloatingBottomBar by remember { mutableStateOf(false) }
     val animationDuration = 300
 
-    // Shared glass state for live floating-bar blur (Step 5e): the video
-    // content below is marked as the haze source, the BrowserBottomBar
-    // overlay samples it. Falls back to frost on non-glass themes (no-op).
+    // Shared glass backdrop for the floating selection bar: the video
+    // content below is the backdrop source, and the BrowserBottomBar
+    // overlay refracts it. A no-op on non-glass themes.
     val isGlass = LocalGlass.current
-    val bottomBarHaze = rememberGlassHazeState()
-    val bottomBarHazeStyle = glassHazeStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
+    val bottomBarBackdrop = rememberGlassBackdrop()
+    val bottomBarGlassStyle = glassSurfaceStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
 
     // Handle selection mode changes with animation
     LaunchedEffect(selectionManager.isInSelectionMode) {
@@ -343,6 +346,8 @@ data class VideoListScreen(
             },
             state = rememberTooltipState(),
           ) {
+            val fabGlassShape = RoundedCornerShape(16.dp)
+            val fabGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
             FloatingActionButton(
               modifier = Modifier
                 .windowInsetsPadding(WindowInsets.systemBars)
@@ -350,7 +355,15 @@ data class VideoListScreen(
                 .animateFloatingActionButton(
                   visible = !selectionManager.isInSelectionMode && isFabVisible.value,
                   alignment = Alignment.BottomEnd,
+                )
+                .glassChrome(
+                  state = bottomBarBackdrop,
+                  style = fabGlassStyle,
+                  shape = fabGlassShape,
+                  enabled = isGlass,
+                  rim = true,
                 ),
+              shape = fabGlassShape,
               onClick = {
                 coroutineScope.launch {
                   val folderPath = sortedVideosWithInfo.firstOrNull()?.video?.path?.let { File(it).parent } ?: ""
@@ -366,10 +379,15 @@ data class VideoListScreen(
                   }
                 }
               },
-              containerColor = if (LocalGlass.current) {
-                glassFrostColor(isDark = isSystemInDarkTheme(), kind = GlassKind.Chip)
+              containerColor = if (isGlass) {
+                Color.Transparent
               } else {
                 FloatingActionButtonDefaults.containerColor
+              },
+              elevation = if (isGlass) {
+                FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
+              } else {
+                FloatingActionButtonDefaults.elevation()
               },
             ) {
               Icon(Icons.Filled.PlayArrow, contentDescription = "Play recently played or first video")
@@ -403,7 +421,7 @@ data class VideoListScreen(
           },
           onVideoLongClick = { video -> selectionManager.toggle(video) },
           isFabVisible = isFabVisible,
-          modifier = Modifier.padding(padding).glassBackdrop(state = bottomBarHaze, enabled = isGlass),
+          modifier = Modifier.padding(padding).glassBackdropSource(state = bottomBarBackdrop, enabled = isGlass),
           showFloatingBottomBar = showFloatingBottomBar,
         )
 
@@ -444,8 +462,8 @@ data class VideoListScreen(
             onAddToPlaylistClick = { addToPlaylistDialogOpen.value = true },
             onAddToSeriesClick = { addToSeriesDialogOpen.value = true },
             showRename = selectionManager.isSingleSelection,
-            hazeState = bottomBarHaze,
-            hazeStyle = bottomBarHazeStyle,
+            backdrop = bottomBarBackdrop,
+            glassStyle = bottomBarGlassStyle,
           )
         }
       }

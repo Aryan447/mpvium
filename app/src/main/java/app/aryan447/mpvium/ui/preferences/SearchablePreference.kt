@@ -63,7 +63,7 @@ object SearchablePreferences {
                 key = "appearance.pill_nav",
                 titleRes = R.string.pref_appearance_pill_nav_title,
                 summaryRes = R.string.pref_appearance_pill_nav_summary,
-                keywords = listOf("pill", "floating", "navigation bar", "one ui", "ios", "rounded", "bottom bar"),
+                keywords = listOf("pill", "floating", "navigation bar", "one ui", "rounded", "bottom bar"),
                 category = "Appearance",
                 screen = AppearancePreferencesScreen,
             ))

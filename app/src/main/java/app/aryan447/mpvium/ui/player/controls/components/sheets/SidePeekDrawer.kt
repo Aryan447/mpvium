@@ -73,7 +73,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.R
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import dev.vivvvek.seeker.Segment
@@ -163,19 +168,28 @@ fun SidePeekDrawer(
       val safeInsets = WindowInsets.statusBars
         .union(WindowInsets.navigationBars)
         .union(WindowInsets.displayCutout)
+      val isGlass = LocalGlass.current
+      val glassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Sheet)
 
       Surface(
         shape = drawerShape,
-        color = glassSheetContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)),
+        color = if (isGlass) Color.Transparent else glassSheetContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)),
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-        tonalElevation = 6.dp,
-        shadowElevation = 12.dp,
+        border = if (isGlass) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+        tonalElevation = if (isGlass) 0.dp else 6.dp,
+        shadowElevation = if (isGlass) 0.dp else 12.dp,
         modifier = Modifier
           .width(drawerWidth)
           .fillMaxHeight()
           .windowInsetsPadding(safeInsets)
           .padding(vertical = MaterialTheme.spacing.smaller, horizontal = MaterialTheme.spacing.smaller)
+          .glassChrome(
+            state = null,
+            style = glassStyle,
+            shape = drawerShape,
+            enabled = isGlass,
+            rim = true,
+          )
           .clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
@@ -267,19 +281,32 @@ private fun SidePeekTabButton(
   val interactionSource = remember { MutableInteractionSource() }
   val isFocused by interactionSource.collectIsFocusedAsState()
   val scheme = MaterialTheme.colorScheme
+  val isGlass = LocalGlass.current
+  val tabShape = RoundedCornerShape(32.dp)
+  val tabGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
+  val useGlassTab = isGlass && !selected && !isFocused
 
   Surface(
     onClick = onClick,
     interactionSource = interactionSource,
-    shape = RoundedCornerShape(32.dp),
+    shape = tabShape,
     color = when {
       selected -> scheme.primaryContainer
       isFocused -> scheme.surfaceContainerHighest
+      useGlassTab -> Color.Transparent
       else -> scheme.surfaceContainer.copy(alpha = 0.6f)
     },
     contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
     border = if (isFocused) BorderStroke(2.dp, scheme.primary) else null,
-    modifier = modifier.clip(RoundedCornerShape(32.dp)),
+    modifier = modifier
+      .glassChrome(
+        state = null,
+        style = tabGlassStyle,
+        shape = tabShape,
+        enabled = useGlassTab,
+        rim = true,
+      )
+      .clip(tabShape),
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
