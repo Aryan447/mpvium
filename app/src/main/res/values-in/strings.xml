@@ -71,10 +71,10 @@
   <string name="pref_appearance_amoled_mode_summary">Gunakan latar belakang hitam murni untuk tema gelap</string>
   <string name="pref_appearance_pill_nav_title">Bilah navigasi pil mengambang</string>
   <string name="pref_appearance_pill_nav_summary">Tampilkan bilah bawah sebagai pil membulat mengambang</string>
-  <string name="pref_appearance_category_bottom_nav">Navigasi bawah</string>
+  <string name="pref_appearance_category_bottom_nav">Tab navigasi</string>
   <string name="pref_appearance_show_bottom_nav_labels_title">Tampilkan label tab</string>
   <string name="pref_appearance_show_bottom_nav_labels_summary">Tampilkan teks di bawah ikon navigasi bawah</string>
-  <string name="pref_appearance_bottom_nav_tabs_summary">Pilih tab mana yang muncul di bilah bawah</string>
+  <string name="pref_appearance_bottom_nav_tabs_summary">Pilih tab mana yang muncul di bilah navigasi</string>
   <string name="pref_appearance_unified_titles_tab_title">Tab Judul Terpadu</string>
   <string name="pref_appearance_unified_titles_tab_summary">Gabungkan Acara TV dan Film ke dalam satu tab Judul</string>
   <!-- Onboarding -->
@@ -808,6 +808,8 @@
   <!-- Manual watch status (Mark as) -->
   <string name="fix_match">Perbaiki kecocokan</string>
   <string name="more_options">Opsi lainnya</string>
+  <string name="browser_scanning_title">Memindai media…</string>
+  <string name="browser_scanning_message">Harap tunggu selagi kami mencari di perangkat Anda</string>
   <string name="mark_as_action">Tandai sebagai</string>
   <string name="mark_as_title">Tandai %1$d video sebagai</string>
   <string name="mark_as_last_played">Terakhir diputar</string>

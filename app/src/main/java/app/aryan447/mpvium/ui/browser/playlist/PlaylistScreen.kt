@@ -241,9 +241,7 @@ object PlaylistScreen : Screen {
               onCancelSelection = { selectionManager.clear() },
               isSingleSelection = selectionManager.isSingleSelection,
               onSearchClick = { isSearching = true },
-              onSettingsClick = {
-                backStack.add(app.aryan447.mpvium.ui.preferences.PreferencesScreen)
-              },
+              useOverflowMenu = true,
               onRenameClick = if (selectionManager.isSingleSelection) {
                 { showRenameDialog = true }
               } else null,

@@ -108,6 +108,8 @@ fun BrowserTopBar(
   scrolled: Boolean = true,
   mediaLayoutMode: app.aryan447.mpvium.preferences.MediaLayoutMode? = null,
   onLayoutToggleClick: (() -> Unit)? = null,
+  /** Collapses layout, sort, and Settings into a 3-dot menu; [onSettingsClick] is then unused. */
+  useOverflowMenu: Boolean = false,
 ) {
   if (isInSelectionMode) {
     SelectionTopBar(
@@ -143,6 +145,7 @@ fun BrowserTopBar(
       scrolled = scrolled,
       mediaLayoutMode = mediaLayoutMode,
       onLayoutToggleClick = onLayoutToggleClick,
+      useOverflowMenu = useOverflowMenu,
     )
   }
 }
@@ -164,6 +167,7 @@ private fun NormalTopBar(
   scrolled: Boolean = true,
   mediaLayoutMode: app.aryan447.mpvium.preferences.MediaLayoutMode? = null,
   onLayoutToggleClick: (() -> Unit)? = null,
+  useOverflowMenu: Boolean = false,
 ) {
   val preferences = koinInject<AppearancePreferences>()
   val darkMode by preferences.darkMode.collectAsState()
@@ -282,14 +286,37 @@ private fun NormalTopBar(
           )
         }
       }
-      if (onLayoutToggleClick != null && mediaLayoutMode != null) {
+      if (useOverflowMenu) {
+        SettingsOverflowMenu(modifier = Modifier.padding(horizontal = 2.dp)) { dismiss ->
+          if (onLayoutToggleClick != null && mediaLayoutMode != null) {
+            MediaLayoutMenuItem(
+              mode = mediaLayoutMode,
+              onModeChange = { onLayoutToggleClick() },
+              dismiss = dismiss,
+            )
+          }
+          if (onSortClick != null) {
+            DropdownMenuItem(
+              text = { Text(stringResource(R.string.sort)) },
+              trailingIcon = {
+                Icon(Icons.Default.ViewComfy, contentDescription = null)
+              },
+              onClick = {
+                dismiss()
+                onSortClick()
+              },
+            )
+          }
+        }
+      }
+      if (!useOverflowMenu && onLayoutToggleClick != null && mediaLayoutMode != null) {
         MediaLayoutToggle(
           mode = mediaLayoutMode,
           onToggle = onLayoutToggleClick,
           modifier = Modifier.padding(horizontal = 2.dp),
         )
       }
-      if (onSortClick != null) {
+      if (!useOverflowMenu && onSortClick != null) {
         IconButton(
           onClick = onSortClick,
           modifier = Modifier.padding(horizontal = 2.dp),
@@ -302,7 +329,7 @@ private fun NormalTopBar(
           )
         }
       }
-      if (onSettingsClick != null) {
+      if (!useOverflowMenu && onSettingsClick != null) {
         IconButton(
           onClick = onSettingsClick,
           modifier = Modifier.padding(horizontal = 2.dp),
