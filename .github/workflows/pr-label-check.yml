@@ -1,0 +1,42 @@
+name: PR Label Check
+
+permissions:
+  pull-requests: read
+
+on:
+  pull_request_target:
+    types: [opened, reopened, labeled, unlabeled, synchronize]
+
+jobs:
+  require-label:
+    name: Require PR label
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check that PR has at least one required label
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const allowed = new Set([
+              'bug',
+              'enhancement',
+              'performance',
+              'documentation',
+              'dependencies',
+              'accessibility',
+              'tablet',
+              'github_actions',
+            ]);
+
+            const labels = (context.payload.pull_request?.labels || []).map((l) => l.name);
+            const matched = labels.filter((name) => allowed.has(name));
+
+            if (matched.length === 0) {
+              core.setFailed(
+                `This pull request requires at least one label before merge: ${[...allowed].join(', ')}. ` +
+                `If you opened this PR from a fork and cannot add labels directly, check the matching "Type of change" box in the PR description so a maintainer can apply the label.`
+              );
+              return;
+            }
+
+            core.info(`PR label check passed with: ${matched.join(', ')}`);
