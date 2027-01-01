@@ -1,6 +1,7 @@
 package app.aryan447.mpvium.ui.streaming.titles
 
 import androidx.compose.runtime.Immutable
+import app.aryan447.mpvium.domain.media.model.Video
 import app.aryan447.mpvium.domain.streaming.model.LocalMovie
 import app.aryan447.mpvium.domain.streaming.model.LocalSeries
 import app.aryan447.mpvium.ui.streaming.components.MovieDurationFilter
@@ -60,6 +61,7 @@ sealed interface TitleItem {
   val title: String
   val dateAdded: Long
   val rating: Float?
+  val videos: List<Video>
 
   @Immutable
   data class Show(val series: LocalSeries) : TitleItem {
@@ -67,6 +69,8 @@ sealed interface TitleItem {
     override val title: String get() = series.title
     override val dateAdded: Long get() = series.seasons.values.flatten().maxOfOrNull { it.video.dateAdded } ?: 0L
     override val rating: Float? get() = series.rating
+    override val videos: List<Video>
+      get() = series.seasons.toSortedMap().values.flatten().map { it.video }
   }
 
   @Immutable
@@ -75,6 +79,7 @@ sealed interface TitleItem {
     override val title: String get() = movie.title
     override val dateAdded: Long get() = movie.video.dateAdded
     override val rating: Float? get() = movie.rating
+    override val videos: List<Video> get() = listOf(movie.video)
   }
 }
 
