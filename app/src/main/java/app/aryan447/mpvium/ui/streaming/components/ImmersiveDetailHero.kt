@@ -92,6 +92,7 @@ import app.aryan447.mpvium.ui.components.IconTooltipBox
 import app.aryan447.mpvium.ui.theme.glassButtonContainerColor
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
 import app.aryan447.mpvium.ui.utils.SharedHeroKeys
+import app.aryan447.mpvium.ui.utils.isHeroScreenExiting
 import app.aryan447.mpvium.ui.utils.renderInHeroOverlay
 import app.aryan447.mpvium.ui.utils.sharedHeroBounds
 import kotlinx.coroutines.Dispatchers
@@ -143,6 +144,7 @@ fun ImmersiveDetailHero(
   val context = LocalContext.current
   val haptic = LocalHapticFeedback.current
   val density = LocalDensity.current
+  val isExiting = isHeroScreenExiting()
   val backgroundColor = MaterialTheme.colorScheme.background
   val isDark = backgroundColor.luminance() < 0.5f
 
@@ -298,6 +300,7 @@ fun ImmersiveDetailHero(
         ) {
           Button(
             onClick = {
+              if (isExiting) return@Button
               haptic.performHapticFeedback(HapticFeedbackType.LongPress)
               onPlayClick()
             },
@@ -311,7 +314,10 @@ fun ImmersiveDetailHero(
               .weight(1f, fill = false)
               .sharedHeroBounds(
                 key = sharedHeroKey?.let(SharedHeroKeys::playButton),
-                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(
+                  contentScale = ContentScale.Fit,
+                  alignment = Alignment.Center,
+                ),
                 zIndexInOverlay = 2f,
               )
               .height(48.dp)
@@ -338,6 +344,7 @@ fun ImmersiveDetailHero(
             IconTooltipBox(tooltipText = leadingActionContentDescription) {
               Surface(
                 onClick = {
+                  if (isExiting) return@Surface
                   haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                   onLeadingActionClick()
                 },
@@ -362,6 +369,7 @@ fun ImmersiveDetailHero(
             IconTooltipBox(tooltipText = trailingActionContentDescription) {
               Surface(
                 onClick = {
+                  if (isExiting) return@Surface
                   haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                   onTrailingActionClick()
                 },

@@ -1,6 +1,7 @@
 package app.aryan447.mpvium.ui.utils
 
 import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
@@ -27,6 +28,17 @@ object SharedHeroKeys {
 }
 
 /**
+ * True while the current navigation entry is exiting (for example, while popping a
+ * detail screen back to Home). Used to ignore ghost taps on exiting hero buttons so
+ * they cannot fire (e.g. Fix Match) when the user taps Home's controls immediately.
+ */
+@Composable
+fun isHeroScreenExiting(): Boolean {
+  val visibilityScope = LocalAnimatedVisibilityScope.current ?: return false
+  return visibilityScope.transition.targetState != EnterExitState.Visible
+}
+
+/**
  * Morphs this element between screens that use the same [key] (for example the Home
  * featured banner artwork and the detail screen hero). A null [key], or no shared
  * transition scope (previews, embedded panes), leaves the modifier unchanged.
@@ -44,8 +56,8 @@ fun Modifier.sharedHeroBounds(
   if (key == null) return this
   val sharedScope = LocalSharedTransitionScope.current ?: return this
   val visibilityScope = LocalAnimatedVisibilityScope.current ?: return this
-  val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
-  val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+  val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Rect>()
+  val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
   return with(sharedScope) {
     this@sharedHeroBounds.sharedBounds(
       sharedContentState = rememberSharedContentState(key),
@@ -60,9 +72,9 @@ fun Modifier.sharedHeroBounds(
 }
 
 /**
- * Keeps non-shared hero chrome (such as the detail top bar) above the shared artwork
- * overlay while a hero transition is active, fading it in and out cleanly instead of
- * letting the artwork cover it mid-transition.
+ * Keeps non-shared hero chrome (such as the detail top bar, Home top bar, or banner
+ * page dots) above the shared artwork overlay while a hero transition is active,
+ * fading it in and out cleanly instead of letting the artwork cover it mid-transition.
  */
 @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -73,7 +85,7 @@ fun Modifier.renderInHeroOverlay(
   if (!enabled) return this
   val sharedScope = LocalSharedTransitionScope.current ?: return this
   val visibilityScope = LocalAnimatedVisibilityScope.current ?: return this
-  val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+  val effectsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
   return with(sharedScope) {
     with(visibilityScope) {
       this@renderInHeroOverlay

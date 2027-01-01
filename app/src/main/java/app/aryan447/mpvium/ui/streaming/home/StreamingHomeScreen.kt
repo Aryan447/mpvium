@@ -150,6 +150,7 @@ import app.aryan447.mpvium.ui.streaming.series.SeriesGridScreen
 import app.aryan447.mpvium.ui.theme.AppTheme
 import app.aryan447.mpvium.ui.theme.LocalAppTheme
 import app.aryan447.mpvium.ui.utils.LocalBackStack
+import app.aryan447.mpvium.ui.utils.renderInHeroOverlay
 import app.aryan447.mpvium.utils.media.MediaUtils
 import app.aryan447.mpvium.utils.media.VideoWatchStatusOps
 import kotlinx.coroutines.Dispatchers
@@ -980,6 +981,7 @@ object StreamingHomeScreen : Screen {
           Row(
             modifier = Modifier
               .align(Alignment.TopCenter)
+              .renderInHeroOverlay(enabled = isHeroShowing, zIndexInOverlay = 1f)
               .statusBarsPadding()
               .fillMaxWidth()
               .padding(horizontal = 16.dp, vertical = 8.dp),
