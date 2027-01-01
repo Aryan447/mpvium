@@ -28,7 +28,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/aryan447/mpvium/releases/latest"><img src="https://img.shields.io/github/v/release/aryan447/mpvium?style=flat&label=version&labelColor=14121A&color=1C1924" alt="Latest release" /></a>&nbsp;<a href="https://github.com/aryan447/mpvium/releases"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Aryan447/mpvium/main/docs/badges/downloads.json&style=flat" alt="Total downloads" /></a>&nbsp;<a href="LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-1C1924?style=flat" alt="License: GPL-3.0-or-later" /></a>
+  <a href="https://github.com/aryan447/mpvium/releases/latest"><img src="https://img.shields.io/github/v/release/aryan447/mpvium?style=flat&label=version&labelColor=14121A&color=1C1924" alt="Latest release" /></a>&nbsp;<a href="https://github.com/aryan447/mpvium/releases"><img src="https://img.shields.io/github/downloads/aryan447/mpvium/total?style=flat&label=downloads&labelColor=14121A&color=1C1924" alt="Total downloads" /></a>&nbsp;<a href="LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-1C1924?style=flat" alt="License: GPL-3.0-or-later" /></a>
 </p>
 
 <br />

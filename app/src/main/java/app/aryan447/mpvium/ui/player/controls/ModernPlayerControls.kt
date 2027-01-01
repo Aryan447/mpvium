@@ -218,6 +218,7 @@ fun ModernPlayerControls(
   showButtonsBackground: Boolean = false,
   showSystemStatusBar: Boolean = false,
   showSystemNavigationBar: Boolean = false,
+  reduceBottomPadding: Boolean = false,
   tabletBottomOffset: Dp = 0.dp,
   isSpeedNonOne: Boolean = false,
   playbackSpeed: Float = 1f,
@@ -239,12 +240,18 @@ fun ModernPlayerControls(
   val systemGesturesPadding = WindowInsets.systemGestures.asPaddingValues()
   val systemGestureBottom = systemGesturesPadding.calculateBottomPadding()
 
-  // Ensure bottom clearance exceeds both system gesture bars and nav bars
-  val gestureSafeBottom = maxOf(
-    systemGestureBottom,
-    navBarBottom,
-    if (isPortrait) 20.dp else 24.dp,
-  )
+  // Keep the seekbar clear of system navigation and gesture areas,
+  // unless the user explicitly enables reduced bottom spacing
+  val bottomSafePadding = if (reduceBottomPadding) {
+    maxOf(navBarBottom, 16.dp)
+  } else {
+    val gestureSafeBottom = maxOf(
+      systemGestureBottom,
+      navBarBottom,
+      if (isPortrait) 20.dp else 24.dp,
+    )
+    gestureSafeBottom + tabletBottomOffset
+  }
 
   val statusBarPadding = WindowInsets.statusBars.asPaddingValues()
   val topSafeInset = if (showSystemStatusBar) statusBarPadding.calculateTopPadding() + 8.dp else 16.dp
@@ -508,11 +515,11 @@ fun ModernPlayerControls(
         .padding(
           start = startSafeInset,
           end = endSafeInset,
-          bottom = gestureSafeBottom + tabletBottomOffset,
+          bottom = bottomSafePadding,
         ),
     ) {
       val density = LocalDensity.current
-      val bottomSafePaddingPx = with(density) { (gestureSafeBottom + tabletBottomOffset).toPx() }
+      val bottomSafePaddingPx = with(density) { bottomSafePadding.toPx() }
       var seekbarSectionHeightPx by remember { mutableIntStateOf(0) }
       LaunchedEffect(seekbarSectionHeightPx, bottomSafePaddingPx) {
         if (seekbarSectionHeightPx > 0) {
@@ -810,7 +817,7 @@ fun ModernPlayerControls(
         .align(Alignment.BottomEnd)
         .padding(
           end = endSafeInset,
-          bottom = gestureSafeBottom + tabletBottomOffset + 16.dp,
+          bottom = bottomSafePadding + 16.dp,
         ),
     ) {
       IntroSkipChip(
@@ -831,7 +838,7 @@ fun ModernPlayerControls(
         .align(Alignment.BottomEnd)
         .padding(
           end = endSafeInset,
-          bottom = gestureSafeBottom + tabletBottomOffset + 96.dp,
+          bottom = bottomSafePadding + 96.dp,
         ),
     ) {
         accidentalSeekUndo?.let { undo ->
@@ -856,7 +863,7 @@ fun ModernPlayerControls(
         .align(Alignment.BottomEnd)
         .padding(
           end = endSafeInset,
-          bottom = gestureSafeBottom + tabletBottomOffset + 16.dp,
+          bottom = bottomSafePadding + 16.dp,
         ),
     ) {
       IntroSkipChip(

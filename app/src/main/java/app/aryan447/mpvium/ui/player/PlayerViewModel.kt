@@ -425,7 +425,12 @@ class PlayerViewModel(
       launch { MpvPlayer.mpv.propFlow<Boolean>("paused-for-cache").collect { _pausedForCacheState.value = it } }
       launch { MpvPlayer.mpv.propFlow<Float>("speed").collect { _playbackSpeedState.value = it } }
       launch { MpvPlayer.mpv.propFlow<Int>("chapter").collect { _currentChapterState.value = it } }
-      launch { MpvPlayer.mpv.propFlow<String>("hwdec-current").collect { _activeDecoderLabel.value = it } }
+      launch {
+        MpvPlayer.mpv.propFlow<String>("hwdec-current").collect { hwdec ->
+          _activeDecoderLabel.value = hwdec
+          dynamicCropController.onHwdecChanged(hwdec) { updateDecoder(Decoder.HW) }
+        }
+      }
       launch { MpvPlayer.mpv.propFlow<String>("media-title").collect { _rawMediaTitleState.value = it } }
       launch { MpvPlayer.mpv.propFlow<Double>("sub-delay").collect { _subDelayState.value = it ?: 0.0 } }
       launch { MpvPlayer.mpv.propFlow<Int>("volume").collect { _mpvVolumeState.value = it } }

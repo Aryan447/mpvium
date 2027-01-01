@@ -29,6 +29,7 @@ Tested on:
 ## Checklist
 
 - [ ] One feature/fix per PR, focused scope
+- [ ] Required PR label applied (`bug`, `enhancement`, `performance`, `documentation`, `dependencies`, `accessibility`, `tablet`, or `github_actions` — or indicated in **Type of change** if opening from a fork)
 - [ ] No `app/build/` outputs or generated files committed
 - [ ] `Added:`/`Changed:`/`Fixed:`/`Removed:` note in the commit description (if user-facing)
 - [ ] Light/dark theme, RTL, insets checked (if UI)

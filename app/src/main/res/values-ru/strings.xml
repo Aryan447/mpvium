@@ -71,10 +71,10 @@
   <string name="pref_appearance_amoled_mode_summary">Использовать чисто чёрный фон в тёмных темах</string>
   <string name="pref_appearance_pill_nav_title">Плавающая панель навигации-пилюля</string>
   <string name="pref_appearance_pill_nav_summary">Отображать нижнюю панель в виде плавающей скруглённой пилюли</string>
-  <string name="pref_appearance_category_bottom_nav">Нижняя навигация</string>
+  <string name="pref_appearance_category_bottom_nav">Вкладки навигации</string>
   <string name="pref_appearance_show_bottom_nav_labels_title">Показывать подписи вкладок</string>
   <string name="pref_appearance_show_bottom_nav_labels_summary">Показывать текст под значками нижней навигации</string>
-  <string name="pref_appearance_bottom_nav_tabs_summary">Выберите вкладки, отображаемые на нижней панели</string>
+  <string name="pref_appearance_bottom_nav_tabs_summary">Выберите вкладки, отображаемые на панели навигации</string>
   <string name="pref_appearance_unified_titles_tab_title">Объединённая вкладка «Тайтлы»</string>
   <string name="pref_appearance_unified_titles_tab_summary">Объединить «Сериалы» и «Фильмы» в одну вкладку «Тайтлы»</string>
   <!-- Onboarding -->
@@ -128,6 +128,9 @@
   <string name="pref_appearance_unlimited_name_lines_summary">Показывать полные названия папок и видео без обрезки</string>
   <string name="pref_appearance_player_buttons_background_title">Фон кнопок плеера</string>
   <string name="pref_appearance_player_buttons_background_summary">Показывать подложку за кнопками управления плеером</string>
+  <string name="pref_appearance_reduce_bottom_padding_title">Уменьшить нижний отступ</string>
+  <string name="pref_appearance_reduce_bottom_padding_summary_on">Полоса прокрутки прижата к нижнему краю. На некоторых устройствах перемотка может конфликтовать с системными жестами.</string>
+  <string name="pref_appearance_reduce_bottom_padding_summary_off">Стандартный отступ с дополнительным пространством снизу для исключения конфликтов перемотки с системными жестами</string>
   <string name="pref_player_colors_title">Полная раскраска плеера</string>
   <string name="pref_player_colors_summary_on">Значки плеера используют акцентный цвет темы на нейтральных элементах; полоса перемотки и ползунки тоже</string>
   <string name="pref_player_colors_summary_off">Значки остаются нейтральными; акцентный цвет темы используется только для полосы перемотки и ползунков громкости и яркости</string>
@@ -836,6 +839,8 @@
   <!-- Manual watch status (Mark as) -->
   <string name="fix_match">Исправить совпадение</string>
   <string name="more_options">Ещё</string>
+  <string name="browser_scanning_title">Поиск медиафайлов…</string>
+  <string name="browser_scanning_message">Подождите, идёт поиск на устройстве</string>
   <string name="mark_as_action">Отметить как</string>
   <string name="mark_as_title">Отметить %1$d видео как</string>
   <string name="mark_as_last_played">Последнее</string>

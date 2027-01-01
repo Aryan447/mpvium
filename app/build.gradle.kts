@@ -216,6 +216,16 @@ room {
 }
 
 dependencies {
+  constraints {
+    // Raise vulnerable transitive versions from Media3, the Room compiler, and Android lint.
+    implementation(libs.guava)
+    ksp(libs.guava)
+    "androidLintTool"(libs.guava)
+    "androidLintTool"(libs.bouncycastle.bcprov)
+    "androidLintTool"(libs.bouncycastle.bcpkix)
+    "androidLintTool"(libs.bouncycastle.bcutil)
+  }
+
   implementation(libs.androidx.activity.compose)
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.ui)

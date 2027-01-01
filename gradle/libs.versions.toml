@@ -22,9 +22,12 @@ constraintlayout = "2.2.2"
 palette = "1.1.0"
 junit = "4.13.2"
 robolectric = "4.18.1"
-roborazzi = "1.82.0"
+roborazzi = "1.83.0"
 newpipeExtractor = "v0.27.1"
 media3 = "1.6.1"
+# Security floors for transitive dependencies; nothing uses these directly.
+guava = "33.7.2-jre"
+bouncycastle = "1.86"
 
 [libraries]
 androidx-palette = { module = "androidx.palette:palette-ktx", version.ref = "palette" }
@@ -59,7 +62,7 @@ androidx-documentfile = { group = "androidx.documentfile", name = "documentfile"
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version = "1.2.0" }
 seeker = "com.github.abdallahmehiz:seeker:2.0.1"
 mediainfo-lib = "com.github.aryan447:mediainfoAndroid:v1.0.0-fix"
-mpv-android-lib = "io.github.aryan447:mpv-android-lib:0.1.1"
+mpv-android-lib = "io.github.aryan447:mpv-android-lib:0.1.2"
 
 koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koin" }
 koin-core = { module = "io.insert-koin:koin-core" }
@@ -98,6 +101,11 @@ androidx-media3-exoplayer-dash = { group = "androidx.media3", name = "media3-exo
 androidx-media3-exoplayer-hls = { group = "androidx.media3", name = "media3-exoplayer-hls", version.ref = "media3" }
 androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
 androidx-media3-datasource-okhttp = { group = "androidx.media3", name = "media3-datasource-okhttp", version.ref = "media3" }
+
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+bouncycastle-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+bouncycastle-bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
+bouncycastle-bcutil = { module = "org.bouncycastle:bcutil-jdk18on", version.ref = "bouncycastle" }
 
 [bundles]
 koin = ["koin-core", "koin-android", "koin-compose", "koin-viewmodel"]
