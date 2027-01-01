@@ -88,11 +88,8 @@ class MainActivity : AppCompatActivity() {
     // frame draws so the choreographed in-app splash owns all motion.
     installSplashScreen().setOnExitAnimationListener { it.remove() }
 
+    enableEdgeToEdge()
     super.onCreate(savedInstanceState)
-
-    if (app.aryan447.mpvium.utils.DeviceUtils.isTv(this)) {
-      requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-    }
 
     handleShortcutIntent(intent)
 
@@ -108,14 +105,17 @@ class MainActivity : AppCompatActivity() {
       val isSystemInDarkTheme = isSystemInDarkTheme()
       val isDarkMode = dark == DarkMode.Dark || (dark == DarkMode.System && isSystemInDarkTheme)
       val isGlass = appTheme == app.aryan447.mpvium.ui.theme.AppTheme.Glass
-      val systemBarStyle = SystemBarStyle.auto(
-        lightScrim = if (isGlass) Color.Transparent.toArgb() else Color.White.toArgb(),
-        darkScrim = Color.Transparent.toArgb(),
-      ) { isDarkMode }
-      enableEdgeToEdge(
-        statusBarStyle = systemBarStyle,
-        navigationBarStyle = systemBarStyle,
-      )
+      androidx.compose.runtime.DisposableEffect(isDarkMode, isGlass) {
+        val systemBarStyle = SystemBarStyle.auto(
+          lightScrim = if (isGlass) Color.Transparent.toArgb() else Color.White.toArgb(),
+          darkScrim = Color.Transparent.toArgb(),
+        ) { isDarkMode }
+        enableEdgeToEdge(
+          statusBarStyle = systemBarStyle,
+          navigationBarStyle = systemBarStyle,
+        )
+        onDispose {}
+      }
 
       // Auto-connect to saved network connections
       LaunchedEffect(Unit) {
