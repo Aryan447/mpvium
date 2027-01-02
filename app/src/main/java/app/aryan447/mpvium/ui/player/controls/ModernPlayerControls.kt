@@ -151,6 +151,7 @@ import app.aryan447.mpvium.ui.player.VideoAspect
 import app.aryan447.mpvium.ui.player.controls.components.CustomButtonsRow
 import app.aryan447.mpvium.ui.player.controls.components.SeekUndoPill
 import app.aryan447.mpvium.ui.player.controls.components.transportShadow
+import app.aryan447.mpvium.ui.theme.LocalBatterySaver
 import app.aryan447.mpvium.utils.media.EpisodeTitleFormatter
 import app.aryan447.mpvium.utils.media.MediaInfoParser
 import dev.vivvvek.seeker.Segment
@@ -867,8 +868,11 @@ fun ModernTopRightControls(
 ) {
   val haptic = LocalHapticFeedback.current
   val appearancePreferences = koinInject<AppearancePreferences>()
-  val volumeSliderStyle by appearancePreferences.volumeSliderStyle.collectAsState()
-  val brightnessSliderStyle by appearancePreferences.brightnessSliderStyle.collectAsState()
+  val batterySaver = LocalBatterySaver.current
+  val volumeSliderStylePref by appearancePreferences.volumeSliderStyle.collectAsState()
+  val volumeSliderStyle = batterySaver.effectiveSeekbarStyle(volumeSliderStylePref)
+  val brightnessSliderStylePref by appearancePreferences.brightnessSliderStyle.collectAsState()
+  val brightnessSliderStyle = batterySaver.effectiveSeekbarStyle(brightnessSliderStylePref)
   val currentVolume by viewModel.currentVolume.collectAsState()
   val preciseVolume by viewModel.preciseVolume.collectAsState()
   val maxVolume = viewModel.maxVolume.coerceAtLeast(1)
@@ -1935,7 +1939,9 @@ fun ModernSeekbarTrack(
 ) {
   val appearancePreferences = koinInject<AppearancePreferences>()
   val chaptersInSeekbar by appearancePreferences.chaptersInSeekbar.collectAsState()
-  val seekbarStyle by appearancePreferences.modernSeekbarStyle.collectAsState()
+  val batterySaver = LocalBatterySaver.current
+  val seekbarStylePref by appearancePreferences.modernSeekbarStyle.collectAsState()
+  val seekbarStyle = batterySaver.effectiveSeekbarStyle(seekbarStylePref)
 
   var isDragging by remember { mutableStateOf(false) }
   var dragPosition by remember { mutableFloatStateOf(position) }
@@ -2015,8 +2021,9 @@ fun ModernSeekbarTrack(
     }
   }
 
-  LaunchedEffect(isPaused, seekbarStyle) {
-    if (isPaused || seekbarStyle != SeekbarStyle.Wavy) return@LaunchedEffect
+  // The wave keeps its shape but stops travelling when looping motion is off.
+  LaunchedEffect(isPaused, seekbarStyle, batterySaver) {
+    if (isPaused || seekbarStyle != SeekbarStyle.Wavy || !batterySaver.allowsLoopingMotion) return@LaunchedEffect
 
     var lastFrameTime = withFrameMillis { it }
     while (isActive) {

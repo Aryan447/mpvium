@@ -106,6 +106,7 @@ class PlayerViewModel(
   private val wyzieRepository: WyzieSearchRepository by inject()
   private val introSkipRepository: app.aryan447.mpvium.repository.intro.IntroSkipRepository by inject()
   private val explainRepository: app.aryan447.mpvium.repository.explain.ExplainRepository by inject()
+  private val appearancePreferences: app.aryan447.mpvium.preferences.AppearancePreferences by inject()
   private val decoderPreferences: app.aryan447.mpvium.preferences.DecoderPreferences by inject()
   private val anime4kManager: app.aryan447.mpvium.domain.anime4k.Anime4KManager by inject()
   private val browserPreferences: app.aryan447.mpvium.preferences.BrowserPreferences by inject()
@@ -1475,13 +1476,14 @@ class PlayerViewModel(
     }
     val videoHeight = MpvPlayer.mpv.getPropertyInt("video-params/h") ?: 0
     val gpuCompatible = !(decoderPreferences.gpuNext.get() && !decoderPreferences.useVulkan.get())
+    val upscaleAllowed = appearancePreferences.batterySaver.get().allowsVideoEnhancement
     val enabled = decoderPreferences.enableAnime4K.get()
     val mode = decoderPreferences.anime4kMode.get()
     // Suggestions are strictly opt-in; the compare toggle only exists
     // while the user keeps Anime4K enabled themselves.
     val suggestAllowed = decoderPreferences.shaderPeekSuggest.get()
     val peek: ShaderPeekState = when {
-      !gpuCompatible || videoHeight <= 0 || videoHeight >= SHADER_PEAK_MAX_HEIGHT -> ShaderPeekState.Hidden
+      !upscaleAllowed || !gpuCompatible || videoHeight <= 0 || videoHeight >= SHADER_PEAK_MAX_HEIGHT -> ShaderPeekState.Hidden
       !enabled && suggestAllowed && videoHeight <= SHADER_PEAK_SUGGEST_MAX_HEIGHT -> ShaderPeekState.Suggest
       enabled && mode != "OFF" -> ShaderPeekState.Active(bypassed = shadersBypassed)
       else -> ShaderPeekState.Hidden

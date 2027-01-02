@@ -82,6 +82,7 @@ import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerButtonsClickEvent
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerColors
 import app.aryan447.mpvium.ui.player.controls.LocalPlayerLayout
+import app.aryan447.mpvium.ui.theme.LocalBatterySaver
 import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.preferences.SeekbarStyle
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -731,9 +732,10 @@ private fun SquigglySeekbar(
     }
   }
 
-  // Animate wave movement only when not paused
-  LaunchedEffect(isPaused, useWavySeekbar) {
-    if (isPaused || !useWavySeekbar) return@LaunchedEffect
+  // Animate wave movement only when not paused and looping motion is allowed
+  val allowsLoopingMotion = LocalBatterySaver.current.allowsLoopingMotion
+  LaunchedEffect(isPaused, useWavySeekbar, allowsLoopingMotion) {
+    if (isPaused || !useWavySeekbar || !allowsLoopingMotion) return@LaunchedEffect
 
     var lastFrameTime = withFrameMillis { it }
     while (isActive) {

@@ -76,6 +76,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.aryan447.mpvium.ui.theme.LocalBatterySaver
 import kotlinx.coroutines.isActive
 import kotlin.math.abs
 import app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository
@@ -513,8 +514,9 @@ fun StreamingHeroCarousel(
       }
     }
   }
-  LaunchedEffect(autoAdvanceEnabled, items.size, isInspection) {
-    if (isInspection || items.size <= 1 || !autoAdvanceEnabled) {
+  val allowsLoopingMotion = LocalBatterySaver.current.allowsLoopingMotion
+  LaunchedEffect(autoAdvanceEnabled, items.size, isInspection, allowsLoopingMotion) {
+    if (isInspection || items.size <= 1 || !autoAdvanceEnabled || !allowsLoopingMotion) {
       autoAdvanceProgress.snapTo(0f)
       return@LaunchedEffect
     }

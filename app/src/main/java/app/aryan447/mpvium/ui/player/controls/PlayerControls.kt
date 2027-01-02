@@ -3,6 +3,7 @@ package app.aryan447.mpvium.ui.player.controls
 import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import app.aryan447.mpvium.ui.theme.LocalBatterySaver
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.preferences.AdvancedPreferences
 import app.aryan447.mpvium.preferences.DecoderPreferences
@@ -514,9 +515,13 @@ fun PlayerControls(
         val volumeOverscroll by viewModel.volumeOverscroll.collectAsState()
         val mpvVolume by viewModel.mpvVolumeFlow.collectAsState()
         val swapVolumeAndBrightness by playerPreferences.swapVolumeAndBrightness.collectAsState()
-        val reduceMotion by playerPreferences.reduceMotion.collectAsState()
-        val volumeSliderStyle by appearancePreferences.volumeSliderStyle.collectAsState()
-        val brightnessSliderStyle by appearancePreferences.brightnessSliderStyle.collectAsState()
+        val batterySaver = LocalBatterySaver.current
+        val reduceMotionPref by playerPreferences.reduceMotion.collectAsState()
+        val reduceMotion = reduceMotionPref || !batterySaver.allowsDecoration
+        val volumeSliderStylePref by appearancePreferences.volumeSliderStyle.collectAsState()
+        val volumeSliderStyle = batterySaver.effectiveSeekbarStyle(volumeSliderStylePref)
+        val brightnessSliderStylePref by appearancePreferences.brightnessSliderStyle.collectAsState()
+        val brightnessSliderStyle = batterySaver.effectiveSeekbarStyle(brightnessSliderStylePref)
 
         val activity = LocalActivity.current as PlayerActivity
         val aspect by viewModel.videoAspect.collectAsState()
@@ -1178,7 +1183,8 @@ fun PlayerControls(
                 end.linkTo(parent.end, spacing.large)
               },
         ) {
-          val seekbarStyle by appearancePreferences.seekbarStyle.collectAsState()
+          val seekbarStylePref by appearancePreferences.seekbarStyle.collectAsState()
+          val seekbarStyle = batterySaver.effectiveSeekbarStyle(seekbarStylePref)
           var wasPlayerAlreadyPaused by remember { mutableStateOf(false) }
 
           SeekbarWithTimers(

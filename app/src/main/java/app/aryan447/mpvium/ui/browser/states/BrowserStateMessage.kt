@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.aryan447.mpvium.ui.theme.LocalBatterySaver
 
 /**
  * Shared full-screen state message for browser screens (empty, loading, error).
@@ -49,17 +50,21 @@ fun BrowserStateMessage(
   pulse: Boolean = true,
   bottomContent: @Composable ColumnScope.() -> Unit = {},
 ) {
-  val infiniteTransition = rememberInfiniteTransition(label = "browser_state")
-  val alpha by infiniteTransition.animateFloat(
-    initialValue = if (pulse) 0.6f else 1f,
-    targetValue = 1f,
-    animationSpec =
-      infiniteRepeatable(
-        animation = tween(2500, easing = FastOutSlowInEasing),
-        repeatMode = RepeatMode.Reverse,
-      ),
-    label = "icon_alpha",
-  )
+  val alpha = if (pulse && LocalBatterySaver.current.allowsLoopingMotion) {
+    val infiniteTransition = rememberInfiniteTransition(label = "browser_state")
+    infiniteTransition.animateFloat(
+      initialValue = 0.6f,
+      targetValue = 1f,
+      animationSpec =
+        infiniteRepeatable(
+          animation = tween(2500, easing = FastOutSlowInEasing),
+          repeatMode = RepeatMode.Reverse,
+        ),
+      label = "icon_alpha",
+    ).value
+  } else {
+    1f
+  }
 
   Box(
     modifier = modifier.fillMaxSize(),

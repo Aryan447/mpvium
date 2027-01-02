@@ -66,6 +66,7 @@ import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.presentation.components.ExpressiveChoiceRow
 import app.aryan447.mpvium.ui.browser.MainTab
+import app.aryan447.mpvium.ui.preferences.components.BatterySaverPreference
 import app.aryan447.mpvium.ui.preferences.components.ThemePicker
 import app.aryan447.mpvium.ui.theme.AppTheme
 import app.aryan447.mpvium.ui.theme.DarkMode
@@ -138,20 +139,21 @@ object AppearancePreferencesScreen : Screen {
                 "appearance.pill_nav" to 1,
                 "appearance.compact_nav" to 1,
                 "appearance.bottom_nav_labels" to 1,
-                "appearance.bottom_nav_tabs" to 3,
-                "appearance.unified_titles_tab" to 3,
-                "appearance.compact_folders" to 5,
-                "appearance.unlimited_name_lines" to 5,
-                "appearance.show_unplayed_old_video_label" to 5,
-                "appearance.unplayed_old_video_days" to 5,
-                "appearance.auto_scroll" to 5,
-                "appearance.tap_thumbnail_to_select" to 5,
-                "appearance.show_network_thumbnails" to 5,
-                "appearance.show_poster_ratings" to 5,
-                "appearance.spoiler_free_show_mode" to 5,
-                "appearance.motion_preview" to 5,
-                "appearance.show_featured_hero" to 7,
-                "appearance.home_sections" to 7,
+                "appearance.battery_saver" to 3,
+                "appearance.bottom_nav_tabs" to 7,
+                "appearance.unified_titles_tab" to 7,
+                "appearance.compact_folders" to 9,
+                "appearance.unlimited_name_lines" to 9,
+                "appearance.show_unplayed_old_video_label" to 9,
+                "appearance.unplayed_old_video_days" to 9,
+                "appearance.auto_scroll" to 9,
+                "appearance.tap_thumbnail_to_select" to 9,
+                "appearance.show_network_thumbnails" to 9,
+                "appearance.show_poster_ratings" to 9,
+                "appearance.spoiler_free_show_mode" to 9,
+                "appearance.motion_preview" to 9,
+                "appearance.show_featured_hero" to 11,
+                "appearance.home_sections" to 11,
             ),
         )
 
@@ -299,6 +301,23 @@ object AppearancePreferencesScreen : Screen {
                                     modifier = Modifier.settingsHighlightTarget(highlightState, "appearance.bottom_nav_labels"),
                                 )
                             }
+                        }
+                    }
+
+                    item {
+                        PreferenceSectionHeader(
+                            title = stringResource(id = R.string.pref_battery_saver_title),
+                        )
+                    }
+
+                    item {
+                        PreferenceCard {
+                            val batterySaver by preferences.batterySaver.collectAsState()
+                            BatterySaverPreference(
+                                level = batterySaver,
+                                onLevelChange = preferences.batterySaver::set,
+                                modifier = Modifier.settingsHighlightTarget(highlightState, "appearance.battery_saver"),
+                            )
                         }
                     }
 
