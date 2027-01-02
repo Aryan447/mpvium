@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -28,8 +29,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.glassToggleButtonColors
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 
 /**
  * Single-choice row built from connected Material 3 Expressive toggle
@@ -123,6 +129,16 @@ private fun ChoiceToggle(
   val haptic = LocalHapticFeedback.current
   val interactionSource = remember { MutableInteractionSource() }
   val isFocused by interactionSource.collectIsFocusedAsState()
+  val isGlass = LocalGlass.current
+  val useGlassSegment = isGlass && !isSelected
+  val glassBackdrop = rememberGlassBackdrop()
+  val glassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
+  val glassShape = when {
+    isSelected || count == 1 -> RoundedCornerShape(50)
+    index == 0 -> RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 8.dp, bottomEnd = 8.dp)
+    index == count - 1 -> RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 20.dp, bottomEnd = 20.dp)
+    else -> RoundedCornerShape(8.dp)
+  }
 
   ToggleButton(
     checked = isSelected,
@@ -135,7 +151,13 @@ private fun ChoiceToggle(
         onSelect()
       }
     },
-    modifier = modifier,
+    modifier = modifier.glassChrome(
+      state = glassBackdrop,
+      style = glassStyle,
+      shape = glassShape,
+      enabled = useGlassSegment,
+      rim = true,
+    ),
     interactionSource = interactionSource,
     shapes =
       when {
@@ -144,11 +166,15 @@ private fun ChoiceToggle(
         index == count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
       },
-    colors = colors,
+    colors = if (useGlassSegment) {
+      colors.copy(containerColor = Color.Transparent)
+    } else {
+      colors
+    },
     border =
       when {
         isFocused -> BorderStroke(2.dp, if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary)
-        isSelected -> null
+        isSelected || useGlassSegment -> null
         else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
       },
     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),

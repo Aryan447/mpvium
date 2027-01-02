@@ -521,7 +521,17 @@ object FolderListScreen : Screen {
                 Icon(
                   painter = rememberVectorPainter(imageVector),
                   contentDescription = null,
-                  modifier = Modifier.animateIcon({ checkedProgress }),
+                  modifier = Modifier.animateIcon(
+                    checkedProgress = { checkedProgress },
+                    color = if (isGlassFab) {
+                      ToggleFloatingActionButtonDefaults.iconColor(
+                        initialColor = MaterialTheme.colorScheme.onSurface,
+                        finalColor = MaterialTheme.colorScheme.onSurface,
+                      )
+                    } else {
+                      ToggleFloatingActionButtonDefaults.iconColor()
+                    },
+                  ),
                 )
               }
             }

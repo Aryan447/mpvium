@@ -41,7 +41,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import app.aryan447.mpvium.ui.theme.AppTheme
+import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalAppTheme
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.theme.cinemaFilmStrip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -131,13 +137,26 @@ fun VideoCard(
   )
   val motionPreviewActive = isCardMotionActive || isThumbMotionActive
 
+  val isGlass = LocalGlass.current
+  val useGlassCard = isGlass && !isSelected
+  val cardBackdrop = rememberGlassBackdrop()
+  val cardGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Card)
+  val glassShape = RoundedCornerShape(14.dp)
+
   Card(
     modifier = modifier
       .fillMaxWidth()
       .tvFocusHighlight(
-        shape = CardDefaults.shape,
+        shape = if (isGlass) glassShape else CardDefaults.shape,
         interactionSource = cardInteraction,
         scale = 1.03f,
+      )
+      .glassChrome(
+        state = cardBackdrop,
+        style = cardGlassStyle,
+        shape = glassShape,
+        enabled = useGlassCard,
+        rim = true,
       )
       .combinedClickable(
         interactionSource = cardInteraction,
@@ -145,6 +164,7 @@ fun VideoCard(
         onClick = onClick,
         onLongClick = onLongClick,
       ),
+    shape = if (isGlass) glassShape else CardDefaults.shape,
     colors = CardDefaults.cardColors(containerColor = Color.Transparent),
   ) {
     if (isGridMode) {

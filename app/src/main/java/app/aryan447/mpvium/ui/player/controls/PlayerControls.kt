@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.SkipNext
@@ -133,6 +134,8 @@ import app.aryan447.mpvium.ui.player.controls.components.TvChapterPreviewStrip
 import app.aryan447.mpvium.ui.player.controls.components.VolumeSlider
 import app.aryan447.mpvium.ui.player.controls.components.sheets.toFixed
 import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.playerGlass
+import app.aryan447.mpvium.ui.theme.playerGlassTint
 import app.aryan447.mpvium.ui.theme.playerRippleConfiguration
 import app.aryan447.mpvium.ui.theme.spacing
 import `is`.xyz.mpv.MPV
@@ -423,7 +426,8 @@ fun PlayerControls(
       var classicBottomRightHeightPx by remember { mutableIntStateOf(0) }
 
       Box(modifier = modifier.fillMaxSize()) {
-        if (isModern) {
+        // No vignette in the Glass theme: panes carry their own legibility.
+        if (isModern && !LocalGlass.current) {
           Box(
             modifier = Modifier
               .fillMaxSize()
@@ -1181,65 +1185,76 @@ fun PlayerControls(
           val seekbarStyle by appearancePreferences.seekbarStyle.collectAsState()
           var wasPlayerAlreadyPaused by remember { mutableStateOf(false) }
 
-          SeekbarWithTimers(
-            position = seekbarPosition,
-            isExternalSeeking = isSwipeSeeking,
-            duration = if (preciseDuration > 0) preciseDuration else duration?.toFloat() ?: 0f,
-            onValueChange = {
-              if (!isSeeking) {
-                // First drag frame - pause playback. Transient: keeps audio
-                // focus so release resumes instantly without a duck flap.
-                wasPlayerAlreadyPaused = paused ?: false
-                if (!wasPlayerAlreadyPaused) {
-                  viewModel.pause(transientPause = true)
+          Box {
+            // Sibling pane, not a modifier: glass clips, and the scrub-rate
+            // popup floats above the track.
+            if (LocalGlass.current) {
+              Box(
+                modifier = Modifier
+                  .matchParentSize()
+                  .playerGlass(RoundedCornerShape(24.dp), enabled = true, tint = playerGlassTint()),
+              )
+            }
+            SeekbarWithTimers(
+              position = seekbarPosition,
+              isExternalSeeking = isSwipeSeeking,
+              duration = if (preciseDuration > 0) preciseDuration else duration?.toFloat() ?: 0f,
+              onValueChange = {
+                if (!isSeeking) {
+                  // First drag frame - pause playback. Transient: keeps audio
+                  // focus so release resumes instantly without a duck flap.
+                  wasPlayerAlreadyPaused = paused ?: false
+                  if (!wasPlayerAlreadyPaused) {
+                    viewModel.pause(transientPause = true)
+                  }
                 }
-              }
-              isSeeking = true
-              resetControlsTimestamp = System.currentTimeMillis()
-              viewModel.seekTo(it.roundToInt(), isScrubbing = true)
-            },
-            onValueChangeFinished = { finalPosition ->
-              // Only the scrub path pauses playback (see onValueChange above);
-              // a tap goes straight here. Route a plain tap-while-playing
-              // through seekToAndResume so it also holds the clock through the
-              // landing (otherwise audio + timer race ahead of a video still
-              // decoding from the keyframe). A tap while paused just seeks and
-              // stays paused; a scrub that started paused also just seeks.
-              val wasScrubbing = isSeeking
-              isSeeking = false
-              resetControlsTimestamp = System.currentTimeMillis()
-              // Seek to the slider's final value, not the polled position:
-              // mpv applies scrub seeks asynchronously, so the poll is stale
-              // right after a fast drag and would snap playback backwards.
-              // roundToInt (not toInt): truncation biases up to ~1s backwards,
-              // most visible on wide tracks with a coarse pixel-to-time ratio.
-              // Ordered seek-then-resume in one coroutine: separate seekTo +
-              // unpause calls raced, letting playback resume at the pre-seek
-              // position before the seek landed (~1s hitch on slow devices).
-              val shouldHoldAndResume =
-                if (wasScrubbing) !wasPlayerAlreadyPaused
-                else !(paused ?: false)
-              if (shouldHoldAndResume) {
-                viewModel.seekToAndResume(finalPosition.roundToInt())
-              } else {
-                viewModel.seekTo(finalPosition.roundToInt(), isScrubbing = false)
-              }
-              viewModel.showControls()
-            },
-            timersInverted = Pair(false, invertDuration),
-            showEndTime = showEndTime,
-            playbackSpeed = playbackSpeed ?: 1f,
-            durationTimerOnCLick = cycleDurationTimerMode,
-            positionTimerOnClick = {},
-            chapters = chapters.toImmutableList(),
-            paused = paused ?: false,
-            seekbarStyle = seekbarStyle,
-            loopStart = abLoopA?.toFloat(),
-            loopEnd = abLoopB?.toFloat(),
-            cacheRanges = cacheRanges,
-            forwardCacheDuration = forwardCacheDuration,
-            isLeanSeekCacheEnabled = leanSeekCache,
-          )
+                isSeeking = true
+                resetControlsTimestamp = System.currentTimeMillis()
+                viewModel.seekTo(it.roundToInt(), isScrubbing = true)
+              },
+              onValueChangeFinished = { finalPosition ->
+                // Only the scrub path pauses playback (see onValueChange above);
+                // a tap goes straight here. Route a plain tap-while-playing
+                // through seekToAndResume so it also holds the clock through the
+                // landing (otherwise audio + timer race ahead of a video still
+                // decoding from the keyframe). A tap while paused just seeks and
+                // stays paused; a scrub that started paused also just seeks.
+                val wasScrubbing = isSeeking
+                isSeeking = false
+                resetControlsTimestamp = System.currentTimeMillis()
+                // Seek to the slider's final value, not the polled position:
+                // mpv applies scrub seeks asynchronously, so the poll is stale
+                // right after a fast drag and would snap playback backwards.
+                // roundToInt (not toInt): truncation biases up to ~1s backwards,
+                // most visible on wide tracks with a coarse pixel-to-time ratio.
+                // Ordered seek-then-resume in one coroutine: separate seekTo +
+                // unpause calls raced, letting playback resume at the pre-seek
+                // position before the seek landed (~1s hitch on slow devices).
+                val shouldHoldAndResume =
+                  if (wasScrubbing) !wasPlayerAlreadyPaused
+                  else !(paused ?: false)
+                if (shouldHoldAndResume) {
+                  viewModel.seekToAndResume(finalPosition.roundToInt())
+                } else {
+                  viewModel.seekTo(finalPosition.roundToInt(), isScrubbing = false)
+                }
+                viewModel.showControls()
+              },
+              timersInverted = Pair(false, invertDuration),
+              showEndTime = showEndTime,
+              playbackSpeed = playbackSpeed ?: 1f,
+              durationTimerOnCLick = cycleDurationTimerMode,
+              positionTimerOnClick = {},
+              chapters = chapters.toImmutableList(),
+              paused = paused ?: false,
+              seekbarStyle = seekbarStyle,
+              loopStart = abLoopA?.toFloat(),
+              loopEnd = abLoopB?.toFloat(),
+              cacheRanges = cacheRanges,
+              forwardCacheDuration = forwardCacheDuration,
+              isLeanSeekCacheEnabled = leanSeekCache,
+            )
+          }
         }
 
         AnimatedVisibility(

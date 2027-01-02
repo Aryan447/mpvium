@@ -37,6 +37,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -59,6 +61,12 @@ import app.aryan447.mpvium.R
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.ui.browser.MainScreen
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import kotlin.math.abs
 import kotlinx.coroutines.launch
@@ -273,6 +281,10 @@ object OnboardingScreen : Screen {
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        val isGlass = LocalGlass.current
+        val buttonBackdrop = rememberGlassBackdrop()
+        val buttonGlassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
+        val pillShape = RoundedCornerShape(32.dp)
         Button(
           onClick = {
             if (isLastPage) {
@@ -288,12 +300,28 @@ object OnboardingScreen : Screen {
             }
           },
           interactionSource = buttonInteraction,
+          shape = pillShape,
+          colors = if (isGlass) {
+            ButtonDefaults.buttonColors(
+              containerColor = Color.Transparent,
+              contentColor = MaterialTheme.colorScheme.onSurface,
+            )
+          } else {
+            ButtonDefaults.buttonColors()
+          },
           modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer {
               scaleX = buttonScale
               scaleY = buttonScale
-            },
+            }
+            .glassChrome(
+              state = buttonBackdrop,
+              style = buttonGlassStyle,
+              shape = pillShape,
+              enabled = isGlass,
+              rim = true,
+            ),
         ) {
           AnimatedContent(
             targetState = isLastPage,

@@ -21,6 +21,8 @@ import kotlin.math.min
  * cinema-marquee style. Re-tints itself from [MaterialTheme.colorScheme.primary],
  * so every theme (and Material You dynamic color) gets its own hue for free.
  *
+ * The Glass theme has no spotlight: its clear panes sit on a flat background.
+ *
  * Applied once at the MainActivity root, above a transparent Surface: the
  * player and media-info screens deliberately stay flat.
  */
@@ -61,8 +63,10 @@ fun Modifier.themeGlow(): Modifier = composed {
     animationSpec = tween(durationMillis = GLOW_COLOR_TRANSITION_MS, easing = FastOutSlowInEasing),
     label = "themeGlowAccent",
   )
+  val isGlass = LocalGlass.current
   drawBehind {
     drawRect(background)
+    if (isGlass) return@drawBehind
     glow(
       tint = tint,
       accent = accent,

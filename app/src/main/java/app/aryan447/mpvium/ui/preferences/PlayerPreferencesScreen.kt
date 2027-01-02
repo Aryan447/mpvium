@@ -62,6 +62,7 @@ import app.aryan447.mpvium.ui.player.PlayerTitleMode
 import app.aryan447.mpvium.ui.player.SavePositionInterval
 import app.aryan447.mpvium.ui.player.controls.components.sheets.toFixed
 import app.aryan447.mpvium.ui.utils.LocalIsTv
+import app.aryan447.mpvium.ui.theme.LocalGlass
 import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.FooterPreference
@@ -841,6 +842,8 @@ object PlayerPreferencesScreen : Screen {
               HapticSwitchPreference(
                 value = showVignette,
                 onValueChange = preferences.showVignette::set,
+                // The Glass theme never draws a vignette.
+                enabled = !LocalGlass.current,
                 icon = { PreferenceRowIcon(icon = Icons.Outlined.Vignette) },
                 title = { Text(stringResource(R.string.pref_player_show_vignette)) },
                 summary = {

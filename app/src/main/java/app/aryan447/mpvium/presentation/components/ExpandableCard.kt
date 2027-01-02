@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Card
@@ -27,13 +28,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.isSystemInDarkTheme
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.GlassTokens
 import app.aryan447.mpvium.ui.theme.LocalGlass
-import app.aryan447.mpvium.ui.theme.glassCardColors
-import app.aryan447.mpvium.ui.theme.glassRimStroke
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.spacing
 
 @SuppressLint("UnrememberedMutableState")
@@ -57,16 +61,33 @@ fun ExpandableCard(
     draggedElevation = 0.dp,
     disabledElevation = 0.dp,
   ),
+  glassKind: GlassKind = GlassKind.Card,
   content: @Composable () -> Unit,
 ) {
   val rotationState by animateFloatAsState(if (isExpanded) 0f else 180f, label = "card_rotation")
   val isGlass = LocalGlass.current
-  val dark = isSystemInDarkTheme()
+  val glassShape = (shape as? CornerBasedShape)?.takeIf { isGlass }
+  val glassStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = glassKind)
   Card(
-    modifier = modifier.animateContentSize(),
-    colors = if (isGlass) glassCardColors() else colors,
+    modifier = modifier
+      .glassChrome(
+        state = null,
+        style = glassStyle,
+        shape = glassShape ?: GlassTokens.cardShape,
+        enabled = glassShape != null,
+        rim = true,
+      )
+      .animateContentSize(),
+    colors = if (glassShape != null) {
+      CardDefaults.cardColors(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+      )
+    } else {
+      colors
+    },
     shape = shape,
-    border = if (isGlass) glassRimStroke(dark) else border,
+    border = if (glassShape != null) null else border,
     elevation = elevation,
   ) {
     Row(

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Icon
@@ -18,6 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.aryan447.mpvium.domain.browser.PathComponent
+import app.aryan447.mpvium.ui.theme.GlassKind
+import app.aryan447.mpvium.ui.theme.LocalGlass
+import app.aryan447.mpvium.ui.theme.glassChrome
+import app.aryan447.mpvium.ui.theme.glassIsDark
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 
 @Composable
 fun BreadcrumbNavigation(
@@ -26,6 +33,10 @@ fun BreadcrumbNavigation(
   modifier: Modifier = Modifier,
 ) {
   val scrollState = rememberScrollState()
+  val isGlass = LocalGlass.current
+  val backdrop = rememberGlassBackdrop()
+  val chipStyle = glassSurfaceStyle(isDark = glassIsDark(), kind = GlassKind.Chip)
+  val chipShape = RoundedCornerShape(50)
 
   // Auto-scroll to end when breadcrumbs change
   LaunchedEffect(breadcrumbs) {
@@ -52,7 +63,16 @@ fun BreadcrumbNavigation(
 
       TextButton(
         onClick = { onBreadcrumbClick(component) },
-        modifier = Modifier.padding(horizontal = 2.dp),
+        shape = chipShape,
+        modifier = Modifier
+          .padding(horizontal = 2.dp)
+          .glassChrome(
+            state = backdrop,
+            style = chipStyle,
+            shape = chipShape,
+            enabled = isGlass,
+            rim = true,
+          ),
       ) {
         Text(
           text = component.name,
