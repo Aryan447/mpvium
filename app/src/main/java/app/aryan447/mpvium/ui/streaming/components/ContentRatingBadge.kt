@@ -105,7 +105,7 @@ fun PlayerContentRatingPill(
       verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier
         .height(IntrinsicSize.Min)
-        .padding(start = 12.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
+        .padding(start = 12.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
     ) {
       Box(
         modifier = Modifier
@@ -115,29 +115,31 @@ fun PlayerContentRatingPill(
           .background(accentColor),
       )
       Spacer(modifier = Modifier.width(8.dp))
-      Column(verticalArrangement = Arrangement.Center) {
-        Text(
-          text = "RATED $label",
-          style = MaterialTheme.typography.labelMedium.copy(
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.5.sp,
-          ),
-          color = contentColor,
-          maxLines = 1,
-        )
-        if (descriptorsText.isNotEmpty()) {
-          Text(
-            text = descriptorsText,
-            style = MaterialTheme.typography.labelSmall.copy(
-              fontSize = 10.sp,
-              fontWeight = FontWeight.Normal,
-            ),
-            color = contentColor.copy(alpha = 0.78f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
+      Text(
+        text = "RATED $label",
+        style = MaterialTheme.typography.labelMedium.copy(
+          fontSize = 11.sp,
+          fontWeight = FontWeight.Bold,
+          letterSpacing = 0.5.sp,
+        ),
+        color = contentColor,
+        maxLines = 1,
+      )
+      if (descriptorsText.isNotEmpty()) {
+        val sentenceDescriptors = descriptorsText.replaceFirstChar {
+          if (it.isLowerCase()) it.titlecase(java.util.Locale.ROOT) else it.toString()
         }
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+          text = sentenceDescriptors,
+          style = MaterialTheme.typography.labelSmall.copy(
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Normal,
+          ),
+          color = contentColor.copy(alpha = 0.78f),
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
       }
     }
   }
