@@ -212,6 +212,8 @@ fun FileSystemBrowserScreen(path: String? = null) {
   val showLinkDialog = remember { mutableStateOf(false) }
   val sortDialogOpen = rememberSaveable { mutableStateOf(false) }
   val deleteDialogOpen = rememberSaveable { mutableStateOf(false) }
+  var pendingDeleteFolder by remember { mutableStateOf<FileSystemItem.Folder?>(null) }
+  var colorPickerFolder by remember { mutableStateOf<app.aryan447.mpvium.domain.media.model.VideoFolder?>(null) }
   val renameDialogOpen = rememberSaveable { mutableStateOf(false) }
   val addToPlaylistDialogOpen = rememberSaveable { mutableStateOf(false) }
   val addToSeriesDialogOpen = rememberSaveable { mutableStateOf(false) }
@@ -609,7 +611,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
             } else {
               null
             },
-            isSingleSelection = videoSelectionManager.isSingleSelection && !isMixedSelection,
+            isSingleSelection = (videoSelectionManager.isSingleSelection || folderSelectionManager.isSingleSelection) && !isMixedSelection,
             onInfoClick = if (videoSelectionManager.isInSelectionMode && !folderSelectionManager.isInSelectionMode) {
               {
                 val video = videoSelectionManager.getSelectedItems().firstOrNull()
@@ -727,6 +729,21 @@ fun FileSystemBrowserScreen(path: String? = null) {
             } else null,
             onMarkAsClick = if (videoSelectionManager.isInSelectionMode && !folderSelectionManager.isInSelectionMode) {
               { markAsDialogOpen.value = true }
+            } else null,
+            onFolderColorClick = if (folderSelectionManager.isInSelectionMode && !videoSelectionManager.isInSelectionMode) {
+              {
+                folderSelectionManager.getSelectedItems().singleOrNull()?.let { selected ->
+                  colorPickerFolder = app.aryan447.mpvium.domain.media.model.VideoFolder(
+                    bucketId = selected.path,
+                    name = selected.name,
+                    path = selected.path,
+                    videoCount = selected.videoCount,
+                    totalSize = selected.totalSize,
+                    totalDuration = selected.totalDuration,
+                    lastModified = selected.lastModified / 1000,
+                  )
+                }
+              }
             } else null,
           )
         }
@@ -879,6 +896,40 @@ fun FileSystemBrowserScreen(path: String? = null) {
                 onFolderLongClick = { folder ->
                   folderSelectionManager.toggle(folder)
                 },
+                onPlayFolderClick = { folder ->
+                  coroutineScope.launch {
+                    val videosFromFolder = collectVideosRecursively(context, folder.path)
+                    if (videosFromFolder.isNotEmpty()) {
+                      playVideosAsPlaylist(context, videosFromFolder)
+                    }
+                  }
+                },
+                onShareFolderClick = { folder ->
+                  coroutineScope.launch {
+                    val videosFromFolder = collectVideosRecursively(context, folder.path)
+                    if (videosFromFolder.isNotEmpty()) {
+                      MediaUtils.shareVideos(context, videosFromFolder)
+                    }
+                  }
+                },
+                onBlacklistFolderClick = { folder ->
+                  coroutineScope.launch {
+                    val blacklistedFolders = foldersPreferences.blacklistedFolders.get().toMutableSet()
+                    blacklistedFolders.add(folder.path)
+                    foldersPreferences.blacklistedFolders.set(blacklistedFolders)
+                    viewModel.refresh()
+                    android.widget.Toast.makeText(
+                      context,
+                      context.getString(app.aryan447.mpvium.R.string.pref_folders_blacklisted),
+                      android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                  }
+                },
+                onDeleteFolderClick = if (BuildConfig.ENABLE_UPDATE_FEATURE) {
+                  { folder -> pendingDeleteFolder = folder }
+                } else {
+                  null
+                },
                 onVideoClick = { video ->
                   if (isInSelectionMode) {
                     videoSelectionManager.toggle(video)
@@ -1015,6 +1066,44 @@ fun FileSystemBrowserScreen(path: String? = null) {
       itemNames = (folderSelectionManager.getSelectedItems().map { it.name } +
         videoSelectionManager.getSelectedItems().map { it.displayName }),
     )
+
+    pendingDeleteFolder?.let { targetFolder ->
+      DeleteConfirmationDialog(
+        isOpen = true,
+        onDismiss = { pendingDeleteFolder = null },
+        onConfirm = {
+          coroutineScope.launch {
+            viewModel.deleteFolders(listOf(targetFolder))
+            viewModel.refresh()
+          }
+        },
+        itemType = "folder",
+        itemCount = 1,
+        itemNames = listOf(targetFolder.name),
+      )
+    }
+
+    colorPickerFolder?.let { targetFolder ->
+      val folderColorOverrides by foldersPreferences.folderColorOverrides.collectAsState()
+      val currentOverrideArgb = app.aryan447.mpvium.preferences.FolderColorOverrides.resolveColorArgb(
+        folderColorOverrides,
+        targetFolder.bucketId,
+        targetFolder.path,
+      )
+      app.aryan447.mpvium.ui.browser.dialogs.FolderColorPickerDialog(
+        folder = targetFolder,
+        currentOverrideArgb = currentOverrideArgb,
+        onDismiss = { colorPickerFolder = null },
+        onApplyColor = { argb ->
+          foldersPreferences.setFolderColor(targetFolder.bucketId, targetFolder.path, argb)
+          folderSelectionManager.clear()
+        },
+        onResetColor = {
+          foldersPreferences.clearFolderColor(targetFolder.bucketId, targetFolder.path)
+          folderSelectionManager.clear()
+        },
+      )
+    }
 
     // Rename Dialog (only for videos)
     if (renameDialogOpen.value && videoSelectionManager.isSingleSelection) {
@@ -1297,6 +1386,10 @@ private fun FileSystemBrowserContent(
   onRefresh: suspend () -> Unit,
   onFolderClick: (FileSystemItem.Folder) -> Unit,
   onFolderLongClick: (FileSystemItem.Folder) -> Unit,
+  onPlayFolderClick: (FileSystemItem.Folder) -> Unit,
+  onShareFolderClick: (FileSystemItem.Folder) -> Unit,
+  onBlacklistFolderClick: (FileSystemItem.Folder) -> Unit,
+  onDeleteFolderClick: ((FileSystemItem.Folder) -> Unit)?,
   onVideoClick: (app.aryan447.mpvium.domain.media.model.Video) -> Unit,
   onVideoLongClick: (app.aryan447.mpvium.domain.media.model.Video) -> Unit,
   onBreadcrumbClick: (app.aryan447.mpvium.domain.browser.PathComponent) -> Unit,
@@ -1458,6 +1551,10 @@ private fun FileSystemBrowserContent(
                   { onFolderClick(folder) }
                 },
                 isGridMode = false,
+                onPlayClick = { onPlayFolderClick(folder) },
+                onShareClick = { onShareFolderClick(folder) },
+                onBlacklistClick = { onBlacklistFolderClick(folder) },
+                onDeleteClick = onDeleteFolderClick?.let { callback -> { callback(folder) } },
                 onSetColorClick = { colorPickerFolder = folderModel },
                 onResetColorClick = {
                   foldersPreferences.clearFolderColor(folderModel.bucketId, folderModel.path)
