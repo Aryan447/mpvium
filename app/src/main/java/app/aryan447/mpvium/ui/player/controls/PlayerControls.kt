@@ -44,7 +44,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.SkipNext
@@ -134,8 +133,6 @@ import app.aryan447.mpvium.ui.player.controls.components.TvChapterPreviewStrip
 import app.aryan447.mpvium.ui.player.controls.components.VolumeSlider
 import app.aryan447.mpvium.ui.player.controls.components.sheets.toFixed
 import app.aryan447.mpvium.ui.theme.LocalGlass
-import app.aryan447.mpvium.ui.theme.playerGlass
-import app.aryan447.mpvium.ui.theme.playerGlassTint
 import app.aryan447.mpvium.ui.theme.playerRippleConfiguration
 import app.aryan447.mpvium.ui.theme.spacing
 import `is`.xyz.mpv.MPV
@@ -1185,17 +1182,7 @@ fun PlayerControls(
           val seekbarStyle by appearancePreferences.seekbarStyle.collectAsState()
           var wasPlayerAlreadyPaused by remember { mutableStateOf(false) }
 
-          Box {
-            // Sibling pane, not a modifier: glass clips, and the scrub-rate
-            // popup floats above the track.
-            if (LocalGlass.current) {
-              Box(
-                modifier = Modifier
-                  .matchParentSize()
-                  .playerGlass(RoundedCornerShape(24.dp), enabled = true, tint = playerGlassTint()),
-              )
-            }
-            SeekbarWithTimers(
+          SeekbarWithTimers(
               position = seekbarPosition,
               isExternalSeeking = isSwipeSeeking,
               duration = if (preciseDuration > 0) preciseDuration else duration?.toFloat() ?: 0f,
@@ -1254,7 +1241,6 @@ fun PlayerControls(
               forwardCacheDuration = forwardCacheDuration,
               isLeanSeekCacheEnabled = leanSeekCache,
             )
-          }
         }
 
         AnimatedVisibility(
