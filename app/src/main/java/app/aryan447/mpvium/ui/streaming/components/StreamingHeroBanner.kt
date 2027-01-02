@@ -388,6 +388,7 @@ sealed interface FeaturedHeroItem {
   val rating: Float?
   val tmdbId: Int?
   val logoUrl: String?
+  val posterUrl: String?
   val imageUrl: String?
   val fallbackVideo: app.aryan447.mpvium.domain.media.model.Video?
   val isSeries: Boolean
@@ -403,6 +404,7 @@ sealed interface FeaturedHeroItem {
     override val rating: Float? get() = series.rating
     override val tmdbId: Int? get() = series.tmdbId
     override val logoUrl: String? get() = series.logoUrl
+    override val posterUrl: String? get() = series.posterUrl
     override val imageUrl: String? get() = series.backdropUrl ?: series.posterUrl
     override val fallbackVideo: app.aryan447.mpvium.domain.media.model.Video?
       get() = series.nextEpisodeToWatch?.video ?: series.seasons.values.firstOrNull()?.firstOrNull()?.video
@@ -427,6 +429,7 @@ sealed interface FeaturedHeroItem {
     override val rating: Float? get() = movie.rating
     override val tmdbId: Int? get() = movie.tmdbId
     override val logoUrl: String? get() = movie.logoUrl
+    override val posterUrl: String? get() = movie.posterUrl
     override val imageUrl: String? get() = movie.backdropUrl ?: movie.posterUrl
     override val fallbackVideo: app.aryan447.mpvium.domain.media.model.Video get() = movie.video
     override val isSeries: Boolean get() = false
@@ -472,11 +475,12 @@ fun StreamingHeroCarousel(
   val isInspection = LocalInspectionMode.current
   val metadataRepository = if (isInspection) null else koinInject<StreamingMetadataRepository>()
   val configuration = LocalConfiguration.current
+  val isWideLandscape = configuration.screenWidthDp >= 600 &&
+    configuration.screenWidthDp > configuration.screenHeightDp
   val resolvedHeroHeight = if (heroHeight != Dp.Unspecified) {
     heroHeight
   } else {
-    val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
-    if (configuration.screenWidthDp >= 600 && isLandscape) {
+    if (isWideLandscape) {
       (configuration.screenHeightDp * 0.62f).dp.coerceIn(320.dp, 460.dp)
     } else {
       540.dp
@@ -559,10 +563,52 @@ fun StreamingHeroCarousel(
       val item = items[page]
       val pageOffset = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
       val fallbackVideo = item.fallbackVideo
-      val imageUrl = item.imageUrl
+      val titleLogoUrl = remember(item.key, item.logoUrl) { mutableStateOf(item.logoUrl) }
+      var logoLookupFinished by remember(item.key, item.logoUrl) {
+        mutableStateOf(
+          !item.logoUrl.isNullOrBlank() ||
+            isInspection ||
+            metadataRepository == null ||
+            metadataRepository.isLogoKnownMissing(
+              title = item.originalTitle ?: item.title,
+              year = item.originalYear ?: item.year,
+              isTv = item.isSeries,
+            ),
+        )
+      }
+      var logoLoadFailed by remember(item.key, titleLogoUrl.value) { mutableStateOf(false) }
+      LaunchedEffect(item.key, item.tmdbId, item.logoUrl) {
+        if (titleLogoUrl.value.isNullOrBlank() && !isInspection && metadataRepository != null) {
+          titleLogoUrl.value = metadataRepository.fetchTitleLogo(
+            title = item.originalTitle ?: item.title,
+            year = item.originalYear ?: item.year,
+            isTv = item.isSeries,
+            tmdbId = item.tmdbId,
+          )
+          logoLookupFinished = true
+        } else {
+          logoLookupFinished = true
+        }
+      }
+
+      val hasNoLogo = previewLogo == null &&
+        ((logoLookupFinished && titleLogoUrl.value.isNullOrBlank()) || logoLoadFailed)
+      val heroFallback = resolveHeroLogoFallback(
+        hasNoLogo = hasNoLogo,
+        posterUrl = item.posterUrl,
+        defaultHeroImageUrl = item.imageUrl,
+      )
+      val imageUrl = heroFallback.imageUrl
 
       var loadedBitmap by remember(imageUrl, item.key) { mutableStateOf<Bitmap?>(null) }
+      var heroArtworkLoadFailed by remember(imageUrl, item.key) { mutableStateOf(false) }
       var resolvedAmbient by remember(imageUrl, item.key, isDark) { mutableStateOf(backgroundColor) }
+      val useFittedPosterOverBackdrop = heroFallback.usePosterWithInbuiltLogo &&
+        isWideLandscape &&
+        !heroArtworkLoadFailed
+      val shouldHideTitleOverlay = heroFallback.hideTitleOverlay &&
+        previewLogo == null &&
+        !heroArtworkLoadFailed
 
       LaunchedEffect(loadedBitmap, isDark, backgroundColor) {
         val bmp = loadedBitmap ?: return@LaunchedEffect
@@ -603,23 +649,63 @@ fun StreamingHeroCarousel(
               .background(previewArtworkBrush),
           )
         } else {
-          StreamingImage(
-            url = imageUrl,
-            fallbackVideo = fallbackVideo,
-            isSeries = item.isSeries,
-            contentScale = ContentScale.Crop,
-            maxDimensionPx = maxOf(
-              context.resources.displayMetrics.widthPixels,
-              context.resources.displayMetrics.heightPixels,
-            ),
-            onBitmapLoaded = { loadedBitmap = it },
-            modifier = Modifier
-              .sharedHeroBounds(SharedHeroKeys.artwork(item.key))
-              .fillMaxSize()
-              .graphicsLayer {
-                translationX = pageOffset * size.width * 0.25f
-              },
+          val maxHeroDim = maxOf(
+            context.resources.displayMetrics.widthPixels,
+            context.resources.displayMetrics.heightPixels,
           )
+          if (useFittedPosterOverBackdrop) {
+            if (!item.imageUrl.isNullOrBlank() && item.imageUrl != imageUrl) {
+              StreamingImage(
+                url = item.imageUrl,
+                fallbackVideo = fallbackVideo,
+                isSeries = item.isSeries,
+                contentScale = ContentScale.Crop,
+                maxDimensionPx = maxHeroDim,
+                modifier = Modifier
+                  .fillMaxSize()
+                  .graphicsLayer {
+                    translationX = pageOffset * size.width * 0.25f
+                  },
+              )
+              Box(
+                modifier = Modifier
+                  .fillMaxSize()
+                  .background(Color.Black.copy(alpha = 0.45f)),
+              )
+            }
+            StreamingImage(
+              url = imageUrl,
+              fallbackVideo = fallbackVideo,
+              isSeries = item.isSeries,
+              contentScale = ContentScale.Fit,
+              maxDimensionPx = maxHeroDim,
+              showPlaceholder = false,
+              onBitmapLoaded = { loadedBitmap = it },
+              onLoadFailed = { heroArtworkLoadFailed = true },
+              modifier = Modifier
+                .sharedHeroBounds(SharedHeroKeys.artwork(item.key))
+                .fillMaxSize()
+                .graphicsLayer {
+                  translationX = pageOffset * size.width * 0.25f
+                },
+            )
+          } else {
+            StreamingImage(
+              url = imageUrl,
+              fallbackVideo = fallbackVideo,
+              isSeries = item.isSeries,
+              contentScale = ContentScale.Crop,
+              maxDimensionPx = maxHeroDim,
+              onBitmapLoaded = { loadedBitmap = it },
+              onLoadFailed = { heroArtworkLoadFailed = true },
+              modifier = Modifier
+                .sharedHeroBounds(SharedHeroKeys.artwork(item.key))
+                .fillMaxSize()
+                .graphicsLayer {
+                  translationX = pageOffset * size.width * 0.25f
+                },
+            )
+          }
         }
 
         // Compact bottom gradient into background
@@ -651,29 +737,20 @@ fun StreamingHeroCarousel(
             },
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          val titleLogoUrl = remember(item.key, item.logoUrl) { mutableStateOf(item.logoUrl) }
-          LaunchedEffect(item.key, item.tmdbId, item.logoUrl) {
-            if (titleLogoUrl.value == null && !isInspection && metadataRepository != null) {
-              titleLogoUrl.value = metadataRepository.fetchTitleLogo(
-                title = item.originalTitle ?: item.title,
-                year = item.originalYear ?: item.year,
-                isTv = item.isSeries,
-                tmdbId = item.tmdbId,
-              )
-            }
+          if (!shouldHideTitleOverlay) {
+            HeroTitleOrLogo(
+              title = item.title,
+              logoUrl = titleLogoUrl.value,
+              previewLogo = previewLogo,
+              textStyle = MaterialTheme.typography.headlineLarge.copy(
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.5).sp,
+              ),
+              textColor = heroTextColor,
+              onLogoLoadFailed = { logoLoadFailed = true },
+              modifier = Modifier.sharedHeroBounds(SharedHeroKeys.title(item.key)),
+            )
           }
-
-          HeroTitleOrLogo(
-            title = item.title,
-            logoUrl = titleLogoUrl.value,
-            previewLogo = previewLogo,
-            textStyle = MaterialTheme.typography.headlineLarge.copy(
-              fontWeight = FontWeight.ExtraBold,
-              letterSpacing = (-0.5).sp,
-            ),
-            textColor = heroTextColor,
-            modifier = Modifier.sharedHeroBounds(SharedHeroKeys.title(item.key)),
-          )
 
           val metadataParts = buildList {
             add(item.typeLabel)
@@ -682,7 +759,9 @@ fun StreamingHeroCarousel(
               item.rating?.takeIf { it > 0f }?.let { add("★ ${String.format(java.util.Locale.US, "%.1f", it)}") }
             }
           }
-          Spacer(modifier = Modifier.height(6.dp))
+          if (!shouldHideTitleOverlay) {
+            Spacer(modifier = Modifier.height(6.dp))
+          }
           Text(
             text = metadataParts.joinToString(" · "),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
