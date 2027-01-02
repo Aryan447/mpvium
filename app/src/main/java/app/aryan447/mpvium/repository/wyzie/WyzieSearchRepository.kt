@@ -91,6 +91,7 @@ enum class RelatedFeed {
 data class TmdbRatingDetails(
     val rating: Float? = null,
     val contentRating: String? = null,
+    val contentRatingDescriptors: List<String> = emptyList(),
 )
 
 data class TmdbCreditPerson(
@@ -1156,8 +1157,12 @@ class WyzieSearchRepository(
                 val element = jsonObject["vote_average"] ?: jsonObject["rating"]
                 val primitive = element as? kotlinx.serialization.json.JsonPrimitive
                 val rating = primitive?.content?.toFloatOrNull()?.takeIf { it > 0f }
-                val contentRating = extractContentRating(jsonObject, isTv = isTv)
-                TmdbRatingDetails(rating = rating, contentRating = contentRating)
+                val (contentRating, descriptors) = extractContentRatingDetails(jsonObject, isTv = isTv)
+                TmdbRatingDetails(
+                    rating = rating,
+                    contentRating = contentRating,
+                    contentRatingDescriptors = descriptors,
+                )
             }
         } catch (_: Exception) {
             TmdbRatingDetails()
@@ -1166,18 +1171,21 @@ class WyzieSearchRepository(
 
     suspend fun getTmdbRating(id: Int, isTv: Boolean): Float? = getTmdbDetails(id, isTv).rating
 
-    private fun extractContentRating(
+    private fun extractContentRatingDetails(
         jsonObject: kotlinx.serialization.json.JsonObject,
         isTv: Boolean,
-    ): String? {
-        // 1. Flat fields from normalized proxies
+    ): Pair<String?, List<String>> {
+        // Parse optional content descriptors (advisories) when a proxy or region includes them.
+        val flatDescriptors = extractDescriptorList(jsonObject)
+
+        // 1. Flat certification fields from normalized proxies
         listOf("certification", "content_rating", "rated", "mpaa_rating").forEach { key ->
             val value = (jsonObject[key] as? kotlinx.serialization.json.JsonPrimitive)
                 ?.takeIf { it.isString }
                 ?.content
                 ?.trim()
             if (!value.isNullOrBlank() && !value.equals("NR", ignoreCase = true) && !value.equals("N/A", ignoreCase = true)) {
-                return value
+                return value to flatDescriptors
             }
         }
 
@@ -1188,33 +1196,38 @@ class WyzieSearchRepository(
         }
 
         if (isTv) {
-            // TMDB TV schema: content_ratings.results[{ iso_3166_1, rating }]
+            // TMDB TV schema: content_ratings.results[{ iso_3166_1, rating, descriptors[] }]
             val results = (jsonObject["content_ratings"] as? kotlinx.serialization.json.JsonObject)
-                ?.get("results") as? kotlinx.serialization.json.JsonArray ?: return null
+                ?.get("results") as? kotlinx.serialization.json.JsonArray ?: return null to flatDescriptors
             val entries = results.mapNotNull { el ->
                 val obj = el as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
                 val iso = (obj["iso_3166_1"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.uppercase(java.util.Locale.ROOT)
                 val rating = (obj["rating"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim()
-                if (rating.isNullOrBlank()) null else iso to rating
+                val desc = parseStringArray(obj["descriptors"])
+                if (rating.isNullOrBlank()) null else Triple(iso, rating, desc)
             }
             for (country in preferredCountries) {
-                entries.firstOrNull { it.first == country }?.second?.let { return it }
+                entries.firstOrNull { it.first == country }?.let {
+                    return it.second to it.third.ifEmpty { flatDescriptors }
+                }
             }
-            return entries.firstOrNull()?.second
+            return entries.firstOrNull()?.let { it.second to it.third.ifEmpty { flatDescriptors } }
+                ?: (null to flatDescriptors)
         } else {
-            // TMDB Movie schema: release_dates.results[{ iso_3166_1, release_dates[{ certification, type }] }]
+            // TMDB Movie schema: release_dates.results[{ iso_3166_1, release_dates[{ certification, type, descriptors[] }] }]
             val results = (jsonObject["release_dates"] as? kotlinx.serialization.json.JsonObject)
-                ?.get("results") as? kotlinx.serialization.json.JsonArray ?: return null
+                ?.get("results") as? kotlinx.serialization.json.JsonArray ?: return null to flatDescriptors
             val byCountry = results.mapNotNull { el ->
                 val obj = el as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
                 val iso = (obj["iso_3166_1"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.uppercase(java.util.Locale.ROOT)
                 val dates = obj["release_dates"] as? kotlinx.serialization.json.JsonArray ?: return@mapNotNull null
-                val cert = dates.mapNotNull { d ->
+                val picked = dates.mapNotNull { d ->
                     val dObj = d as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
                     val c = (dObj["certification"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim()
                     val t = (dObj["type"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 99
-                    if (c.isNullOrBlank()) null else t to c
-                }.minByOrNull { (releaseType, _) ->
+                    val desc = parseStringArray(dObj["descriptors"])
+                    if (c.isNullOrBlank()) null else Triple(t, c, desc)
+                }.minByOrNull { (releaseType, _, _) ->
                     when (releaseType) {
                         3 -> 0 // Theatrical
                         4 -> 1 // Digital
@@ -1223,14 +1236,36 @@ class WyzieSearchRepository(
                         2 -> 4 // Limited theatrical
                         else -> 5
                     }
-                }?.second
-                if (cert.isNullOrBlank()) null else iso to cert
+                }
+                if (picked == null) null else Triple(iso, picked.second, picked.third)
             }
             for (country in preferredCountries) {
-                byCountry.firstOrNull { it.first == country }?.second?.let { return it }
+                byCountry.firstOrNull { it.first == country }?.let {
+                    return it.second to it.third.ifEmpty { flatDescriptors }
+                }
             }
-            return byCountry.firstOrNull()?.second
+            return byCountry.firstOrNull()?.let { it.second to it.third.ifEmpty { flatDescriptors } }
+                ?: (null to flatDescriptors)
         }
+    }
+
+    private fun extractDescriptorList(jsonObject: kotlinx.serialization.json.JsonObject): List<String> {
+        listOf("content_descriptors", "descriptors", "advisories").forEach { key ->
+            val parsed = parseStringArray(jsonObject[key])
+            if (parsed.isNotEmpty()) return parsed
+        }
+        return emptyList()
+    }
+
+    private fun parseStringArray(element: kotlinx.serialization.json.JsonElement?): List<String> {
+        val array = element as? kotlinx.serialization.json.JsonArray ?: return emptyList()
+        return array.mapNotNull { el ->
+            (el as? kotlinx.serialization.json.JsonPrimitive)
+                ?.takeIf { it.isString }
+                ?.content
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
+        }.distinct()
     }
 
     /**

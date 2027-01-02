@@ -8,9 +8,13 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -24,13 +28,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val ContentRatingAccent = Color(0xFFE50914)
+/**
+ * Converts regional certification codes (MPAA, TV Parental Guidelines, CBFC, BBFC, etc.)
+ * into layman-friendly age labels such as `All Ages`, `7+`, `13+`, `16+`, or `18+`.
+ */
+fun formatLaymanContentRating(raw: String): String {
+  val normalized = raw.trim().uppercase(java.util.Locale.ROOT)
+  if (normalized.isEmpty()) return ""
+  return when {
+    normalized in setOf("G", "U", "TV-G", "TV-Y", "AL", "ALL", "E", "0+") -> "All Ages"
+    normalized in setOf("TV-Y7", "TV-Y7-FV", "PG", "TV-PG", "U/A 7+", "UA 7+", "6+", "7+", "7", "6") -> "7+"
+    normalized in setOf("PG-13", "TV-14", "12", "12A", "12+", "13", "13+", "14", "14+", "U/A 13+", "UA 13+", "U/A", "UA", "M") -> "13+"
+    normalized in setOf("15", "15+", "16", "16+", "MA15+", "MA 15+", "U/A 16+", "UA 16+") -> "16+"
+    normalized in setOf("R", "TV-MA", "NC-17", "A", "18", "18+", "R18+", "R-18", "X", "AO") -> "18+"
+    normalized.contains("18") -> "18+"
+    normalized.contains("16") || normalized.contains("15") -> "16+"
+    normalized.contains("14") || normalized.contains("13") || normalized.contains("12") -> "13+"
+    normalized.contains("7") || normalized.contains("6") -> "7+"
+    else -> normalized
+  }
+}
 
 /**
- * Compact bordered maturity/content rating badge (e.g. `TV-MA`, `PG-13`, `R`, `16+`)
+ * Compact bordered maturity/content rating badge (e.g. `13+`, `16+`, `18+`)
  * matching the existing detail hero tech-badge geometry.
  */
 @Composable
@@ -41,8 +65,8 @@ fun ContentRatingBadge(
   borderColor: Color = contentColor.copy(alpha = 0.45f),
   containerColor: Color = Color.Transparent,
 ) {
-  val trimmed = rating.trim()
-  if (trimmed.isEmpty()) return
+  val label = formatLaymanContentRating(rating)
+  if (label.isEmpty()) return
   Surface(
     shape = RoundedCornerShape(4.dp),
     color = containerColor,
@@ -50,7 +74,7 @@ fun ContentRatingBadge(
     modifier = modifier,
   ) {
     Text(
-      text = trimmed.uppercase(),
+      text = label.uppercase(java.util.Locale.ROOT),
       style = MaterialTheme.typography.labelSmall.copy(
         fontSize = 10.sp,
         fontWeight = FontWeight.Bold,
@@ -64,8 +88,78 @@ fun ContentRatingBadge(
 }
 
 /**
- * Start-of-playback content rating overlay.
- * Renders a crisp vertical accent bar beside the maturity rating on a soft dark scrim.
+ * Compact theme-matched pill designed to sit beside the player's top-left control pill
+ * when controls are visible.
+ */
+@Composable
+fun PlayerContentRatingPill(
+  rating: String,
+  descriptors: List<String>,
+  containerColor: Color,
+  contentColor: Color,
+  borderStroke: BorderStroke?,
+  modifier: Modifier = Modifier,
+  accentColor: Color = MaterialTheme.colorScheme.primary,
+) {
+  val label = formatLaymanContentRating(rating)
+  if (label.isEmpty()) return
+  val descriptorsText = descriptors
+    .map { it.trim().lowercase(java.util.Locale.ROOT) }
+    .filter { it.isNotEmpty() }
+    .joinToString(", ")
+
+  Surface(
+    shape = RoundedCornerShape(21.dp),
+    color = containerColor,
+    contentColor = contentColor,
+    border = borderStroke,
+    modifier = modifier.height(42.dp),
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      modifier = Modifier
+        .height(IntrinsicSize.Min)
+        .padding(start = 12.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
+    ) {
+      Box(
+        modifier = Modifier
+          .width(3.dp)
+          .fillMaxHeight()
+          .clip(RoundedCornerShape(2.dp))
+          .background(accentColor),
+      )
+      Spacer(modifier = Modifier.width(8.dp))
+      Column(verticalArrangement = Arrangement.Center) {
+        Text(
+          text = "RATED $label",
+          style = MaterialTheme.typography.labelMedium.copy(
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.5.sp,
+          ),
+          color = contentColor,
+          maxLines = 1,
+        )
+        if (descriptorsText.isNotEmpty()) {
+          Text(
+            text = descriptorsText,
+            style = MaterialTheme.typography.labelSmall.copy(
+              fontSize = 10.sp,
+              fontWeight = FontWeight.Normal,
+            ),
+            color = contentColor.copy(alpha = 0.78f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Start-of-playback content rating overlay using the active theme's primary accent bar.
+ * Displays `RATED <age>` and, when provided by the metadata source, a second line of descriptors.
  */
 @Composable
 fun PlayerContentRatingOverlay(
@@ -73,10 +167,17 @@ fun PlayerContentRatingOverlay(
   visible: Boolean,
   reduceMotion: Boolean,
   modifier: Modifier = Modifier,
+  descriptors: List<String> = emptyList(),
+  accentColor: Color = MaterialTheme.colorScheme.primary,
 ) {
-  val trimmed = rating.trim()
+  val label = formatLaymanContentRating(rating)
+  val descriptorsText = descriptors
+    .map { it.trim().lowercase(java.util.Locale.ROOT) }
+    .filter { it.isNotEmpty() }
+    .joinToString(", ")
+
   AnimatedVisibility(
-    visible = visible && trimmed.isNotEmpty(),
+    visible = visible && label.isNotEmpty(),
     enter = if (reduceMotion) {
       fadeIn(tween(220))
     } else {
@@ -92,27 +193,43 @@ fun PlayerContentRatingOverlay(
     Row(
       verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier
-        .clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
+        .height(IntrinsicSize.Min)
+        .clip(RoundedCornerShape(8.dp))
         .background(Color.Black.copy(alpha = 0.62f))
-        .padding(end = 14.dp, top = 6.dp, bottom = 6.dp),
+        .padding(start = 10.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
     ) {
       Box(
         modifier = Modifier
           .width(3.dp)
-          .height(22.dp)
-          .background(ContentRatingAccent),
+          .fillMaxHeight()
+          .clip(RoundedCornerShape(2.dp))
+          .background(accentColor),
       )
       Spacer(modifier = Modifier.width(10.dp))
-      Text(
-        text = trimmed.uppercase(),
-        style = MaterialTheme.typography.titleMedium.copy(
-          fontSize = 16.sp,
-          fontWeight = FontWeight.Bold,
-          letterSpacing = 0.8.sp,
-        ),
-        color = Color.White,
-        maxLines = 1,
-      )
+      Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+          text = "RATED ${label.uppercase(java.util.Locale.ROOT)}",
+          style = MaterialTheme.typography.titleSmall.copy(
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp,
+          ),
+          color = Color.White,
+          maxLines = 1,
+        )
+        if (descriptorsText.isNotEmpty()) {
+          Text(
+            text = descriptorsText,
+            style = MaterialTheme.typography.bodySmall.copy(
+              fontSize = 12.sp,
+              fontWeight = FontWeight.Normal,
+            ),
+            color = Color.White.copy(alpha = 0.85f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+      }
     }
   }
 }

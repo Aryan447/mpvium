@@ -27,6 +27,11 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
 
+data class ContentRatingInfo(
+  val rating: String,
+  val descriptors: List<String> = emptyList(),
+)
+
 @Serializable
 data class CachedMediaMetadata(
   val tmdbId: Int? = null,
@@ -37,6 +42,7 @@ data class CachedMediaMetadata(
   val logoUrl: String? = null,
   val rating: Float? = null,
   val contentRating: String? = null,
+  val contentRatingDescriptors: List<String> = emptyList(),
   val overview: String? = null,
   val genres: List<String> = emptyList(),
   val year: String? = null,
@@ -358,6 +364,7 @@ class StreamingMetadataRepository(
         val tmdbDetails = wyzieRepository.getTmdbDetails(match.id, isTv = true)
         var rating: Float? = tmdbDetails.rating ?: match.voteAverage?.takeIf { it > 0f }
         val contentRating: String? = tmdbDetails.contentRating
+        val contentRatingDescriptors: List<String> = tmdbDetails.contentRatingDescriptors
 
         // Try getting full TV show details
         val showDetails = runCatching { wyzieRepository.getTvShowDetails(match.id).getOrNull() }.getOrNull()
@@ -402,6 +409,7 @@ class StreamingMetadataRepository(
           backdropUrl = backdrop,
           rating = rating,
           contentRating = contentRating,
+          contentRatingDescriptors = contentRatingDescriptors,
           overview = overview,
           year = year,
           manuallySelected = manualOverride,
@@ -422,6 +430,7 @@ class StreamingMetadataRepository(
             overview = overview ?: cached?.overview,
             rating = rating ?: cached?.rating,
             contentRating = contentRating ?: cached?.contentRating,
+            contentRatingDescriptors = contentRatingDescriptors.ifEmpty { cached?.contentRatingDescriptors.orEmpty() },
           )
         } else {
           cachedMetadata
@@ -699,6 +708,7 @@ class StreamingMetadataRepository(
           val tmdbDetails = wyzieRepository.getTmdbDetails(match.id, isTv = false)
           val rating = tmdbDetails.rating ?: match.voteAverage?.takeIf { it > 0f }
           val contentRating = tmdbDetails.contentRating
+          val contentRatingDescriptors = tmdbDetails.contentRatingDescriptors
 
           val cachedMetadata = CachedMediaMetadata(
             tmdbId = match.id,
@@ -707,6 +717,7 @@ class StreamingMetadataRepository(
             backdropUrl = backdrop,
             rating = rating,
             contentRating = contentRating,
+            contentRatingDescriptors = contentRatingDescriptors,
             overview = overview,
             year = year,
             manuallySelected = manualOverride,
@@ -722,6 +733,7 @@ class StreamingMetadataRepository(
               overview = overview ?: cached?.overview,
               rating = rating ?: cached?.rating,
               contentRating = contentRating ?: cached?.contentRating,
+              contentRatingDescriptors = contentRatingDescriptors.ifEmpty { cached?.contentRatingDescriptors.orEmpty() },
             )
           } else {
             cachedMetadata
@@ -893,6 +905,7 @@ class StreamingMetadataRepository(
       logoUrl = metadata.logoUrl ?: movie.logoUrl,
       rating = metadata.rating ?: movie.rating,
       contentRating = metadata.contentRating ?: movie.contentRating,
+      contentRatingDescriptors = metadata.contentRatingDescriptors.ifEmpty { movie.contentRatingDescriptors },
       overview = metadata.overview ?: movie.overview,
       genres = if (metadata.genres.isNotEmpty()) metadata.genres else movie.genres,
       tmdbId = metadata.tmdbId ?: movie.tmdbId,
@@ -943,6 +956,7 @@ class StreamingMetadataRepository(
       logoUrl = metadata.logoUrl ?: series.logoUrl,
       rating = metadata.rating ?: series.rating,
       contentRating = metadata.contentRating ?: series.contentRating,
+      contentRatingDescriptors = metadata.contentRatingDescriptors.ifEmpty { series.contentRatingDescriptors },
       overview = metadata.overview ?: series.overview,
       genres = if (metadata.genres.isNotEmpty()) metadata.genres else series.genres,
       tmdbId = metadata.tmdbId ?: series.tmdbId,
@@ -967,6 +981,7 @@ class StreamingMetadataRepository(
     }
     val newRating = cached.rating ?: details?.rating
     val newContentRating = cached.contentRating ?: details?.contentRating
+    val newDescriptors = cached.contentRatingDescriptors.ifEmpty { details?.contentRatingDescriptors.orEmpty() }
     val newEpisodeRatings = if (series.seasons.isNotEmpty() && cached.episodeRatings.isEmpty()) {
       val fetched = mutableMapOf<String, Float>()
       series.seasons.keys.forEach { seasonNum ->
@@ -988,6 +1003,7 @@ class StreamingMetadataRepository(
     if (
       newRating == cached.rating &&
       newContentRating == cached.contentRating &&
+      newDescriptors == cached.contentRatingDescriptors &&
       newEpisodeRatings == cached.episodeRatings
     ) {
       return cached
@@ -996,6 +1012,7 @@ class StreamingMetadataRepository(
     val updated = cached.copy(
       rating = newRating,
       contentRating = newContentRating,
+      contentRatingDescriptors = newDescriptors,
       episodeRatings = newEpisodeRatings,
     )
     memoryCache[cacheKey] = updated
@@ -1011,10 +1028,16 @@ class StreamingMetadataRepository(
     val details = wyzieRepository.getTmdbDetails(tmdbId, isTv = false)
     val newRating = cached.rating ?: details.rating
     val newContentRating = cached.contentRating ?: details.contentRating
-    if (newRating == cached.rating && newContentRating == cached.contentRating) return cached
+    val newDescriptors = cached.contentRatingDescriptors.ifEmpty { details.contentRatingDescriptors }
+    if (
+      newRating == cached.rating &&
+      newContentRating == cached.contentRating &&
+      newDescriptors == cached.contentRatingDescriptors
+    ) return cached
     val updated = cached.copy(
       rating = newRating,
       contentRating = newContentRating,
+      contentRatingDescriptors = newDescriptors,
     )
     memoryCache[cacheKey] = updated
     persistCache()
@@ -1022,13 +1045,13 @@ class StreamingMetadataRepository(
   }
 
   /**
-   * Local-cache-only content rating lookup for the player start-of-playback badge.
+   * Local-cache-only content rating + descriptors lookup for the player start-of-playback badge.
    */
-  suspend fun findCachedContentRating(
+  suspend fun findCachedContentRatingInfo(
     title: String,
     year: String? = null,
     isTv: Boolean,
-  ): String? = withContext(Dispatchers.IO) {
+  ): ContentRatingInfo? = withContext(Dispatchers.IO) {
     ensureCacheLoaded()
     if (title.isBlank()) return@withContext null
     val normalized = normalizeKey(title)
@@ -1037,7 +1060,9 @@ class StreamingMetadataRepository(
     } else {
       memoryCache[movieKeyFor(title, year)] ?: memoryCache[movieKeyFor(title)]
     }
-    direct?.contentRating?.takeIf { it.isNotBlank() }?.let { return@withContext it }
+    direct?.contentRating?.takeIf { it.isNotBlank() }?.let {
+      return@withContext ContentRatingInfo(rating = it, descriptors = direct.contentRatingDescriptors)
+    }
 
     memoryCache.entries.firstNotNullOfOrNull { (key, cached) ->
       val typeMatches = if (isTv) key.startsWith(SERIES_KEY_PREFIX) else key.startsWith(MOVIE_KEY_PREFIX)
@@ -1045,19 +1070,21 @@ class StreamingMetadataRepository(
       val matchesTitle = normalizeKey(cached.title) == normalized ||
         (cached.customTitle != null && normalizeKey(cached.customTitle) == normalized)
       if (!matchesTitle) return@firstNotNullOfOrNull null
-      cached.contentRating?.takeIf { it.isNotBlank() }
+      cached.contentRating?.takeIf { it.isNotBlank() }?.let {
+        ContentRatingInfo(rating = it, descriptors = cached.contentRatingDescriptors)
+      }
     }
   }
 
   /**
-   * Fetches the maturity/content rating for a movie or series (cache first, then TMDB via proxy).
+   * Fetches the maturity/content rating + optional descriptors for a movie or series.
    */
-  suspend fun fetchContentRating(
+  suspend fun fetchContentRatingInfo(
     title: String,
     year: String? = null,
     isTv: Boolean,
-  ): String? = withContext(Dispatchers.IO) {
-    findCachedContentRating(title, year, isTv)?.let { return@withContext it }
+  ): ContentRatingInfo? = withContext(Dispatchers.IO) {
+    findCachedContentRatingInfo(title, year, isTv)?.let { return@withContext it }
     if (title.isBlank()) return@withContext null
     ensureCacheLoaded()
 
@@ -1090,11 +1117,24 @@ class StreamingMetadataRepository(
       memoryCache[cachedEntry.key] = cachedEntry.value.copy(
         rating = cachedEntry.value.rating ?: details.rating,
         contentRating = rating,
+        contentRatingDescriptors = cachedEntry.value.contentRatingDescriptors.ifEmpty { details.contentRatingDescriptors },
       )
       persistCache()
     }
-    rating
+    ContentRatingInfo(rating = rating, descriptors = details.contentRatingDescriptors)
   }
+
+  suspend fun findCachedContentRating(
+    title: String,
+    year: String? = null,
+    isTv: Boolean,
+  ): String? = findCachedContentRatingInfo(title, year, isTv)?.rating
+
+  suspend fun fetchContentRating(
+    title: String,
+    year: String? = null,
+    isTv: Boolean,
+  ): String? = fetchContentRatingInfo(title, year, isTv)?.rating
 
   /**
    * Fetches and caches an alternate portrait poster for phone/portrait detail heroes

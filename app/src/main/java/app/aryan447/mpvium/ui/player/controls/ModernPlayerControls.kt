@@ -205,6 +205,9 @@ fun ModernPlayerControls(
   mediaTitle: String = "",
   tmdbEpisodeTitle: String? = null,
   titleLogoUrl: String? = null,
+  contentRating: String? = null,
+  contentRatingDescriptors: List<String> = emptyList(),
+  showContentRating: Boolean = false,
   showEpisodeHeader: Boolean = true,
   titleMode: PlayerTitleMode = PlayerTitleMode.TwoLine,
   topRightButtons: List<PlayerButton> = emptyList(),
@@ -422,6 +425,22 @@ fun ModernPlayerControls(
                   onUndo = viewModel::undoAccidentalSeek,
                   height = 42.dp,
                   shape = RoundedCornerShape(21.dp),
+                  containerColor = surfaceColor,
+                  contentColor = Color.White,
+                  borderStroke = borderStroke,
+                )
+              }
+            }
+
+            androidx.compose.animation.AnimatedVisibility(
+              visible = showContentRating && !contentRating.isNullOrBlank() && accidentalSeekUndo == null,
+              enter = fadeIn(playerControlsEnterAnimationSpec()),
+              exit = fadeOut(playerControlsExitAnimationSpec()),
+            ) {
+              contentRating?.let { rating ->
+                app.aryan447.mpvium.ui.streaming.components.PlayerContentRatingPill(
+                  rating = rating,
+                  descriptors = contentRatingDescriptors,
                   containerColor = surfaceColor,
                   contentColor = Color.White,
                   borderStroke = borderStroke,

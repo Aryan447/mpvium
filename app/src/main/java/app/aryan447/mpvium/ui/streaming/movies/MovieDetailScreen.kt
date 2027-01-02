@@ -533,7 +533,9 @@ data class MovieDetailScreen(
         }
         val techBadges = remember(currentMovie) {
           buildList {
-            currentMovie.contentRating?.takeIf { it.isNotBlank() }?.let { add(it.uppercase()) }
+            currentMovie.contentRating?.takeIf { it.isNotBlank() }?.let {
+              add(app.aryan447.mpvium.ui.streaming.components.formatLaymanContentRating(it).uppercase())
+            }
             val res = currentMovie.video.resolution.takeIf { it != "--" }?.substringBefore("@")
             if (!res.isNullOrBlank()) {
               add(

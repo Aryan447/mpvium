@@ -614,7 +614,9 @@ data class SeriesDetailScreen(
         val techBadges = remember(currentSeries.contentRating, playNext, fallbackVideo) {
           val sampleVideo = playNext?.video ?: fallbackVideo
           buildList {
-            currentSeries.contentRating?.takeIf { it.isNotBlank() }?.let { add(it.uppercase()) }
+            currentSeries.contentRating?.takeIf { it.isNotBlank() }?.let {
+              add(app.aryan447.mpvium.ui.streaming.components.formatLaymanContentRating(it).uppercase())
+            }
             val res = sampleVideo?.resolution?.takeIf { it != "--" }?.substringBefore("@")
             if (!res.isNullOrBlank()) {
               add(

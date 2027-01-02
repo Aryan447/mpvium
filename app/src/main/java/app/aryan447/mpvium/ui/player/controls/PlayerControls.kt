@@ -534,6 +534,7 @@ fun PlayerControls(
         var tmdbEpisodeTitle by remember { mutableStateOf<String?>(null) }
         var playerTitleLogoUrl by remember { mutableStateOf<String?>(null) }
         var contentRating by remember { mutableStateOf<String?>(null) }
+        var contentRatingDescriptors by remember { mutableStateOf<List<String>>(emptyList()) }
         var contentRatingShownForKey by remember { mutableStateOf<String?>(null) }
         var showContentRatingOverlay by remember { mutableStateOf(false) }
         val lookupRaw = rawMediaTitle?.takeIf { it.isNotBlank() }
@@ -541,24 +542,27 @@ fun PlayerControls(
         LaunchedEffect(lookupRaw, showContentRatingOnStart) {
           showContentRatingOverlay = false
           contentRating = null
+          contentRatingDescriptors = emptyList()
           if (!showContentRatingOnStart || lookupRaw.isBlank()) return@LaunchedEffect
           val info = app.aryan447.mpvium.utils.media.MediaInfoParser.parse(lookupRaw)
           val isTv = info.type == "tv"
           val ratingLookupTitle = info.title.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
           val cached = runCatching {
-            metadataRepository.findCachedContentRating(
+            metadataRepository.findCachedContentRatingInfo(
               title = ratingLookupTitle,
               year = info.year?.toString(),
               isTv = isTv,
             )
           }.getOrNull()
-          contentRating = cached ?: runCatching {
-            metadataRepository.fetchContentRating(
+          val resolved = cached ?: runCatching {
+            metadataRepository.fetchContentRatingInfo(
               title = ratingLookupTitle,
               year = info.year?.toString(),
               isTv = isTv,
             )
           }.getOrNull()
+          contentRating = resolved?.rating
+          contentRatingDescriptors = resolved?.descriptors.orEmpty()
         }
         LaunchedEffect(lookupRaw, contentRating, paused, showContentRatingOnStart) {
           val rating = contentRating
@@ -1070,6 +1074,9 @@ fun PlayerControls(
             mediaTitle = lookupRaw,
             tmdbEpisodeTitle = tmdbEpisodeTitle,
             titleLogoUrl = if (showPlayerTitleLogo) playerTitleLogoUrl else null,
+            contentRating = contentRating,
+            contentRatingDescriptors = contentRatingDescriptors,
+            showContentRating = showContentRatingOverlay && !areControlsLocked && !isSeeking,
             showEpisodeHeader = showEpisodeHeader,
             titleMode = titleMode,
             topRightButtons = topRightButtons,
@@ -1510,6 +1517,7 @@ fun PlayerControls(
 
         app.aryan447.mpvium.ui.streaming.components.PlayerContentRatingOverlay(
           rating = contentRating.orEmpty(),
+          descriptors = contentRatingDescriptors,
           visible = showContentRatingOverlay && !controlsShown && !areControlsLocked && !isSeeking,
           reduceMotion = reduceMotion,
           modifier = Modifier
@@ -1523,7 +1531,7 @@ fun PlayerControls(
             )
             .constrainAs(contentRatingBadge) {
               top.linkTo(parent.top, if (isPortrait) 56.dp else 28.dp)
-              start.linkTo(parent.start)
+              start.linkTo(parent.start, 16.dp)
             },
         )
 
