@@ -33,28 +33,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Converts regional certification codes (MPAA, TV Parental Guidelines, CBFC, BBFC, etc.)
- * into layman-friendly age labels such as `All Ages`, `7+`, `13+`, `16+`, or `18+`.
+ * Normalizes a regional certification code (e.g. `TV-MA`, `PG-13`, `U/A 16+`, `TV-Y`)
+ * without remapping it to a different rating system.
  */
-fun formatLaymanContentRating(raw: String): String {
-  val normalized = raw.trim().uppercase(java.util.Locale.ROOT)
-  if (normalized.isEmpty()) return ""
-  return when {
-    normalized in setOf("G", "U", "TV-G", "TV-Y", "AL", "ALL", "E", "0+") -> "All Ages"
-    normalized in setOf("TV-Y7", "TV-Y7-FV", "PG", "TV-PG", "U/A 7+", "UA 7+", "6+", "7+", "7", "6") -> "7+"
-    normalized in setOf("PG-13", "TV-14", "12", "12A", "12+", "13", "13+", "14", "14+", "U/A 13+", "UA 13+", "U/A", "UA", "M") -> "13+"
-    normalized in setOf("15", "15+", "16", "16+", "MA15+", "MA 15+", "U/A 16+", "UA 16+") -> "16+"
-    normalized in setOf("R", "TV-MA", "NC-17", "A", "18", "18+", "R18+", "R-18", "X", "AO") -> "18+"
-    normalized.contains("18") -> "18+"
-    normalized.contains("16") || normalized.contains("15") -> "16+"
-    normalized.contains("14") || normalized.contains("13") || normalized.contains("12") -> "13+"
-    normalized.contains("7") || normalized.contains("6") -> "7+"
-    else -> normalized
-  }
-}
+fun formatLaymanContentRating(raw: String): String =
+  raw.trim().uppercase(java.util.Locale.ROOT)
 
 /**
- * Compact bordered maturity/content rating badge (e.g. `13+`, `16+`, `18+`)
+ * Compact bordered maturity/content rating badge (e.g. `U/A 16+`, `TV-Y`, `TV-MA`, `PG-13`)
  * matching the existing detail hero tech-badge geometry.
  */
 @Composable
