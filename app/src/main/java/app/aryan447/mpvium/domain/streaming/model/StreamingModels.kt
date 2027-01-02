@@ -16,6 +16,7 @@ data class LocalSeries(
   val detailPosterUrl: String? = null,
   val logoUrl: String? = null,
   val rating: Float? = null, // TMDb rating (0.0 to 10.0)
+  val contentRating: String? = null, // Maturity / age certification (e.g. TV-MA, PG-13)
   val overview: String? = null,
   val genres: List<String> = emptyList(),
   val tmdbId: Int? = null,
@@ -67,6 +68,7 @@ data class LocalMovie(
   val detailPosterUrl: String? = null,
   val logoUrl: String? = null,
   val rating: Float? = null,
+  val contentRating: String? = null,
   val overview: String? = null,
   val genres: List<String> = emptyList(),
   val tmdbId: Int? = null,

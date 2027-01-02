@@ -34,11 +34,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesomeMotion
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -121,6 +123,8 @@ import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.repository.wyzie.WyzieTmdbResult
 import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
 import app.aryan447.mpvium.ui.browser.dialogs.MarkAsDialog
+import app.aryan447.mpvium.ui.streaming.components.CastCrewSheet
+import app.aryan447.mpvium.ui.streaming.components.RelatedTitlesSheet
 import app.aryan447.mpvium.ui.streaming.components.ImmersiveDetailHero
 import app.aryan447.mpvium.ui.streaming.components.EditMetadataSheet
 import app.aryan447.mpvium.ui.streaming.components.MediaTechPreviewSheet
@@ -176,6 +180,8 @@ data class MovieDetailScreen(
     var pendingDeletion by remember { mutableStateOf<Video?>(null) }
     var showMatchPicker by remember { mutableStateOf(false) }
     var showEditMetadataSheet by remember { mutableStateOf(false) }
+    var showCastCrewSheet by remember { mutableStateOf(false) }
+    var showRelatedTitlesSheet by remember { mutableStateOf(false) }
     var matchOptions by remember { mutableStateOf<List<WyzieTmdbResult>>(emptyList()) }
     var isSearchingMatches by remember { mutableStateOf(false) }
     var matchQuery by remember { mutableStateOf("") }
@@ -371,6 +377,26 @@ data class MovieDetailScreen(
                   },
                 )
                 DropdownMenuItem(
+                  text = { Text(stringResource(R.string.cast_crew_title)) },
+                  trailingIcon = {
+                    Icon(Icons.Filled.Groups, contentDescription = null)
+                  },
+                  onClick = {
+                    menuExpanded = false
+                    showCastCrewSheet = true
+                  },
+                )
+                DropdownMenuItem(
+                  text = { Text(stringResource(R.string.related_titles_menu)) },
+                  trailingIcon = {
+                    Icon(Icons.Filled.AutoAwesomeMotion, contentDescription = null)
+                  },
+                  onClick = {
+                    menuExpanded = false
+                    showRelatedTitlesSheet = true
+                  },
+                )
+                DropdownMenuItem(
                   text = { Text(stringResource(R.string.fix_match)) },
                   trailingIcon = {
                     Icon(Icons.Filled.Refresh, contentDescription = null)
@@ -507,6 +533,7 @@ data class MovieDetailScreen(
         }
         val techBadges = remember(currentMovie) {
           buildList {
+            currentMovie.contentRating?.takeIf { it.isNotBlank() }?.let { add(it.uppercase()) }
             val res = currentMovie.video.resolution.takeIf { it != "--" }?.substringBefore("@")
             if (!res.isNullOrBlank()) {
               add(
@@ -926,6 +953,24 @@ data class MovieDetailScreen(
           }
         },
       )
+      if (showCastCrewSheet) {
+        CastCrewSheet(
+          title = currentMovieForSheet.title,
+          year = currentMovieForSheet.year,
+          tmdbId = currentMovieForSheet.tmdbId,
+          isTv = false,
+          onDismiss = { showCastCrewSheet = false },
+        )
+      }
+      if (showRelatedTitlesSheet) {
+        RelatedTitlesSheet(
+          title = currentMovieForSheet.title,
+          year = currentMovieForSheet.year,
+          tmdbId = currentMovieForSheet.tmdbId,
+          isTv = false,
+          onDismiss = { showRelatedTitlesSheet = false },
+        )
+      }
     }
   }
 }

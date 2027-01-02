@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Insights
@@ -53,6 +54,7 @@ import app.aryan447.mpvium.ui.browser.networkstreaming.NetworkStreamingScreen
 import app.aryan447.mpvium.ui.browser.playlist.PlaylistScreen
 import app.aryan447.mpvium.ui.browser.recentlyplayed.RecentlyPlayedScreen
 import app.aryan447.mpvium.ui.library.insights.InsightsScreen
+import app.aryan447.mpvium.ui.streaming.discover.DiscoverScreen
 import app.aryan447.mpvium.ui.preferences.PreferencesScreen
 import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
 import app.aryan447.mpvium.ui.utils.LocalBackStack
@@ -102,6 +104,15 @@ object MoreLibraryScreen : Screen {
         ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
+        item {
+          LibraryItemCard(
+            title = stringResource(R.string.library_discover_title),
+            subtitle = stringResource(R.string.library_discover_summary),
+            icon = Icons.Filled.Explore,
+            onClick = { backstack.add(DiscoverScreen) },
+          )
+        }
+
         item {
           LibraryItemCard(
             title = stringResource(R.string.library_insights_title),

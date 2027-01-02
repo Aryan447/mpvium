@@ -36,6 +36,7 @@ data class CachedMediaMetadata(
   val detailPosterUrl: String? = null,
   val logoUrl: String? = null,
   val rating: Float? = null,
+  val contentRating: String? = null,
   val overview: String? = null,
   val genres: List<String> = emptyList(),
   val year: String? = null,
@@ -327,7 +328,7 @@ class StreamingMetadataRepository(
 
       if (cached != null && preferred == null && !forceRefresh) {
         val needsRatingBackfill = cached.tmdbId != null &&
-          (cached.rating == null || (series.seasons.isNotEmpty() && cached.episodeRatings.isEmpty())) &&
+          (cached.rating == null || cached.contentRating == null || (series.seasons.isNotEmpty() && cached.episodeRatings.isEmpty())) &&
           attemptedRatingBackfills.add(cacheKey)
         val resolved = if (needsRatingBackfill) backfillSeriesRatings(series, cacheKey, cached) else cached
         return@withContext applyMetadataToSeries(series, resolved)
@@ -354,7 +355,9 @@ class StreamingMetadataRepository(
         var backdrop = match.backdrop?.let { formatImageUrl(it, backdropBase) }
         var overview = match.overview
         var year = match.releaseYear ?: series.year
-        var rating: Float? = wyzieRepository.getTmdbRating(match.id, isTv = true) ?: match.voteAverage?.takeIf { it > 0f }
+        val tmdbDetails = wyzieRepository.getTmdbDetails(match.id, isTv = true)
+        var rating: Float? = tmdbDetails.rating ?: match.voteAverage?.takeIf { it > 0f }
+        val contentRating: String? = tmdbDetails.contentRating
 
         // Try getting full TV show details
         val showDetails = runCatching { wyzieRepository.getTvShowDetails(match.id).getOrNull() }.getOrNull()
@@ -398,6 +401,7 @@ class StreamingMetadataRepository(
           posterUrl = poster,
           backdropUrl = backdrop,
           rating = rating,
+          contentRating = contentRating,
           overview = overview,
           year = year,
           manuallySelected = manualOverride,
@@ -417,6 +421,7 @@ class StreamingMetadataRepository(
             backdropUrl = backdrop ?: cached?.backdropUrl,
             overview = overview ?: cached?.overview,
             rating = rating ?: cached?.rating,
+            contentRating = contentRating ?: cached?.contentRating,
           )
         } else {
           cachedMetadata
@@ -668,7 +673,7 @@ class StreamingMetadataRepository(
 
       if (cached != null && preferred == null && !forceRefresh) {
         val needsRatingBackfill = cached.tmdbId != null &&
-          cached.rating == null &&
+          (cached.rating == null || cached.contentRating == null) &&
           attemptedRatingBackfills.add(cacheKey)
         val resolved = if (needsRatingBackfill) backfillMovieRating(cacheKey, cached) else cached
         return@withContext applyMetadataToMovie(movie, resolved)
@@ -691,7 +696,9 @@ class StreamingMetadataRepository(
           val backdrop = match.backdrop?.let { formatImageUrl(it, backdropBase) }
           val overview = match.overview
           val year = match.releaseYear ?: rawMovieYear
-          val rating = wyzieRepository.getTmdbRating(match.id, isTv = false) ?: match.voteAverage?.takeIf { it > 0f }
+          val tmdbDetails = wyzieRepository.getTmdbDetails(match.id, isTv = false)
+          val rating = tmdbDetails.rating ?: match.voteAverage?.takeIf { it > 0f }
+          val contentRating = tmdbDetails.contentRating
 
           val cachedMetadata = CachedMediaMetadata(
             tmdbId = match.id,
@@ -699,6 +706,7 @@ class StreamingMetadataRepository(
             posterUrl = poster,
             backdropUrl = backdrop,
             rating = rating,
+            contentRating = contentRating,
             overview = overview,
             year = year,
             manuallySelected = manualOverride,
@@ -713,6 +721,7 @@ class StreamingMetadataRepository(
               backdropUrl = backdrop ?: cached?.backdropUrl,
               overview = overview ?: cached?.overview,
               rating = rating ?: cached?.rating,
+              contentRating = contentRating ?: cached?.contentRating,
             )
           } else {
             cachedMetadata
@@ -883,6 +892,7 @@ class StreamingMetadataRepository(
       detailPosterUrl = metadata.detailPosterUrl ?: movie.detailPosterUrl,
       logoUrl = metadata.logoUrl ?: movie.logoUrl,
       rating = metadata.rating ?: movie.rating,
+      contentRating = metadata.contentRating ?: movie.contentRating,
       overview = metadata.overview ?: movie.overview,
       genres = if (metadata.genres.isNotEmpty()) metadata.genres else movie.genres,
       tmdbId = metadata.tmdbId ?: movie.tmdbId,
@@ -932,6 +942,7 @@ class StreamingMetadataRepository(
       detailPosterUrl = metadata.detailPosterUrl ?: series.detailPosterUrl,
       logoUrl = metadata.logoUrl ?: series.logoUrl,
       rating = metadata.rating ?: series.rating,
+      contentRating = metadata.contentRating ?: series.contentRating,
       overview = metadata.overview ?: series.overview,
       genres = if (metadata.genres.isNotEmpty()) metadata.genres else series.genres,
       tmdbId = metadata.tmdbId ?: series.tmdbId,
@@ -949,7 +960,13 @@ class StreamingMetadataRepository(
     cached: CachedMediaMetadata,
   ): CachedMediaMetadata {
     val tmdbId = cached.tmdbId ?: return cached
-    val newRating = cached.rating ?: wyzieRepository.getTmdbRating(tmdbId, isTv = true)
+    val details = if (cached.rating == null || cached.contentRating == null) {
+      wyzieRepository.getTmdbDetails(tmdbId, isTv = true)
+    } else {
+      null
+    }
+    val newRating = cached.rating ?: details?.rating
+    val newContentRating = cached.contentRating ?: details?.contentRating
     val newEpisodeRatings = if (series.seasons.isNotEmpty() && cached.episodeRatings.isEmpty()) {
       val fetched = mutableMapOf<String, Float>()
       series.seasons.keys.forEach { seasonNum ->
@@ -968,12 +985,17 @@ class StreamingMetadataRepository(
       cached.episodeRatings
     }
 
-    if (newRating == cached.rating && newEpisodeRatings == cached.episodeRatings) {
+    if (
+      newRating == cached.rating &&
+      newContentRating == cached.contentRating &&
+      newEpisodeRatings == cached.episodeRatings
+    ) {
       return cached
     }
 
     val updated = cached.copy(
       rating = newRating,
+      contentRating = newContentRating,
       episodeRatings = newEpisodeRatings,
     )
     memoryCache[cacheKey] = updated
@@ -986,11 +1008,92 @@ class StreamingMetadataRepository(
     cached: CachedMediaMetadata,
   ): CachedMediaMetadata {
     val tmdbId = cached.tmdbId ?: return cached
-    val newRating = wyzieRepository.getTmdbRating(tmdbId, isTv = false) ?: return cached
-    val updated = cached.copy(rating = newRating)
+    val details = wyzieRepository.getTmdbDetails(tmdbId, isTv = false)
+    val newRating = cached.rating ?: details.rating
+    val newContentRating = cached.contentRating ?: details.contentRating
+    if (newRating == cached.rating && newContentRating == cached.contentRating) return cached
+    val updated = cached.copy(
+      rating = newRating,
+      contentRating = newContentRating,
+    )
     memoryCache[cacheKey] = updated
     persistCache()
     return updated
+  }
+
+  /**
+   * Local-cache-only content rating lookup for the player start-of-playback badge.
+   */
+  suspend fun findCachedContentRating(
+    title: String,
+    year: String? = null,
+    isTv: Boolean,
+  ): String? = withContext(Dispatchers.IO) {
+    ensureCacheLoaded()
+    if (title.isBlank()) return@withContext null
+    val normalized = normalizeKey(title)
+    val direct = if (isTv) {
+      memoryCache[seriesKeyFor(normalized)]
+    } else {
+      memoryCache[movieKeyFor(title, year)] ?: memoryCache[movieKeyFor(title)]
+    }
+    direct?.contentRating?.takeIf { it.isNotBlank() }?.let { return@withContext it }
+
+    memoryCache.entries.firstNotNullOfOrNull { (key, cached) ->
+      val typeMatches = if (isTv) key.startsWith(SERIES_KEY_PREFIX) else key.startsWith(MOVIE_KEY_PREFIX)
+      if (!typeMatches) return@firstNotNullOfOrNull null
+      val matchesTitle = normalizeKey(cached.title) == normalized ||
+        (cached.customTitle != null && normalizeKey(cached.customTitle) == normalized)
+      if (!matchesTitle) return@firstNotNullOfOrNull null
+      cached.contentRating?.takeIf { it.isNotBlank() }
+    }
+  }
+
+  /**
+   * Fetches the maturity/content rating for a movie or series (cache first, then TMDB via proxy).
+   */
+  suspend fun fetchContentRating(
+    title: String,
+    year: String? = null,
+    isTv: Boolean,
+  ): String? = withContext(Dispatchers.IO) {
+    findCachedContentRating(title, year, isTv)?.let { return@withContext it }
+    if (title.isBlank()) return@withContext null
+    ensureCacheLoaded()
+
+    val normalized = normalizeKey(title)
+    val cachedEntry = if (isTv) {
+      memoryCache.entries.firstOrNull { (key, cached) ->
+        key == seriesKeyFor(normalized) ||
+          (key.startsWith(SERIES_KEY_PREFIX) && (normalizeKey(cached.title) == normalized ||
+            (cached.customTitle != null && normalizeKey(cached.customTitle) == normalized)))
+      }
+    } else {
+      val exactKey = movieKeyFor(title, year)
+      val baseKey = movieKeyFor(title)
+      memoryCache.entries.firstOrNull { (key, cached) ->
+        key == exactKey || key == baseKey ||
+          (key.startsWith(MOVIE_KEY_PREFIX) && (normalizeKey(cached.title) == normalized ||
+            (cached.customTitle != null && normalizeKey(cached.customTitle) == normalized)))
+      }
+    }
+
+    val tmdbId = cachedEntry?.value?.tmdbId ?: run {
+      val expectedType = if (isTv) "tv" else "movie"
+      val results = wyzieRepository.searchMedia(title).getOrNull() ?: return@withContext null
+      WyzieMediaMatcher.pickBest(results, expectedType, title, year)?.id
+    } ?: return@withContext null
+
+    val details = wyzieRepository.getTmdbDetails(tmdbId, isTv = isTv)
+    val rating = details.contentRating?.takeIf { it.isNotBlank() } ?: return@withContext null
+    if (cachedEntry != null) {
+      memoryCache[cachedEntry.key] = cachedEntry.value.copy(
+        rating = cachedEntry.value.rating ?: details.rating,
+        contentRating = rating,
+      )
+      persistCache()
+    }
+    rating
   }
 
   /**
