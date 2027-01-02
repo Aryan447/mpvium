@@ -21,8 +21,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.Card
@@ -30,6 +34,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -85,6 +90,10 @@ fun FolderCard(
   customChipContent: @Composable (() -> Unit)? = null,
   isGridMode: Boolean = false,
   expressive: Boolean = false,
+  onPlayClick: (() -> Unit)? = null,
+  onShareClick: (() -> Unit)? = null,
+  onBlacklistClick: (() -> Unit)? = null,
+  onDeleteClick: (() -> Unit)? = null,
   onSetColorClick: (() -> Unit)? = null,
   onResetColorClick: (() -> Unit)? = null,
 ) {
@@ -101,6 +110,13 @@ fun FolderCard(
   }
   val folderIconTint = customColorArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.secondary
   val canCustomizeColor = onSetColorClick != null && customIcon == null && folder.path.isNotBlank()
+  val hasOverflowActions = !isGridMode && (
+    canCustomizeColor ||
+      onPlayClick != null ||
+      onShareClick != null ||
+      onBlacklistClick != null ||
+      onDeleteClick != null
+    )
   var menuExpanded by remember { mutableStateOf(false) }
   val menuInteraction = remember { MutableInteractionSource() }
   val unlimitedNameLines by appearancePreferences.unlimitedNameLines.collectAsState()
@@ -255,27 +271,6 @@ fun FolderCard(
             modifier = Modifier.size(56.dp),
             tint = folderIconTint,
           )
-
-          if (canCustomizeColor) {
-            Box(
-              modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(4.dp),
-            ) {
-              FolderOverflowButton(
-                folderName = folder.name,
-                hasCustomColor = customColorArgb != null,
-                menuExpanded = menuExpanded,
-                onMenuExpandedChange = { menuExpanded = it },
-                interactionSource = menuInteraction,
-                onSetColorClick = onSetColorClick,
-                onResetColorClick = onResetColorClick,
-                modifier = Modifier.size(30.dp),
-                iconSize = 18.dp,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-              )
-            }
-          }
 
           if (newVideoCount > 0) {
             Box(
@@ -497,7 +492,7 @@ fun FolderCard(
             }
           }
         }
-        if (canCustomizeColor) {
+        if (hasOverflowActions) {
           Spacer(modifier = Modifier.width(4.dp))
           FolderOverflowButton(
             folderName = folder.name,
@@ -505,8 +500,12 @@ fun FolderCard(
             menuExpanded = menuExpanded,
             onMenuExpandedChange = { menuExpanded = it },
             interactionSource = menuInteraction,
-            onSetColorClick = onSetColorClick,
-            onResetColorClick = onResetColorClick,
+            onPlayClick = onPlayClick,
+            onShareClick = onShareClick,
+            onBlacklistClick = onBlacklistClick,
+            onDeleteClick = onDeleteClick,
+            onSetColorClick = if (canCustomizeColor) onSetColorClick else null,
+            onResetColorClick = if (canCustomizeColor) onResetColorClick else null,
             modifier = Modifier.size(if (isCompactList) 32.dp else 40.dp),
             iconSize = if (isCompactList) 18.dp else 20.dp,
           )
@@ -523,6 +522,10 @@ private fun FolderOverflowButton(
   menuExpanded: Boolean,
   onMenuExpandedChange: (Boolean) -> Unit,
   interactionSource: MutableInteractionSource,
+  onPlayClick: (() -> Unit)?,
+  onShareClick: (() -> Unit)?,
+  onBlacklistClick: (() -> Unit)?,
+  onDeleteClick: (() -> Unit)?,
   onSetColorClick: (() -> Unit)?,
   onResetColorClick: (() -> Unit)?,
   modifier: Modifier = Modifier,
@@ -557,6 +560,21 @@ private fun FolderOverflowButton(
       tonalElevation = 3.dp,
       shadowElevation = 6.dp,
     ) {
+      if (onPlayClick != null) {
+        DropdownMenuItem(
+          text = { Text(stringResource(R.string.player_play)) },
+          leadingIcon = {
+            Icon(
+              imageVector = Icons.Filled.PlayArrow,
+              contentDescription = null,
+            )
+          },
+          onClick = {
+            onMenuExpandedChange(false)
+            onPlayClick()
+          },
+        )
+      }
       if (onSetColorClick != null) {
         DropdownMenuItem(
           text = { Text(stringResource(R.string.folder_color_set)) },
@@ -584,6 +602,65 @@ private fun FolderOverflowButton(
           onClick = {
             onMenuExpandedChange(false)
             onResetColorClick()
+          },
+        )
+      }
+      if (onShareClick != null) {
+        DropdownMenuItem(
+          text = { Text(stringResource(R.string.generic_share)) },
+          leadingIcon = {
+            Icon(
+              imageVector = Icons.Filled.Share,
+              contentDescription = null,
+            )
+          },
+          onClick = {
+            onMenuExpandedChange(false)
+            onShareClick()
+          },
+        )
+      }
+      if (onBlacklistClick != null) {
+        DropdownMenuItem(
+          text = { Text(stringResource(R.string.pref_folders_blacklist)) },
+          leadingIcon = {
+            Icon(
+              imageVector = Icons.Filled.Block,
+              contentDescription = null,
+            )
+          },
+          onClick = {
+            onMenuExpandedChange(false)
+            onBlacklistClick()
+          },
+        )
+      }
+      if (onDeleteClick != null) {
+        val hasOtherActions = onPlayClick != null ||
+          onSetColorClick != null ||
+          (hasCustomColor && onResetColorClick != null) ||
+          onShareClick != null ||
+          onBlacklistClick != null
+        if (hasOtherActions) {
+          HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+        }
+        DropdownMenuItem(
+          text = {
+            Text(
+              text = stringResource(R.string.delete),
+              color = MaterialTheme.colorScheme.error,
+            )
+          },
+          leadingIcon = {
+            Icon(
+              imageVector = Icons.Filled.Delete,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.error,
+            )
+          },
+          onClick = {
+            onMenuExpandedChange(false)
+            onDeleteClick()
           },
         )
       }

@@ -223,6 +223,7 @@ object FolderListScreen : Screen {
     val isRefreshing = remember { mutableStateOf(false) }
     val sortDialogOpen = rememberSaveable { mutableStateOf(false) }
     val deleteDialogOpen = rememberSaveable { mutableStateOf(false) }
+    var pendingDeleteFolder by remember { mutableStateOf<VideoFolder?>(null) }
     val showLinkDialog = remember { mutableStateOf(false) }
     var colorPickerFolder by remember { mutableStateOf<VideoFolder?>(null) }
 
@@ -278,6 +279,54 @@ object FolderListScreen : Screen {
     }
 
     val filteredFolders = sortedFolders
+
+    val playFolders: (List<VideoFolder>) -> Unit = { selectedFolders ->
+      coroutineScope.launch {
+        val selectedIds = selectedFolders.map { it.bucketId }.toSet()
+        val allVideos = app.aryan447.mpvium.repository.MediaFileRepository
+          .getVideosForBuckets(context, selectedIds)
+        if (allVideos.isNotEmpty()) {
+          if (allVideos.size == 1) {
+            MediaUtils.playFile(allVideos.first(), context)
+          } else {
+            val intent = Intent(Intent.ACTION_VIEW, allVideos.first().uri)
+            intent.setClass(context, app.aryan447.mpvium.ui.player.PlayerActivity::class.java)
+            intent.putExtra("internal_launch", true)
+            intent.putParcelableArrayListExtra("playlist", ArrayList(allVideos.map { it.uri }))
+            intent.putExtra("playlist_index", 0)
+            intent.putExtra("launch_source", "playlist")
+            context.startActivity(intent)
+          }
+        }
+      }
+    }
+
+    val shareFolders: (List<VideoFolder>) -> Unit = { selectedFolders ->
+      coroutineScope.launch {
+        val selectedIds = selectedFolders.map { it.bucketId }.toSet()
+        val allVideos = app.aryan447.mpvium.repository.MediaFileRepository
+          .getVideosForBuckets(context, selectedIds)
+        if (allVideos.isNotEmpty()) {
+          MediaUtils.shareVideos(context, allVideos)
+        }
+      }
+    }
+
+    val blacklistFolders: (List<VideoFolder>) -> Unit = { selectedFolders ->
+      coroutineScope.launch {
+        val blacklistedFolders = foldersPreferences.blacklistedFolders.get().toMutableSet()
+        selectedFolders.forEach { folder ->
+          blacklistedFolders.add(folder.path)
+        }
+        foldersPreferences.blacklistedFolders.set(blacklistedFolders)
+        viewModel.refresh()
+        android.widget.Toast.makeText(
+          context,
+          context.getString(app.aryan447.mpvium.R.string.pref_folders_blacklisted),
+          android.widget.Toast.LENGTH_SHORT,
+        ).show()
+      }
+    }
 
     // Selection manager
     val selectionManager = rememberSelectionManager(
@@ -405,52 +454,15 @@ object FolderListScreen : Screen {
             isSingleSelection = selectionManager.isSingleSelection,
             onInfoClick = null,
             onShareClick = {
-              coroutineScope.launch {
-                val selectedIds = selectionManager.getSelectedItems().map { it.bucketId }.toSet()
-                val allVideos = app.aryan447.mpvium.repository.MediaFileRepository
-                  .getVideosForBuckets(context, selectedIds)
-                if (allVideos.isNotEmpty()) {
-                  MediaUtils.shareVideos(context, allVideos)
-                }
-              }
+              shareFolders(selectionManager.getSelectedItems())
             },
             onPlayClick = {
-              coroutineScope.launch {
-                val selectedIds = selectionManager.getSelectedItems().map { it.bucketId }.toSet()
-                val allVideos = app.aryan447.mpvium.repository.MediaFileRepository
-                  .getVideosForBuckets(context, selectedIds)
-                if (allVideos.isNotEmpty()) {
-                  if (allVideos.size == 1) {
-                    MediaUtils.playFile(allVideos.first(), context)
-                  } else {
-                    val intent = Intent(Intent.ACTION_VIEW, allVideos.first().uri)
-                    intent.setClass(context, app.aryan447.mpvium.ui.player.PlayerActivity::class.java)
-                    intent.putExtra("internal_launch", true)
-                    intent.putParcelableArrayListExtra("playlist", ArrayList(allVideos.map { it.uri }))
-                    intent.putExtra("playlist_index", 0)
-                    intent.putExtra("launch_source", "playlist")
-                    context.startActivity(intent)
-                  }
-                  selectionManager.clear()
-                }
-              }
+              playFolders(selectionManager.getSelectedItems())
+              selectionManager.clear()
             },
             onBlacklistClick = {
-              coroutineScope.launch {
-                val selectedFolders = selectionManager.getSelectedItems()
-                val blacklistedFolders = foldersPreferences.blacklistedFolders.get().toMutableSet()
-                selectedFolders.forEach { folder ->
-                  blacklistedFolders.add(folder.path)
-                }
-                foldersPreferences.blacklistedFolders.set(blacklistedFolders)
-                selectionManager.clear()
-                viewModel.refresh()
-                android.widget.Toast.makeText(
-                  context,
-                  context.getString(app.aryan447.mpvium.R.string.pref_folders_blacklisted),
-                  android.widget.Toast.LENGTH_SHORT,
-                ).show()
-              }
+              blacklistFolders(selectionManager.getSelectedItems())
+              selectionManager.clear()
             },
             onSelectAll = { selectionManager.selectAll() },
             onInvertSelection = { selectionManager.invertSelection() },
@@ -647,6 +659,10 @@ object FolderListScreen : Screen {
                 onFolderLongClick = { folder ->
                   selectionManager.toggle(folder)
                 },
+                onPlayFolderClick = { folder -> playFolders(listOf(folder)) },
+                onShareFolderClick = { folder -> shareFolders(listOf(folder)) },
+                onBlacklistFolderClick = { folder -> blacklistFolders(listOf(folder)) },
+                onDeleteFolderClick = { folder -> pendingDeleteFolder = folder },
                 onSetColorClick = { folder -> colorPickerFolder = folder },
                 onResetColorClick = { folder ->
                   foldersPreferences.clearFolderColor(folder.bucketId, folder.path)
@@ -688,6 +704,24 @@ object FolderListScreen : Screen {
         itemCount = selectionManager.selectedCount,
         itemNames = selectionManager.getSelectedItems().map { it.name },
       )
+
+      pendingDeleteFolder?.let { targetFolder ->
+        DeleteConfirmationDialog(
+          isOpen = true,
+          onDismiss = { pendingDeleteFolder = null },
+          onConfirm = {
+            coroutineScope.launch {
+              val videos = app.aryan447.mpvium.repository.MediaFileRepository
+                .getVideosForBuckets(context, setOf(targetFolder.bucketId))
+              viewModel.deleteVideos(videos)
+              viewModel.refresh()
+            }
+          },
+          itemType = "folder",
+          itemCount = 1,
+          itemNames = listOf(targetFolder.name),
+        )
+      }
 
       colorPickerFolder?.let { targetFolder ->
         val folderColorOverrides by foldersPreferences.folderColorOverrides.collectAsState()
@@ -732,6 +766,10 @@ private fun FolderListContent(
   onRefresh: suspend () -> Unit,
   onFolderClick: (VideoFolder) -> Unit,
   onFolderLongClick: (VideoFolder) -> Unit,
+  onPlayFolderClick: (VideoFolder) -> Unit,
+  onShareFolderClick: (VideoFolder) -> Unit,
+  onBlacklistFolderClick: (VideoFolder) -> Unit,
+  onDeleteFolderClick: (VideoFolder) -> Unit,
   onSetColorClick: (VideoFolder) -> Unit,
   onResetColorClick: (VideoFolder) -> Unit,
 ) {
@@ -810,6 +848,10 @@ private fun FolderListContent(
           selectionManager = selectionManager,
           onFolderClick = onFolderClick,
           onFolderLongClick = onFolderLongClick,
+          onPlayFolderClick = onPlayFolderClick,
+          onShareFolderClick = onShareFolderClick,
+          onBlacklistFolderClick = onBlacklistFolderClick,
+          onDeleteFolderClick = onDeleteFolderClick,
           onSetColorClick = onSetColorClick,
           onResetColorClick = onResetColorClick,
         )
@@ -920,6 +962,10 @@ private fun ListContent(
   selectionManager: app.aryan447.mpvium.ui.browser.selection.SelectionManager<VideoFolder, String>,
   onFolderClick: (VideoFolder) -> Unit,
   onFolderLongClick: (VideoFolder) -> Unit,
+  onPlayFolderClick: (VideoFolder) -> Unit,
+  onShareFolderClick: (VideoFolder) -> Unit,
+  onBlacklistFolderClick: (VideoFolder) -> Unit,
+  onDeleteFolderClick: (VideoFolder) -> Unit,
   onSetColorClick: (VideoFolder) -> Unit,
   onResetColorClick: (VideoFolder) -> Unit,
 ) {
@@ -960,6 +1006,10 @@ private fun ListContent(
           newVideoCount = newCount,
           isGridMode = false,
           expressive = true,
+          onPlayClick = { onPlayFolderClick(folder) },
+          onShareClick = { onShareFolderClick(folder) },
+          onBlacklistClick = { onBlacklistFolderClick(folder) },
+          onDeleteClick = { onDeleteFolderClick(folder) },
           onSetColorClick = { onSetColorClick(folder) },
           onResetColorClick = { onResetColorClick(folder) },
         )
