@@ -560,21 +560,38 @@ data class SeriesDetailScreen(
         var showTechPreview by remember { mutableStateOf(false) }
         val listState = rememberLazyListState()
         var alternatePortraitPoster by remember(seriesId, currentSeries.detailPosterUrl) {
-          mutableStateOf(currentSeries.detailPosterUrl)
+          mutableStateOf(
+            currentSeries.detailPosterUrl ?: metadataRepository.getCachedDetailPoster(
+              title = currentSeries.originalTitle ?: currentSeries.title,
+              year = currentSeries.originalYear ?: currentSeries.year,
+              isTv = true,
+              tmdbId = currentSeries.tmdbId,
+              seriesId = seriesId,
+            ),
+          )
         }
         LaunchedEffect(currentSeries.title, currentSeries.tmdbId, currentSeries.posterUrl, useClassicLandscapePoster) {
           if (!useClassicLandscapePoster && alternatePortraitPoster.isNullOrBlank()) {
             alternatePortraitPoster = metadataRepository.fetchAlternateDetailPoster(
-              title = currentSeries.title,
-              year = currentSeries.year,
+              title = currentSeries.originalTitle ?: currentSeries.title,
+              year = currentSeries.originalYear ?: currentSeries.year,
               isTv = true,
               tmdbId = currentSeries.tmdbId,
               currentPosterUrl = currentSeries.posterUrl ?: initialPosterUrl,
+              seriesId = seriesId,
             )
           }
         }
         var titleLogoUrl by remember(seriesId, currentSeries.logoUrl) {
-          mutableStateOf(currentSeries.logoUrl)
+          mutableStateOf(
+            currentSeries.logoUrl ?: metadataRepository.getCachedTitleLogo(
+              title = currentSeries.originalTitle ?: currentSeries.title,
+              year = currentSeries.originalYear ?: currentSeries.year,
+              isTv = true,
+              tmdbId = currentSeries.tmdbId,
+              seriesId = seriesId,
+            ),
+          )
         }
         LaunchedEffect(currentSeries.title, currentSeries.tmdbId, currentSeries.logoUrl) {
           if (titleLogoUrl.isNullOrBlank()) {
@@ -583,6 +600,7 @@ data class SeriesDetailScreen(
               year = currentSeries.originalYear ?: currentSeries.year,
               isTv = true,
               tmdbId = currentSeries.tmdbId,
+              seriesId = seriesId,
             )
           }
         }
@@ -1135,6 +1153,7 @@ data class SeriesDetailScreen(
               coroutineScope.launch {
                 withContext(Dispatchers.IO) {
                   customSeriesRepository.deleteSeries(customSeriesId)
+                  runCatching { metadataRepository.clearSeriesMetadata(seriesId) }
                   MediaLibraryEvents.notifyChanged()
                 }
                 withContext(Dispatchers.Main) {

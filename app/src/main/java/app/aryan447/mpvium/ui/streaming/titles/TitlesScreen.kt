@@ -610,7 +610,7 @@ data class TitlesScreen(
         onConfirm = {
           coroutineScope.launch {
             PermissionUtils.StorageOps.deleteVideos(context, listOf(movie.video))
-            runCatching { metadataRepository.clearMovieMetadata(movie.title) }
+            runCatching { metadataRepository.clearMovieMetadata(movie.title, movie.originalTitle) }
             runCatching { introSkipRepository.evictAll(listOf(movie.video.displayName, movie.title)) }
             titlesViewModel.removeMovie(movie.video.id)
           }

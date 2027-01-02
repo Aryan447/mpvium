@@ -102,6 +102,8 @@ import app.aryan447.mpvium.ui.theme.glassSheen
 import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.SharedHeroKeys
+import app.aryan447.mpvium.ui.utils.isHeroScreenExiting
+import app.aryan447.mpvium.ui.utils.renderInHeroOverlay
 import app.aryan447.mpvium.ui.utils.sharedHeroBounds
 
 @Composable
@@ -388,6 +390,7 @@ fun StreamingHeroBanner(
 
 sealed interface FeaturedHeroItem {
   val key: String
+  val seriesId: String?
   val title: String
   val originalTitle: String?
   val year: String?
@@ -403,6 +406,7 @@ sealed interface FeaturedHeroItem {
 
   data class Series(val series: LocalSeries) : FeaturedHeroItem {
     override val key: String get() = "series_${series.id}"
+    override val seriesId: String get() = series.id
     override val title: String get() = series.title
     override val originalTitle: String? get() = series.originalTitle
     override val year: String? get() = series.year
@@ -427,6 +431,7 @@ sealed interface FeaturedHeroItem {
 
   data class Movie(val movie: LocalMovie) : FeaturedHeroItem {
     override val key: String get() = "movie_${movie.video.id}"
+    override val seriesId: String? get() = null
     override val title: String get() = movie.title
     override val originalTitle: String? get() = movie.originalTitle
     override val year: String? get() = movie.year
@@ -489,6 +494,7 @@ fun StreamingHeroCarousel(
       540.dp
     }
   }
+  val isExiting = isHeroScreenExiting()
   val haptic = LocalHapticFeedback.current
   val pagerState = rememberPagerState(pageCount = { items.size })
   // Remember which item is showing, not just its page index, so coming back from a
@@ -590,7 +596,9 @@ fun StreamingHeroCarousel(
         modifier = Modifier
           .fillMaxSize()
           .clipToBounds()
-          .clickable { onDetailsClick(item) },
+          .clickable {
+            if (!isExiting) onDetailsClick(item)
+          },
       ) {
         Box(
           modifier = Modifier
@@ -673,14 +681,25 @@ fun StreamingHeroCarousel(
             },
           horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-          val titleLogoUrl = remember(item.key, item.logoUrl) { mutableStateOf(item.logoUrl) }
+          val titleLogoUrl = remember(item.key, item.logoUrl) {
+            mutableStateOf(
+              item.logoUrl ?: metadataRepository?.getCachedTitleLogo(
+                title = item.originalTitle ?: item.title,
+                year = item.originalYear ?: item.year,
+                isTv = item.isSeries,
+                tmdbId = item.tmdbId,
+                seriesId = item.seriesId,
+              ),
+            )
+          }
           LaunchedEffect(item.key, item.tmdbId, item.logoUrl) {
-            if (titleLogoUrl.value == null && !isInspection && metadataRepository != null) {
+            if (titleLogoUrl.value.isNullOrBlank() && !isInspection && metadataRepository != null) {
               titleLogoUrl.value = metadataRepository.fetchTitleLogo(
                 title = item.originalTitle ?: item.title,
                 year = item.originalYear ?: item.year,
                 isTv = item.isSeries,
                 tmdbId = item.tmdbId,
+                seriesId = item.seriesId,
               )
             }
           }
@@ -739,6 +758,7 @@ fun StreamingHeroCarousel(
           ) {
             Button(
               onClick = {
+                if (isExiting) return@Button
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onPlayClick(item)
               },
@@ -751,7 +771,10 @@ fun StreamingHeroCarousel(
               modifier = Modifier
                 .sharedHeroBounds(
                   key = SharedHeroKeys.playButton(item.key),
-                  resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+                  resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(
+                    contentScale = ContentScale.Fit,
+                    alignment = Alignment.Center,
+                  ),
                   zIndexInOverlay = 2f,
                 )
                 .height(48.dp)
@@ -781,6 +804,7 @@ fun StreamingHeroCarousel(
             IconTooltipBox(tooltipText = "Details") {
               Surface(
                 onClick = {
+                  if (isExiting) return@Surface
                   haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                   onDetailsClick(item)
                 },
@@ -818,6 +842,7 @@ fun StreamingHeroCarousel(
       Row(
         modifier = Modifier
           .align(Alignment.BottomCenter)
+          .renderInHeroOverlay(zIndexInOverlay = 1f)
           .padding(bottom = 14.dp)
           .glassChrome(
             state = indicatorBackdrop,

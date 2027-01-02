@@ -599,9 +599,7 @@ fun ModernPlayerControls(
               Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier
-                  .clip(RoundedCornerShape(4.dp))
-                  .then(titleRowClickModifier),
+                modifier = titleRowClickModifier,
               ) {
                 PlayerTitleTextOrLogo(
                   title = cleanTitle.title,
@@ -636,9 +634,7 @@ fun ModernPlayerControls(
               Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier
-                  .clip(RoundedCornerShape(4.dp))
-                  .then(titleRowClickModifier),
+                modifier = titleRowClickModifier,
               ) {
                 PlayerTitleTextOrLogo(
                   title = displayText,

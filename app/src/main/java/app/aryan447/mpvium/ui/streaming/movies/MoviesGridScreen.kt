@@ -457,7 +457,7 @@ object MoviesGridScreen : Screen {
           coroutineScope.launch {
             PermissionUtils.StorageOps.deleteVideos(context, listOf(movie.video))
             // Movie file is gone: drop its cached TMDB entry immediately.
-            runCatching { metadataRepository.clearMovieMetadata(movie.title) }
+            runCatching { metadataRepository.clearMovieMetadata(movie.title, movie.originalTitle) }
             // Movie file is gone: drop its cached intro/recap windows too.
             runCatching { introSkipRepository.evictAll(listOf(movie.video.displayName, movie.title)) }
             movieList = movieList.filterNot { it.video.id == movie.video.id }
