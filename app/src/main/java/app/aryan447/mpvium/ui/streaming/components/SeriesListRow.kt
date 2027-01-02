@@ -1,8 +1,9 @@
 package app.aryan447.mpvium.ui.streaming.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,11 +17,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ripple
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,13 +60,16 @@ import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
 import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import org.koin.compose.koinInject
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SeriesListRow(
   series: LocalSeries,
   onClick: () -> Unit,
+  onLongClick: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
   thumbWidth: Dp = 80.dp,
   showRating: Boolean = false,
+  isSelected: Boolean = false,
 ) {
   val appearancePreferences = koinInject<AppearancePreferences>()
   val unlimitedNameLines by appearancePreferences.unlimitedNameLines.collectAsState()
@@ -95,12 +101,25 @@ fun SeriesListRow(
         rim = true,
       )
       .clip(rowShape)
-      .clickable(
+      .background(
+        if (isSelected) {
+          MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f)
+        } else {
+          Color.Transparent
+        },
+      )
+      .combinedClickable(
         interactionSource = interactionSource,
         indication = ripple(),
         onClick = {
           haptic.performHapticFeedback(HapticFeedbackType.LongPress)
           onClick()
+        },
+        onLongClick = onLongClick?.let { callback ->
+          {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            callback()
+          }
         },
       )
       .padding(horizontal = if (isGlass) 8.dp else 4.dp, vertical = 6.dp),
@@ -115,7 +134,9 @@ fun SeriesListRow(
         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         .then(if (isCinema) Modifier.cinemaFilmStrip(enabled = true) else Modifier)
         .then(
-          if (isGlass) {
+          if (isSelected) {
+            Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
+          } else if (isGlass) {
             Modifier.border(1.dp, glassRimBrush(dark), RoundedCornerShape(14.dp))
           } else {
             Modifier
@@ -198,6 +219,31 @@ fun SeriesListRow(
               .fillMaxWidth(series.progressPercentage)
               .background(MaterialTheme.colorScheme.primary),
           )
+        }
+      }
+
+      if (isSelected) {
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
+        )
+        Surface(
+          color = MaterialTheme.colorScheme.primary,
+          shape = CircleShape,
+          modifier = Modifier
+            .align(Alignment.TopStart)
+            .padding(4.dp)
+            .size(20.dp),
+        ) {
+          Box(contentAlignment = Alignment.Center) {
+            Icon(
+              imageVector = Icons.Filled.Check,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onPrimary,
+              modifier = Modifier.size(14.dp),
+            )
+          }
         }
       }
     }

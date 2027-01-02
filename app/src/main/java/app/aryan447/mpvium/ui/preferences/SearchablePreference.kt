@@ -266,6 +266,16 @@ object SearchablePreferences {
                 screen = PlayerControlsPreferencesScreen,
               ),
             )
+            add(
+              SearchablePreference(
+                key = SettingsEntryKeys.PlayerControls.SKIP_BUTTONS,
+                titleRes = R.string.pref_appearance_skip_buttons_title,
+                summaryRes = R.string.pref_appearance_skip_buttons_summary_off,
+                keywords = listOf("previous", "next", "skip", "seek", "10", "seconds", "rewind", "forward", "buttons", "modern", "player"),
+                category = "Appearance",
+                screen = PlayerControlsPreferencesScreen,
+              ),
+            )
             add(SearchablePreference(
                 key = SettingsEntryKeys.PlayerControls.HIDE_DELAY,
                 titleRes = R.string.pref_player_display_hide_player_control_time,

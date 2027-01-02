@@ -1,8 +1,9 @@
 package app.aryan447.mpvium.ui.streaming.components
 
 import android.content.res.Configuration
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,8 +16,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,11 +67,13 @@ import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 fun SeriesPosterCard(
   series: LocalSeries,
   onClick: () -> Unit,
+  onLongClick: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
   cardWidth: Dp = 140.dp,
   showRating: Boolean = false,
   enableSharedTransition: Boolean = false,
   previewArtwork: ImageBitmap? = null,
+  isSelected: Boolean = false,
 ) {
   val fallbackVideo = series.seasons.values.firstOrNull()?.firstOrNull()?.video
 
@@ -93,22 +98,27 @@ fun SeriesPosterCard(
       }
     },
     onClick = onClick,
+    onLongClick = onLongClick,
     modifier = modifier,
     cardWidth = cardWidth,
     showRating = showRating,
     enableSharedTransition = enableSharedTransition,
+    isSelected = isSelected,
   )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SeriesPosterCard(
   series: LocalSeries,
   image: @Composable () -> Unit,
   onClick: () -> Unit,
+  onLongClick: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
   cardWidth: Dp = 140.dp,
   showRating: Boolean = false,
   enableSharedTransition: Boolean = false,
+  isSelected: Boolean = false,
 ) {
   val isCinema = LocalAppTheme.current == AppTheme.Cinema
   val haptic = LocalHapticFeedback.current
@@ -123,12 +133,18 @@ private fun SeriesPosterCard(
         scale = 1.06f,
       )
       .clip(RoundedCornerShape(14.dp))
-      .clickable(
+      .combinedClickable(
         interactionSource = interactionSource,
         indication = null,
         onClick = {
           haptic.performHapticFeedback(HapticFeedbackType.LongPress)
           onClick()
+        },
+        onLongClick = onLongClick?.let { callback ->
+          {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            callback()
+          }
         },
       ),
   ) {
@@ -146,7 +162,9 @@ private fun SeriesPosterCard(
         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         .then(if (isCinema) Modifier.cinemaFilmStrip(enabled = true) else Modifier)
         .then(
-          if (isGlass) {
+          if (isSelected) {
+            Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
+          } else if (isGlass) {
             Modifier.border(1.dp, glassRimBrush(dark), RoundedCornerShape(14.dp))
           } else {
             Modifier
@@ -244,6 +262,31 @@ private fun SeriesPosterCard(
               .fillMaxWidth(series.progressPercentage)
               .background(MaterialTheme.colorScheme.primary),
           )
+        }
+      }
+
+      if (isSelected) {
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
+        )
+        Surface(
+          color = MaterialTheme.colorScheme.primary,
+          shape = CircleShape,
+          modifier = Modifier
+            .align(Alignment.TopStart)
+            .padding(6.dp)
+            .size(24.dp),
+        ) {
+          Box(contentAlignment = Alignment.Center) {
+            Icon(
+              imageVector = Icons.Filled.Check,
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onPrimary,
+              modifier = Modifier.size(16.dp),
+            )
+          }
         }
       }
     }

@@ -1,7 +1,8 @@
 package app.aryan447.mpvium.ui.streaming.titles
 
+import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,12 +26,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.CircularProgressIndicator
@@ -63,13 +61,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -91,10 +87,16 @@ import app.aryan447.mpvium.presentation.components.ExpressiveChoiceRow
 import app.aryan447.mpvium.presentation.components.pullrefresh.PullRefreshBox
 import app.aryan447.mpvium.repository.intro.IntroSkipRepository
 import app.aryan447.mpvium.ui.browser.LocalNavigationBarHeight
+import app.aryan447.mpvium.ui.browser.components.BrowserTopBar
 import app.aryan447.mpvium.ui.browser.components.MediaLayoutMenuItem
 import app.aryan447.mpvium.ui.browser.components.SettingsOverflowMenu
+import app.aryan447.mpvium.ui.browser.dialogs.AddToPlaylistDialog
 import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
+import app.aryan447.mpvium.ui.browser.dialogs.MarkAsDialog
+import app.aryan447.mpvium.ui.browser.selection.rememberSelectionManager
 import app.aryan447.mpvium.ui.browser.states.EmptyState
+import app.aryan447.mpvium.ui.mediainfo.MediaInfoActivity
+import app.aryan447.mpvium.ui.player.PlayerActivity
 import app.aryan447.mpvium.ui.preferences.FoldersPreferencesScreen
 import app.aryan447.mpvium.ui.streaming.components.DETAIL_PANE_WEIGHT
 import app.aryan447.mpvium.ui.streaming.components.LIST_PANE_WEIGHT
@@ -123,10 +125,14 @@ import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalDetailPaneBack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
+import app.aryan447.mpvium.utils.media.MediaUtils
+import app.aryan447.mpvium.utils.media.VideoWatchStatusOps
 import app.aryan447.mpvium.utils.permission.PermissionUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 
@@ -183,8 +189,9 @@ data class TitlesScreen(
 
     var searchQuery by remember { mutableStateOf("") }
     var isSearching by remember { mutableStateOf(false) }
-    var moviePendingDeletion by remember { mutableStateOf<LocalMovie?>(null) }
-    var movieActionTarget by remember { mutableStateOf<LocalMovie?>(null) }
+    val deleteDialogOpen = rememberSaveable { mutableStateOf(false) }
+    val addToPlaylistDialogOpen = rememberSaveable { mutableStateOf(false) }
+    val markAsDialogOpen = rememberSaveable { mutableStateOf(false) }
     val isRefreshing = remember { mutableStateOf(false) }
     val gridState = rememberLazyGridState()
     val listState = rememberLazyListState()
@@ -224,14 +231,6 @@ data class TitlesScreen(
     var selectedItemId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedItemType by rememberSaveable { mutableStateOf<String?>(null) }
     val twoPane = !isTv && configuration.screenWidthDp >= 840 && backstack.size == 1
-    BackHandler(enabled = isSearching) {
-      isSearching = false
-      searchQuery = ""
-    }
-    BackHandler(enabled = !isSearching && twoPane && selectedItemId != null) {
-      selectedItemId = null
-      selectedItemType = null
-    }
 
     val isGrid = layoutTitles == MediaLayoutMode.GRID
     val atTop by remember(isGrid) {
@@ -272,14 +271,6 @@ data class TitlesScreen(
     val hasActiveFilter = activeTypeFilter != TitlesTypeFilter.ALL ||
       watchFilter != TitleWatchFilter.ALL ||
       durationFilter != MovieDurationFilter.ALL
-    BackHandler(enabled = !isSearching && !(twoPane && selectedItemId != null) && hasActiveFilter) {
-      if (watchFilter != TitleWatchFilter.ALL || durationFilter != MovieDurationFilter.ALL) {
-        watchFilterOrdinal = TitleWatchFilter.ALL.ordinal
-        streamingPreferences.movieDurationFilter.set(MovieDurationFilter.ALL)
-      } else {
-        streamingPreferences.titlesTypeFilter.set(TitlesTypeFilter.ALL)
-      }
-    }
     val titlesSort by streamingPreferences.titlesSort.collectAsState()
     val titlesSortOptions = remember {
       TitlesSort.entries.map { SortOption(it, it.label) }
@@ -330,6 +321,79 @@ data class TitlesScreen(
       }
     }
 
+    val selectionManager = rememberSelectionManager(
+      items = filteredTitles,
+      getId = { it.id },
+      onDeleteItems = { items, _ ->
+        val videos = items.flatMap { it.videos }
+        if (videos.isEmpty()) {
+          0 to 0
+        } else {
+          val (deleted, failed) = PermissionUtils.StorageOps.deleteVideos(context, videos)
+          if (deleted > 0) {
+            val deletedMovieIds = mutableSetOf<Long>()
+            val deletedSeriesIds = mutableSetOf<String>()
+            items.forEach { item ->
+              when (item) {
+                is TitleItem.Movie -> {
+                  deletedMovieIds.add(item.movie.video.id)
+                  runCatching { metadataRepository.clearMovieMetadata(item.movie.title) }
+                  runCatching {
+                    introSkipRepository.evictAll(listOf(item.movie.video.displayName, item.movie.title))
+                  }
+                }
+                is TitleItem.Show -> {
+                  deletedSeriesIds.add(item.series.id)
+                  runCatching { metadataRepository.clearSeriesMetadata(item.series.id) }
+                  runCatching {
+                    introSkipRepository.evictAll(item.videos.map { it.displayName } + item.series.title)
+                  }
+                }
+              }
+            }
+            if (failed == 0) {
+              titlesViewModel.removeItems(deletedMovieIds, deletedSeriesIds)
+              if (selectedItemType == "movie" && selectedItemId?.toLongOrNull() in deletedMovieIds) {
+                selectedItemId = null
+                selectedItemType = null
+              } else if (selectedItemType == "series" && selectedItemId in deletedSeriesIds) {
+                selectedItemId = null
+                selectedItemType = null
+              }
+            } else {
+              titlesViewModel.refresh(isTv = isTv, force = true)
+            }
+          }
+          deleted to failed
+        }
+      },
+    )
+
+    BackHandler(enabled = selectionManager.isInSelectionMode) {
+      selectionManager.clear()
+    }
+    BackHandler(enabled = !selectionManager.isInSelectionMode && isSearching) {
+      isSearching = false
+      searchQuery = ""
+    }
+    BackHandler(enabled = !selectionManager.isInSelectionMode && !isSearching && twoPane && selectedItemId != null) {
+      selectedItemId = null
+      selectedItemType = null
+    }
+    BackHandler(
+      enabled = !selectionManager.isInSelectionMode &&
+        !isSearching &&
+        !(twoPane && selectedItemId != null) &&
+        hasActiveFilter,
+    ) {
+      if (watchFilter != TitleWatchFilter.ALL || durationFilter != MovieDurationFilter.ALL) {
+        watchFilterOrdinal = TitleWatchFilter.ALL.ordinal
+        streamingPreferences.movieDurationFilter.set(MovieDurationFilter.ALL)
+      } else {
+        streamingPreferences.titlesTypeFilter.set(TitlesTypeFilter.ALL)
+      }
+    }
+
     Scaffold(
       containerColor = Color.Transparent,
       topBar = {
@@ -337,7 +401,69 @@ data class TitlesScreen(
         val glassBackdrop = rememberGlassBackdrop()
         val glassStyle = glassSurfaceStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
         ListPaneTopBar(twoPane = twoPane) {
-          if (isSearching) {
+          if (selectionManager.isInSelectionMode) {
+            val selectedItems = selectionManager.getSelectedItems()
+            val selectedVideos = selectedItems.flatMap { it.videos }
+            val singleMovie = (selectedItems.singleOrNull() as? TitleItem.Movie)?.movie
+            BrowserTopBar(
+              title = stringResource(R.string.tab_titles),
+              isInSelectionMode = true,
+              selectedCount = selectionManager.selectedCount,
+              totalCount = filteredTitles.size,
+              onCancelSelection = { selectionManager.clear() },
+              isSingleSelection = singleMovie != null,
+              onPlayClick = if (selectedVideos.isNotEmpty()) {
+                {
+                  if (selectedVideos.size == 1) {
+                    MediaUtils.playFile(selectedVideos.first(), context)
+                  } else {
+                    val intent = Intent(Intent.ACTION_VIEW, selectedVideos.first().uri).apply {
+                      setClass(context, PlayerActivity::class.java)
+                      putExtra("internal_launch", true)
+                      putParcelableArrayListExtra("playlist", ArrayList(selectedVideos.map { it.uri }))
+                      putExtra("playlist_index", 0)
+                      putExtra("launch_source", "playlist")
+                    }
+                    context.startActivity(intent)
+                  }
+                  selectionManager.clear()
+                }
+              } else {
+                null
+              },
+              onAddToPlaylistClick = if (selectedVideos.isNotEmpty()) {
+                { addToPlaylistDialogOpen.value = true }
+              } else {
+                null
+              },
+              onMarkAsClick = if (selectedVideos.isNotEmpty()) {
+                { markAsDialogOpen.value = true }
+              } else {
+                null
+              },
+              onInfoClick = if (singleMovie != null) {
+                {
+                  val intent = Intent(context, MediaInfoActivity::class.java).apply {
+                    action = Intent.ACTION_VIEW
+                    data = singleMovie.video.uri
+                  }
+                  context.startActivity(intent)
+                  selectionManager.clear()
+                }
+              } else {
+                null
+              },
+              onShareClick = if (selectedVideos.isNotEmpty()) {
+                { MediaUtils.shareVideos(context, selectedVideos) }
+              } else {
+                null
+              },
+              onDeleteClick = { deleteDialogOpen.value = true },
+              onSelectAll = { selectionManager.selectAll() },
+              onInvertSelection = { selectionManager.invertSelection() },
+              onDeselectAll = { selectionManager.clear() },
+            )
+          } else if (isSearching) {
             SearchBar(
               inputField = {
                 SearchBarDefaults.InputField(
@@ -453,7 +579,7 @@ data class TitlesScreen(
               navigationBarHeight = navigationBarHeight,
               isRefreshing = isRefreshing,
               onRefresh = { titlesViewModel.refresh(isTv = isTv, force = true) },
-              refreshEnabled = atTop && !isLoading,
+              refreshEnabled = atTop && !isLoading && !selectionManager.isInSelectionMode,
               typeFilter = activeTypeFilter,
               onTypeFilterChange = { streamingPreferences.titlesTypeFilter.set(it) },
               watchFilter = watchFilter,
@@ -467,19 +593,24 @@ data class TitlesScreen(
               libraryTotalTitlesCount = allTitleItems.size,
               libraryFiltered = libraryFiltered,
               onManageLibrarySources = { backstack.add(FoldersPreferencesScreen) },
+              isItemSelected = { selectionManager.isSelected(it) },
               onItemClick = { item ->
-                when (item) {
-                  is TitleItem.Show -> {
-                    selectedItemId = item.series.id
-                    selectedItemType = "series"
-                  }
-                  is TitleItem.Movie -> {
-                    selectedItemId = item.movie.video.id.toString()
-                    selectedItemType = "movie"
+                if (selectionManager.isInSelectionMode) {
+                  selectionManager.toggle(item)
+                } else {
+                  when (item) {
+                    is TitleItem.Show -> {
+                      selectedItemId = item.series.id
+                      selectedItemType = "series"
+                    }
+                    is TitleItem.Movie -> {
+                      selectedItemId = item.movie.video.id.toString()
+                      selectedItemType = "movie"
+                    }
                   }
                 }
               },
-              onMovieLongClick = { movieActionTarget = it },
+              onItemLongClick = { selectionManager.toggle(it) },
               onCreateSeries = { backstack.add(CustomSeriesBuilderScreen()) },
             )
           }
@@ -515,7 +646,7 @@ data class TitlesScreen(
           navigationBarHeight = navigationBarHeight,
           isRefreshing = isRefreshing,
           onRefresh = { titlesViewModel.refresh(isTv = isTv, force = true) },
-          refreshEnabled = atTop && !isLoading,
+          refreshEnabled = atTop && !isLoading && !selectionManager.isInSelectionMode,
           typeFilter = activeTypeFilter,
           onTypeFilterChange = { streamingPreferences.titlesTypeFilter.set(it) },
           watchFilter = watchFilter,
@@ -529,97 +660,74 @@ data class TitlesScreen(
           libraryTotalTitlesCount = allTitleItems.size,
           libraryFiltered = libraryFiltered,
           onManageLibrarySources = { backstack.add(FoldersPreferencesScreen) },
+          isItemSelected = { selectionManager.isSelected(it) },
           onItemClick = { item ->
-            when (item) {
-              is TitleItem.Show -> backstack.add(SeriesDetailScreen(item.series.id, item.series.posterUrl))
-              is TitleItem.Movie -> backstack.add(MovieDetailScreen(item.movie.video.id, item.movie.title, item.movie.posterUrl))
+            if (selectionManager.isInSelectionMode) {
+              selectionManager.toggle(item)
+            } else {
+              when (item) {
+                is TitleItem.Show -> backstack.add(SeriesDetailScreen(item.series.id, item.series.posterUrl))
+                is TitleItem.Movie -> backstack.add(MovieDetailScreen(item.movie.video.id, item.movie.title, item.movie.posterUrl))
+              }
             }
           },
-          onMovieLongClick = { movieActionTarget = it },
+          onItemLongClick = { selectionManager.toggle(it) },
           onCreateSeries = { backstack.add(CustomSeriesBuilderScreen()) },
         )
       }
     }
 
-    movieActionTarget?.let { target ->
-      androidx.compose.material3.ModalBottomSheet(
-        onDismissRequest = { movieActionTarget = null },
-      ) {
-        Column(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 24.dp),
-          verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-          Text(
-            text = target.title,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(bottom = 8.dp),
-          )
-          androidx.compose.material3.ListItem(
-            headlineContent = { Text("Play Next") },
-            leadingContent = {
-              Icon(Icons.Filled.PlaylistPlay, contentDescription = null)
-            },
-            modifier = Modifier
-              .clip(RoundedCornerShape(12.dp))
-              .clickable {
-                app.aryan447.mpvium.utils.media.PlaybackQueueStore.playNext(target.video.uri)
-                android.widget.Toast.makeText(context, "Playing next", android.widget.Toast.LENGTH_SHORT).show()
-                movieActionTarget = null
-              },
-          )
-          androidx.compose.material3.ListItem(
-            headlineContent = { Text("Add to Queue") },
-            leadingContent = {
-              Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null)
-            },
-            modifier = Modifier
-              .clip(RoundedCornerShape(12.dp))
-              .clickable {
-                val count = app.aryan447.mpvium.utils.media.PlaybackQueueStore.addToQueue(target.video.uri)
-                android.widget.Toast.makeText(context, "Added to queue ($count)", android.widget.Toast.LENGTH_SHORT).show()
-                movieActionTarget = null
-              },
-          )
-          androidx.compose.material3.ListItem(
-            headlineContent = {
-              Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
-            },
-            leadingContent = {
-              Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-            },
-            modifier = Modifier
-              .clip(RoundedCornerShape(12.dp))
-              .clickable {
-                moviePendingDeletion = target
-                movieActionTarget = null
-              },
-          )
-        }
-      }
-    }
+    val selectedItemsForDialogs = selectionManager.getSelectedItems()
+    val selectedVideosForDialogs = selectedItemsForDialogs.flatMap { it.videos }
 
-    moviePendingDeletion?.let { movie ->
-      DeleteConfirmationDialog(
-        isOpen = true,
-        onDismiss = { moviePendingDeletion = null },
-        onConfirm = {
-          coroutineScope.launch {
-            PermissionUtils.StorageOps.deleteVideos(context, listOf(movie.video))
-            runCatching { metadataRepository.clearMovieMetadata(movie.title, movie.originalTitle) }
-            runCatching { introSkipRepository.evictAll(listOf(movie.video.displayName, movie.title)) }
-            titlesViewModel.removeMovie(movie.video.id)
+    DeleteConfirmationDialog(
+      isOpen = deleteDialogOpen.value,
+      onDismiss = { deleteDialogOpen.value = false },
+      onConfirm = { selectionManager.deleteSelected() },
+      itemType = when {
+        selectedItemsForDialogs.all { it is TitleItem.Movie } -> "movie"
+        selectedItemsForDialogs.all { it is TitleItem.Show } -> "show"
+        else -> "title"
+      },
+      itemCount = selectedItemsForDialogs.size,
+      itemNames = selectedItemsForDialogs.map { item ->
+        when (item) {
+          is TitleItem.Movie -> item.title
+          is TitleItem.Show -> "${item.title} (${item.series.totalEpisodes} ep)"
+        }
+      },
+    )
+
+    AddToPlaylistDialog(
+      isOpen = addToPlaylistDialogOpen.value,
+      videos = selectedVideosForDialogs,
+      onDismiss = { addToPlaylistDialogOpen.value = false },
+      onSuccess = { selectionManager.clear() },
+    )
+
+    MarkAsDialog(
+      isOpen = markAsDialogOpen.value,
+      selectedCount = selectionManager.selectedCount,
+      onDismiss = { markAsDialogOpen.value = false },
+      onSelect = { status ->
+        markAsDialogOpen.value = false
+        if (selectedVideosForDialogs.isNotEmpty()) {
+          coroutineScope.launch(Dispatchers.IO) {
+            val applied = VideoWatchStatusOps.markVideos(selectedVideosForDialogs, status)
+            withContext(Dispatchers.Main) {
+              Toast.makeText(
+                context,
+                context.getString(
+                  if (applied > 0) R.string.mark_as_updated else R.string.mark_as_failed,
+                ),
+                Toast.LENGTH_SHORT,
+              ).show()
+              selectionManager.clear()
+            }
           }
-        },
-        itemType = "movie",
-        itemCount = 1,
-        itemNames = listOf(movie.title),
-      )
-    }
+        }
+      },
+    )
   }
 }
 
@@ -703,8 +811,9 @@ private fun TitlesGridContent(
   libraryTotalTitlesCount: Int,
   libraryFiltered: Boolean,
   onManageLibrarySources: () -> Unit,
+  isItemSelected: (TitleItem) -> Boolean,
   onItemClick: (TitleItem) -> Unit,
-  onMovieLongClick: (LocalMovie) -> Unit,
+  onItemLongClick: (TitleItem) -> Unit,
   onCreateSeries: () -> Unit,
 ) {
   if (isLoading) {
@@ -893,19 +1002,23 @@ private fun TitlesGridContent(
             )
           }
           items(filteredTitles, key = { it.id }) { item ->
+            val selected = isItemSelected(item)
             when (item) {
               is TitleItem.Show -> SeriesPosterCard(
                 series = item.series,
                 onClick = { onItemClick(item) },
+                onLongClick = { onItemLongClick(item) },
                 showRating = showPosterRatings,
                 enableSharedTransition = true,
+                isSelected = selected,
               )
               is TitleItem.Movie -> MoviePosterCard(
                 movie = item.movie,
                 onClick = { onItemClick(item) },
-                onLongClick = { onMovieLongClick(item.movie) },
+                onLongClick = { onItemLongClick(item) },
                 showRating = showPosterRatings,
                 enableSharedTransition = true,
+                isSelected = selected,
               )
             }
           }
@@ -940,17 +1053,21 @@ private fun TitlesGridContent(
             )
           }
           items(filteredTitles, key = { it.id }) { item ->
+            val selected = isItemSelected(item)
             when (item) {
               is TitleItem.Show -> SeriesListRow(
                 series = item.series,
                 onClick = { onItemClick(item) },
+                onLongClick = { onItemLongClick(item) },
                 showRating = showPosterRatings,
+                isSelected = selected,
               )
               is TitleItem.Movie -> MovieListRow(
                 movie = item.movie,
                 onClick = { onItemClick(item) },
-                onLongClick = { onMovieLongClick(item.movie) },
+                onLongClick = { onItemLongClick(item) },
                 showRating = showPosterRatings,
+                isSelected = selected,
               )
             }
           }

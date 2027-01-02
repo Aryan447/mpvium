@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.Layers
@@ -180,6 +181,7 @@ object PlayerControlsPreferencesScreen : Screen {
         put(SettingsEntryKeys.PlayerControls.BUTTONS_BACKGROUND, index)
         if (isModernLayout) {
           put(SettingsEntryKeys.PlayerControls.REDUCE_BOTTOM_PADDING, index)
+          put(SettingsEntryKeys.PlayerControls.SKIP_BUTTONS, index)
         }
 
         // Behavior Section
@@ -396,7 +398,7 @@ object PlayerControlsPreferencesScreen : Screen {
 
           // Appearance Section
           item {
-            PreferenceSectionHeader(title = "Appearance", count = if (isModernLayout) 3 else 2)
+            PreferenceSectionHeader(title = "Appearance", count = if (isModernLayout) 4 else 2)
           }
 
           item {
@@ -471,6 +473,31 @@ object PlayerControlsPreferencesScreen : Screen {
                     )
                   },
                   modifier = Modifier.settingsHighlightTarget(highlightState, SettingsEntryKeys.PlayerControls.REDUCE_BOTTOM_PADDING),
+                )
+
+                val modernSkipButtons by appearancePrefs.modernSkipButtons.collectAsState()
+
+                PreferenceDivider()
+
+                HapticSwitchPreference(
+                  value = modernSkipButtons,
+                  onValueChange = { appearancePrefs.modernSkipButtons.set(it) },
+                  icon = { PreferenceRowIcon(icon = Icons.Outlined.SkipNext) },
+                  title = {
+                    Text(
+                      text = stringResource(id = R.string.pref_appearance_skip_buttons_title),
+                    )
+                  },
+                  summary = {
+                    Text(
+                      text = stringResource(id = if (modernSkipButtons) {
+                        R.string.pref_appearance_skip_buttons_summary_on
+                      } else {
+                        R.string.pref_appearance_skip_buttons_summary_off
+                      }),
+                    )
+                  },
+                  modifier = Modifier.settingsHighlightTarget(highlightState, SettingsEntryKeys.PlayerControls.SKIP_BUTTONS),
                 )
               }
             }

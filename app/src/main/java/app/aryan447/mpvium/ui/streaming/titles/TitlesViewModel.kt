@@ -68,8 +68,19 @@ class TitlesViewModel(
   }
 
   fun removeMovie(videoId: Long) {
+    removeItems(movieVideoIds = setOf(videoId), seriesIds = emptySet())
+  }
+
+  fun removeItems(
+    movieVideoIds: Set<Long>,
+    seriesIds: Set<String>,
+  ) {
+    if (movieVideoIds.isEmpty() && seriesIds.isEmpty()) return
     _uiState.update { state ->
-      state.copy(movieList = state.movieList.filterNot { it.video.id == videoId })
+      state.copy(
+        movieList = if (movieVideoIds.isEmpty()) state.movieList else state.movieList.filterNot { it.video.id in movieVideoIds },
+        seriesList = if (seriesIds.isEmpty()) state.seriesList else state.seriesList.filterNot { it.id in seriesIds },
+      )
     }
   }
 
