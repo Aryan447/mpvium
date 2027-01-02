@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Gesture
 import androidx.compose.material.icons.outlined.GpsFixed
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PhoneAndroid
@@ -312,6 +313,23 @@ object PlayerPreferencesScreen : Screen {
                     )
                   },
                   modifier = Modifier.settingsHighlightTarget(highlightState, "player.title_logo"),
+                )
+
+                PreferenceDivider()
+
+                val showContentRatingOnStart by preferences.showContentRatingOnStart.collectAsState()
+                HapticSwitchPreference(
+                  value = showContentRatingOnStart,
+                  onValueChange = preferences.showContentRatingOnStart::set,
+                  icon = { PreferenceRowIcon(icon = Icons.Outlined.Info) },
+                  title = { Text(text = stringResource(R.string.pref_player_content_rating_title)) },
+                  summary = {
+                    Text(
+                      text = stringResource(R.string.pref_player_content_rating_summary),
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  },
+                  modifier = Modifier.settingsHighlightTarget(highlightState, "player.content_rating"),
                 )
               }
 

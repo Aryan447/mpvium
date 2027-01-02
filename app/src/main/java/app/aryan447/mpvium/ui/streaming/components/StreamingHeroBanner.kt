@@ -218,6 +218,16 @@ fun StreamingHeroBanner(
           )
         }
 
+        // Content rating badge (e.g. TV-MA, PG-13)
+        if (!series.contentRating.isNullOrBlank()) {
+          ContentRatingBadge(
+            rating = series.contentRating,
+            contentColor = glassButtonContentColor(MaterialTheme.colorScheme.onSurface),
+            containerColor = if (isGlass) chipFrost else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
+            borderColor = if (isGlass) glassRimColor(dark) else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
+          )
+        }
+
         // Year pill
         if (!series.year.isNullOrBlank()) {
           Surface(
@@ -396,6 +406,7 @@ sealed interface FeaturedHeroItem {
   val year: String?
   val originalYear: String?
   val rating: Float?
+  val contentRating: String?
   val tmdbId: Int?
   val logoUrl: String?
   val imageUrl: String?
@@ -412,6 +423,7 @@ sealed interface FeaturedHeroItem {
     override val year: String? get() = series.year
     override val originalYear: String? get() = series.originalYear
     override val rating: Float? get() = series.rating
+    override val contentRating: String? get() = series.contentRating
     override val tmdbId: Int? get() = series.tmdbId
     override val logoUrl: String? get() = series.logoUrl
     override val imageUrl: String? get() = series.backdropUrl ?: series.posterUrl
@@ -437,6 +449,7 @@ sealed interface FeaturedHeroItem {
     override val year: String? get() = movie.year
     override val originalYear: String? get() = movie.originalYear
     override val rating: Float? get() = movie.rating
+    override val contentRating: String? get() = movie.contentRating
     override val tmdbId: Int? get() = movie.tmdbId
     override val logoUrl: String? get() = movie.logoUrl
     override val imageUrl: String? get() = movie.backdropUrl ?: movie.posterUrl
@@ -727,20 +740,31 @@ fun StreamingHeroCarousel(
             }
           }
           Spacer(modifier = Modifier.height(6.dp))
-          Text(
-            text = metadataParts.joinToString(" · "),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-            color = heroTextColor.copy(alpha = 0.85f),
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+          Row(
             modifier = Modifier
               .sharedHeroBounds(
                 key = SharedHeroKeys.metadata(item.key),
                 zIndexInOverlay = 1f,
               )
               .fillMaxWidth(),
-          )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+          ) {
+            item.contentRating?.takeIf { it.isNotBlank() }?.let { cert ->
+              ContentRatingBadge(
+                rating = cert,
+                contentColor = heroTextColor,
+              )
+            }
+            Text(
+              text = metadataParts.joinToString(" · "),
+              style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+              color = heroTextColor.copy(alpha = 0.85f),
+              textAlign = TextAlign.Center,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
 
           Spacer(modifier = Modifier.height(16.dp))
 

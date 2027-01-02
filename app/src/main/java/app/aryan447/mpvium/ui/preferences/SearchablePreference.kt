@@ -365,6 +365,14 @@ object SearchablePreferences {
                 screen = PlayerPreferencesScreen,
             ))
             add(SearchablePreference(
+                key = "player.content_rating",
+                titleRes = R.string.pref_player_content_rating_title,
+                summaryRes = R.string.pref_player_content_rating_summary,
+                keywords = listOf("content", "rating", "maturity", "age", "certification", "parental", "player"),
+                category = "Player",
+                screen = PlayerPreferencesScreen,
+            ))
+            add(SearchablePreference(
                 key = "player.auto_pip",
                 titleRes = R.string.pref_auto_pip_title,
                 summaryRes = R.string.pref_auto_pip_summary,

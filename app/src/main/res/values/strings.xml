@@ -46,6 +46,28 @@
   <string name="home_movie_label">Movie</string>
   <string name="home_continue_watching">Continue Watching</string>
   <!-- Library -->
+  <string name="library_discover_title">Discover</string>
+  <string name="library_discover_summary">Trending, popular, and top-rated movies and shows</string>
+  <string name="discover_filter_all">All</string>
+  <string name="discover_in_library">In library</string>
+  <string name="discover_in_library_badge">Owned</string>
+  <string name="discover_not_in_library">Not in your local library</string>
+  <string name="discover_section_trending">Trending</string>
+  <string name="discover_section_popular">Popular</string>
+  <string name="discover_section_top_rated">Top Rated</string>
+  <string name="discover_refresh">Refresh</string>
+  <string name="discover_empty_title">Nothing to discover right now</string>
+  <string name="discover_empty_message">Trending, popular, and top-rated lists could not be loaded. Check your connection or metadata proxy.</string>
+  <string name="discover_filtered_empty_title">No matching titles</string>
+  <string name="discover_filtered_empty_message">Try changing the type or In library filter.</string>
+  <string name="cast_crew_title">Cast &amp; Crew</string>
+  <string name="cast_crew_cast_count">Cast (%1$d)</string>
+  <string name="cast_crew_crew_count">Crew (%1$d)</string>
+  <string name="cast_crew_empty">Cast and crew details are not available right now.</string>
+  <string name="related_titles_menu">Recommended &amp; Similar</string>
+  <string name="related_recommended_count">Recommended (%1$d)</string>
+  <string name="related_similar_count">Similar (%1$d)</string>
+  <string name="related_titles_empty">No recommendations or similar titles are available right now.</string>
   <string name="library_insights_title">Library Insights</string>
   <string name="library_insights_summary">Collection stats and watching habits</string>
   <string name="library_history_title">Playback History</string>
@@ -937,6 +959,8 @@
   <string name="pref_appearance_show_poster_ratings_summary">Display TMDb rating badge at the top right of posters and episodes in Titles, Shows, and Movies</string>
   <string name="pref_player_title_logo_title">Show title logo in player</string>
   <string name="pref_player_title_logo_summary">Replace the show or movie title text with its official logo in player controls when available</string>
+  <string name="pref_player_content_rating_title">Show content rating on start</string>
+  <string name="pref_player_content_rating_summary">Briefly display the maturity rating badge when starting a movie or TV episode</string>
   <string name="hide_poster">Hide poster</string>
   <string name="show_poster">Show poster</string>
   <!-- Manual watch status (Mark as) -->
