@@ -33,7 +33,7 @@ android {
     buildConfigField(
       "String",
       "ANNOUNCEMENTS_GIST_URL",
-      "\"https://gist.githubusercontent.com/aryan447/<GIST_ID>/raw/announcements.json\""
+      "\"https://gist.githubusercontent.com/Aryan447/5eb8e61b2257be6957b963c5dd9c6e2d/raw/announcements.json\""
     )
   }
 
