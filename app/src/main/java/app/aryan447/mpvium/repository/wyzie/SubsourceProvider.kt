@@ -316,7 +316,24 @@ class SubsourceProvider(
       }
       if (response.code == 429) throw IOException("SubSource rate limit reached. Try again in a minute.")
       if (!response.isSuccessful) throw IOException("SubSource download failed: HTTP ${response.code}")
-      return response.body?.bytes() ?: throw IOException("Empty SubSource download body")
+      val body = response.body ?: throw IOException("Empty SubSource download body")
+      val maxBytes = 8 * 1024 * 1024
+      if (body.contentLength() > maxBytes) {
+        throw IOException("SubSource download exceeds 8 MB limit")
+      }
+      return body.byteStream().use { input ->
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        var total = 0
+        while (true) {
+          val read = input.read(buf)
+          if (read == -1) break
+          total += read
+          if (total > maxBytes) throw IOException("SubSource download exceeds 8 MB limit")
+          out.write(buf, 0, read)
+        }
+        out.toByteArray()
+      }
     }
   }
 

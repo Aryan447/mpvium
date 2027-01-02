@@ -59,23 +59,19 @@ class PlaylistDetailViewModel(
   }
 
   init {
-    // Observe playlist info
+    // Combine playlist info and items so M3U playlists are never treated as local files on first emit
     viewModelScope.launch(Dispatchers.IO) {
-      playlistRepository.observePlaylistById(playlistId).collectLatest { playlist ->
+      kotlinx.coroutines.flow.combine(
+        playlistRepository.observePlaylistById(playlistId),
+        playlistRepository.observePlaylistItems(playlistId),
+      ) { playlist, items -> playlist to items }.collectLatest { (playlist, items) ->
         _playlist.value = playlist
-      }
-    }
-
-    // Observe playlist items and load video metadata
-    viewModelScope.launch(Dispatchers.IO) {
-      playlistRepository.observePlaylistItems(playlistId).collectLatest { items ->
         _isLoading.value = true
         try {
           if (items.isEmpty()) {
             _videoItems.value = emptyList()
           } else {
             // Check if this is an M3U playlist
-            val playlist = _playlist.value
             val isM3uPlaylist = playlist?.isM3uPlaylist == true
 
             if (isM3uPlaylist) {

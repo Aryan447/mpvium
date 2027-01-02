@@ -10,12 +10,19 @@ import app.aryan447.mpvium.utils.storage.VideoScanUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
+import java.util.Collections
+import java.util.LinkedHashMap
 import java.util.regex.Pattern
 
 object AudioChapterExtractor {
   private const val TAG = "AudioChapterExtractor"
-  private val cache = ConcurrentHashMap<String, List<AudioChapter>>()
+  private const val MAX_CACHE_ENTRIES = 64
+  private val cache: MutableMap<String, List<AudioChapter>> = Collections.synchronizedMap(
+    object : LinkedHashMap<String, List<AudioChapter>>(MAX_CACHE_ENTRIES, 0.75f, true) {
+      override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<AudioChapter>>?): Boolean =
+        size > MAX_CACHE_ENTRIES
+    },
+  )
 
   // Matches MediaInfo menu chapter lines: "00:12:34.567 : Title" or "01:23:45 : Title"
   private val MEDIA_INFO_MENU_LINE = Pattern.compile(

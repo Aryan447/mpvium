@@ -28,7 +28,8 @@ production-perfect without running the relevant tests and build checks.
 - `.github/workflows/` — CI, preview, release, and deployment workflows.
 - `fastlane/metadata/` — store metadata and screenshots.
 - `CHANGELOG.md` — user-facing changelog; source of truth for release notes.
-- `docs/` — static single-page site for GitHub Pages (`index.html` only, no build).
+- `website/` — Astro static site (deployed to Cloudflare Pages).
+- `docs/` — static assets, badges, and mirrored screenshots.
 
 ## MediaInfo dependency
 

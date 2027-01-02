@@ -144,6 +144,7 @@ class MainActivity : AppCompatActivity() {
   }
 
   override fun onDestroy() {
+    activityScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
     try {
       super.onDestroy()
     } catch (e: Exception) {

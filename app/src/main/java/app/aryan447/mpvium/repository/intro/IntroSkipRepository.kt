@@ -44,7 +44,7 @@ enum class IntroSegmentType { INTRO, RECAP, CREDITS }
 
 private sealed interface CachedWindows {
   data class Present(val windows: List<IntroWindow>) : CachedWindows
-  data object None : CachedWindows
+  data class None(val expiresAtMs: Long) : CachedWindows
 }
 
 @Serializable
@@ -81,6 +81,8 @@ class IntroSkipRepository(
     private const val TAG = "IntroSkipRepository"
     private const val THE_INTRO_DB_BASE = "https://api.theintrodb.org/v4/media"
     private const val DISK_CACHE_FILE_NAME = "intro_skip_cache_v1.json"
+    private const val NEGATIVE_CACHE_TTL_MS = 60L * 60L * 1000L // 1 hour
+    private const val ERROR_CACHE_TTL_MS = 10L * 60L * 1000L // 10 minutes
 
     fun normalizeKey(title: String): String =
       title.lowercase(java.util.Locale.ROOT)
@@ -105,14 +107,14 @@ class IntroSkipRepository(
 
     when (val cached = cache[key]) {
       is CachedWindows.Present -> return cached.windows
-      is CachedWindows.None -> return emptyList()
+      is CachedWindows.None -> if (System.currentTimeMillis() < cached.expiresAtMs) return emptyList()
       null -> Unit
     }
 
     ensureDiskLoaded()
     when (val cached = cache[key]) {
       is CachedWindows.Present -> return cached.windows
-      is CachedWindows.None -> return emptyList()
+      is CachedWindows.None -> if (System.currentTimeMillis() < cached.expiresAtMs) return emptyList()
       null -> Unit
     }
 
@@ -122,7 +124,7 @@ class IntroSkipRepository(
       mutex.withLock {
         when (val cached = cache[key]) {
           is CachedWindows.Present -> return@withLock cached.windows
-          is CachedWindows.None -> return@withLock emptyList()
+          is CachedWindows.None -> if (System.currentTimeMillis() < cached.expiresAtMs) return@withLock emptyList()
           null -> Unit
         }
 
@@ -133,15 +135,14 @@ class IntroSkipRepository(
           cache[key] = CachedWindows.Present(result)
           persistDisk()
         } else {
-          // Memory-only negative: a future IntroDB entry can still be picked
-          // up when online instead of being frozen on disk forever.
-          cache[key] = CachedWindows.None
+          // Memory-only negative with TTL so future IntroDB entries can be picked up.
+          cache[key] = CachedWindows.None(System.currentTimeMillis() + NEGATIVE_CACHE_TTL_MS)
         }
         result
       }
     } catch (e: Exception) {
       Log.w(TAG, "Failed to get skip windows for '$mediaTitle'", e)
-      cache[key] = CachedWindows.None
+      cache[key] = CachedWindows.None(System.currentTimeMillis() + ERROR_CACHE_TTL_MS)
       emptyList()
     } finally {
       inflight.remove(key)

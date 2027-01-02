@@ -114,7 +114,9 @@ object AuraThemeManager {
     extractionJob?.cancel()
     extractionJob = scope.launch {
       val palette = extractPalette(target)
-      _currentPalette.value = palette
+      if (activeArtworkPath == target) {
+        _currentPalette.value = palette
+      }
     }
   }
 
@@ -124,7 +126,11 @@ object AuraThemeManager {
 
     val bitmap = decodeSampledBitmap(artworkPath, MAX_BITMAP_DIMENSION)
     val result = if (bitmap != null) {
-      extractFromBitmap(bitmap)
+      try {
+        extractFromBitmap(bitmap)
+      } finally {
+        if (!bitmap.isRecycled) bitmap.recycle()
+      }
     } else {
       AuraFallbackPalette
     }
@@ -144,9 +150,15 @@ object AuraThemeManager {
       bitmap
     }
 
-    val palette = runCatching {
+    val palette = try {
       Palette.from(scaledBitmap).generate()
-    }.getOrNull() ?: return AuraFallbackPalette
+    } catch (_: Exception) {
+      null
+    } finally {
+      if (scaledBitmap !== bitmap && !scaledBitmap.isRecycled) {
+        scaledBitmap.recycle()
+      }
+    } ?: return AuraFallbackPalette
 
     val candidates = mutableListOf<RawPaletteCandidate>()
     palette.vibrantSwatch?.let { candidates.add(RawPaletteCandidate(it.rgb, it.population + 10000)) }

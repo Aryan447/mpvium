@@ -172,7 +172,7 @@ class ExplainRepository(
     val key = "$clean|$target"
     translationCache[key]?.let { return@withContext it }
 
-    val url = "$MYMEMORY_BASE?q=${URLEncoder.encode(clean, "UTF-8")}&langpair=en|$target"
+    val url = "$MYMEMORY_BASE?q=${URLEncoder.encode(clean, "UTF-8")}&langpair=en|${URLEncoder.encode(target, "UTF-8")}"
     val translated = client.newCall(Request.Builder().url(url).header("User-Agent", USER_AGENT).build()).execute().use {
       if (!it.isSuccessful) return@withContext null
       val body = it.body?.string() ?: return@withContext null

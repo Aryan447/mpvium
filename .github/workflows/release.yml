@@ -23,7 +23,7 @@ jobs:
       - name: Setup JDK 17
         uses: actions/setup-java@v5
         with:
-          distribution: 'adopt'
+          distribution: 'temurin'
           java-version: 17
 
       - name: Make gradlew executable
@@ -63,13 +63,13 @@ jobs:
           GITHUB_RELEASE_DIR="app/build/outputs/apk/github/release"
 
           echo "${{ secrets.SIGNING_KEYSTORE }}" | base64 -d > release.keystore
+          trap 'rm -f release.keystore' EXIT
 
           # Sign standard and github coexist APKs
           APK_COUNT=$(find "$STANDARD_RELEASE_DIR" "$GITHUB_RELEASE_DIR" -name "app-*-release-unsigned.apk" -type f | wc -l)
           if [ "$APK_COUNT" -eq 0 ]; then
             echo "No unsigned APK files found"
             ls -lah "$STANDARD_RELEASE_DIR" "$GITHUB_RELEASE_DIR"
-            rm release.keystore
             exit 1
           fi
 

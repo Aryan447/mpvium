@@ -137,7 +137,7 @@ object MediaUtils {
     url.toUri().let { uri ->
       val structureOk =
         uri.isHierarchical && !uri.isRelative && (!uri.host.isNullOrBlank() || !uri.path.isNullOrBlank())
-      structureOk && Utils.PROTOCOLS.contains(uri.scheme)
+      structureOk && uri.scheme?.lowercase()?.let { Utils.PROTOCOLS.contains(it) } == true
     }
 
   /**
