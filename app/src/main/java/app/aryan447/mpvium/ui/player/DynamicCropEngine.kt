@@ -91,10 +91,14 @@ internal class DynamicCropEngine(
   private var limitTarget: Int = 0
   private var limitLastTarget: Int = 0
   private var limitTimerMs: Long = 0L
-  private var lastCollectedLimit: Int? = null
+  private var lastCollectedLimit: Double? = null
   private var waitingLimitChange: Boolean = false
+  private var limitChangedAtMs: Long = 0L
 
+  @Volatile
   var isPaused: Boolean = false
+
+  @Volatile
   var isSeeking: Boolean = false
 
   init {
@@ -120,10 +124,14 @@ internal class DynamicCropEngine(
     generateRatios(DEFAULT_RATIOS, sw, sh)
   }
 
+  @Synchronized
   fun onSeek() {
     isSeeking = true
     lastTimestampMs = null
     limitTimerMs = 0L
+    // mpv rebuilds the filter graph on seek, so a pending limit change is void.
+    waitingLimitChange = false
+    lastCollectedLimit = null
   }
 
   fun onPlaybackRestart() {
@@ -134,6 +142,7 @@ internal class DynamicCropEngine(
    * Parses an `ffmpeg` `cropdetect` log line and updates the crop state machine.
    * Returns any actions (`ApplyCrop` / `UpdateLimit`) that should be executed on mpv.
    */
+  @Synchronized
   fun onLogLine(text: String): List<Action> {
     if (isSeeking || isPaused || !text.contains("dyn_cd:")) return emptyList()
 
@@ -141,19 +150,25 @@ internal class DynamicCropEngine(
     val h = extractInt(REGEX_H, text) ?: return emptyList()
     val x = extractInt(REGEX_X, text) ?: return emptyList()
     val y = extractInt(REGEX_Y, text) ?: return emptyList()
-    val ptsSec = extractDouble(REGEX_PTS, text) ?: return emptyList()
-    val parsedLimit = extractInt(REGEX_LIMIT, text)
+    // `pts` is in time base units (microseconds in mpv); `t` is always in seconds.
+    val timeSec = extractDouble(REGEX_TIME, text) ?: return emptyList()
+    val timestampMs = (timeSec * 1000.0).roundToLong()
+    // Reported as a fraction of full scale, e.g. 26/255 -> 0.101961.
+    val parsedLimit = extractDouble(REGEX_LIMIT, text)
 
     val prevLimit = lastCollectedLimit
     if (parsedLimit != null) {
       lastCollectedLimit = parsedLimit
     }
-    if (waitingLimitChange && parsedLimit != null && parsedLimit == prevLimit) {
+    if (waitingLimitChange &&
+      parsedLimit != null &&
+      parsedLimit == prevLimit &&
+      timestampMs - limitChangedAtMs in 0L until LIMIT_TIMER_MS
+    ) {
       return emptyList()
     }
     waitingLimitChange = false
 
-    val timestampMs = (ptsSec * 1000.0).roundToLong()
     val prevTs = lastTimestampMs
     lastTimestampMs = timestampMs
     if (prevTs == null) return emptyList()
@@ -168,13 +183,14 @@ internal class DynamicCropEngine(
       sourceH = source.rect.h,
       isSourceOverride = false,
     )
-    return processMetadata(collected, timestampMs, elapsedMs)
+    return processMetadata(collected, timestampMs, elapsedMs, limitFollowsCommands = parsedLimit != null)
   }
 
   private fun processMetadata(
     collected: CropMeta,
     timestampMs: Long,
     elapsedMs: Long,
+    limitFollowsCommands: Boolean,
   ): List<Action> {
     val actions = mutableListOf<Action>()
 
@@ -339,7 +355,7 @@ internal class DynamicCropEngine(
 
     // Automatic limit adjustment.
     val prevLimit = currentLimit
-    if (timestampMs >= limitTimerMs) {
+    if (limitFollowsCommands || timestampMs >= limitTimerMs) {
       limitLastTarget = limitTarget
       when {
         collected.isSource || current.isSource || correctedIsBigger -> {
@@ -367,6 +383,7 @@ internal class DynamicCropEngine(
     if (prevLimit != currentLimit) {
       limitTimerMs = timestampMs + LIMIT_TIMER_MS
       waitingLimitChange = true
+      limitChangedAtMs = timestampMs
       actions.add(Action.UpdateLimit(currentLimit))
     }
 
@@ -518,7 +535,7 @@ internal class DynamicCropEngine(
     private val REGEX_H = Regex("""\bh:(\d+)""")
     private val REGEX_X = Regex("""\bx:(\d+)""")
     private val REGEX_Y = Regex("""\by:(\d+)""")
-    private val REGEX_PTS = Regex("""\bpts:(-?\d+(?:\.\d+)?)""")
-    private val REGEX_LIMIT = Regex("""\blimit:(\d+)""")
+    private val REGEX_TIME = Regex("""\bt:(-?\d+(?:\.\d+)?)""")
+    private val REGEX_LIMIT = Regex("""\blimit:(\d+(?:\.\d+)?)""")
   }
 }

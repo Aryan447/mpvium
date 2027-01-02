@@ -598,9 +598,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
             onSearchClick = {
               isSearching = !isSearching
             },
-            onSettingsClick = {
-              backstack.add(app.aryan447.mpvium.ui.preferences.PreferencesScreen)
-            },
+            useOverflowMenu = true,
             onDeleteClick = if (videoSelectionManager.isInSelectionMode && !isMixedSelection) {
               null
             } else if (!BuildConfig.ENABLE_UPDATE_FEATURE && folderSelectionManager.isInSelectionMode) {
@@ -1319,7 +1317,9 @@ private fun FileSystemBrowserContent(
 ) {
   val gesturePreferences = koinInject<GesturePreferences>()
   val browserPreferences = koinInject<BrowserPreferences>()
+  val foldersPreferences = koinInject<app.aryan447.mpvium.preferences.FoldersPreferences>()
   val thumbnailRepository = koinInject<app.aryan447.mpvium.domain.thumbnail.ThumbnailRepository>()
+  var colorPickerFolder by remember { mutableStateOf<app.aryan447.mpvium.domain.media.model.VideoFolder?>(null) }
   val tapThumbnailToSelect by gesturePreferences.tapThumbnailToSelect.collectAsState()
   val showVideoThumbnails by browserPreferences.showVideoThumbnails.collectAsState()
 
@@ -1468,6 +1468,10 @@ private fun FileSystemBrowserContent(
                   { onFolderClick(folder) }
                 },
                 isGridMode = false,
+                onSetColorClick = { colorPickerFolder = folderModel },
+                onResetColorClick = {
+                  foldersPreferences.clearFolderColor(folderModel.bucketId, folderModel.path)
+                },
               )
             }
 
@@ -1520,6 +1524,26 @@ private fun FileSystemBrowserContent(
       }
     }
   }
+
+  colorPickerFolder?.let { targetFolder ->
+    val folderColorOverrides by foldersPreferences.folderColorOverrides.collectAsState()
+    val currentOverrideArgb = app.aryan447.mpvium.preferences.FolderColorOverrides.resolveColorArgb(
+      folderColorOverrides,
+      targetFolder.bucketId,
+      targetFolder.path,
+    )
+    app.aryan447.mpvium.ui.browser.dialogs.FolderColorPickerDialog(
+      folder = targetFolder,
+      currentOverrideArgb = currentOverrideArgb,
+      onDismiss = { colorPickerFolder = null },
+      onApplyColor = { argb ->
+        foldersPreferences.setFolderColor(targetFolder.bucketId, targetFolder.path, argb)
+      },
+      onResetColor = {
+        foldersPreferences.clearFolderColor(targetFolder.bucketId, targetFolder.path)
+      },
+    )
+  }
 }
 
 @Composable
@@ -1540,7 +1564,9 @@ private fun FileSystemSearchContent(
 ) {
   val gesturePreferences = koinInject<GesturePreferences>()
   val browserPreferences = koinInject<BrowserPreferences>()
+  val foldersPreferences = koinInject<app.aryan447.mpvium.preferences.FoldersPreferences>()
   val tapThumbnailToSelect by gesturePreferences.tapThumbnailToSelect.collectAsState()
+  var colorPickerFolder by remember { mutableStateOf<app.aryan447.mpvium.domain.media.model.VideoFolder?>(null) }
 
   // Track scroll for FAB visibility in search mode with proper scroll direction detection
   val previousIndex = remember { mutableIntStateOf(0) }
@@ -1652,6 +1678,10 @@ private fun FileSystemSearchContent(
                 onLongClick = { },
                 onThumbClick = { onFolderClick(folder) },
                 isGridMode = false,
+                onSetColorClick = { colorPickerFolder = folderModel },
+                onResetColorClick = {
+                  foldersPreferences.clearFolderColor(folderModel.bucketId, folderModel.path)
+                },
               )
             }
 
@@ -1696,6 +1726,26 @@ private fun FileSystemSearchContent(
         }
       }
     }
+  }
+
+  colorPickerFolder?.let { targetFolder ->
+    val folderColorOverrides by foldersPreferences.folderColorOverrides.collectAsState()
+    val currentOverrideArgb = app.aryan447.mpvium.preferences.FolderColorOverrides.resolveColorArgb(
+      folderColorOverrides,
+      targetFolder.bucketId,
+      targetFolder.path,
+    )
+    app.aryan447.mpvium.ui.browser.dialogs.FolderColorPickerDialog(
+      folder = targetFolder,
+      currentOverrideArgb = currentOverrideArgb,
+      onDismiss = { colorPickerFolder = null },
+      onApplyColor = { argb ->
+        foldersPreferences.setFolderColor(targetFolder.bucketId, targetFolder.path, argb)
+      },
+      onResetColor = {
+        foldersPreferences.clearFolderColor(targetFolder.bucketId, targetFolder.path)
+      },
+    )
   }
 }
 

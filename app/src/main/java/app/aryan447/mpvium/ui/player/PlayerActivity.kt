@@ -415,9 +415,11 @@ class PlayerActivity :
 
         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
           // Lower volume temporarily
-          MpvPlayer.mpv.command("multiply", "volume", "0.5")
-          restoreAudioFocus = {
-            MpvPlayer.mpv.command("multiply", "volume", "2")
+          if (!isMedia3Engine) {
+            MpvPlayer.mpvOrNull?.command("multiply", "volume", "0.5")
+            restoreAudioFocus = {
+              MpvPlayer.mpvOrNull?.command("multiply", "volume", "2")
+            }
           }
         }
 
@@ -434,7 +436,10 @@ class PlayerActivity :
     }
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    enableEdgeToEdge()
+    enableEdgeToEdge(
+      statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+      navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+    )
     super.onCreate(savedInstanceState)
     setContentView(binding.root)
 
@@ -592,11 +597,9 @@ class PlayerActivity :
     // Only set orientation immediately if NOT in Video mode
     // For Video mode, wait for video-params/aspect to become available
     if (isAudioMode) {
-      if (!app.aryan447.mpvium.utils.DeviceUtils.isTv(this)) {
+      if (!isLargeScreenOrMultiWindow()) {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
       }
-      window.statusBarColor = android.graphics.Color.TRANSPARENT
-      window.navigationBarColor = android.graphics.Color.TRANSPARENT
       try {
         windowInsetsController.apply {
           show(WindowInsetsCompat.Type.statusBars())
@@ -611,11 +614,6 @@ class PlayerActivity :
 
     // Apply persisted shuffle state after playlist is loaded
     viewModel.applyPersistedShuffleState()
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-      window.attributes.layoutInDisplayCutoutMode =
-        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-    }
   }
 
   override fun attachBaseContext(newBase: Context?) {
@@ -1052,19 +1050,11 @@ class PlayerActivity :
 
   private fun setupWindowFlags() {
     pipHelper.updatePictureInPictureParams()
-    WindowCompat.setDecorFitsSystemWindows(window, false)
-    window.setFlags(
-      WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-      WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-    )
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
   }
 
   private fun setupSystemUI() {
     if (viewModel.isAudioMode.value) {
-      window.statusBarColor = android.graphics.Color.TRANSPARENT
-      window.navigationBarColor = android.graphics.Color.TRANSPARENT
       try {
         windowInsetsController.apply {
           show(WindowInsetsCompat.Type.statusBars())
@@ -1074,16 +1064,6 @@ class PlayerActivity :
         Log.e(TAG, "Failed to setup audio mode system UI insets", e)
       }
       return
-    }
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-      window.attributes.layoutInDisplayCutoutMode =
-        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-    }
-
-    // Set status bar color for when it will be shown (with controls)
-    if (playerPreferences.showSystemStatusBar.get()) {
-      window.statusBarColor = android.graphics.Color.parseColor("#80000000") // Semi-transparent black
     }
 
     // Always start with status bar hidden - it will show when controls are shown
@@ -1096,30 +1076,10 @@ class PlayerActivity :
     } catch (e: Exception) {
       Log.e(TAG, "Failed to setup system UI insets", e)
     }
-
-    // Don't use LOW_PROFILE if we plan to show status bar with controls
-    // LOW_PROFILE causes only icons to show without background
-    @Suppress("DEPRECATION")
-    binding.root.systemUiVisibility =
-      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-        View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-        View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-        if (playerPreferences.showSystemStatusBar.get()) 0 else View.SYSTEM_UI_FLAG_LOW_PROFILE
   }
 
   private fun restoreSystemUI() {
-    // Clear flags first for immediate effect
-    window.clearFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-
-    // Set cutout mode before showing bars for smoother transition
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-      window.attributes.layoutInDisplayCutoutMode =
-        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
-    }
-
-    // Update window insets configuration
-    WindowCompat.setDecorFitsSystemWindows(window, true)
 
     // Restore default behavior and show bars in one go
     try {
@@ -3206,9 +3166,9 @@ class PlayerActivity :
       val albumArtUri = albumArtUriString?.let { runCatching { Uri.parse(it) }.getOrNull() }
       val audioTitle = intent.getStringExtra("title") ?: intent.getStringExtra("media_title") ?: fileName
       viewModel.setAudioMode(true, audioTitle, mediaArtist, albumTitle, albumArtUri)
-      requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-      window.statusBarColor = android.graphics.Color.TRANSPARENT
-      window.navigationBarColor = android.graphics.Color.TRANSPARENT
+      if (!isLargeScreenOrMultiWindow()) {
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+      }
       try {
         windowInsetsController.apply {
           show(WindowInsetsCompat.Type.statusBars())
@@ -3502,8 +3462,6 @@ class PlayerActivity :
    * Shows system UI and navigation bars.
    */
   private fun enterPipUIMode() {
-    window.clearFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
-    WindowCompat.setDecorFitsSystemWindows(window, true)
     try {
       windowInsetsController.apply {
         show(WindowInsetsCompat.Type.systemBars())
@@ -3541,6 +3499,16 @@ class PlayerActivity :
   // ==================== Orientation Management ====================
 
   /**
+   * Returns true on tablets, unfolded foldables (sw >= 600dp), TVs, or multi-window/PiP
+   * sessions where Android 16+ ignores orientation locks and apps should stay adaptable.
+   */
+  private fun isLargeScreenOrMultiWindow(): Boolean =
+    resources.configuration.smallestScreenWidthDp >= 600 ||
+      isInMultiWindowMode ||
+      isInPictureInPictureMode ||
+      app.aryan447.mpvium.utils.DeviceUtils.isTv(this)
+
+  /**
    * Sets the screen orientation based on user preferences.
    *
    * IMPORTANT: Preferences are the single source of truth for orientation.
@@ -3551,8 +3519,7 @@ class PlayerActivity :
    * to the correct orientation, starting with landscape as fallback.
    */
   private fun setOrientation() {
-    if (app.aryan447.mpvium.utils.DeviceUtils.isTv(this)) {
-      requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+    if (isLargeScreenOrMultiWindow()) {
       return
     }
 
@@ -3754,7 +3721,9 @@ class PlayerActivity :
       }
 
       KeyEvent.KEYCODE_VOLUME_MUTE -> {
-        MpvPlayer.mpv.command("cycle", "mute")
+        if (!isMedia3Engine) {
+          MpvPlayer.mpvOrNull?.command("cycle", "mute")
+        }
         return true
       }
 
@@ -4171,7 +4140,9 @@ class PlayerActivity :
   override var hostRequestedOrientation: Int
     get() = requestedOrientation
     set(value) {
-      requestedOrientation = value
+      if (!isLargeScreenOrMultiWindow()) {
+        requestedOrientation = value
+      }
     }
 
   // ==================== Playlist Management ====================
@@ -4578,9 +4549,9 @@ class PlayerActivity :
    * For m3u/m3u8 streams, returns the raw media-title from MPV instead of parsing.
    */
   fun getTitleForControls(): String {
-    // For m3u/m3u8 streams, use MPV's raw media-title directly
-    if (isCurrentStreamM3U()) {
-      val rawTitle = MpvPlayer.mpv.getPropertyString("media-title")
+    // For m3u/m3u8 streams, use MPV's raw media-title directly when MPV is active and initialized
+    if (isCurrentStreamM3U() && !isMedia3Engine) {
+      val rawTitle = MpvPlayer.mpvOrNull?.getPropertyString("media-title")
       if (!rawTitle.isNullOrBlank()) {
         return rawTitle
       }

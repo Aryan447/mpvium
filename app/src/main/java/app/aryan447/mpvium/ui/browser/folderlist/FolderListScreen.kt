@@ -224,6 +224,7 @@ object FolderListScreen : Screen {
     val sortDialogOpen = rememberSaveable { mutableStateOf(false) }
     val deleteDialogOpen = rememberSaveable { mutableStateOf(false) }
     val showLinkDialog = remember { mutableStateOf(false) }
+    var colorPickerFolder by remember { mutableStateOf<VideoFolder?>(null) }
 
     // Search state
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -398,9 +399,7 @@ object FolderListScreen : Screen {
             onCancelSelection = { selectionManager.clear() },
             onSortClick = { sortDialogOpen.value = true },
             onSearchClick = { isSearching = !isSearching },
-            onSettingsClick = {
-              backstack.add(app.aryan447.mpvium.ui.preferences.PreferencesScreen)
-            },
+            useOverflowMenu = true,
             onDeleteClick = { deleteDialogOpen.value = true },
             onRenameClick = null,
             isSingleSelection = selectionManager.isSingleSelection,
@@ -456,6 +455,11 @@ object FolderListScreen : Screen {
             onSelectAll = { selectionManager.selectAll() },
             onInvertSelection = { selectionManager.invertSelection() },
             onDeselectAll = { selectionManager.clear() },
+            onFolderColorClick = {
+              selectionManager.getSelectedItems().singleOrNull()?.let { selected ->
+                colorPickerFolder = selected
+              }
+            },
           )
         }
       },
@@ -596,6 +600,10 @@ object FolderListScreen : Screen {
                     onVideoClick = { video ->
                       MediaUtils.playFile(video, context)
                     },
+                    onSetColorClick = { folder -> colorPickerFolder = folder },
+                    onResetColorClick = { folder ->
+                      foldersPreferences.clearFolderColor(folder.bucketId, folder.path)
+                    },
                     mediaLayoutMode = mediaLayoutMode,
                     folderGridColumns = folderGridColumns,
                   )
@@ -628,6 +636,10 @@ object FolderListScreen : Screen {
                 },
                 onFolderLongClick = { folder ->
                   selectionManager.toggle(folder)
+                },
+                onSetColorClick = { folder -> colorPickerFolder = folder },
+                onResetColorClick = { folder ->
+                  foldersPreferences.clearFolderColor(folder.bucketId, folder.path)
                 },
               )
             }
@@ -666,6 +678,26 @@ object FolderListScreen : Screen {
         itemCount = selectionManager.selectedCount,
         itemNames = selectionManager.getSelectedItems().map { it.name },
       )
+
+      colorPickerFolder?.let { targetFolder ->
+        val folderColorOverrides by foldersPreferences.folderColorOverrides.collectAsState()
+        val currentOverrideArgb = app.aryan447.mpvium.preferences.FolderColorOverrides.resolveColorArgb(
+          folderColorOverrides,
+          targetFolder.bucketId,
+          targetFolder.path,
+        )
+        app.aryan447.mpvium.ui.browser.dialogs.FolderColorPickerDialog(
+          folder = targetFolder,
+          currentOverrideArgb = currentOverrideArgb,
+          onDismiss = { colorPickerFolder = null },
+          onApplyColor = { argb ->
+            foldersPreferences.setFolderColor(targetFolder.bucketId, targetFolder.path, argb)
+          },
+          onResetColor = {
+            foldersPreferences.clearFolderColor(targetFolder.bucketId, targetFolder.path)
+          },
+        )
+      }
     }
   }
 }
@@ -690,6 +722,8 @@ private fun FolderListContent(
   onRefresh: suspend () -> Unit,
   onFolderClick: (VideoFolder) -> Unit,
   onFolderLongClick: (VideoFolder) -> Unit,
+  onSetColorClick: (VideoFolder) -> Unit,
+  onResetColorClick: (VideoFolder) -> Unit,
 ) {
   val isGridMode = mediaLayoutMode == MediaLayoutMode.GRID
   val showLoading = isLoading && !hasCompletedInitialLoad
@@ -727,8 +761,7 @@ private fun FolderListContent(
         if (showLoading) {
           LoadingState(
             icon = Icons.Filled.Folder,
-            title = "Scanning for videos...",
-            message = scanStatus ?: "Please wait while we search your device",
+            message = scanStatus ?: stringResource(app.aryan447.mpvium.R.string.browser_scanning_message),
           )
         } else if (showEmpty) {
           EmptyState(
@@ -752,6 +785,8 @@ private fun FolderListContent(
           selectionManager = selectionManager,
           onFolderClick = onFolderClick,
           onFolderLongClick = onFolderLongClick,
+          onSetColorClick = onSetColorClick,
+          onResetColorClick = onResetColorClick,
         )
       } else {
         ListContent(
@@ -765,6 +800,8 @@ private fun FolderListContent(
           selectionManager = selectionManager,
           onFolderClick = onFolderClick,
           onFolderLongClick = onFolderLongClick,
+          onSetColorClick = onSetColorClick,
+          onResetColorClick = onResetColorClick,
         )
       }
 
@@ -795,6 +832,8 @@ private fun GridContent(
   selectionManager: app.aryan447.mpvium.ui.browser.selection.SelectionManager<VideoFolder, String>,
   onFolderClick: (VideoFolder) -> Unit,
   onFolderLongClick: (VideoFolder) -> Unit,
+  onSetColorClick: (VideoFolder) -> Unit,
+  onResetColorClick: (VideoFolder) -> Unit,
 ) {
   Box(modifier = Modifier.fillMaxSize()) {
     LazyVerticalGrid(
@@ -834,6 +873,8 @@ private fun GridContent(
           newVideoCount = newCount,
           isGridMode = true,
           expressive = true,
+          onSetColorClick = { onSetColorClick(folder) },
+          onResetColorClick = { onResetColorClick(folder) },
         )
       }
     }
@@ -869,6 +910,8 @@ private fun ListContent(
   selectionManager: app.aryan447.mpvium.ui.browser.selection.SelectionManager<VideoFolder, String>,
   onFolderClick: (VideoFolder) -> Unit,
   onFolderLongClick: (VideoFolder) -> Unit,
+  onSetColorClick: (VideoFolder) -> Unit,
+  onResetColorClick: (VideoFolder) -> Unit,
 ) {
   val browserPreferences = koinInject<BrowserPreferences>()
   val compactFolders by browserPreferences.compactFolders.collectAsState()
@@ -907,6 +950,8 @@ private fun ListContent(
           newVideoCount = newCount,
           isGridMode = false,
           expressive = true,
+          onSetColorClick = { onSetColorClick(folder) },
+          onResetColorClick = { onResetColorClick(folder) },
         )
       }
     }
@@ -1094,6 +1139,8 @@ private fun SearchResultsContent(
   navigationBarHeight: androidx.compose.ui.unit.Dp,
   onFolderClick: (app.aryan447.mpvium.domain.media.model.VideoFolder) -> Unit,
   onVideoClick: (app.aryan447.mpvium.domain.media.model.Video) -> Unit,
+  onSetColorClick: (app.aryan447.mpvium.domain.media.model.VideoFolder) -> Unit,
+  onResetColorClick: (app.aryan447.mpvium.domain.media.model.VideoFolder) -> Unit,
   mediaLayoutMode: app.aryan447.mpvium.preferences.MediaLayoutMode,
   folderGridColumns: Int,
 ) {
@@ -1137,6 +1184,8 @@ private fun SearchResultsContent(
             onThumbClick = { onFolderClick(folder) },
             newVideoCount = 0,
             isGridMode = true,
+            onSetColorClick = { onSetColorClick(folder) },
+            onResetColorClick = { onResetColorClick(folder) },
           )
         }
 
@@ -1173,6 +1222,8 @@ private fun SearchResultsContent(
             onThumbClick = { onFolderClick(folder) },
             newVideoCount = 0,
             isGridMode = false,
+            onSetColorClick = { onSetColorClick(folder) },
+            onResetColorClick = { onResetColorClick(folder) },
           )
         }
 

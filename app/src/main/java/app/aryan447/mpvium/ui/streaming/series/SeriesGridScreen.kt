@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -87,9 +88,13 @@ import app.aryan447.mpvium.preferences.preference.collectAsState
 import app.aryan447.mpvium.presentation.Screen
 import app.aryan447.mpvium.presentation.components.pullrefresh.PullRefreshBox
 import app.aryan447.mpvium.ui.browser.LocalNavigationBarHeight
-import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
+import app.aryan447.mpvium.ui.browser.components.MediaLayoutMenuItem
+import app.aryan447.mpvium.ui.browser.components.SettingsOverflowMenu
 import app.aryan447.mpvium.ui.browser.states.EmptyState
 import app.aryan447.mpvium.ui.preferences.FoldersPreferencesScreen
+import app.aryan447.mpvium.ui.streaming.components.DETAIL_PANE_WEIGHT
+import app.aryan447.mpvium.ui.streaming.components.LIST_PANE_WEIGHT
+import app.aryan447.mpvium.ui.streaming.components.ListPaneTopBar
 import app.aryan447.mpvium.ui.streaming.components.LibraryFilterBar
 import app.aryan447.mpvium.ui.streaming.components.LibraryResultCount
 import app.aryan447.mpvium.ui.streaming.components.SeriesListRow
@@ -257,95 +262,100 @@ object SeriesGridScreen : Screen {
         val isGlass = LocalGlass.current
         val glassBackdrop = rememberGlassBackdrop()
         val glassStyle = glassSurfaceStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
-        if (isSearching) {
-          SearchBar(
-            inputField = {
-              SearchBarDefaults.InputField(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                onSearch = {},
-                expanded = false,
-                onExpandedChange = {},
-                placeholder = { Text("Search TV shows...") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search") },
-                trailingIcon = {
-                  IconButton(onClick = {
-                    isSearching = false
-                    searchQuery = ""
-                  }) {
-                    Icon(Icons.Filled.Close, contentDescription = "Close search")
+        ListPaneTopBar(twoPane = twoPane) {
+          if (isSearching) {
+            SearchBar(
+              inputField = {
+                SearchBarDefaults.InputField(
+                  query = searchQuery,
+                  onQueryChange = { searchQuery = it },
+                  onSearch = {},
+                  expanded = false,
+                  onExpandedChange = {},
+                  placeholder = { Text("Search TV shows...") },
+                  leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search") },
+                  trailingIcon = {
+                    IconButton(onClick = {
+                      isSearching = false
+                      searchQuery = ""
+                    }) {
+                      Icon(Icons.Filled.Close, contentDescription = "Close search")
+                    }
+                  },
+                )
+              },
+              expanded = false,
+              onExpandedChange = {},
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .glassChrome(
+                  state = glassBackdrop,
+                  style = glassStyle,
+                  shape = RoundedCornerShape(28.dp),
+                  enabled = isGlass,
+                  rim = true,
+                ),
+              colors = if (isGlass) {
+                SearchBarDefaults.colors(containerColor = Color.Transparent)
+              } else {
+                glassSearchBarColors()
+              },
+              shape = RoundedCornerShape(28.dp),
+              tonalElevation = if (isGlass) 0.dp else 6.dp,
+            ) {}
+          } else {
+            TopAppBar(
+              title = {
+                Text(
+                  text = "Shows",
+                  style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                )
+              },
+              navigationIcon = {
+                if (backstack.size > 1) {
+                  IconButton(
+                    onClick = {
+                      if (backstack.size > 1) {
+                        backstack.removeLastOrNull()
+                      }
+                    }
+                  ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                   }
-                },
-              )
-            },
-            expanded = false,
-            onExpandedChange = {},
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp, vertical = 6.dp)
-              .glassChrome(
+                }
+              },
+              actions = {
+                IconButton(onClick = { isSearching = true }) {
+                  Icon(Icons.Filled.Search, contentDescription = "Search")
+                }
+                SettingsOverflowMenu { dismiss ->
+                  DropdownMenuItem(
+                    text = { Text(stringResource(R.string.create_series)) },
+                    trailingIcon = {
+                      Icon(Icons.Filled.Add, contentDescription = null)
+                    },
+                    onClick = {
+                      dismiss()
+                      backstack.add(CustomSeriesBuilderScreen())
+                    },
+                  )
+                  MediaLayoutMenuItem(
+                    mode = layoutShows,
+                    onModeChange = { browserPreferences.layoutShows.set(it) },
+                    dismiss = dismiss,
+                  )
+                }
+              },
+              colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+              modifier = Modifier.glassChrome(
                 state = glassBackdrop,
                 style = glassStyle,
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(0.dp),
                 enabled = isGlass,
-                rim = true,
               ),
-            colors = if (isGlass) {
-              SearchBarDefaults.colors(containerColor = Color.Transparent)
-            } else {
-              glassSearchBarColors()
-            },
-            shape = RoundedCornerShape(28.dp),
-            tonalElevation = if (isGlass) 0.dp else 6.dp,
-          ) {}
-        } else {
-          TopAppBar(
-            title = {
-              Text(
-                text = "Shows",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-              )
-            },
-            navigationIcon = {
-              if (backstack.size > 1) {
-                IconButton(
-                  onClick = {
-                    if (backstack.size > 1) {
-                      backstack.removeLastOrNull()
-                    }
-                  }
-                ) {
-                  Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                }
-              }
-            },
-            actions = {
-              IconButton(onClick = { isSearching = true }) {
-                Icon(Icons.Filled.Search, contentDescription = "Search")
-              }
-              IconButton(onClick = { backstack.add(CustomSeriesBuilderScreen()) }) {
-                Icon(
-                  Icons.Filled.Add,
-                  contentDescription = stringResource(R.string.create_series),
-                )
-              }
-              MediaLayoutToggle(
-                mode = layoutShows,
-                onToggle = {
-                  val next = if (layoutShows == MediaLayoutMode.GRID) MediaLayoutMode.LIST else MediaLayoutMode.GRID
-                  browserPreferences.layoutShows.set(next)
-                },
-                modifier = Modifier.padding(horizontal = 4.dp),
-              )
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-            modifier = Modifier.glassChrome(
-              state = glassBackdrop,
-              style = glassStyle,
-              shape = RoundedCornerShape(0.dp),
-              enabled = isGlass,
-            ),
-          )
+            )
+          }
         }
       },
     ) { innerPadding ->
@@ -353,7 +363,7 @@ object SeriesGridScreen : Screen {
         Row(modifier = Modifier.fillMaxSize()) {
           Box(
             modifier = Modifier
-              .weight(0.42f)
+              .weight(LIST_PANE_WEIGHT)
               .fillMaxHeight(),
           ) {
             SeriesGridContent(
@@ -385,7 +395,7 @@ object SeriesGridScreen : Screen {
           VerticalDivider(modifier = Modifier.fillMaxHeight())
           Box(
             modifier = Modifier
-              .weight(0.58f)
+              .weight(DETAIL_PANE_WEIGHT)
               .fillMaxHeight(),
           ) {
             SeriesDetailPane(

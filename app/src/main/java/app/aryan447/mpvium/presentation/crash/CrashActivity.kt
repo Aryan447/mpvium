@@ -80,6 +80,7 @@ class CrashActivity : ComponentActivity() {
   private val appearancePreferences: AppearancePreferences by inject()
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     lifecycle.coroutineScope.launch {
       logcat = collectLogcat()
@@ -88,12 +89,17 @@ class CrashActivity : ComponentActivity() {
       val dark by appearancePreferences.darkMode.collectAsState()
       val isSystemInDarkTheme = isSystemInDarkTheme()
       val isDarkMode = dark == DarkMode.Dark || (dark == DarkMode.System && isSystemInDarkTheme)
-      enableEdgeToEdge(
-        SystemBarStyle.auto(
+      androidx.compose.runtime.DisposableEffect(isDarkMode) {
+        val systemBarStyle = SystemBarStyle.auto(
           lightScrim = Color.White.toArgb(),
           darkScrim = Color.Transparent.toArgb(),
-        ) { isDarkMode },
-      )
+        ) { isDarkMode }
+        enableEdgeToEdge(
+          statusBarStyle = systemBarStyle,
+          navigationBarStyle = systemBarStyle,
+        )
+        onDispose {}
+      }
       MpviumTheme {
         CrashScreen(intent.getStringExtra("exception") ?: "")
       }

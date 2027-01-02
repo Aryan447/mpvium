@@ -65,7 +65,8 @@ import app.aryan447.mpvium.ui.audio.components.DiscourseCard
 import app.aryan447.mpvium.ui.audio.components.DiscourseRow
 import app.aryan447.mpvium.ui.audio.components.TrackRow
 import app.aryan447.mpvium.ui.browser.LocalNavigationBarHeight
-import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
+import app.aryan447.mpvium.ui.browser.components.MediaLayoutMenuItem
+import app.aryan447.mpvium.ui.browser.components.SettingsOverflowMenu
 import app.aryan447.mpvium.ui.browser.states.EmptyState
 import app.aryan447.mpvium.ui.browser.states.LoadingState
 import app.aryan447.mpvium.ui.theme.GlassKind
@@ -188,18 +189,14 @@ object AudioScreen : Screen {
                 )
               }
 
-              if (filter == AudioTabFilter.ALBUMS || filter == AudioTabFilter.AUDIOBOOKS || filter == AudioTabFilter.DISCOURSES) {
-                MediaLayoutToggle(
-                  mode = layoutAudio,
-                  onToggle = {
-                    val next = if (layoutAudio == MediaLayoutMode.GRID) {
-                      MediaLayoutMode.LIST
-                    } else {
-                      MediaLayoutMode.GRID
-                    }
-                    browserPreferences.layoutAudio.set(next)
-                  },
-                )
+              SettingsOverflowMenu { dismiss ->
+                if (filter == AudioTabFilter.ALBUMS || filter == AudioTabFilter.AUDIOBOOKS || filter == AudioTabFilter.DISCOURSES) {
+                  MediaLayoutMenuItem(
+                    mode = layoutAudio,
+                    onModeChange = { browserPreferences.layoutAudio.set(it) },
+                    dismiss = dismiss,
+                  )
+                }
               }
             },
             colors = TopAppBarDefaults.topAppBarColors(

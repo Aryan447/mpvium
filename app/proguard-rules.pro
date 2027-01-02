@@ -12,15 +12,11 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Preserve line numbers for deobfuscated stack traces in Play Console
+# while obfuscating original source file names.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
--dontobfuscate
--dontoptimize
 -keep class is.xyz.mpv.** { *; }
 -keep,allowoptimization class net.mediaarea.mediainfo.lib.** { public protected *; }
 

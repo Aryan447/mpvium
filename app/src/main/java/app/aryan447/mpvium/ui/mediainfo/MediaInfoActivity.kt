@@ -123,6 +123,7 @@ class MediaInfoActivity : ComponentActivity() {
   private val tag = "MediaInfoActivity"
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    enableEdgeToEdge()
     super.onCreate(savedInstanceState)
 
     setContent {
@@ -130,12 +131,17 @@ class MediaInfoActivity : ComponentActivity() {
       val isSystemInDarkTheme = isSystemInDarkTheme()
       val isDarkMode = dark == DarkMode.Dark || (dark == DarkMode.System && isSystemInDarkTheme)
 
-      enableEdgeToEdge(
-        SystemBarStyle.auto(
+      androidx.compose.runtime.DisposableEffect(isDarkMode) {
+        val systemBarStyle = SystemBarStyle.auto(
           lightScrim = Color.White.toArgb(),
           darkScrim = Color.Transparent.toArgb(),
-        ) { isDarkMode },
-      )
+        ) { isDarkMode }
+        enableEdgeToEdge(
+          statusBarStyle = systemBarStyle,
+          navigationBarStyle = systemBarStyle,
+        )
+        onDispose {}
+      }
 
       MpviumTheme {
         MediaInfoScreen(

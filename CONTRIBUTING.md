@@ -75,6 +75,7 @@ Keep PRs small and focused. One feature / fix per PR.
 PR checklist:
 
 - [ ] Descriptive title (`feat(player): ...`, `fix(browser): ...`, `docs: ...`)
+- [ ] **Required label applied** — every PR must have at least one label before merge (`bug`, `enhancement`, `performance`, `documentation`, `dependencies`, `accessibility`, `tablet`, or `github_actions`). If you are opening a PR from a fork and cannot add labels directly, check the matching **Type of change** box so a maintainer can apply it.
 - [ ] Linked issue (`Fixes #123` if applicable)
 - [ ] What changed + why, screenshots / video for UI changes
 - [ ] Tested on: device/emulator, Android version, build variant

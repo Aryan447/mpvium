@@ -71,10 +71,10 @@
   <string name="pref_appearance_amoled_mode_summary">Usar fundo preto puro nos temas escuros</string>
   <string name="pref_appearance_pill_nav_title">Barra de navegação flutuante</string>
   <string name="pref_appearance_pill_nav_summary">Mostrar a barra inferior como uma pílula flutuante arredondada</string>
-  <string name="pref_appearance_category_bottom_nav">Navegação inferior</string>
+  <string name="pref_appearance_category_bottom_nav">Abas de navegação</string>
   <string name="pref_appearance_show_bottom_nav_labels_title">Mostrar rótulos das abas</string>
   <string name="pref_appearance_show_bottom_nav_labels_summary">Mostrar texto abaixo dos ícones de navegação inferior</string>
-  <string name="pref_appearance_bottom_nav_tabs_summary">Escolha quais abas aparecem na barra inferior</string>
+  <string name="pref_appearance_bottom_nav_tabs_summary">Escolha quais abas aparecem na barra de navegação</string>
   <string name="pref_appearance_unified_titles_tab_title">Aba unificada de Títulos</string>
   <string name="pref_appearance_unified_titles_tab_summary">Combinar Séries e Filmes em uma única aba de Títulos</string>
   <!-- Onboarding -->
@@ -808,6 +808,8 @@
   <!-- Manual watch status (Mark as) -->
   <string name="fix_match">Corrigir correspondência</string>
   <string name="more_options">Mais opções</string>
+  <string name="browser_scanning_title">Procurando mídia…</string>
+  <string name="browser_scanning_message">Aguarde enquanto pesquisamos no seu dispositivo</string>
   <string name="mark_as_action">Marcar como</string>
   <string name="mark_as_title">Marcar %1$d vídeo(s) como</string>
   <string name="mark_as_last_played">Último reproduzido</string>
@@ -934,4 +936,15 @@
   <string name="discourse_chapters_subtitle">%1$d capítulos nesta parte</string>
   <string name="chapters_per_part_action">Ver capítulos</string>
   <string name="no_chapters_found">Nenhum capítulo incorporado encontrado para esta parte</string>
+  <!-- Folder Color Overrides -->
+  <string name="folder_color_set">Definir cor</string>
+  <string name="folder_color_reset_to_theme">Restaurar para o tema</string>
+  <string name="folder_color_reset_short">Padrão</string>
+  <string name="folder_color_dialog_title">Cor da pasta</string>
+  <string name="folder_color_theme_default">Padrão do tema</string>
+  <string name="folder_color_apply">Aplicar</string>
+  <string name="folder_color_more_options_desc">Mais opções para %1$s</string>
+  <string name="folder_color_preview_desc">Ícone de pré-visualização para %1$s</string>
+  <string name="folder_color_swatch_desc">Amostra de cor %1$s</string>
+  <string name="folder_color_selected_swatch_desc">Cor selecionada %1$s</string>
 </resources>
