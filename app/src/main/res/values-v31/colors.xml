@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pure white splash backdrop matching the light Portal adaptive icon -->
+    <color name="splash_background">#FFFFFF</color>
+    <color name="ic_launcher_portal_background">@android:color/system_neutral1_10</color>
+</resources>

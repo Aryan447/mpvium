@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.58"
+        android:scaleY="0.58">
+
+        <!-- Soft ambient drop shadow for Light Mode -->
+        <path
+            android:pathData="M 38.5,29 L 74.5,50.5 Q 83.5,55.5 74.5,60.5 L 46.5,78 Q 38.5,82.5 38.5,74 L 38.5,46"
+            android:strokeColor="#1F000000"
+            android:strokeWidth="8.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+
+        <!-- Electric Prism Open-Stroke Play Triangle Glyph (Light Mode) -->
+        <path
+            android:pathData="M 38.5,27.5 L 74.5,49 Q 83.5,54 74.5,59 L 46.5,76.5 Q 38.5,81 38.5,72.5 L 38.5,44.5"
+            android:strokeWidth="8.6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="sweep"
+                    android:centerX="52"
+                    android:centerY="54">
+                    <item android:offset="0.000" android:color="#FF8EB8" />
+                    <item android:offset="0.140" android:color="#FF5C93" />
+                    <item android:offset="0.260" android:color="#C85CFF" />
+                    <item android:offset="0.350" android:color="#6B7EFF" />
+                    <item android:offset="0.450" android:color="#2CD4DE" />
+                    <item android:offset="0.560" android:color="#C5D5F8" />
+                    <item android:offset="0.610" android:color="#E4E6EE" />
+                    <item android:offset="0.680" android:color="#7C8CFF" />
+                    <item android:offset="0.820" android:color="#D96BFF" />
+                    <item android:offset="1.000" android:color="#FF8EB8" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Subtle translucent glass rim sheen -->
+        <path
+            android:pathData="M 38.5,27.5 L 74.5,49 Q 83.5,54 74.5,59 L 46.5,76.5 Q 38.5,81 38.5,72.5 L 38.5,44.5"
+            android:strokeColor="#38FFFFFF"
+            android:strokeWidth="7.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

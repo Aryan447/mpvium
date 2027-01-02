@@ -1,5 +1,6 @@
 package app.aryan447.mpvium.ui.theme
 
+import app.aryan447.mpvium.BuildConfig
 import androidx.compose.ui.graphics.Color
 import kotlin.math.abs
 import kotlin.math.pow
@@ -22,14 +23,25 @@ data class AuraPalette(
  * Built-in fallback palette used before artwork is extracted or whenever
  * extraction is rejected (e.g. monochrome, muddy, low-chroma, or poor contrast).
  */
-val AuraFallbackPalette = AuraPalette(
-  primaryLight = Color(0xFF595E6B),
-  primaryDark = Color(0xFFC2C7D6),
-  secondaryLight = Color(0xFF5B6065),
-  secondaryDark = Color(0xFFC3C7CC),
-  tertiaryLight = Color(0xFF6E5967),
-  tertiaryDark = Color(0xFFD7C1CF),
-)
+val AuraFallbackPalette = if (BuildConfig.FLAVOR == "playstore") {
+  AuraPalette(
+    primaryLight = Color(0xFF0E7C86),
+    primaryDark = Color(0xFF5CE1E6),
+    secondaryLight = Color(0xFF4A5BD6),
+    secondaryDark = Color(0xFF7C8CFF),
+    tertiaryLight = Color(0xFFC2356B),
+    tertiaryDark = Color(0xFFFF6B9D),
+  )
+} else {
+  AuraPalette(
+    primaryLight = Color(0xFF0E7C90),
+    primaryDark = Color(0xFF69E2F5),
+    secondaryLight = Color(0xFF4B5CA8),
+    secondaryDark = Color(0xFFA8B7F5),
+    tertiaryLight = Color(0xFFA84E3A),
+    tertiaryDark = Color(0xFFF7BFA6),
+  )
+}
 
 data class RawPaletteCandidate(
   val rgb: Int,
