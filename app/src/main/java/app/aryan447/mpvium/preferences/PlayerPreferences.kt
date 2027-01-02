@@ -99,6 +99,9 @@ class PlayerPreferences(
   // Replace show/movie title text in player controls with its official title logo when available.
   val showPlayerTitleLogo = preferenceStore.getBoolean("show_player_title_logo", true)
 
+  // Briefly display a content rating badge when playback starts.
+  val showContentRatingOnStart = preferenceStore.getBoolean("show_content_rating_on_start", true)
+
   val autoPiPOnNavigation = preferenceStore.getBoolean("auto_pip_on_navigation", false)
 
   val keepScreenOnWhenPaused = preferenceStore.getBoolean("keep_screen_on_when_paused", false)

@@ -501,6 +501,7 @@ fun PlayerControls(
         val shaderPeekButton = createRef()
         val seekUndoPill = createRef()
         val resumeContextPill = createRef()
+        val contentRatingBadge = createRef()
         val clarifyRewindPill = createRef()
         val audioDisconnectPill = createRef()
         val subtitleDelayNudgePill = createRef()
@@ -525,14 +526,63 @@ fun PlayerControls(
         val rawMediaTitle by viewModel.rawMediaTitleFlow.collectAsState()
         val showEpisodeHeader by playerPreferences.showEpisodeHeader.collectAsState()
         val showPlayerTitleLogo by playerPreferences.showPlayerTitleLogo.collectAsState()
+        val showContentRatingOnStart by playerPreferences.showContentRatingOnStart.collectAsState()
         val titleMode by playerPreferences.titleMode.collectAsState()
         val metadataRepository = koinInject<app.aryan447.mpvium.domain.streaming.StreamingMetadataRepository>()
         // TMDB episode name from the local metadata cache (no network). Stays null
         // when the filename already carries the name or nothing is cached.
         var tmdbEpisodeTitle by remember { mutableStateOf<String?>(null) }
         var playerTitleLogoUrl by remember { mutableStateOf<String?>(null) }
+        var contentRating by remember { mutableStateOf<String?>(null) }
+        var contentRatingDescriptors by remember { mutableStateOf<List<String>>(emptyList()) }
+        var contentRatingShownForKey by remember { mutableStateOf<String?>(null) }
+        var showContentRatingOverlay by remember { mutableStateOf(false) }
         val lookupRaw = rawMediaTitle?.takeIf { it.isNotBlank() }
           ?: activity.getTitleForControls()
+        LaunchedEffect(lookupRaw, showContentRatingOnStart) {
+          showContentRatingOverlay = false
+          contentRating = null
+          contentRatingDescriptors = emptyList()
+          if (!showContentRatingOnStart || lookupRaw.isBlank()) return@LaunchedEffect
+          val info = app.aryan447.mpvium.utils.media.MediaInfoParser.parse(lookupRaw)
+          val isTv = info.type == "tv"
+          val ratingLookupTitle = info.title.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+          val cached = runCatching {
+            metadataRepository.findCachedContentRatingInfo(
+              title = ratingLookupTitle,
+              year = info.year?.toString(),
+              isTv = isTv,
+            )
+          }.getOrNull()
+          val resolved = cached ?: runCatching {
+            metadataRepository.fetchContentRatingInfo(
+              title = ratingLookupTitle,
+              year = info.year?.toString(),
+              isTv = isTv,
+            )
+          }.getOrNull()
+          contentRating = resolved?.rating
+          contentRatingDescriptors = resolved?.descriptors.orEmpty()
+        }
+        LaunchedEffect(lookupRaw, contentRating, paused, showContentRatingOnStart) {
+          val rating = contentRating
+          if (
+            !showContentRatingOnStart ||
+            rating.isNullOrBlank() ||
+            paused == true ||
+            contentRatingShownForKey == lookupRaw
+          ) {
+            return@LaunchedEffect
+          }
+          contentRatingShownForKey = lookupRaw
+          showContentRatingOverlay = true
+        }
+        LaunchedEffect(showContentRatingOverlay) {
+          if (showContentRatingOverlay) {
+            kotlinx.coroutines.delay(4500L)
+            showContentRatingOverlay = false
+          }
+        }
         LaunchedEffect(lookupRaw, showPlayerTitleLogo) {
           val raw = lookupRaw
           val info = app.aryan447.mpvium.utils.media.MediaInfoParser.parse(raw)
@@ -1024,6 +1074,9 @@ fun PlayerControls(
             mediaTitle = lookupRaw,
             tmdbEpisodeTitle = tmdbEpisodeTitle,
             titleLogoUrl = if (showPlayerTitleLogo) playerTitleLogoUrl else null,
+            contentRating = contentRating,
+            contentRatingDescriptors = contentRatingDescriptors,
+            showContentRating = showContentRatingOverlay && !areControlsLocked && !isSeeking,
             showEpisodeHeader = showEpisodeHeader,
             titleMode = titleMode,
             topRightButtons = topRightButtons,
@@ -1461,6 +1514,26 @@ fun PlayerControls(
             )
           }
         }
+
+        app.aryan447.mpvium.ui.streaming.components.PlayerContentRatingOverlay(
+          rating = contentRating.orEmpty(),
+          descriptors = contentRatingDescriptors,
+          visible = showContentRatingOverlay && !controlsShown && !areControlsLocked && !isSeeking,
+          reduceMotion = reduceMotion,
+          modifier = Modifier
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Start))
+            .then(
+              if (showSystemStatusBar && (isPortrait || isModern)) {
+                Modifier.windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
+              } else {
+                Modifier
+              },
+            )
+            .constrainAs(contentRatingBadge) {
+              top.linkTo(parent.top, if (isPortrait) 56.dp else 28.dp)
+              start.linkTo(parent.start, 16.dp)
+            },
+        )
 
         @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
         AnimatedVisibility(

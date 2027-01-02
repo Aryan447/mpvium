@@ -77,6 +77,36 @@ data class WyzieTmdbResponse(
     val results: List<WyzieTmdbResult>
 )
 
+enum class DiscoverFeed {
+    TRENDING,
+    POPULAR,
+    TOP_RATED,
+}
+
+enum class RelatedFeed {
+    RECOMMENDATIONS,
+    SIMILAR,
+}
+
+data class TmdbRatingDetails(
+    val rating: Float? = null,
+    val contentRating: String? = null,
+    val contentRatingDescriptors: List<String> = emptyList(),
+)
+
+data class TmdbCreditPerson(
+    val id: Int,
+    val name: String,
+    val role: String,
+    val profileUrl: String? = null,
+    val isCast: Boolean,
+)
+
+data class TmdbCredits(
+    val cast: List<TmdbCreditPerson> = emptyList(),
+    val crew: List<TmdbCreditPerson> = emptyList(),
+)
+
 @Serializable
 data class WyzieSeason(
     val id: Int? = null,
@@ -942,7 +972,178 @@ class WyzieSearchRepository(
         }
     }
 
-    suspend fun getTmdbRating(id: Int, isTv: Boolean): Float? = withContext(Dispatchers.IO) {
+    suspend fun getDiscoverList(feed: DiscoverFeed, mediaType: String): List<WyzieTmdbResult> = withContext(Dispatchers.IO) {
+        val type = if (mediaType.equals("tv", ignoreCase = true)) "tv" else "movie"
+        val wyzieKey = preferences.wyzieApiKey.get().trim()
+        val suffix = if (wyzieKey.isNotBlank()) "?key=${URLEncoder.encode(wyzieKey, "UTF-8")}" else ""
+        val path = when (feed) {
+            DiscoverFeed.TRENDING -> "trending/$type/week"
+            DiscoverFeed.POPULAR -> "$type/popular"
+            DiscoverFeed.TOP_RATED -> "$type/top_rated"
+        }
+        fetchTmdbResultList("$wyzieBase/api/tmdb/$path$suffix", defaultType = type)
+    }
+
+    suspend fun getTmdbRelated(id: Int, isTv: Boolean, feed: RelatedFeed): List<WyzieTmdbResult> = withContext(Dispatchers.IO) {
+        val type = if (isTv) "tv" else "movie"
+        val wyzieKey = preferences.wyzieApiKey.get().trim()
+        val suffix = if (wyzieKey.isNotBlank()) "?key=${URLEncoder.encode(wyzieKey, "UTF-8")}" else ""
+        val segment = when (feed) {
+            RelatedFeed.RECOMMENDATIONS -> "recommendations"
+            RelatedFeed.SIMILAR -> "similar"
+        }
+        fetchTmdbResultList("$wyzieBase/api/tmdb/$type/$id/$segment$suffix", defaultType = type)
+    }
+
+    private fun fetchTmdbResultList(url: String, defaultType: String): List<WyzieTmdbResult> {
+        return try {
+            val request = Request.Builder().url(url).build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return emptyList()
+                val body = response.body?.string()?.takeIf { it.isNotBlank() } ?: return emptyList()
+                val root = json.decodeFromString<kotlinx.serialization.json.JsonObject>(body)
+                val results = root["results"] as? kotlinx.serialization.json.JsonArray ?: return emptyList()
+                results.mapNotNull { el ->
+                    val obj = el as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                    val id = (obj["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull()
+                        ?: return@mapNotNull null
+                    val title = (obj["title"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+                        ?: (obj["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+                        ?: return@mapNotNull null
+                    val originalTitle = (obj["original_title"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                        ?: (obj["original_name"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                    val rawDate = (obj["release_date"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                        ?: (obj["first_air_date"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                        ?: (obj["releaseYear"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                    val releaseYear = rawDate?.take(4)?.takeIf { it.length == 4 && it.all(Char::isDigit) }
+                    val rawPoster = (obj["poster_path"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                        ?: (obj["poster"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                    val rawBackdrop = (obj["backdrop_path"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                        ?: (obj["backdrop"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                    val poster = rawPoster?.trim()?.takeIf { it.isNotBlank() }?.let {
+                        if (it.startsWith("http", ignoreCase = true)) it else "https://image.tmdb.org/t/p/w500/${it.removePrefix("/")}"
+                    }
+                    val backdrop = rawBackdrop?.trim()?.takeIf { it.isNotBlank() }?.let {
+                        if (it.startsWith("http", ignoreCase = true)) it else "https://image.tmdb.org/t/p/w1280/${it.removePrefix("/")}"
+                    }
+                    val overview = (obj["overview"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+                    val voteAverage = (obj["vote_average"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toFloatOrNull()?.takeIf { it > 0f }
+                    val popularity = (obj["popularity"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()
+                    val itemType = (obj["media_type"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                        ?: (obj["mediaType"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                        ?: defaultType
+                    WyzieTmdbResult(
+                        id = id,
+                        mediaType = itemType,
+                        title = title,
+                        originalTitle = originalTitle,
+                        releaseYear = releaseYear,
+                        poster = poster,
+                        backdrop = backdrop,
+                        overview = overview,
+                        voteAverage = voteAverage,
+                        popularity = popularity,
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    suspend fun getTmdbCredits(id: Int, isTv: Boolean): TmdbCredits = withContext(Dispatchers.IO) {
+        val type = if (isTv) "tv" else "movie"
+        val wyzieKey = preferences.wyzieApiKey.get().trim()
+        val suffix = if (wyzieKey.isNotBlank()) "?key=${URLEncoder.encode(wyzieKey, "UTF-8")}" else ""
+        val url = "$wyzieBase/api/tmdb/$type/$id/credits$suffix"
+        try {
+            val request = Request.Builder().url(url).build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext TmdbCredits()
+                val body = response.body?.string()?.takeIf { it.isNotBlank() } ?: return@withContext TmdbCredits()
+                val root = json.decodeFromString<kotlinx.serialization.json.JsonObject>(body)
+
+                val cast = (root["cast"] as? kotlinx.serialization.json.JsonArray)
+                    ?.mapNotNull { el ->
+                        val obj = el as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                        val personId = (obj["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull()
+                            ?: return@mapNotNull null
+                        val name = (obj["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim()
+                            ?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                        val character = (obj["character"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim()
+                            .orEmpty()
+                        val order = (obj["order"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: Int.MAX_VALUE
+                        val rawProfile = (obj["profile_path"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                        val profileUrl = rawProfile?.trim()?.takeIf { it.isNotBlank() }?.let {
+                            if (it.startsWith("http", ignoreCase = true)) it else "https://image.tmdb.org/t/p/w185/${it.removePrefix("/")}"
+                        }
+                        order to TmdbCreditPerson(
+                            id = personId,
+                            name = name,
+                            role = character,
+                            profileUrl = profileUrl,
+                            isCast = true,
+                        )
+                    }
+                    ?.sortedBy { it.first }
+                    ?.map { it.second }
+                    ?.distinctBy { it.id }
+                    .orEmpty()
+
+                val jobPriority = mapOf(
+                    "director" to 0,
+                    "creator" to 1,
+                    "showrunner" to 2,
+                    "writer" to 3,
+                    "screenplay" to 4,
+                    "story" to 5,
+                    "original music composer" to 6,
+                    "director of photography" to 7,
+                    "editor" to 8,
+                    "executive producer" to 9,
+                    "producer" to 10,
+                )
+                val crew = (root["crew"] as? kotlinx.serialization.json.JsonArray)
+                    ?.mapNotNull { el ->
+                        val obj = el as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                        val personId = (obj["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull()
+                            ?: return@mapNotNull null
+                        val name = (obj["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim()
+                            ?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                        val job = (obj["job"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim()
+                            ?.takeIf { it.isNotBlank() }
+                            ?: (obj["department"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim()
+                            .orEmpty()
+                        val rawProfile = (obj["profile_path"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                        val profileUrl = rawProfile?.trim()?.takeIf { it.isNotBlank() }?.let {
+                            if (it.startsWith("http", ignoreCase = true)) it else "https://image.tmdb.org/t/p/w185/${it.removePrefix("/")}"
+                        }
+                        TmdbCreditPerson(
+                            id = personId,
+                            name = name,
+                            role = job,
+                            profileUrl = profileUrl,
+                            isCast = false,
+                        )
+                    }
+                    ?.sortedBy { jobPriority[it.role.lowercase()] ?: 50 }
+                    ?.groupBy { it.id }
+                    ?.values
+                    ?.map { entries ->
+                        val primary = entries.first()
+                        val roles = entries.map { it.role }.filter { it.isNotBlank() }.distinct().take(2).joinToString(" · ")
+                        primary.copy(role = roles)
+                    }
+                    .orEmpty()
+
+                TmdbCredits(cast = cast, crew = crew)
+            }
+        } catch (_: Exception) {
+            TmdbCredits()
+        }
+    }
+
+    suspend fun getTmdbDetails(id: Int, isTv: Boolean): TmdbRatingDetails = withContext(Dispatchers.IO) {
         try {
             val type = if (isTv) "tv" else "movie"
             val wyzieKey = preferences.wyzieApiKey.get().trim()
@@ -950,16 +1151,121 @@ class WyzieSearchRepository(
             val url = "$wyzieBase/api/tmdb/$type/$id$suffix"
             val request = Request.Builder().url(url).build()
             client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@withContext null
-                val body = response.body?.string() ?: return@withContext null
-                val jsonElement = json.decodeFromString<kotlinx.serialization.json.JsonObject>(body)
-                val element = jsonElement["vote_average"] ?: jsonElement["rating"]
+                if (!response.isSuccessful) return@withContext TmdbRatingDetails()
+                val body = response.body?.string() ?: return@withContext TmdbRatingDetails()
+                val jsonObject = json.decodeFromString<kotlinx.serialization.json.JsonObject>(body)
+                val element = jsonObject["vote_average"] ?: jsonObject["rating"]
                 val primitive = element as? kotlinx.serialization.json.JsonPrimitive
-                primitive?.content?.toFloatOrNull()?.takeIf { it > 0f }
+                val rating = primitive?.content?.toFloatOrNull()?.takeIf { it > 0f }
+                val (contentRating, descriptors) = extractContentRatingDetails(jsonObject, isTv = isTv)
+                TmdbRatingDetails(
+                    rating = rating,
+                    contentRating = contentRating,
+                    contentRatingDescriptors = descriptors,
+                )
             }
-        } catch (e: Exception) {
-            null
+        } catch (_: Exception) {
+            TmdbRatingDetails()
         }
+    }
+
+    suspend fun getTmdbRating(id: Int, isTv: Boolean): Float? = getTmdbDetails(id, isTv).rating
+
+    private fun extractContentRatingDetails(
+        jsonObject: kotlinx.serialization.json.JsonObject,
+        isTv: Boolean,
+    ): Pair<String?, List<String>> {
+        // Parse optional content descriptors (advisories) when a proxy or region includes them.
+        val flatDescriptors = extractDescriptorList(jsonObject)
+
+        // 1. Flat certification fields from normalized proxies
+        listOf("certification", "content_rating", "rated", "mpaa_rating").forEach { key ->
+            val value = (jsonObject[key] as? kotlinx.serialization.json.JsonPrimitive)
+                ?.takeIf { it.isString }
+                ?.content
+                ?.trim()
+            if (!value.isNullOrBlank() && !value.equals("NR", ignoreCase = true) && !value.equals("N/A", ignoreCase = true)) {
+                return value to flatDescriptors
+            }
+        }
+
+        val userCountry = java.util.Locale.getDefault().country.uppercase(java.util.Locale.ROOT)
+        val preferredCountries = buildList {
+            if (userCountry.length == 2) add(userCountry)
+            if (userCountry != "US") add("US")
+        }
+
+        if (isTv) {
+            // TMDB TV schema: content_ratings.results[{ iso_3166_1, rating, descriptors[] }]
+            val results = (jsonObject["content_ratings"] as? kotlinx.serialization.json.JsonObject)
+                ?.get("results") as? kotlinx.serialization.json.JsonArray ?: return null to flatDescriptors
+            val entries = results.mapNotNull { el ->
+                val obj = el as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                val iso = (obj["iso_3166_1"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.uppercase(java.util.Locale.ROOT)
+                val rating = (obj["rating"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim()
+                val desc = parseStringArray(obj["descriptors"])
+                if (rating.isNullOrBlank()) null else Triple(iso, rating, desc)
+            }
+            for (country in preferredCountries) {
+                entries.firstOrNull { it.first == country }?.let {
+                    return it.second to it.third.ifEmpty { flatDescriptors }
+                }
+            }
+            return entries.firstOrNull()?.let { it.second to it.third.ifEmpty { flatDescriptors } }
+                ?: (null to flatDescriptors)
+        } else {
+            // TMDB Movie schema: release_dates.results[{ iso_3166_1, release_dates[{ certification, type, descriptors[] }] }]
+            val results = (jsonObject["release_dates"] as? kotlinx.serialization.json.JsonObject)
+                ?.get("results") as? kotlinx.serialization.json.JsonArray ?: return null to flatDescriptors
+            val byCountry = results.mapNotNull { el ->
+                val obj = el as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                val iso = (obj["iso_3166_1"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.uppercase(java.util.Locale.ROOT)
+                val dates = obj["release_dates"] as? kotlinx.serialization.json.JsonArray ?: return@mapNotNull null
+                val picked = dates.mapNotNull { d ->
+                    val dObj = d as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                    val c = (dObj["certification"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.trim()
+                    val t = (dObj["type"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 99
+                    val desc = parseStringArray(dObj["descriptors"])
+                    if (c.isNullOrBlank()) null else Triple(t, c, desc)
+                }.minByOrNull { (releaseType, _, _) ->
+                    when (releaseType) {
+                        3 -> 0 // Theatrical
+                        4 -> 1 // Digital
+                        5 -> 2 // Physical
+                        1 -> 3 // Premiere
+                        2 -> 4 // Limited theatrical
+                        else -> 5
+                    }
+                }
+                if (picked == null) null else Triple(iso, picked.second, picked.third)
+            }
+            for (country in preferredCountries) {
+                byCountry.firstOrNull { it.first == country }?.let {
+                    return it.second to it.third.ifEmpty { flatDescriptors }
+                }
+            }
+            return byCountry.firstOrNull()?.let { it.second to it.third.ifEmpty { flatDescriptors } }
+                ?: (null to flatDescriptors)
+        }
+    }
+
+    private fun extractDescriptorList(jsonObject: kotlinx.serialization.json.JsonObject): List<String> {
+        listOf("content_descriptors", "descriptors", "advisories").forEach { key ->
+            val parsed = parseStringArray(jsonObject[key])
+            if (parsed.isNotEmpty()) return parsed
+        }
+        return emptyList()
+    }
+
+    private fun parseStringArray(element: kotlinx.serialization.json.JsonElement?): List<String> {
+        val array = element as? kotlinx.serialization.json.JsonArray ?: return emptyList()
+        return array.mapNotNull { el ->
+            (el as? kotlinx.serialization.json.JsonPrimitive)
+                ?.takeIf { it.isString }
+                ?.content
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
+        }.distinct()
     }
 
     /**

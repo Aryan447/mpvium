@@ -39,10 +39,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.AutoAwesomeMotion
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
@@ -134,6 +136,8 @@ import app.aryan447.mpvium.ui.browser.components.MediaLayoutToggle
 import app.aryan447.mpvium.ui.browser.dialogs.DeleteConfirmationDialog
 import app.aryan447.mpvium.ui.browser.dialogs.MarkAsDialog
 import app.aryan447.mpvium.presentation.Screen
+import app.aryan447.mpvium.ui.streaming.components.CastCrewSheet
+import app.aryan447.mpvium.ui.streaming.components.RelatedTitlesSheet
 import app.aryan447.mpvium.ui.streaming.components.ImmersiveDetailHero
 import app.aryan447.mpvium.ui.streaming.components.EditMetadataSheet
 import app.aryan447.mpvium.ui.streaming.components.MediaTechPreviewSheet
@@ -212,6 +216,8 @@ data class SeriesDetailScreen(
     var markShowAsOpen by remember { mutableStateOf(false) }
     var versionPickerEpisodes by remember { mutableStateOf<List<LocalEpisode>?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }
+    var showCastCrewSheet by remember { mutableStateOf(false) }
+    var showRelatedTitlesSheet by remember { mutableStateOf(false) }
 
     val currentTheme = LocalAppTheme.current
     val auraArtwork = if (showDetailPoster) (series?.posterUrl ?: series?.backdropUrl) else null
@@ -451,6 +457,26 @@ data class SeriesDetailScreen(
                 )
                 if (!isCustomSeries) {
                   DropdownMenuItem(
+                    text = { Text(stringResource(R.string.cast_crew_title)) },
+                    trailingIcon = {
+                      Icon(Icons.Filled.Groups, contentDescription = null)
+                    },
+                    onClick = {
+                      menuExpanded = false
+                      showCastCrewSheet = true
+                    },
+                  )
+                  DropdownMenuItem(
+                    text = { Text(stringResource(R.string.related_titles_menu)) },
+                    trailingIcon = {
+                      Icon(Icons.Filled.AutoAwesomeMotion, contentDescription = null)
+                    },
+                    onClick = {
+                      menuExpanded = false
+                      showRelatedTitlesSheet = true
+                    },
+                  )
+                  DropdownMenuItem(
                     text = { Text(stringResource(R.string.fix_match)) },
                     trailingIcon = {
                       Icon(Icons.Filled.Refresh, contentDescription = null)
@@ -585,9 +611,12 @@ data class SeriesDetailScreen(
             },
           ).joinToString(" · ")
         }
-        val techBadges = remember(playNext, fallbackVideo) {
+        val techBadges = remember(currentSeries.contentRating, playNext, fallbackVideo) {
           val sampleVideo = playNext?.video ?: fallbackVideo
           buildList {
+            currentSeries.contentRating?.takeIf { it.isNotBlank() }?.let {
+              add(app.aryan447.mpvium.ui.streaming.components.formatLaymanContentRating(it).uppercase())
+            }
             val res = sampleVideo?.resolution?.takeIf { it != "--" }?.substringBefore("@")
             if (!res.isNullOrBlank()) {
               add(
@@ -1300,6 +1329,24 @@ data class SeriesDetailScreen(
           }
         },
       )
+      if (showCastCrewSheet) {
+        CastCrewSheet(
+          title = currentSeriesForSheet.title,
+          year = currentSeriesForSheet.year,
+          tmdbId = currentSeriesForSheet.tmdbId,
+          isTv = true,
+          onDismiss = { showCastCrewSheet = false },
+        )
+      }
+      if (showRelatedTitlesSheet) {
+        RelatedTitlesSheet(
+          title = currentSeriesForSheet.title,
+          year = currentSeriesForSheet.year,
+          tmdbId = currentSeriesForSheet.tmdbId,
+          isTv = true,
+          onDismiss = { showRelatedTitlesSheet = false },
+        )
+      }
     }
   }
 }
