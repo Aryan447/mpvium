@@ -1,0 +1,12 @@
+[
+  {
+    "id": "2026-12-16T00:00:00Z-example-release-01a2",
+    "title": "mpvium 1.6.3 is out",
+    "body": "Includes Dolby Vision improvements, faster startup, and subtitle fixes.",
+    "type": "update",
+    "url": "https://github.com/aryan447/mpvium/releases/latest",
+    "maxVersion": "1.6.2",
+    "expiresAt": "2027-01-31T23:59:59Z",
+    "createdAt": "2026-12-16T00:00:00Z"
+  }
+]
