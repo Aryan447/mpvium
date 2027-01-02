@@ -78,6 +78,38 @@ class StreamingArtworkStore(
   fun getFromMemory(url: String, maxDimension: Int = DEFAULT_MAX_DIMENSION): Bitmap? =
     memoryCache.get(memoryKey(url, maxDimension))
 
+  /**
+   * Ensures [url] is saved in durable app storage without decoding a Bitmap into RAM.
+   * No-op when the artwork is already on disk or is a local file path.
+   */
+  suspend fun cacheToDisk(url: String?) = withContext(Dispatchers.IO) {
+    if (url.isNullOrBlank()) return@withContext
+    if (url.startsWith("/") || url.startsWith("file://")) return@withContext
+    if (hasOnDisk(url)) return@withContext
+
+    val lock = downloadLocks.computeIfAbsent(url) { Mutex() }
+    lock.withLock {
+      if (hasOnDisk(url)) return@withLock
+      try {
+        val request = Request.Builder().url(url).build()
+        client.newCall(request).execute().use { response ->
+          if (!response.isSuccessful) return@withLock
+          val bytes = response.body.bytes()
+          if (bytes.isEmpty()) return@withLock
+          writeAtomically(url, bytes)
+        }
+      } catch (e: Exception) {
+        Log.w(TAG, "Error caching artwork from $url: ${e.message}")
+      }
+    }
+  }
+
+  private fun hasOnDisk(url: String): Boolean {
+    val file = diskFile(url)
+    if (file.isFile && file.length() > 0L) return true
+    return hasFallbackVariantOnDisk(url)
+  }
+
   suspend fun loadImage(
     url: String,
     maxDimension: Int = DEFAULT_MAX_DIMENSION,
@@ -233,7 +265,38 @@ class StreamingArtworkStore(
   }
 
   private val tmdbPattern = Regex("""^https?://image\.tmdb\.org/t/p/[^/]+/(.+)$""", RegexOption.IGNORE_CASE)
-  private val metahubPattern = Regex("""^https?://images\.metahub\.space/(poster|background)/[^/]+/(.+)$""", RegexOption.IGNORE_CASE)
+  private val metahubPattern = Regex("""^https?://images\.metahub\.space/(poster|background|logo)/[^/]+/(.+)$""", RegexOption.IGNORE_CASE)
+
+  private fun hasFallbackVariantOnDisk(url: String): Boolean {
+    val tmdbMatch = tmdbPattern.matchEntire(url)
+    if (tmdbMatch != null) {
+      val path = tmdbMatch.groupValues[1].removePrefix("/")
+      val variants = listOf("original", "w1280", "w780", "w500", "w342", "w185")
+      if (variants.any { variant ->
+          val candidate = diskFile("https://image.tmdb.org/t/p/$variant/$path")
+          candidate.isFile && candidate.length() > 0L
+        }
+      ) {
+        return true
+      }
+    }
+
+    val metahubMatch = metahubPattern.matchEntire(url)
+    if (metahubMatch != null) {
+      val type = metahubMatch.groupValues[1]
+      val rest = metahubMatch.groupValues[2].removePrefix("/")
+      val variants = listOf("original", "large", "medium", "small")
+      if (variants.any { variant ->
+          val candidate = diskFile("https://images.metahub.space/$type/$variant/$rest")
+          candidate.isFile && candidate.length() > 0L
+        }
+      ) {
+        return true
+      }
+    }
+
+    return false
+  }
 
   private fun findFallbackVariantOnDisk(url: String, maxDimension: Int): Bitmap? {
     val tmdbMatch = tmdbPattern.matchEntire(url)

@@ -2,6 +2,8 @@ package app.aryan447.mpvium.ui.streaming.components
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -54,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -72,6 +75,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -83,19 +87,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.palette.graphics.Palette
 import app.aryan447.mpvium.domain.media.model.Video
+import app.aryan447.mpvium.domain.streaming.StreamingArtworkStore
 import app.aryan447.mpvium.ui.components.IconTooltipBox
 import app.aryan447.mpvium.ui.theme.glassButtonContainerColor
 import app.aryan447.mpvium.ui.theme.glassButtonContentColor
+import app.aryan447.mpvium.ui.utils.SharedHeroKeys
+import app.aryan447.mpvium.ui.utils.isHeroScreenExiting
+import app.aryan447.mpvium.ui.utils.renderInHeroOverlay
+import app.aryan447.mpvium.ui.utils.sharedHeroBounds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 
 /**
  * Full-bleed color-matched detail hero for Movies and TV Shows.
  * Extracts the poster's dominant color to tint the lower gradient fade and
  * overlays the centered title, metadata, and pill Play button cleanly over it.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@OptIn(
+  ExperimentalSharedTransitionApi::class,
+  ExperimentalMaterial3ExpressiveApi::class,
+  ExperimentalLayoutApi::class,
+)
 @Composable
 fun ImmersiveDetailHero(
   imageUrl: String?,
@@ -106,8 +120,7 @@ fun ImmersiveDetailHero(
   playLabel: String,
   onPlayClick: () -> Unit,
   heroHeight: Dp,
-  sharedPosterModifier: Modifier = Modifier,
-  sharedTitleModifier: Modifier = Modifier,
+  sharedHeroKey: String? = null,
   leadingActionIcon: ImageVector? = null,
   leadingActionContentDescription: String? = null,
   onLeadingActionClick: (() -> Unit)? = null,
@@ -131,6 +144,7 @@ fun ImmersiveDetailHero(
   val context = LocalContext.current
   val haptic = LocalHapticFeedback.current
   val density = LocalDensity.current
+  val isExiting = isHeroScreenExiting()
   val backgroundColor = MaterialTheme.colorScheme.background
   val isDark = backgroundColor.luminance() < 0.5f
 
@@ -170,57 +184,67 @@ fun ImmersiveDetailHero(
         .fillMaxWidth()
         .height(heroHeight),
     ) {
-      if (previewArtwork != null) {
-        Image(
-          bitmap = previewArtwork,
-          contentDescription = null,
-          contentScale = ContentScale.Crop,
-          alignment = previewArtworkAlignment,
-          modifier = Modifier
-            .then(sharedPosterModifier)
-            .fillMaxSize(),
-        )
-      } else if (previewArtworkBrush != null) {
+      Box(
+        modifier = Modifier
+          .sharedHeroBounds(
+            key = sharedHeroKey?.let(SharedHeroKeys::artwork),
+            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+            zIndexInOverlay = 0f,
+          )
+          .fillMaxSize()
+          .clipToBounds(),
+      ) {
+        if (previewArtwork != null) {
+          Image(
+            bitmap = previewArtwork,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alignment = previewArtworkAlignment,
+            modifier = Modifier.fillMaxSize(),
+          )
+        } else if (previewArtworkBrush != null) {
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .background(previewArtworkBrush),
+          )
+        } else {
+          StreamingImage(
+            url = imageUrl,
+            fallbackVideo = fallbackVideo,
+            isSeries = isSeries,
+            contentScale = ContentScale.Crop,
+            maxDimensionPx = maxOf(
+              context.resources.displayMetrics.widthPixels,
+              context.resources.displayMetrics.heightPixels,
+            ),
+            onBitmapLoaded = { loadedBitmap = it },
+            modifier = Modifier.fillMaxSize(),
+          )
+        }
+
+        // Compact bottom gradient into ambient color (keeps artwork crisp)
         Box(
           modifier = Modifier
-            .then(sharedPosterModifier)
             .fillMaxSize()
-            .background(previewArtworkBrush),
-        )
-      } else {
-        StreamingImage(
-          url = imageUrl,
-          fallbackVideo = fallbackVideo,
-          isSeries = isSeries,
-          contentScale = ContentScale.Crop,
-          maxDimensionPx = maxOf(
-            context.resources.displayMetrics.widthPixels,
-            context.resources.displayMetrics.heightPixels,
-          ),
-          onBitmapLoaded = { loadedBitmap = it },
-          modifier = Modifier
-            .then(sharedPosterModifier)
-            .fillMaxSize(),
+            .background(
+              Brush.verticalGradient(
+                0.0f to Color.Black.copy(alpha = 0.18f),
+                0.18f to Color.Transparent,
+                0.62f to Color.Transparent,
+                0.78f to ambientColor.copy(alpha = 0.58f),
+                0.92f to ambientColor.copy(alpha = 0.92f),
+                1.0f to ambientColor,
+              ),
+            ),
         )
       }
 
-      // Compact bottom gradient into ambient color (keeps artwork crisp)
-      Box(
-        modifier = Modifier
-          .fillMaxSize()
-          .background(
-            Brush.verticalGradient(
-              0.0f to Color.Black.copy(alpha = 0.18f),
-              0.18f to Color.Transparent,
-              0.62f to Color.Transparent,
-              0.78f to ambientColor.copy(alpha = 0.58f),
-              0.92f to ambientColor.copy(alpha = 0.92f),
-              1.0f to ambientColor,
-            ),
-          ),
+      topBar(
+        Modifier
+          .align(Alignment.TopCenter)
+          .renderInHeroOverlay(enabled = sharedHeroKey != null, zIndexInOverlay = 1f),
       )
-
-      topBar(Modifier.align(Alignment.TopCenter))
 
       Column(
         modifier = Modifier
@@ -238,7 +262,10 @@ fun ImmersiveDetailHero(
             letterSpacing = (-0.5).sp,
           ),
           textColor = heroTextColor,
-          modifier = sharedTitleModifier,
+          modifier = Modifier.sharedHeroBounds(
+            key = sharedHeroKey?.let(SharedHeroKeys::title),
+            zIndexInOverlay = 1f,
+          ),
         )
 
         if (metadataLine.isNotBlank()) {
@@ -250,17 +277,30 @@ fun ImmersiveDetailHero(
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+              .sharedHeroBounds(
+                key = sharedHeroKey?.let(SharedHeroKeys::metadata),
+                zIndexInOverlay = 1f,
+              )
+              .fillMaxWidth(),
           )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
         Row(
+          modifier = Modifier
+            .sharedHeroBounds(
+              key = sharedHeroKey?.let(SharedHeroKeys::actions),
+              zIndexInOverlay = 1f,
+            )
+            .fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         ) {
           Button(
             onClick = {
+              if (isExiting) return@Button
               haptic.performHapticFeedback(HapticFeedbackType.LongPress)
               onPlayClick()
             },
@@ -272,6 +312,14 @@ fun ImmersiveDetailHero(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
             modifier = Modifier
               .weight(1f, fill = false)
+              .sharedHeroBounds(
+                key = sharedHeroKey?.let(SharedHeroKeys::playButton),
+                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(
+                  contentScale = ContentScale.Fit,
+                  alignment = Alignment.Center,
+                ),
+                zIndexInOverlay = 2f,
+              )
               .height(48.dp)
               .widthIn(min = 140.dp, max = 260.dp),
           ) {
@@ -296,6 +344,7 @@ fun ImmersiveDetailHero(
             IconTooltipBox(tooltipText = leadingActionContentDescription) {
               Surface(
                 onClick = {
+                  if (isExiting) return@Surface
                   haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                   onLeadingActionClick()
                 },
@@ -320,6 +369,7 @@ fun ImmersiveDetailHero(
             IconTooltipBox(tooltipText = trailingActionContentDescription) {
               Surface(
                 onClick = {
+                  if (isExiting) return@Surface
                   haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                   onTrailingActionClick()
                 },
@@ -599,7 +649,12 @@ internal fun HeroTitleOrLogo(
   modifier: Modifier = Modifier,
   previewLogo: ImageBitmap? = null,
 ) {
-  var logoLoaded by remember(logoUrl) { mutableStateOf(false) }
+  val artworkStore = if (LocalInspectionMode.current) null else koinInject<StreamingArtworkStore>()
+  var logoLoaded by remember(logoUrl) {
+    mutableStateOf(
+      !logoUrl.isNullOrBlank() && artworkStore?.getFromMemory(logoUrl, 600) != null,
+    )
+  }
 
   Box(
     modifier = modifier.fillMaxWidth(),
