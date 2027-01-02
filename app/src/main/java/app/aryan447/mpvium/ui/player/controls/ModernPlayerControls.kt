@@ -580,21 +580,10 @@ fun ModernPlayerControls(
             Modifier
           }
 
-          // Glass has no vignette to hold the title, so it gets its own pane.
-          val titlePane = if (isGlass) {
-            Modifier
-              .padding(end = if (bottomCustomButtons.isEmpty()) 12.dp else 0.dp)
-              .playerGlass(RoundedCornerShape(21.dp), enabled = true, tint = surfaceColor)
-              .heightIn(min = 42.dp)
-              .padding(horizontal = 14.dp, vertical = 6.dp)
-          } else {
-            Modifier
-          }
-
           if (showTwoLines && cleanTitle != null && cleanTitle.subtitle != null) {
             Column(
-              verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-              modifier = Modifier.weight(1f, fill = false).then(titlePane),
+              verticalArrangement = Arrangement.spacedBy(2.dp),
+              modifier = Modifier.weight(1f, fill = false),
             ) {
               Text(
                 text = cleanTitle.subtitle,
@@ -642,8 +631,7 @@ fun ModernPlayerControls(
               else -> cleanTitle.title
             }
             Column(
-              verticalArrangement = Arrangement.Center,
-              modifier = Modifier.weight(1f, fill = false).then(titlePane),
+              modifier = Modifier.weight(1f, fill = false),
             ) {
               Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -745,15 +733,6 @@ fun ModernPlayerControls(
         androidx.compose.foundation.layout.Box(
           modifier = Modifier.onSizeChanged { seekbarSectionHeightPx = it.height },
         ) {
-          // Sibling pane, not a modifier: glass clips, and the scrub-rate
-          // popup floats above the track.
-          if (isGlass) {
-            Box(
-              modifier = Modifier
-                .matchParentSize()
-                .playerGlass(RoundedCornerShape(21.dp), enabled = true, tint = surfaceColor),
-            )
-          }
           ModernSeekbarSection(
           position = position,
           duration = duration,
@@ -780,7 +759,6 @@ fun ModernPlayerControls(
             showEndTime = showEndTime,
             playbackSpeed = playbackSpeed,
             onToggleInvertDuration = onToggleInvertDuration,
-            modifier = if (isGlass) Modifier.padding(horizontal = 14.dp, vertical = 8.dp) else Modifier,
           )
         }
       }

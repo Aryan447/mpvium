@@ -336,30 +336,28 @@ fun playerGlassTint(): Color = playerGlassTint(
 )
 
 /**
- * Player chrome over video. The video renders on its own surface, which the
- * app cannot sample, so this is a clear [tint]ed pane with the glass rim, an
- * inner sheen, and a shadow rather than refraction. It clips its content.
- * Pair it with a transparent container.
+ * Player chrome over video. Draws only the transparent glass outline
+ * ([Highlight.Default], matching folder cards) with no smoky fill, sheen, or
+ * drop shadow so the video stays unobstructed behind the controls. Pair it
+ * with a transparent container.
  */
 fun Modifier.playerGlass(
   shape: CornerBasedShape,
   enabled: Boolean,
-  tint: Color,
-): Modifier = glassChrome(
-  state = null,
-  style = GlassStyle(backgroundColor = tint, isDark = true, kind = GlassKind.Chip),
-  shape = shape,
-  enabled = enabled,
-  rim = true,
-  sheen = playerSheenBrush,
-)
-
-private val playerSheenBrush: Brush = Brush.verticalGradient(
-  0.0f to Color.White.copy(alpha = GlassTokens.playerSheenTopAlpha),
-  0.35f to Color.White.copy(alpha = GlassTokens.playerSheenMidAlpha),
-  0.70f to Color.Transparent,
-  1.0f to Color.White.copy(alpha = GlassTokens.playerSheenBottomAlpha),
-)
+  @Suppress("UNUSED_PARAMETER") tint: Color = Color.Transparent,
+): Modifier = if (!enabled) {
+  this
+} else {
+  glassSurface(
+    backdrop = null,
+    blurContent = false,
+    style = GlassStyle(backgroundColor = Color.Transparent, isDark = true, kind = GlassKind.Card),
+    shape = shape,
+    highlight = true,
+    floating = false,
+    sheen = null,
+  )
+}
 
 private fun Modifier.glassSurface(
   backdrop: Backdrop?,
