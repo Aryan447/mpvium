@@ -6,11 +6,16 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,7 +60,7 @@ import app.aryan447.mpvium.ui.theme.spacing
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun FolderColorPickerDialog(
   folder: VideoFolder?,
@@ -96,6 +101,9 @@ fun FolderColorPickerDialog(
   ) {
     Surface(
       modifier = Modifier
+        .systemBarsPadding()
+        .imePadding()
+        .padding(vertical = spacing.medium)
         .fillMaxWidth(0.92f)
         .widthIn(max = 520.dp),
       shape = RoundedCornerShape(28.dp),
@@ -105,7 +113,6 @@ fun FolderColorPickerDialog(
       Column(
         modifier = Modifier
           .fillMaxWidth()
-          .verticalScroll(rememberScrollState())
           .padding(spacing.large),
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
       ) {
@@ -128,76 +135,85 @@ fun FolderColorPickerDialog(
           }
         }
 
-        // Live folder preview
-        Surface(
-          modifier = Modifier.fillMaxWidth(),
-          shape = RoundedCornerShape(20.dp),
-          color = MaterialTheme.colorScheme.surfaceContainer,
-          border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-          ),
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .weight(1f, fill = false)
+            .verticalScroll(rememberScrollState()),
+          verticalArrangement = Arrangement.spacedBy(spacing.medium),
         ) {
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(spacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
+          // Live folder preview
+          Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = BorderStroke(
+              width = 1.dp,
+              color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+            ),
           ) {
-            Box(
+            Row(
               modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-              contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .padding(spacing.small),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(spacing.medium),
             ) {
-              Icon(
-                imageVector = Icons.Filled.Folder,
-                contentDescription = stringResource(R.string.folder_color_preview_desc, folder.name),
-                modifier = Modifier.size(40.dp),
-                tint = previewColor,
-              )
-            }
+              Box(
+                modifier = Modifier
+                  .size(56.dp)
+                  .clip(RoundedCornerShape(12.dp))
+                  .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                contentAlignment = Alignment.Center,
+              ) {
+                Icon(
+                  imageVector = Icons.Filled.Folder,
+                  contentDescription = stringResource(R.string.folder_color_preview_desc, folder.name),
+                  modifier = Modifier.size(40.dp),
+                  tint = previewColor,
+                )
+              }
 
-            Column(
-              modifier = Modifier.weight(1f),
-              verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-              Text(
-                text = folder.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-              )
-              Text(
-                text = if (isCustomSelected) {
-                  String.format(Locale.US, "#%06X", 0xFFFFFF and previewColor.toArgb())
-                } else {
-                  stringResource(R.string.folder_color_theme_default)
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-              )
+              Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+              ) {
+                Text(
+                  text = folder.name,
+                  style = MaterialTheme.typography.titleMedium,
+                  color = MaterialTheme.colorScheme.onSurface,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                  text = if (isCustomSelected) {
+                    String.format(Locale.US, "#%06X", 0xFFFFFF and previewColor.toArgb())
+                  } else {
+                    stringResource(R.string.folder_color_theme_default)
+                  },
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+              }
             }
           }
+
+          // Expressive color picker (Hex + HSV + Curated presets)
+          ExpressiveColorPicker(
+            color = previewColor,
+            onColorChange = { newColor ->
+              draftColor = newColor
+              isCustomSelected = true
+            },
+          )
         }
 
-        // Expressive color picker (Hex + HSV + Curated presets)
-        ExpressiveColorPicker(
-          color = previewColor,
-          onColorChange = { newColor ->
-            draftColor = newColor
-            isCustomSelected = true
-          },
-        )
-
         // Actions: Reset to theme / Cancel / Apply
-        Row(
+        FlowRow(
           modifier = Modifier.fillMaxWidth(),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(spacing.smaller),
+          horizontalArrangement = Arrangement.spacedBy(spacing.smaller, Alignment.End),
+          verticalArrangement = Arrangement.spacedBy(spacing.smaller),
+          itemVerticalAlignment = Alignment.CenterVertically,
         ) {
           OutlinedButton(
             onClick = {
@@ -206,6 +222,7 @@ fun FolderColorPickerDialog(
               onDismiss()
             },
             enabled = currentOverrideArgb != null || isCustomSelected,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
             interactionSource = resetInteraction,
             modifier = Modifier
               .tvFocusHighlight(
@@ -223,13 +240,13 @@ fun FolderColorPickerDialog(
             Text(
               text = stringResource(R.string.folder_color_reset_short),
               maxLines = 1,
+              softWrap = false,
             )
           }
 
-          Spacer(modifier = Modifier.weight(1f))
-
           TextButton(
             onClick = onDismiss,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             interactionSource = cancelInteraction,
             modifier = Modifier
               .tvFocusHighlight(
@@ -238,7 +255,11 @@ fun FolderColorPickerDialog(
               )
               .semantics { contentDescription = dialogCancelDesc },
           ) {
-            Text(stringResource(R.string.generic_cancel))
+            Text(
+              text = stringResource(R.string.generic_cancel),
+              maxLines = 1,
+              softWrap = false,
+            )
           }
 
           Button(
@@ -251,6 +272,7 @@ fun FolderColorPickerDialog(
               }
               onDismiss()
             },
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
             interactionSource = applyInteraction,
             modifier = Modifier
               .tvFocusHighlight(
@@ -259,7 +281,11 @@ fun FolderColorPickerDialog(
               )
               .semantics { contentDescription = dialogApplyDesc },
           ) {
-            Text(stringResource(R.string.folder_color_apply))
+            Text(
+              text = stringResource(R.string.folder_color_apply),
+              maxLines = 1,
+              softWrap = false,
+            )
           }
         }
       }
