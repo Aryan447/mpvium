@@ -18,18 +18,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,14 +46,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.aryan447.mpvium.R
 import app.aryan447.mpvium.domain.media.model.VideoFolder
 import app.aryan447.mpvium.preferences.AppearancePreferences
 import app.aryan447.mpvium.preferences.BrowserPreferences
+import app.aryan447.mpvium.preferences.FolderColorOverrides
+import app.aryan447.mpvium.preferences.FoldersPreferences
 import app.aryan447.mpvium.preferences.preference.collectAsState
+import app.aryan447.mpvium.ui.theme.glassMenuContainerColor
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
 import kotlin.math.pow
 import org.koin.compose.koinInject
@@ -65,9 +79,24 @@ fun FolderCard(
   customChipContent: @Composable (() -> Unit)? = null,
   isGridMode: Boolean = false,
   expressive: Boolean = false,
+  onSetColorClick: (() -> Unit)? = null,
+  onResetColorClick: (() -> Unit)? = null,
 ) {
   val appearancePreferences = koinInject<AppearancePreferences>()
   val browserPreferences = koinInject<BrowserPreferences>()
+  val foldersPreferences = koinInject<FoldersPreferences>()
+  val folderColorOverrides by foldersPreferences.folderColorOverrides.collectAsState()
+  val customColorArgb = remember(folderColorOverrides, folder.bucketId, folder.path, customIcon) {
+    if (customIcon == null && folder.path.isNotBlank()) {
+      FolderColorOverrides.resolveColorArgb(folderColorOverrides, folder.bucketId, folder.path)
+    } else {
+      null
+    }
+  }
+  val folderIconTint = customColorArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.secondary
+  val canCustomizeColor = onSetColorClick != null && customIcon == null && folder.path.isNotBlank()
+  var menuExpanded by remember { mutableStateOf(false) }
+  val menuInteraction = remember { MutableInteractionSource() }
   val unlimitedNameLines by appearancePreferences.unlimitedNameLines.collectAsState()
   val showTotalVideosChip by browserPreferences.showTotalVideosChip.collectAsState()
   val showTotalDurationChip by browserPreferences.showTotalDurationChip.collectAsState()
@@ -206,8 +235,29 @@ fun FolderCard(
             customIcon ?: Icons.Filled.Folder,
             contentDescription = "Folder",
             modifier = Modifier.size(56.dp),
-            tint = MaterialTheme.colorScheme.secondary,
+            tint = folderIconTint,
           )
+
+          if (canCustomizeColor) {
+            Box(
+              modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(4.dp),
+            ) {
+              FolderOverflowButton(
+                folderName = folder.name,
+                hasCustomColor = customColorArgb != null,
+                menuExpanded = menuExpanded,
+                onMenuExpandedChange = { menuExpanded = it },
+                interactionSource = menuInteraction,
+                onSetColorClick = onSetColorClick,
+                onResetColorClick = onResetColorClick,
+                modifier = Modifier.size(30.dp),
+                iconSize = 18.dp,
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+              )
+            }
+          }
 
           if (newVideoCount > 0) {
             Box(
@@ -302,7 +352,7 @@ fun FolderCard(
             customIcon ?: Icons.Filled.Folder,
             contentDescription = "Folder",
             modifier = Modifier.size(if (isCompactList) 28.dp else 48.dp),
-            tint = MaterialTheme.colorScheme.secondary,
+            tint = folderIconTint,
           )
 
           // Show new video count badge if folder contains new videos
@@ -429,6 +479,95 @@ fun FolderCard(
             }
           }
         }
+        if (canCustomizeColor) {
+          Spacer(modifier = Modifier.width(4.dp))
+          FolderOverflowButton(
+            folderName = folder.name,
+            hasCustomColor = customColorArgb != null,
+            menuExpanded = menuExpanded,
+            onMenuExpandedChange = { menuExpanded = it },
+            interactionSource = menuInteraction,
+            onSetColorClick = onSetColorClick,
+            onResetColorClick = onResetColorClick,
+            modifier = Modifier.size(if (isCompactList) 32.dp else 40.dp),
+            iconSize = if (isCompactList) 18.dp else 20.dp,
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun FolderOverflowButton(
+  folderName: String,
+  hasCustomColor: Boolean,
+  menuExpanded: Boolean,
+  onMenuExpandedChange: (Boolean) -> Unit,
+  interactionSource: MutableInteractionSource,
+  onSetColorClick: (() -> Unit)?,
+  onResetColorClick: (() -> Unit)?,
+  modifier: Modifier = Modifier,
+  iconSize: androidx.compose.ui.unit.Dp = 20.dp,
+  containerColor: Color = Color.Transparent,
+) {
+  Box {
+    IconButton(
+      onClick = { onMenuExpandedChange(true) },
+      interactionSource = interactionSource,
+      modifier = modifier
+        .tvFocusHighlight(
+          shape = CircleShape,
+          interactionSource = interactionSource,
+        )
+        .clip(CircleShape)
+        .background(containerColor),
+    ) {
+      Icon(
+        imageVector = Icons.Filled.MoreVert,
+        contentDescription = stringResource(R.string.folder_color_more_options_desc, folderName),
+        modifier = Modifier.size(iconSize),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+
+    DropdownMenu(
+      expanded = menuExpanded,
+      onDismissRequest = { onMenuExpandedChange(false) },
+      shape = RoundedCornerShape(20.dp),
+      containerColor = glassMenuContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+      tonalElevation = 3.dp,
+      shadowElevation = 6.dp,
+    ) {
+      if (onSetColorClick != null) {
+        DropdownMenuItem(
+          text = { Text(stringResource(R.string.folder_color_set)) },
+          leadingIcon = {
+            Icon(
+              imageVector = Icons.Outlined.Palette,
+              contentDescription = null,
+            )
+          },
+          onClick = {
+            onMenuExpandedChange(false)
+            onSetColorClick()
+          },
+        )
+      }
+      if (hasCustomColor && onResetColorClick != null) {
+        DropdownMenuItem(
+          text = { Text(stringResource(R.string.folder_color_reset_to_theme)) },
+          leadingIcon = {
+            Icon(
+              imageVector = Icons.Outlined.RestartAlt,
+              contentDescription = null,
+            )
+          },
+          onClick = {
+            onMenuExpandedChange(false)
+            onResetColorClick()
+          },
+        )
       }
     }
   }
