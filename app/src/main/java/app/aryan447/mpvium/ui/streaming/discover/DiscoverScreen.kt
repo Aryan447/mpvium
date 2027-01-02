@@ -76,9 +76,9 @@ import app.aryan447.mpvium.ui.theme.GlassKind
 import app.aryan447.mpvium.ui.theme.LocalGlass
 import app.aryan447.mpvium.ui.theme.glassChrome
 import app.aryan447.mpvium.ui.theme.glassFilterChipColors
-import app.aryan447.mpvium.ui.theme.glassHazeStyle
 import app.aryan447.mpvium.ui.theme.glassSheetContainerColor
-import app.aryan447.mpvium.ui.theme.rememberGlassHazeState
+import app.aryan447.mpvium.ui.theme.glassSurfaceStyle
+import app.aryan447.mpvium.ui.theme.rememberGlassBackdrop
 import app.aryan447.mpvium.ui.utils.LocalBackStack
 import app.aryan447.mpvium.ui.utils.LocalIsTv
 import app.aryan447.mpvium.ui.utils.tvFocusHighlight
@@ -120,8 +120,8 @@ object DiscoverScreen : Screen {
     val backstack = LocalBackStack.current
     val navigationBarHeight = LocalNavigationBarHeight.current
     val isGlass = LocalGlass.current
-    val glassHaze = rememberGlassHazeState()
-    val glassStyle = glassHazeStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
+    val glassBackdrop = rememberGlassBackdrop()
+    val glassStyle = glassSurfaceStyle(isDark = isSystemInDarkTheme(), kind = GlassKind.Bar)
     val isTv = LocalIsTv.current
 
     val wyzieRepository = koinInject<WyzieSearchRepository>()
@@ -237,7 +237,7 @@ object DiscoverScreen : Screen {
           },
           colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
           modifier = Modifier.glassChrome(
-            state = glassHaze,
+            state = glassBackdrop,
             style = glassStyle,
             shape = RoundedCornerShape(0.dp),
             enabled = isGlass,
